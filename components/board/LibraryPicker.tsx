@@ -5,7 +5,7 @@ import { useDatabase } from "@/lib/data/store";
 import { DEMO } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
 import { cloudinaryConfigured, uploadImage } from "@/lib/cloudinary";
-import { loadPdfJs } from "@/lib/notes-client";
+import { fetchNoteBytes, loadPdfJs } from "@/lib/notes-client";
 import { isHidden } from "@/lib/notes-library";
 import {
   PAST_PAPER_SYLLABI,
@@ -180,7 +180,7 @@ type PdfPage = {
 };
 type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; destroy?: () => Promise<void> };
 
-async function noteTicket(noteId: string): Promise<{ url: string; token?: string }> {
+async function noteTicket(noteId: string): Promise<{ url: string; direct?: string; token?: string }> {
   if (DEMO) return { url: "/demo/note.pdf" };
   let { data } = await supabase().auth.getSession();
   if (!data.session) ({ data } = await supabase().auth.refreshSession());
@@ -193,7 +193,7 @@ async function noteTicket(noteId: string): Promise<{ url: string; token?: string
   });
   if (res.status === 404) throw new Error("That note isn't available any more.");
   if (!res.ok) throw new Error("The note didn't open. Check the internet and try again.");
-  return { ...((await res.json()) as { url: string }), token };
+  return { ...((await res.json()) as { url: string; direct?: string }), token };
 }
 
 const PAGE_WIDTH = 1600;
@@ -381,9 +381,9 @@ export function LibraryPicker({ open, onClose, onPick, big = false, dark = false
     let blobsHere: string[] = [];
     try {
       const ticket = await noteTicket(id);
-      const res = await fetch(ticket.url, ticket.token ? { headers: { Authorization: `Bearer ${ticket.token}` } } : undefined);
-      if (!res.ok) throw new Error("The note didn't open. Check the internet and try again.");
-      const bytes = await res.arrayBuffer();
+      const bytes = await fetchNoteBytes(ticket).catch(() => {
+        throw new Error("The note didn't open. Check the internet and try again.");
+      });
       const lib = await loadPdfJs();
       doc = (await (lib.getDocument as unknown as (o: { data: ArrayBuffer }) => { promise: Promise<PdfDoc> })({ data: bytes }).promise) as PdfDoc;
       const total = doc.numPages;

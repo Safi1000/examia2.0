@@ -124,3 +124,27 @@ export async function searchInsideNotes(q: string, signal?: AbortSignal): Promis
   if (!res.ok) throw new Error("Search didn't work. Check your internet and try again.");
   return (await res.json()) as { hits: NoteHit[]; more: boolean };
 }
+
+/**
+ * A note's bytes. Straight from Cloudinary when the server gave a direct link
+ * (keeps Vercel's 10 GB a month free for the site); if that fails or stalls,
+ * the old streamed link, so a note always opens.
+ */
+export async function fetchNoteBytes(t: { url: string; direct?: string; token?: string }): Promise<ArrayBuffer> {
+  if (t.direct) {
+    const gate = new AbortController();
+    const slow = setTimeout(() => gate.abort(), 20_000);
+    try {
+      const res = await fetch(t.direct, { signal: gate.signal });
+      clearTimeout(slow);
+      if (res.ok) return await res.arrayBuffer();
+    } catch {
+      // fall through to the streamed link
+    } finally {
+      clearTimeout(slow);
+    }
+  }
+  const res = await fetch(t.url, t.token ? { headers: { Authorization: `Bearer ${t.token}` } } : undefined);
+  if (!res.ok) throw new Error("file");
+  return res.arrayBuffer();
+}

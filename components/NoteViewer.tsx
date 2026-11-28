@@ -10,7 +10,7 @@ import { PdfView } from "@/components/PdfView";
 import { useBackToClose } from "@/components/student/useBackToClose";
 import { DEMO } from "@/lib/demo";
 import { savePosition } from "@/lib/notes-library";
-import { loadPdfJs } from "@/lib/notes-client";
+import { fetchNoteBytes, loadPdfJs } from "@/lib/notes-client";
 import { setActivityNote, setActivityNotePage } from "@/lib/activity-tracker";
 
 /** Word, PowerPoint and Excel: phones can't show these, so Microsoft's free online viewer does. */
@@ -19,7 +19,7 @@ const isPdfFile = (f: { fileType: string }, title: string) => f.fileType?.includ
 
 const OFFICE = /\.(pptx?|docx?|xlsx?)$|officedocument|msword|ms-powerpoint|ms-excel/i;
 
-type Ticket = { url: string; fileType: string; fileName?: string; token?: string };
+type Ticket = { url: string; direct?: string; fileType: string; fileName?: string; token?: string };
 /** Ask the server for this note's short-lived link. Throws with a sentence the student can act on. */
 async function askFor(noteId: string): Promise<Ticket> {
   // Preview: every sample note opens the one sample PDF (if it's there).
@@ -39,7 +39,7 @@ async function askFor(noteId: string): Promise<Ticket> {
   if (res.status === 429) throw new Error("Too many notes opened at once. Give it a minute, then try again.");
   if (res.status >= 500) throw new Error("This note didn't open on my side. Try again in a minute.");
   if (!res.ok) throw new Error("This note didn't open. Check your internet and try again.");
-  return { ...((await res.json()) as { url: string; fileType: string; fileName?: string }), token };
+  return { ...((await res.json()) as { url: string; direct?: string; fileType: string; fileName?: string }), token };
 }
 // Links asked for in the last few seconds (they expire in minutes, so only briefly kept).
 const warm = new Map<string, { at: number; ticket: Promise<Ticket> }>();
@@ -67,10 +67,7 @@ function noteFile(noteId: string, ticket: Ticket | Promise<Ticket>): Promise<Arr
   const hit = files.get(noteId);
   if (hit && Date.now() - hit.at < 30 * 60_000) return hit.bytes;
   const bytes = (async () => {
-    const t = await ticket;
-    const res = await fetch(t.url, t.token ? { headers: { Authorization: `Bearer ${t.token}` } } : undefined);
-    if (!res.ok) throw new Error("file");
-    return res.arrayBuffer();
+    return fetchNoteBytes(await ticket);
   })();
   bytes.catch(() => files.get(noteId)?.bytes === bytes && files.delete(noteId));
   files.set(noteId, { at: Date.now(), bytes });
@@ -198,6 +195,9 @@ export function NoteViewer({
   const [menuError, setMenuError] = useState("");
   async function fetchCopy(): Promise<Blob> {
     if (!state) throw new Error("not ready");
+    // The PDF already read is saved or printed as it is, with no second download.
+    if (state.data) return new Blob([state.data], { type: state.fileType || "application/pdf" });
+    if (state.direct) return new Blob([await fetchNoteBytes(state).catch(() => { throw new Error("expired"); })], { type: state.fileType || "application/pdf" });
     const res = await fetch(state.url, state.token ? { headers: { Authorization: `Bearer ${state.token}` } } : undefined);
     if (!res.ok) throw new Error("expired");
     return res.blob();

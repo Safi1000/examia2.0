@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { cleanAccess } from "@/lib/staff-areas";
 import { createClient } from "@supabase/supabase-js";
-import { signViewUrl } from "@/lib/signed-view";
+import { cloudinaryDirectUrl, signViewUrl } from "@/lib/signed-view";
 import { isHidden } from "@/lib/notes-library";
 
 /**
@@ -63,6 +63,9 @@ export async function POST(req: NextRequest) {
   return NextResponse.json(
     {
       url: signViewUrl(fileUrl as string, (note.file_name as string) ?? "note", owner),
+      // A PDF's bytes come straight from Cloudinary, so they don't use up
+      // Vercel's 10 GB a month. `url` stays as the fallback (and for older app versions).
+      ...(fileType.toLowerCase().includes("pdf") ? { direct: cloudinaryDirectUrl(fileUrl as string) ?? undefined } : {}),
       fileType: note.file_type ?? "application/octet-stream",
       fileName: (note.file_name as string) ?? "",
     },

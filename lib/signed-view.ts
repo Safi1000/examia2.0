@@ -115,3 +115,36 @@ export function verifyViewUrl(data: string, sig: string): ViewPayload | null {
     return null;
   }
 }
+
+/**
+ * A short-lived private link that fetches the file straight from Cloudinary,
+ * so the bytes never pass through Vercel (its free plan allows only 10 GB a
+ * month through the server, and streaming notes used it all up in Nov 2026).
+ * Signed with the Cloudinary secret and dead after `ttlSec`. Null when it
+ * can't be made (not our Cloudinary, or keys missing): the caller then keeps
+ * the old streamed link.
+ */
+export function cloudinaryDirectUrl(url: string, ttlSec = 10 * 60): string | null {
+  if (!isOwnCloudinary(url)) return null;
+  const key = process.env.CLOUDINARY_API_KEY;
+  const sec = process.env.CLOUDINARY_API_SECRET;
+  const m = url.match(/res\.cloudinary\.com\/([^/]+)\/([^/]+)\/upload\/(?:v\d+\/)?([^?#]+)/);
+  if (!key || !sec || !m) return null;
+  const [, cloud, resourceType, fullId] = m;
+  const dot = fullId.lastIndexOf(".");
+  // Images keep their extension apart (as the format); other files keep it in the id.
+  const image = resourceType === "image" && dot !== -1;
+  const now = Math.floor(Date.now() / 1000);
+  const p: Record<string, string> = {
+    public_id: image ? fullId.slice(0, dot) : fullId,
+    type: "upload",
+    timestamp: String(now),
+    expires_at: String(now + ttlSec),
+  };
+  if (image) p.format = fullId.slice(dot + 1);
+  // Cloudinary's signing: sorted key=value pairs joined with &, then the secret, SHA-1.
+  const toSign = Object.keys(p).sort().map((k) => `${k}=${p[k]}`).join("&");
+  const signature = createHash("sha1").update(toSign + sec).digest("hex");
+  const q = new URLSearchParams({ ...p, signature, api_key: key });
+  return `https://api.cloudinary.com/v1_1/${cloud}/${resourceType}/download?${q}`;
+}
