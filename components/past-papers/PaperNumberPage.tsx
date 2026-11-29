@@ -23,6 +23,9 @@ import { absolute, breadcrumbLd } from "@/lib/seo";
 import { reportHref, reportPublished, reportSeriesLabel } from "@/lib/examiner-reports";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { changeLabel, paperNumberData, paperNumberHref, stagedTitle, subjectWord, type NumberMark } from "@/lib/paper-number";
+import { stageHref, stageName, stageOfPaper, stagePapers } from "@/lib/stage";
+import { EXAM_SERIES } from "@/lib/exam-dates";
+import { componentCodes, dateLong, examFor, timetableForCode, timetableHref, timetableLink } from "@/lib/exam-timetable";
 
 const time = (m: number) => (m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m >= 120 ? "s" : ""}${m % 60 ? ` ${m % 60} minutes` : ""}`);
 /** The month students type when they search, short enough to sit under a chart column. */
@@ -36,7 +39,7 @@ const chip =
   "inline-flex min-h-11 items-center rounded-full border border-hairline px-4 text-sm font-semibold tabular-nums text-foreground transition-colors duration-150 hover:bg-card-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
 /** Every paper of one paper number, with its A grade marks, most tested topics and newest examiner notes. */
-export function PaperNumberPage({ s, num }: { s: PastPaperSyllabus; num: string }) {
+export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus; num: string; guides?: Array<{ href: string; label: string }> }) {
   const d = paperNumberData(s, num);
   const url = paperNumberHref(s.slug, num);
   const hub = `/past-papers/${s.slug}`;
@@ -50,6 +53,12 @@ export function PaperNumberPage({ s, num }: { s: PastPaperSyllabus; num: string 
   const others = paperNumbers(s.code).filter((p) => p.num !== num);
   const siblings = PAST_PAPER_SYLLABI.filter((o) => o.code !== s.code && o.subject === s.subject && paperNumbers(o.code).some((p) => p.num === num));
   const since = changeLabel(d);
+  const stage = stageOfPaper(s, num);
+  // This paper's date in the next series, shown only when it is sat under this same syllabus code.
+  const timetable = timetableForCode(s.code);
+  const sat = examFor(s.code, num);
+  const exam = sat && componentCodes(sat).find((c) => c.startsWith(`${s.code}/`)) ? sat : null;
+  const dates = timetableLink(s.code);
 
   const lead = [
     `Paper ${num} is the ${name ? `${name} paper` : "paper"} of ${levelWord} ${subject}.`,
@@ -158,6 +167,14 @@ export function PaperNumberPage({ s, num }: { s: PastPaperSyllabus; num: string 
             <li className="rounded-full border border-hairline px-3 py-1">{d.firstYear === d.lastYear ? d.firstYear : `${d.firstYear} to ${d.lastYear}`}</li>
             {d.mcq && <li className="rounded-full border border-hairline px-3 py-1">Marked on screen</li>}
           </ul>
+          {exam && timetable && (
+            <p className="mt-5 max-w-[62ch] text-base leading-relaxed text-muted-foreground">
+              {EXAM_SERIES.name} exam date: <span className="font-semibold tabular-nums text-foreground">{dateLong(exam.date)}</span> ({componentCodes(exam).find((c) => c.startsWith(`${s.code}/`))}, zone 4).{" "}
+              <Link href={timetableHref(timetable)} className={quiet}>
+                All {s.code} exam dates
+              </Link>
+            </p>
+          )}
           <p className="mt-4 text-xs tabular-nums text-faint">
             Prepared by Hamza Teaches. Updated <time dateTime={updated}>{formatDate(updated)}</time>
           </p>
@@ -353,6 +370,20 @@ export function PaperNumberPage({ s, num }: { s: PastPaperSyllabus; num: string 
           body={`That is what I fix in class: the exact ${s.short} questions you keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
         />
 
+        {guides.length > 0 && (
+          <Section title={`My guides for Paper ${num}`}>
+            <ul className="space-y-1">
+              {guides.map((g) => (
+                <li key={g.href}>
+                  <Link href={g.href} className="inline-flex min-h-11 items-center text-lg font-semibold leading-snug text-foreground underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                    {g.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
         <Section title={`Other ${s.code} papers`}>
           <p className="flex flex-wrap gap-2">
             {others.map((o) => (
@@ -361,6 +392,12 @@ export function PaperNumberPage({ s, num }: { s: PastPaperSyllabus; num: string 
                 {o.title ? <span className="ml-2 font-medium text-muted-foreground">{o.title}</span> : null}
               </Link>
             ))}
+            {stage && (
+              <Link href={stageHref(s.slug, stage)} aria-label={`${stageName(s, stage)} past papers`} className={chip}>
+                {stageName(s, stage)}
+                <span className="ml-2 font-medium text-muted-foreground">{stagePapers(stage)}</span>
+              </Link>
+            )}
             <Link href={hub} className={chip}>
               All {s.code} past papers
             </Link>
@@ -381,7 +418,7 @@ export function PaperNumberPage({ s, num }: { s: PastPaperSyllabus; num: string 
           )}
         </Section>
 
-        <RelatedLinks chevron links={syllabusLinks(s.code, ["tool"])} max={7} />
+        <RelatedLinks chevron links={[...syllabusLinks(s.code, ["tool"]).slice(0, 4), ...(dates ? [dates] : []), ...syllabusLinks(s.code, ["tool"]).slice(4)]} max={8} />
 
         <p className="mt-12 text-sm text-faint">Papers, mark schemes and reports are © Cambridge University Press &amp; Assessment, shared here for students&apos; revision.</p>
       </div>

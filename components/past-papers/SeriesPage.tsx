@@ -19,6 +19,8 @@ import {
   type PastPaperSyllabus,
 } from "@/lib/past-papers";
 import { absolute, breadcrumbLd } from "@/lib/seo";
+import { STAGES, hasStages, stageHref, stageName, stagePapers } from "@/lib/stage";
+import { timetableLink } from "@/lib/exam-timetable";
 import { reportHref, reportPublished } from "@/lib/examiner-reports";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { seriesData, seriesFor } from "@/lib/series";
@@ -378,7 +380,17 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
           )}
         </Section>
 
-        <RelatedLinks chevron links={syllabusLinks(s.code, ["tool"])} max={7} />
+        <RelatedLinks
+          chevron
+          links={[
+            ...syllabusLinks(s.code, ["tool"]).slice(0, 2),
+            ...(hasStages(s) ? STAGES.map((x) => ({ href: stageHref(s.slug, x), label: `${stageName(s, x)} past papers: ${stagePapers(x)}` })) : []),
+            ...syllabusLinks(s.code, ["tool"]).slice(2, 4),
+            ...(timetableLink(s.code) ? [timetableLink(s.code)!] : []),
+            ...syllabusLinks(s.code, ["tool"]).slice(4),
+          ]}
+          max={10}
+        />
 
         <p className="mt-12 text-sm text-faint">Papers, mark schemes and reports are © Cambridge University Press &amp; Assessment, shared here for students&apos; revision.</p>
       </div>

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Eyebrow, MarketingShell } from "./MarketingShell";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbLd } from "@/lib/seo";
 
 /** `id` gives a section a stable link (for example /privacy#delete); otherwise it is legal-<n>. */
 export type LegalSection = { h: string; body: ReactNode; id?: string };
@@ -12,7 +14,10 @@ export function LegalPage({
   updated,
   intro,
   sections,
+  path,
 }: {
+  /** The page's own address ("/privacy"), for the breadcrumb markup that matches the trail on the page. */
+  path?: string;
   eyebrow: string;
   title: string;
   updated: string;
@@ -21,6 +26,7 @@ export function LegalPage({
 }) {
   return (
     <MarketingShell>
+      {path && <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: title, path }])} />}
       <article className="pb-20 pt-14 md:pb-28 md:pt-20">
         <div className="mx-auto max-w-3xl px-5">
           <nav aria-label="Breadcrumb" className="text-sm text-faint">

@@ -14,6 +14,7 @@ import { resourcesFor } from "@/lib/syllabus";
 import { breadcrumbLd } from "@/lib/seo";
 import { allArticles } from "@/lib/blog";
 import { topicArticles, topicDescription, topicIntro, topicTitle } from "@/lib/topic-seo";
+import { paperNumberHref } from "@/lib/paper-number";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -135,7 +136,16 @@ export default async function TopicPage({ params }: Props) {
           </section>
         )}
 
-        <RelatedLinks links={syllabusLinks(s.code, ["checklist"]).filter((l) => !reading.some((r) => r.href === l.href))} />
+        <RelatedLinks
+          max={10}
+          links={[
+            ...syllabusLinks(s.code, ["checklist"]).slice(0, 2),
+            { href: `/past-papers/${s.slug}/most-repeated-topics`, label: `${s.code} most repeated topics` },
+            // The paper number pages this topic's questions come from.
+            ...[...new Set(e.questions.map((q) => q.num))].sort().map((n) => ({ href: paperNumberHref(s.slug, n), label: `Every ${s.code} Paper ${n}, with grade marks by year` })),
+            ...syllabusLinks(s.code, ["checklist"]).slice(2),
+          ].filter((l) => !reading.some((r) => r.href === l.href))}
+        />
 
         <TrialBox
           from={`topical:${s.code}:${e.sub.num}`}

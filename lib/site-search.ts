@@ -5,6 +5,7 @@
  * checklists and tools. Server only; built once at deploy by /search.json.
  */
 import { allArticles } from "@/lib/blog";
+import { EXAM_SERIES } from "@/lib/exam-dates";
 import { PAST_PAPER_SYLLABI } from "@/lib/past-papers";
 import { SYLLABI } from "@/lib/syllabus";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
@@ -37,6 +38,7 @@ const TOOLS: Array<{ u: string; t: string; s: string; w: string }> = [
   { u: "/tools/elasticity-calculator", t: "Elasticity calculator", s: "PED, YED and XED", w: "elasticity calculator ped yed xed price income cross economics" },
   { u: "/tools/past-paper-mcq", t: "Past paper MCQ checker", s: "Mark your multiple choice answers", w: "mcq multiple choice checker answers paper 1 marking" },
   { u: "/tools/exam-countdown", t: "Exam countdown", s: "Days to your paper", w: "exam countdown days timetable date" },
+  { u: "/tools/exam-timetable", t: `Exam dates, ${EXAM_SERIES.name}`, s: "Every Accounting, Business and Economics paper, in date order", w: "exam dates timetable date sheet may june 9706 9708 9609 7707 0452 2281 0455 7081 0264" },
   { u: "/tools/revision-planner", t: "Revision planner", s: "A weekly plan up to your exam", w: "revision planner plan timetable study schedule" },
 ];
 

@@ -15,6 +15,7 @@ import { waTextLink } from "@/lib/landing";
 import { ArticleCta } from "@/components/blog/ArticleCta";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { allArticles, articleSlugs, getArticle } from "@/lib/blog";
+import { practiceLinks } from "@/lib/article-practice";
 import { absolute, articleLd, breadcrumbLd, fitTitle } from "@/lib/seo";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { EXAMINER_REPORTS, reportHref, reportMonthLabel } from "@/lib/examiner-reports";
@@ -95,6 +96,8 @@ export default async function ArticlePage({ params }: Props) {
   const report = EXAMINER_REPORTS.find((r) => reportCodes.includes(r.code));
   if (report) resources.splice(Math.min(3, resources.length), 0, { href: reportHref(report), label: `${report.code} examiner report, ${reportMonthLabel(report.series)}` });
   resources.splice(7);
+  // Past paper practice for this article's topic and paper (older articles only; see lib/article-practice.ts).
+  const practice = practiceLinks(a).filter((l) => !resources.some((r) => r.href === l.href));
 
   return (
     <MarketingShell>
@@ -165,6 +168,21 @@ export default async function ArticlePage({ params }: Props) {
             </Link>
             .
           </p>
+
+          {practice.length > 0 && (
+            <nav aria-label="Practise this" className="mt-12">
+              <p className="text-sm font-semibold text-muted-foreground">Practise this</p>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {practice.map((r) => (
+                  <li key={r.href}>
+                    <Link href={r.href} className="inline-flex min-h-11 items-center rounded-full border border-hairline-strong px-4 py-2 text-base font-semibold text-foreground transition-colors duration-200 hover:border-white/[0.28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                      {r.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
 
           <nav aria-label="Free for this topic" className="mt-12">
             <p className="text-sm font-semibold text-muted-foreground">Free for this topic</p>

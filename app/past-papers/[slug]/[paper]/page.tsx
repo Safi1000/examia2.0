@@ -31,21 +31,26 @@ import {
 } from "@/lib/past-papers";
 import { absolute, breadcrumbLd } from "@/lib/seo";
 import paperText from "@/lib/past-paper-text.json";
-import { articlesForPaper, paperDescription, paperQuestions } from "@/lib/paper-seo";
+import { articlesForPaper, articlesForPaperNumber, paperDescription, paperQuestions } from "@/lib/paper-seo";
 import { reportForPaper } from "@/lib/examiner-reports";
 import { QuestionByQuestion } from "@/components/papers/QuestionByQuestion";
 import { SeriesPage } from "@/components/past-papers/SeriesPage";
 import { seriesDescription, seriesFor, seriesTitle } from "@/lib/series";
 import { PaperNumberPage } from "@/components/past-papers/PaperNumberPage";
 import { paperNumberBySlug, paperNumberDescription, paperNumberHref, paperNumberSlug, paperNumberTitle } from "@/lib/paper-number";
+import { StagePage } from "@/components/past-papers/StagePage";
+import { STAGES, hasStages, stageBySlug, stageDescription, stageHref, stageName, stageOfPaper, stagePapers, stageTitle } from "@/lib/stage";
+import { hasTopical } from "@/lib/topical";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
-  // Each paper, plus one page per exam series ("may-june-2025") and one per paper number ("paper-3").
+  // Each paper, plus one page per exam series ("may-june-2025"), one per paper number ("paper-3")
+  // and, for the A Level syllabuses, the AS Level and A2 halves ("as-level", "a2-level").
   return PAST_PAPER_SYLLABI.flatMap((s) => [
     ...papersFor(s.code).map((p) => ({ slug: s.slug, paper: p.slug })),
     ...seriesFor(s).map((x) => ({ slug: s.slug, paper: seriesSlug(x) })),
     ...paperNumbers(s.code).map((n) => ({ slug: s.slug, paper: paperNumberSlug(n.num) })),
+    ...(hasStages(s) ? STAGES.map((x) => ({ slug: s.slug, paper: x.slug })) : []),
   ]);
 }
 
@@ -72,6 +77,14 @@ async function loadNumber(params: Props["params"]) {
   const s = pastPaperSyllabus(slug);
   const num = s ? paperNumberBySlug(s, paper) : null;
   return s && num ? { s, num } : null;
+}
+
+/** The AS Level or A2 half of an A Level syllabus ("as-level") shares it as well. */
+async function loadStage(params: Props["params"]) {
+  const { slug, paper } = await params;
+  const s = pastPaperSyllabus(slug);
+  const stage = s ? stageBySlug(s, paper) : null;
+  return s && stage ? { s, stage } : null;
 }
 
 const variantText = (p: Paper) => (p.pv.length > 1 ? `, variant ${p.pv.slice(-1)}` : "");
@@ -102,6 +115,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       openGraph: { title, description, url, type: "website", images: ["/opengraph-image"] },
     };
   }
+  const half = await loadStage(params);
+  if (half) {
+    const title = stageTitle(half.s, half.stage);
+    const description = stageDescription(half.s, half.stage);
+    const url = stageHref(half.s.slug, half.stage);
+    return {
+      title: { absolute: title },
+      description,
+      alternates: { canonical: url },
+      openGraph: { title, description, url, type: "website", images: ["/opengraph-image"] },
+    };
+  }
   const x = await load(params);
   if (!x) return {};
   const { s, p } = x;
@@ -123,7 +148,9 @@ export default async function PaperPage({ params }: Props) {
   const series = await loadSeries(params);
   if (series) return <SeriesPage s={series.s} x={series.x} />;
   const number = await loadNumber(params);
-  if (number) return <PaperNumberPage s={number.s} num={number.num} />;
+  if (number) return <PaperNumberPage s={number.s} num={number.num} guides={await articlesForPaperNumber(number.s, number.num)} />;
+  const half = await loadStage(params);
+  if (half) return <StagePage s={half.s} stage={half.stage} />;
   const x = await load(params);
   if (!x) notFound();
   const { s, p } = x;
@@ -145,6 +172,7 @@ export default async function PaperPage({ params }: Props) {
   const updated = [PAPERS_UPDATED, ...(report && report.mistakes.length > 0 ? [report.published] : [])].sort().at(-1)!;
   const related = [
     ...syllabusLinks(s.code, ["tool", "report", "tuition", "sheet", "diagrams"]),
+    ...(hasTopical(s.code) ? [{ href: `/past-papers/${s.slug}/most-repeated-topics`, label: `${s.code} most repeated topics` }] : []),
     ...articles,
     ...syllabusLinks(s.code, ["papers", "topical", "checklist", "thresholds", "tuition", "report"]),
     ...syllabusLinks(s.code, ["papers", "topical", "checklist", "thresholds", "report", "sheet", "diagrams", "tool"]),
@@ -173,6 +201,7 @@ export default async function PaperPage({ params }: Props) {
   const i = all.findIndex((o) => o.key === p.key);
   const newer = all[i - 1] ?? null;
   const older = all[i + 1] ?? null;
+  const stage = stageOfPaper(s, p.num);
 
   return (
     <MarketingShell>
@@ -332,6 +361,14 @@ export default async function PaperPage({ params }: Props) {
                   <span className="text-sm text-faint">{t ? `${t.grades[0][0]} grade marks by year` : "All years"}</span>
                 </Link>
               </li>
+              {stage && (
+                <li>
+                  <Link href={stageHref(s.slug, stage)} className="group flex min-h-12 items-center justify-between gap-3 py-2.5">
+                    <span className="text-base font-semibold text-foreground underline-offset-4 group-hover:underline">{stageName(s, stage)} papers</span>
+                    <span className="text-sm text-faint">{stagePapers(stage)}</span>
+                  </Link>
+                </li>
+              )}
               {[...(newer ? [{ o: newer, l: "Newer" }] : []), ...(older ? [{ o: older, l: "Older" }] : []), ...sameSeries.slice(0, 3).map((o) => ({ o, l: "Same series" })), ...otherYears.slice(0, 3).map((o) => ({ o, l: `Paper ${p.num}` }))]
                 .filter((x, i, a) => a.findIndex((y) => y.o.key === x.o.key) === i)
                 .slice(0, 7)
@@ -363,7 +400,7 @@ export default async function PaperPage({ params }: Props) {
           </section>
         )}
 
-        <RelatedLinks small links={related} max={10} className="mt-12 max-w-[70ch]" />
+        <RelatedLinks small links={related} max={11} className="mt-12 max-w-[70ch]" />
 
         <div className="mx-auto max-w-4xl">
           <TrialBox

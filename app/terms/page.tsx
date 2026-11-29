@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <LegalPage
+      path="/terms"
       eyebrow="Terms"
       title="Terms of use"
       updated="16 October 2026"

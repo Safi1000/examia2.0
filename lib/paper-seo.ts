@@ -218,3 +218,28 @@ export async function articlesForPaper(s: PastPaperSyllabus, p: Paper, limit = 2
     .sort((x, y) => y.score - x.score || (x.a.date < y.a.date ? 1 : -1));
   return scored.slice(0, limit).map(({ a }) => ({ href: `/blog/${a.slug}`, label: noDash(a.seoTitle ?? a.title) }));
 }
+
+/**
+ * The paper numbers of a syllabus an article is about: "9708 Paper 2" in its
+ * code line, or "Paper 2" in its title when the code line names the syllabus.
+ * Empty when the article is not tied to a paper.
+ */
+export function articlePaperNumbers(a: Article, s: PastPaperSyllabus): string[] {
+  const codes = [s.code, s.next?.code].filter((c): c is string => !!c);
+  const hit = codes.find((c) => new RegExp(`\\b${c}\\b`).test(a.code));
+  if (!hit) return [];
+  const tied = a.code.match(new RegExp(`\\b${hit}\\s+Paper\\s+(\\d)`, "i"))?.[1];
+  if (tied) return [tied];
+  // A code line that ties other syllabuses to papers ("9708 Paper 2 · 9609 Paper 3") says nothing about this one in the title.
+  if (/\bPaper\s+\d/i.test(a.code)) return [];
+  return [...new Set([...a.title.matchAll(/\bPaper\s+(\d)/gi)].map((m) => m[1]))];
+}
+
+/** Articles about one paper number of a syllabus ("9706 Paper 2 tips"), newest first. */
+export async function articlesForPaperNumber(s: PastPaperSyllabus, num: string, limit = 4): Promise<Array<{ href: string; label: string }>> {
+  const list = await allArticles();
+  return list
+    .filter((a) => articlePaperNumbers(a, s).includes(num))
+    .slice(0, limit)
+    .map((a) => ({ href: `/blog/${a.slug}`, label: noDash(a.seoTitle ?? a.title) }));
+}

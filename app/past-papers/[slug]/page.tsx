@@ -16,6 +16,8 @@ import { breadcrumbLd, faqLd } from "@/lib/seo";
 import { hubDescription, hubIntro, hubTitle } from "@/lib/paper-seo";
 import { reportHref, reportsFor } from "@/lib/examiner-reports";
 import { paperNumberHref } from "@/lib/paper-number";
+import { STAGES, hasStages, stageHref } from "@/lib/stage";
+import { timetableLink } from "@/lib/exam-timetable";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -64,6 +66,7 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
   const next = s.next ? syllabusByCode(s.next.code) : s.revised ? syllabus : null;
   const intro = hubIntro(s);
   const tool = syllabusLinks(s.code).find((l) => l.href.startsWith("/tools/"));
+  const dates = timetableLink(s.code);
   const faq = [
     {
       q: `Where are the ${s.code} mark schemes?`,
@@ -100,6 +103,12 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
               Most repeated topics
             </Link>
           )}
+          {hasStages(s) &&
+            STAGES.map((x) => (
+              <Link key={x.id} href={stageHref(s.slug, x)} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
+                {x.word} papers only
+              </Link>
+            ))}
           {(s.next || s.revised) && next && (
             <Link href={`/syllabus/${next.slug}`} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
               What changed for 2027
@@ -140,6 +149,11 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
                 {n.title ? `: ${n.title}` : ""}
               </Link>
             ))}
+            {dates && (
+              <Link href={dates.href} className={pill}>
+                {dates.label}
+              </Link>
+            )}
             {others.map((o) => (
               <Link key={o.code} href={`/past-papers/${o.slug}`} className={pill}>
                 {o.level === s.level ? o.short : `${o.level === "AS and A Level" ? "A Level" : o.level} ${o.code}`} papers

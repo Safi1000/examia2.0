@@ -23,6 +23,7 @@ export default function PrivacyPage() {
 
   return (
     <LegalPage
+      path="/privacy"
       eyebrow="Privacy"
       title="Privacy policy"
       updated={UPDATED}

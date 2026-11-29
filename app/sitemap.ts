@@ -10,12 +10,23 @@ import { GULF_CITY_PAGES } from "@/lib/gulf-pages";
 import { PAPERS, liveSyllabuses, paperSlug } from "@/lib/mcq-papers";
 import { PUBLIC_ROUTES, absolute } from "@/lib/seo";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
-import { PAST_PAPER_SYLLABI, paperHref, papersFor, seriesHref } from "@/lib/past-papers";
+import { PAPERS_UPDATED, PAST_PAPER_SYLLABI, paperHref, papersFor, seriesHref, sessionKey } from "@/lib/past-papers";
 import { seriesFor } from "@/lib/series";
-import { paperNumberHref, paperNumberPages } from "@/lib/paper-number";
+import { paperNumberData, paperNumberHref, paperNumberPages } from "@/lib/paper-number";
+import { STAGES_PUBLISHED, stageData, stageHref, stagePages } from "@/lib/stage";
+import { TIMETABLE_HUB, TIMETABLE_PAGES, TIMETABLE_UPDATED, timetableHref } from "@/lib/exam-timetable";
 import { hasTopical, topicalFor } from "@/lib/topical";
-import { EXAMINER_REPORTS, EXAMINER_REPORTS_HUB, reportHref, reportPublished } from "@/lib/examiner-reports";
+import { EXAMINER_REPORTS, EXAMINER_REPORTS_HUB, reportForPaper, reportHref, reportPublished } from "@/lib/examiner-reports";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjects";
+
+/**
+ * Change dates are the ones the pages themselves print: the day the paper data
+ * was last updated, or the day newer examiner report notes were added to the
+ * page, and never earlier than the day a page type went live.
+ */
+const SERIES_PUBLISHED = "2026-11-28";
+const PAPER_NUMBERS_PUBLISHED = "2026-11-29";
+const latest = (...dates: Array<string | undefined>) => dates.filter((d): d is string => !!d).sort().at(-1)!;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = await allArticles();
@@ -39,9 +50,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute(EXAMINER_REPORTS_HUB), lastModified: EXAMINER_REPORTS.map(reportPublished).sort().at(-1), changeFrequency: "monthly" as const, priority: 0.6 },
     ...EXAMINER_REPORTS.map((r) => ({ url: absolute(reportHref(r)), lastModified: reportPublished(r), changeFrequency: "yearly" as const, priority: 0.6 })),
     // One page per exam series: every paper, the grade marks and the topics tested.
-    ...PAST_PAPER_SYLLABI.flatMap((s) => seriesFor(s).map((x) => ({ url: absolute(seriesHref(s.slug, x)), changeFrequency: "yearly" as const, priority: 0.7 }))),
+    ...PAST_PAPER_SYLLABI.flatMap((s) =>
+      seriesFor(s).map((x) => {
+        const report = EXAMINER_REPORTS.find((r) => r.code === s.code && r.series === sessionKey(x));
+        return { url: absolute(seriesHref(s.slug, x)), lastModified: latest(SERIES_PUBLISHED, PAPERS_UPDATED, report && reportPublished(report)), changeFrequency: "yearly" as const, priority: 0.7 };
+      }),
+    ),
     // One page per paper number: every Paper 3, its A grade marks, topics and examiner notes.
-    ...paperNumberPages().map(({ s, num }) => ({ url: absolute(paperNumberHref(s.slug, num)), changeFrequency: "monthly" as const, priority: 0.7 })),
+    ...paperNumberPages().map(({ s, num }) => {
+      const report = paperNumberData(s, num).reports[0]?.r;
+      return { url: absolute(paperNumberHref(s.slug, num)), lastModified: latest(PAPER_NUMBERS_PUBLISHED, PAPERS_UPDATED, report && reportPublished(report)), changeFrequency: "monthly" as const, priority: 0.7 };
+    }),
+    // The AS Level and A2 halves of the three A Level syllabuses.
+    ...stagePages().map(({ s, stage }) => {
+      const report = stageData(s, stage).report?.r;
+      return { url: absolute(stageHref(s.slug, stage)), lastModified: latest(STAGES_PUBLISHED, PAPERS_UPDATED, report && reportPublished(report)), changeFrequency: "monthly" as const, priority: 0.7 };
+    }),
+    // Exam dates for the next series, one page per subject and level.
+    { url: absolute(TIMETABLE_HUB), lastModified: TIMETABLE_UPDATED, changeFrequency: "monthly" as const, priority: 0.7 },
+    ...TIMETABLE_PAGES.map((p) => ({ url: absolute(timetableHref(p)), lastModified: TIMETABLE_UPDATED, changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: absolute("/past-papers/search"), changeFrequency: "monthly" as const, priority: 0.6 },
     { url: absolute("/past-papers/topics"), changeFrequency: "monthly" as const, priority: 0.8 },
     { url: absolute("/past-papers/2027-changes"), changeFrequency: "monthly" as const, priority: 0.8 },
@@ -52,7 +79,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .filter((e) => e.questions.length)
         .map((e) => ({ url: absolute(`/past-papers/${s.slug}/topics/${e.slug}`), changeFrequency: "monthly" as const, priority: 0.7 })),
     ]),
-    ...PAST_PAPER_SYLLABI.flatMap((s) => papersFor(s.code).map((p) => ({ url: absolute(paperHref(s.slug, p)), changeFrequency: "yearly" as const, priority: 0.6 }))),
+    ...PAST_PAPER_SYLLABI.flatMap((s) =>
+      papersFor(s.code).map((p) => {
+        const report = reportForPaper(p);
+        return { url: absolute(paperHref(s.slug, p)), lastModified: latest(PAPERS_UPDATED, report && report.mistakes.length > 0 ? report.published : undefined), changeFrequency: "yearly" as const, priority: 0.6 };
+      }),
+    ),
     ...SYLLABI.map((s) => ({ url: absolute(`/syllabus/${s.slug}`), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...["/syllabus/edexcel", ...EDEXCEL.map((q) => `/syllabus/edexcel/${q.slug}`)].map((path) => ({ url: absolute(path), lastModified: "2026-11-24", changeFrequency: "monthly" as const, priority: 0.6 })),
     ...COUNTRY_PAGES.map((c) => ({ url: absolute(`/online-classes/${c.slug}`), changeFrequency: "monthly" as const, priority: 0.6 })),

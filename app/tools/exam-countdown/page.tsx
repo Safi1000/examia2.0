@@ -46,6 +46,7 @@ export default async function ExamCountdownPage({ searchParams }: Props) {
       level="O Level / IGCSE"
       faq={FAQ}
       related={[
+        { href: "/tools/exam-timetable", label: "Exam dates, paper by paper: Accounting, Business and Economics" },
         { href: "/tools/revision-planner", label: "Revision planner: turn the days into a weekly plan" },
         { href: "/past-papers", label: "Past papers 2022 to 2025, with mark schemes" },
         { href: "/grade-thresholds", label: "Grade thresholds: the marks you need" },
