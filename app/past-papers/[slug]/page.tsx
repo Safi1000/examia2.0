@@ -15,6 +15,7 @@ import { syllabusByCode, SYLLABI } from "@/lib/syllabus";
 import { breadcrumbLd, faqLd } from "@/lib/seo";
 import { hubDescription, hubIntro, hubTitle } from "@/lib/paper-seo";
 import { reportHref, reportsFor } from "@/lib/examiner-reports";
+import { paperNumberHref } from "@/lib/paper-number";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -133,6 +134,12 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
 
         <Section title="Keep exploring">
           <nav aria-label="Also for this syllabus" className="flex flex-col divide-y divide-hairline border-y border-hairline text-lg">
+            {paperNumbers(s.code).map((n) => (
+              <Link key={n.num} href={paperNumberHref(s.slug, n.num)} className={pill}>
+                Every {s.code} Paper {n.num}
+                {n.title ? `: ${n.title}` : ""}
+              </Link>
+            ))}
             {others.map((o) => (
               <Link key={o.code} href={`/past-papers/${o.slug}`} className={pill}>
                 {o.level === s.level ? o.short : `${o.level === "AS and A Level" ? "A Level" : o.level} ${o.code}`} papers

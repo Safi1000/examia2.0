@@ -12,6 +12,7 @@ import { PUBLIC_ROUTES, absolute } from "@/lib/seo";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { PAST_PAPER_SYLLABI, paperHref, papersFor, seriesHref } from "@/lib/past-papers";
 import { seriesFor } from "@/lib/series";
+import { paperNumberHref, paperNumberPages } from "@/lib/paper-number";
 import { hasTopical, topicalFor } from "@/lib/topical";
 import { EXAMINER_REPORTS, EXAMINER_REPORTS_HUB, reportHref, reportPublished } from "@/lib/examiner-reports";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjects";
@@ -39,6 +40,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...EXAMINER_REPORTS.map((r) => ({ url: absolute(reportHref(r)), lastModified: reportPublished(r), changeFrequency: "yearly" as const, priority: 0.6 })),
     // One page per exam series: every paper, the grade marks and the topics tested.
     ...PAST_PAPER_SYLLABI.flatMap((s) => seriesFor(s).map((x) => ({ url: absolute(seriesHref(s.slug, x)), changeFrequency: "yearly" as const, priority: 0.7 }))),
+    // One page per paper number: every Paper 3, its A grade marks, topics and examiner notes.
+    ...paperNumberPages().map(({ s, num }) => ({ url: absolute(paperNumberHref(s.slug, num)), changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: absolute("/past-papers/search"), changeFrequency: "monthly" as const, priority: 0.6 },
     { url: absolute("/past-papers/topics"), changeFrequency: "monthly" as const, priority: 0.8 },
     { url: absolute("/past-papers/2027-changes"), changeFrequency: "monthly" as const, priority: 0.8 },

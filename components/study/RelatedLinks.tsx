@@ -106,8 +106,9 @@ export function topicLink(code: string, subNum: string): RelatedLink | null {
  * The block itself. Same rows as "Read next" on the tool pages. `small` uses
  * the heading size of pages whose own section headings are small (a paper page).
  * `className` replaces the default top margin. `max` caps the rows (8 by default).
+ * `chevron` draws the row mark as the same small chevron the paper lists use, in place of the arrow character.
  */
-export function RelatedLinks({ links, small, className, max = 8 }: { links: RelatedLink[]; small?: boolean; className?: string; max?: number }) {
+export function RelatedLinks({ links, small, className, max = 8, chevron }: { links: RelatedLink[]; small?: boolean; className?: string; max?: number; chevron?: boolean }) {
   const list = links.filter((l, i) => links.findIndex((x) => x.href === l.href) === i).slice(0, max);
   if (!list.length) return null;
   return (
@@ -126,9 +127,15 @@ export function RelatedLinks({ links, small, className, max = 8 }: { links: Rela
               className="group flex min-h-14 items-center justify-between gap-4 py-3 font-semibold text-foreground transition-colors duration-150 hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               {l.label}
-              <span aria-hidden className="text-faint transition-colors duration-150 group-hover:text-foreground">
-                →
-              </span>
+              {chevron ? (
+                <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-faint transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m8 5 5 5-5 5" />
+                </svg>
+              ) : (
+                <span aria-hidden className="text-faint transition-colors duration-150 group-hover:text-foreground">
+                  →
+                </span>
+              )}
             </Link>
           </li>
         ))}

@@ -18,6 +18,7 @@ import {
   filesFor,
   paperBySlug,
   paperHref,
+  paperNumbers,
   paperTitle,
   papersFor,
   pastPaperSyllabus,
@@ -35,13 +36,16 @@ import { reportForPaper } from "@/lib/examiner-reports";
 import { QuestionByQuestion } from "@/components/papers/QuestionByQuestion";
 import { SeriesPage } from "@/components/past-papers/SeriesPage";
 import { seriesDescription, seriesFor, seriesTitle } from "@/lib/series";
+import { PaperNumberPage } from "@/components/past-papers/PaperNumberPage";
+import { paperNumberBySlug, paperNumberDescription, paperNumberHref, paperNumberSlug, paperNumberTitle } from "@/lib/paper-number";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
-  // Each paper, plus one page per exam series ("may-june-2025") that lists every paper of that series.
+  // Each paper, plus one page per exam series ("may-june-2025") and one per paper number ("paper-3").
   return PAST_PAPER_SYLLABI.flatMap((s) => [
     ...papersFor(s.code).map((p) => ({ slug: s.slug, paper: p.slug })),
     ...seriesFor(s).map((x) => ({ slug: s.slug, paper: seriesSlug(x) })),
+    ...paperNumbers(s.code).map((n) => ({ slug: s.slug, paper: paperNumberSlug(n.num) })),
   ]);
 }
 
@@ -62,6 +66,14 @@ async function loadSeries(params: Props["params"]) {
   return s && x && seriesFor(s).includes(x) ? { s, x } : null;
 }
 
+/** Every paper of one paper number ("paper-3") shares this part of the address too. */
+async function loadNumber(params: Props["params"]) {
+  const { slug, paper } = await params;
+  const s = pastPaperSyllabus(slug);
+  const num = s ? paperNumberBySlug(s, paper) : null;
+  return s && num ? { s, num } : null;
+}
+
 const variantText = (p: Paper) => (p.pv.length > 1 ? `, variant ${p.pv.slice(-1)}` : "");
 const time = (m: number) => (m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m >= 120 ? "s" : ""}${m % 60 ? ` ${m % 60} minutes` : ""}`);
 
@@ -71,6 +83,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const title = seriesTitle(series.s, series.x);
     const description = seriesDescription(series.s, series.x);
     const url = seriesHref(series.s.slug, series.x);
+    return {
+      title: { absolute: title },
+      description,
+      alternates: { canonical: url },
+      openGraph: { title, description, url, type: "website", images: ["/opengraph-image"] },
+    };
+  }
+  const number = await loadNumber(params);
+  if (number) {
+    const title = paperNumberTitle(number.s, number.num);
+    const description = paperNumberDescription(number.s, number.num);
+    const url = paperNumberHref(number.s.slug, number.num);
     return {
       title: { absolute: title },
       description,
@@ -98,6 +122,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PaperPage({ params }: Props) {
   const series = await loadSeries(params);
   if (series) return <SeriesPage s={series.s} x={series.x} />;
+  const number = await loadNumber(params);
+  if (number) return <PaperNumberPage s={number.s} num={number.num} />;
   const x = await load(params);
   if (!x) notFound();
   const { s, p } = x;
@@ -298,6 +324,14 @@ export default async function PaperPage({ params }: Props) {
               Keep going
             </h2>
             <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
+              <li>
+                <Link href={paperNumberHref(s.slug, p.num)} className="group flex min-h-12 items-center justify-between gap-3 py-2.5">
+                  <span className="text-base font-semibold tabular-nums text-foreground underline-offset-4 group-hover:underline">
+                    Every {s.code} Paper {p.num}
+                  </span>
+                  <span className="text-sm text-faint">{t ? `${t.grades[0][0]} grade marks by year` : "All years"}</span>
+                </Link>
+              </li>
               {[...(newer ? [{ o: newer, l: "Newer" }] : []), ...(older ? [{ o: older, l: "Older" }] : []), ...sameSeries.slice(0, 3).map((o) => ({ o, l: "Same series" })), ...otherYears.slice(0, 3).map((o) => ({ o, l: `Paper ${p.num}` }))]
                 .filter((x, i, a) => a.findIndex((y) => y.o.key === x.o.key) === i)
                 .slice(0, 7)

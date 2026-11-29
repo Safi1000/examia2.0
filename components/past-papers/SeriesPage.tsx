@@ -22,6 +22,7 @@ import { absolute, breadcrumbLd } from "@/lib/seo";
 import { reportHref, reportPublished } from "@/lib/examiner-reports";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { seriesData, seriesFor } from "@/lib/series";
+import { paperNumberHref } from "@/lib/paper-number";
 
 const time = (m: number) => (m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m >= 120 ? "s" : ""}${m % 60 ? ` ${m % 60} minutes` : ""}`);
 const SHORT: Record<PaperSession["s"], string> = { m: "Feb/March", s: "May/June", w: "Oct/Nov" };
@@ -98,7 +99,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
             past papers
           </h1>
           <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-muted-foreground">
-            Every {levelWord} {subject} paper from the {label} series, each with its mark scheme. Sit one against the clock, mark it, then check your mark against what each grade needed.
+            Every {levelWord} {subject} paper from the {label} series{d.counts.ms === d.counts.qp ? ", each with its mark scheme" : ""}.
           </p>
           <ul className="mt-6 flex flex-wrap gap-2 text-sm tabular-nums text-muted-foreground">
             <li className="rounded-full border border-hairline px-3 py-1">
@@ -117,7 +118,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
             <li className="rounded-full border border-hairline px-3 py-1">File code {k}</li>
           </ul>
           <p className="mt-4 text-xs tabular-nums text-faint">
-            Prepared by Hamza Teaches · Updated <time dateTime={updated}>{formatDate(updated)}</time>
+            Prepared by Hamza Teaches. Updated <time dateTime={updated}>{formatDate(updated)}</time>
           </p>
           {jump.length > 1 && (
             <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-2">
@@ -136,11 +137,18 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
               <section key={g.num} aria-labelledby={`p-${g.num}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h3 id={`p-${g.num}`} className="text-lg font-bold text-foreground">
-                    Paper {g.num}
-                    {g.title ? <span className="font-medium text-muted-foreground"> · {g.title}</span> : null}
+                    <Link
+                      href={paperNumberHref(s.slug, g.num)}
+                      className="underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                    >
+                      Paper {g.num}
+                      {g.title ? <span className="font-medium text-muted-foreground"> {g.title}</span> : null}
+                    </Link>
                   </h3>
-                  <p className="text-sm tabular-nums text-faint">
-                    {[g.minutes ? time(g.minutes) : "", g.marks ? `${g.marks} marks` : "", g.mcq ? "marked on screen" : ""].filter(Boolean).join(" · ")}
+                  <p className="flex flex-wrap gap-x-4 text-sm tabular-nums text-faint">
+                    {[g.minutes ? time(g.minutes) : "", g.marks ? `${g.marks} marks` : "", g.mcq ? "marked on screen" : ""].filter(Boolean).map((t) => (
+                      <span key={t}>{t}</span>
+                    ))}
                   </p>
                 </div>
                 <ul className="pc-surface mt-3 divide-y divide-hairline overflow-hidden rounded-card">
@@ -158,10 +166,12 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block text-base font-semibold tabular-nums leading-snug text-foreground">{cieCode(p)}</span>
-                            <span className="mt-0.5 block break-words text-sm tabular-nums text-muted-foreground">
-                              {k} qp {p.pv}
-                              {p.ms ? ` · ms ${p.pv}` : ""}
-                              {p.insert ? ` · insert ${p.pv}` : ""}
+                            <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm tabular-nums text-muted-foreground">
+                              <span>
+                                {k} qp {p.pv}
+                              </span>
+                              {p.ms && <span>ms {p.pv}</span>}
+                              {p.insert && <span>insert {p.pv}</span>}
                             </span>
                           </span>
                           {mine && row && (
@@ -205,13 +215,13 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
                   Paper {r.paper.pv}
                 </Link>,
                 r.t.max,
-                ...d.letters.map((g) => r.t.grades.find(([letter]) => letter === g)?.[1] ?? "–"),
-                ...(d.lastYear ? [r.change === null ? "–" : r.change === 0 ? "same" : r.change > 0 ? `+${r.change}` : `−${Math.abs(r.change)}`] : []),
+                ...d.letters.map((g) => r.t.grades.find(([letter]) => letter === g)?.[1] ?? ""),
+                ...(d.lastYear ? [r.change === null ? "" : r.change === 0 ? "same" : r.change > 0 ? `up ${r.change}` : `down ${Math.abs(r.change)}`] : []),
               ])}
             />
             {d.lastYear && (
               <p className="mt-3 text-sm leading-relaxed text-faint">
-                The last column is the change in the {d.top} mark against the same paper in {sessionLabel(d.lastYear)}. A dash means the paper was out of a different total.
+                The last column is the change in the {d.top} mark against the same paper in {sessionLabel(d.lastYear)}. It is blank where that paper was not set or was out of a different total.
               </p>
             )}
             <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-base">
@@ -368,7 +378,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
           )}
         </Section>
 
-        <RelatedLinks links={syllabusLinks(s.code, ["tool"])} max={7} />
+        <RelatedLinks chevron links={syllabusLinks(s.code, ["tool"])} max={7} />
 
         <p className="mt-12 text-sm text-faint">Papers, mark schemes and reports are © Cambridge University Press &amp; Assessment, shared here for students&apos; revision.</p>
       </div>
