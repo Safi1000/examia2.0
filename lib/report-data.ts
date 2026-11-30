@@ -7,8 +7,8 @@
  *  - "This month" = tests that closed in the month (set work) and results
  *    handed in during the month (marked work).
  *  - Results are listed in the order they were sat, with real marks.
- *  - Class average = every released result on the same test, so a parent can
- *    see a score in context.
+ *  - No class averages or comparisons with other students (Hamza, 2026-12-01):
+ *    the report is about this child only.
  *  - Anything with no data (attendance, last month) is left out, never "—".
  */
 import type { Database } from "@/lib/data/seed";
@@ -24,7 +24,7 @@ import {
 } from "@/lib/data/selectors";
 import { capAs, gradeLetter, gradeSubmission, isAsStudent, type GradeLetter } from "@/lib/grading";
 import { topicMastery } from "@/lib/scoring";
-import { displayName, isTestAccount } from "@/lib/display-name";
+import { displayName } from "@/lib/display-name";
 import { syllabusProgress } from "@/lib/syllabus-progress";
 import { LEVEL_SHORT } from "@/lib/notes-library";
 
@@ -36,8 +36,6 @@ export interface ReportResult {
   awarded: number;
   total: number;
   percent: number;
-  /** Average of everyone's released results on this test; null if only this student sat it. */
-  classAvg: number | null;
 }
 
 export interface ReportTopic {
@@ -62,7 +60,6 @@ export interface ReportData {
   grade: GradeLetter | null;
   prevAverage: number | null;
   change: number | null;
-  classAverage: number | null;
   set: number;
   handedIn: number;
   awaiting: number;
@@ -71,8 +68,8 @@ export interface ReportData {
   results: ReportResult[];
   strengths: ReportTopic[];
   focus: ReportTopic[];
-  /** One line per subject: how many tests, the average, the class average, a plain verdict. */
-  bySubject: Array<{ subject: string; tests: number; average: number; classAvg: number | null; grade: GradeLetter; verdict: string }>;
+  /** One line per subject: how many tests, the average, a plain verdict. */
+  bySubject: Array<{ subject: string; tests: number; average: number; grade: GradeLetter; verdict: string }>;
   /** Tests still open, soonest first: what is coming up. */
   upcoming: Array<{ title: string; closes: string }>;
   missed: Array<{ title: string; closed: string }>;
@@ -120,15 +117,10 @@ export function reportData(db: Database, studentId: string, month: string, teach
   const mine = submissionsForStudent(db, student.id);
   const released = mine.filter((s) => s.status === "released");
 
-  const practice = new Set(db.students.filter(isTestAccount).map((s) => s.id));
   const resultFor = (sub: (typeof released)[number]): ReportResult | null => {
     const t = testById(db, sub.testId);
     if (!t) return null;
     const g = gradeSubmission(t, sub);
-    // Hamza's own test account never moves a parent's "class average".
-    const others = db.submissions
-      .filter((x) => x.testId === t.id && x.status === "released" && !practice.has(x.studentId))
-      .map((x) => gradeSubmission(t, x).percent);
     return {
       title: t.title,
       subject: t.subject,
@@ -136,8 +128,6 @@ export function reportData(db: Database, studentId: string, month: string, teach
       awarded: g.awarded,
       total: g.total,
       percent: round1(g.percent),
-      // Only with at least four other students: with fewer, a parent could work out another child's mark.
-      classAvg: others.length >= 5 ? mean(others) : null,
     };
   };
 
@@ -154,8 +144,6 @@ export function reportData(db: Database, studentId: string, month: string, teach
   const average = mean(results.map((r) => r.percent));
   const prevAverage = mean(prev.map((r) => r.percent));
   const change = average != null && prevAverage != null ? round1(average - prevAverage) : null;
-  const classAvgs = results.map((r) => r.classAvg).filter((x): x is number => x != null);
-  const classAverage = mean(classAvgs);
 
   // Work set this month: tests for this student that closed in the month.
   const setTests: Test[] = testsForStudent(db, student).filter((t) => monthOf(t.closesAt) === month);
@@ -204,10 +192,9 @@ export function reportData(db: Database, studentId: string, month: string, teach
   const bySubject = Array.from(new Set(results.map((r) => r.subject))).map((subject) => {
     const rs = results.filter((r) => r.subject === subject);
     const average = mean(rs.map((r) => r.percent)) ?? 0;
-    const classAvg = mean(rs.map((r) => r.classAvg).filter((x): x is number => x != null));
     const verdict =
       average >= 80 ? "Strong" : average >= 65 ? "Secure" : average >= 50 ? "Getting there" : "Needs support";
-    return { subject, tests: rs.length, average, classAvg, grade: capAs(gradeLetter(average), isAsStudent(student.id)), verdict };
+    return { subject, tests: rs.length, average, grade: capAs(gradeLetter(average), isAsStudent(student.id)), verdict };
   });
   const upcoming = testsForStudent(db, student)
     .filter((t) => !handed.has(t.id) && new Date(t.closesAt).getTime() >= Date.now())
@@ -221,7 +208,7 @@ export function reportData(db: Database, studentId: string, month: string, teach
   if (!subjects.length) subjects.push(...Array.from(new Set(results.map((r) => r.subject))));
 
   // Plain sentences a parent can read in ten seconds: what was done, how it
-  // went against the class, and the one best and one weakest topic, with marks.
+  // went, and the one best and one weakest topic, with marks.
   const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   const stillOpen = setTests.length - handedIn - missed.length;
   const sentences: string[] = [];
@@ -237,10 +224,6 @@ export function reportData(db: Database, studentId: string, month: string, teach
   }
   if (average != null) {
     let t = `${firstName}'s average was ${Math.round(average)}%`;
-    if (classAverage != null) {
-      const d = Math.round(average - classAverage);
-      t += d >= 3 ? `, above the class average of ${Math.round(classAverage)}%` : d <= -3 ? `, below the class average of ${Math.round(classAverage)}% on the same tests` : `, in line with the class (${Math.round(classAverage)}%)`;
-    }
     if (change != null && Math.abs(change) >= 2) t += `, and ${change > 0 ? "up" : "down"} ${Math.abs(Math.round(change))} points on last month`;
     sentences.push(`${t}.`);
   }
@@ -251,13 +234,6 @@ export function reportData(db: Database, studentId: string, month: string, teach
   }
   const summary = sentences.length ? sentences.join(" ") : `No marked work for ${firstName} this month yet.`;
 
-  // Specific, dated actions: what I will do, what is coming, what helps at home.
-  // Short, scannable actions: a label and the specifics, nothing more.
-  const nextSteps: string[] = [];
-  if (focus.length) nextSteps.push(`Extra practice: ${focus.map((f) => f.name).slice(0, 2).join(", ")}`);
-  if (upcoming.length) nextSteps.push(`Next test: ${upcoming[0].title}, ${fmt(upcoming[0].closes)}`);
-  if (missed.length) nextSteps.push(`Catch up: ${missed.length} missed test${missed.length === 1 ? "" : "s"}`);
-  if (attendance && attendance.percent < 85) nextSteps.push("Attend every class");
 
   // Syllabus covered: chapters whose notes were out by the end of the month, and how many came out this month.
   const monthStart = Date.parse(`${month}-01T00:00:00+05:00`);
@@ -273,9 +249,61 @@ export function reportData(db: Database, studentId: string, month: string, teach
     latest: b.latest?.name ?? null,
   }));
 
-  // The newest chapter taught this month: past paper practice at home.
+  // The newest chapter taught this month.
   const fresh = progress.filter((b) => b.latest && b.covered > (before.get(b.key) ?? 0)).map((b) => b.latest!.name);
-  if (fresh.length && nextSteps.length < 3) nextSteps.push(`Past paper practice: ${fresh.slice(0, 2).join(", ")}`);
+
+  // Advice a parent can act on (Hamza, 2026-12-01: "more specific"): the exact
+  // topic, test, marks and date, plus one thing to do about it. Each line is
+  // "Label: detail" and must fit two short lines on the PDF.
+  const GENERIC = /^(general|full syllabus|mixed|mixed topics|revision|unit \d+|paper \d+)$/i;
+  const topicOf = (q: { topic: string }) => q.topic.trim() || "General";
+  // The test this month where a weak topic lost the most marks.
+  const worstTestFor = (f: ReportTopic) => {
+    let best: { title: string; lost: number } | null = null;
+    for (const sub of monthSubs) {
+      const t = testById(db, sub.testId);
+      if (!t || t.subject.trim() !== f.subject) continue;
+      let lost = 0;
+      for (const q of t.questions) {
+        if (topicOf(q).toLowerCase() !== f.name.toLowerCase()) continue;
+        const a = sub.answers.find((x) => x.questionId === q.id);
+        if (a && typeof a.marksAwarded === "number") lost += q.marks - a.marksAwarded;
+      }
+      if (lost > 0 && (!best || lost > best.lost)) best = { title: t.title, lost };
+    }
+    return best;
+  };
+  // The first weak topic gets the full plan; a second one gets a shorter line so the two never read the same.
+  const practise = (f: ReportTopic, first: boolean) => {
+    const lost = f.available - f.awarded;
+    const marks = lost === f.available ? `lost all ${lost} marks` : `lost ${lost} of ${f.available} marks`;
+    const where = worstTestFor(f);
+    const todo = first ? "Redo those questions, then 2 past paper questions on it" : "Read my notes on it again before the next test";
+    if (GENERIC.test(f.name)) {
+      return where ? `${where.title}: ${marks}. ${first ? "Redo the questions that lost marks, then 2 past paper questions like them" : todo}` : `${f.subject}: ${marks}. ${todo}`;
+    }
+    return `${f.name}: ${marks}${where ? ` in ${where.title}` : ""}. ${todo}`;
+  };
+  const steps: string[] = [];
+  if (focus[0]) steps.push(practise(focus[0], true));
+  const next = testsForStudent(db, student)
+    .filter((t) => !handed.has(t.id) && new Date(t.closesAt).getTime() >= Date.now())
+    .sort((a, b) => a.closesAt.localeCompare(b.closesAt))[0];
+  if (next) {
+    const topics = Array.from(new Set(next.questions.map(topicOf).filter((n) => !GENERIC.test(n)))).slice(0, 2);
+    steps.push(`Next test: ${next.title}, due ${fmt(dayOf(next.closesAt))}.` + (topics.length ? ` Revise ${topics.join(" and ")}` : " Revise this month's notes"));
+  }
+  if (missed.length) {
+    const more = missed.length > 1 ? ` and ${missed.length - 1} more` : "";
+    steps.push(`Catch up: ${missed[0].title} (missed ${fmt(missed[0].closed)})${more}. Work through ${missed.length > 1 ? "them" : "it"} this week`);
+  }
+  if (attendance && attendance.percent < 85) {
+    const gone = attendance.days.filter((d) => d.status === "absent").map((d) => fmt(d.date));
+    steps.push(gone.length ? `Attendance: missed class on ${gone.slice(0, 3).join(", ")}${gone.length > 3 ? ` and ${gone.length - 3} more` : ""}. Every class from here counts` : "Attendance: aim for every class from here");
+  }
+  if (focus[1]) steps.push(practise(focus[1], false));
+  if (fresh.length) steps.push(`New this month: ${fresh[0]}. Try 2 past paper questions on it this week`);
+  const nextSteps = steps;
 
   return {
     name,
@@ -289,7 +317,6 @@ export function reportData(db: Database, studentId: string, month: string, teach
     grade: average != null ? capAs(gradeLetter(average), isAsStudent(student.id)) : null,
     prevAverage,
     change,
-    classAverage,
     set: setTests.length,
     handedIn,
     awaiting,

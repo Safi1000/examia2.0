@@ -70,7 +70,6 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
 const Dot = ({ color, ring }: { color: string; ring?: boolean }) => (
   <View style={{ width: 6, height: 6, borderRadius: 3, marginTop: 1.5, marginRight: 3, backgroundColor: ring ? "transparent" : color, borderWidth: ring ? 1 : 0, borderColor: color }} />
 );
-const Tick = () => <View style={{ width: 1.5, height: 7, backgroundColor: INK, marginRight: 4, marginTop: 0.5 }} />;
 const Legend = ({ children }: { children: React.ReactNode }) => <View style={[s.row, { alignItems: "flex-start" }]}>{children}</View>;
 const LegendText = ({ children }: { children: React.ReactNode }) => <Text style={{ fontSize: 7.2, color: MUTED, marginRight: 9 }}>{children}</Text>;
 
@@ -80,16 +79,12 @@ function ScoreRing({ data }: { data: ReportData }) {
   const r = 44;
   const v = data.average;
   const pct = v == null ? 0 : Math.max(0, Math.min(100, v));
-  const ca = data.classAverage;
   return (
     <View style={{ width: size, alignItems: "center" }}>
       <View style={{ width: size, height: size }}>
         <Svg width={size} height={size}>
           <Circle cx={c} cy={c} r={r} stroke={LINE} strokeWidth={7} fill="none" />
           {pct > 0 ? <Path d={arc(c, c, r, 0, Math.min(359.9, pct * 3.6))} stroke={GOLD} strokeWidth={7} fill="none" strokeLinecap="round" /> : null}
-          {ca != null ? (
-            <Circle cx={c + r * Math.sin((ca * 3.6 * Math.PI) / 180)} cy={c - r * Math.cos((ca * 3.6 * Math.PI) / 180)} r={4} fill={BG} stroke={INK} strokeWidth={1.3} />
-          ) : null}
         </Svg>
         <View style={{ position: "absolute", top: 0, left: 0, width: size, height: size, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ fontSize: 26, fontWeight: 800, color: INK, lineHeight: 1 }}>{v == null ? "None" : `${Math.round(v)}%`}</Text>
@@ -97,12 +92,6 @@ function ScoreRing({ data }: { data: ReportData }) {
         </View>
       </View>
       <View style={[s.row, { marginTop: 5 }]}>
-        {ca != null ? (
-          <Legend>
-            <Dot color={INK} ring />
-            <LegendText>Class {Math.round(ca)}%</LegendText>
-          </Legend>
-        ) : null}
         {data.change != null ? (
           <Text style={{ fontSize: 7.2, color: data.change >= 0 ? GOOD : BAD, fontWeight: 600 }}>
             {/* In words, as the on-screen report says it (no minus signs). */}
@@ -232,22 +221,13 @@ function Subjects({ data }: { data: ReportData }) {
   if (!data.bySubject.length) return null;
   return (
     <View style={{ marginTop: 14 }}>
-      <View style={[s.row, { justifyContent: "space-between" }]}>
-        <Text style={s.h2}>By subject</Text>
-        <Legend>
-          <View style={{ width: 10, height: 4, borderRadius: 2, backgroundColor: GOLD, marginRight: 4, marginTop: 2 }} />
-          <LegendText>Average</LegendText>
-          <Tick />
-          <LegendText>Class</LegendText>
-        </Legend>
-      </View>
+      <Text style={s.h2}>By subject</Text>
       {/* Five at most: a sixth row would start pushing the page past A4. */}
       {data.bySubject.slice(0, 5).map((b) => (
         <View key={b.subject} style={[s.row, { alignItems: "center", paddingVertical: 4 }]}>
           <Text style={{ width: 118, fontSize: 9, fontWeight: 600, color: INK, paddingRight: 6, ...ONE_LINE }}>{b.subject}</Text>
           <View style={{ flex: 1, height: 6, backgroundColor: LINE, borderRadius: 3, marginRight: 14 }}>
             <View style={{ height: 6, width: `${Math.max(2, b.average)}%`, backgroundColor: GOLD, borderRadius: 3 }} />
-            {b.classAvg != null ? <View style={{ position: "absolute", left: `${b.classAvg}%`, top: -2.5, width: 1.6, height: 11, backgroundColor: INK }} /> : null}
           </View>
           <Text style={{ width: 36, fontSize: 10, fontWeight: 800, color: INK, textAlign: "right" }}>{Math.round(b.average)}%</Text>
           <Text style={{ width: 28, fontSize: 10, fontWeight: 800, color: GOLD, textAlign: "right" }}>{b.grade}</Text>
@@ -271,31 +251,16 @@ function Trend({ data, listedFrom }: { data: ReportData; listedFrom: number }) {
   const y = (v: number) => PT + ih - (Math.max(0, Math.min(100, v)) / 100) * ih;
   const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.percent).toFixed(1)}`).join(" ");
   const area = `${line} L${x(pts.length - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`;
-  const clsPts = pts.map((p, i) => (p.classAvg == null ? null : `${x(i).toFixed(1)},${y(p.classAvg).toFixed(1)}`)).filter(Boolean) as string[];
-  const cls = clsPts.length > 1 ? clsPts.map((c, i) => `${i ? "L" : "M"}${c}`).join(" ") : "";
 
   return (
     <View style={{ marginTop: 12 }}>
-      <View style={[s.row, { justifyContent: "space-between" }]}>
-        <Text style={s.h2}>Test by test</Text>
-        <Legend>
-          <View style={{ width: 10, height: 2, backgroundColor: GOLD, marginRight: 4, marginTop: 3 }} />
-          <LegendText>{data.firstName}</LegendText>
-          {cls ? (
-            <>
-              <View style={{ width: 10, height: 1, borderTopWidth: 1, borderColor: MUTED, borderStyle: "dashed", marginRight: 4, marginTop: 3.5 }} />
-              <LegendText>Class</LegendText>
-            </>
-          ) : null}
-        </Legend>
-      </View>
+      <Text style={s.h2}>Test by test</Text>
       <View style={{ width: W, height: CH }}>
         <Svg width={W} height={CH}>
           {[0, 50, 100].map((v) => (
             <Line key={v} x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} stroke={LINE} strokeWidth={0.7} />
           ))}
           <Path d={area} fill={GOLD} fillOpacity={0.07} />
-          {cls ? <Path d={cls} fill="none" stroke={MUTED} strokeWidth={0.9} strokeDasharray="2.5 2.5" /> : null}
           <Path d={line} fill="none" stroke={GOLD} strokeWidth={1.6} strokeLinejoin="round" />
           {pts.map((p, i) => (
             <Circle key={i} cx={x(i)} cy={y(p.percent)} r={5.4} fill={i >= listedFrom ? GOLD : BG} stroke={GOLD} strokeWidth={1} />
@@ -425,7 +390,6 @@ export function ReportDocument({ data }: { data: ReportData }) {
           <View style={{ width: COL }}>
             <Text style={s.h2}>Latest results</Text>
             {listed.map((r, i) => {
-              const d = r.classAvg == null ? null : Math.round(r.percent - r.classAvg);
               return (
                 <View key={i} style={[s.row, { alignItems: "center", paddingVertical: 3.5 }]}>
                   <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", marginRight: 7 }}>
@@ -437,20 +401,14 @@ export function ReportDocument({ data }: { data: ReportData }) {
                       {r.subject} · {fmtDate(r.date)}
                     </Text>
                   </View>
-                  <Text style={{ width: 34, fontSize: 9.5, fontWeight: 800, textAlign: "right", color: INK }}>{Math.round(r.percent)}%</Text>
-                  <Text style={{ width: 30, fontSize: 7.2, textAlign: "right", fontWeight: 600, color: d == null ? MUTED : d >= 0 ? GOOD : BAD }}>
-                    {d == null ? "" : d === 0 ? "Same" : `${d > 0 ? "Up" : "Down"} ${Math.abs(d)}`}
+                  <Text style={{ width: 40, fontSize: 7.2, textAlign: "right", color: MUTED }}>
+                    {r.awarded} of {r.total}
                   </Text>
+                  <Text style={{ width: 34, fontSize: 9.5, fontWeight: 800, textAlign: "right", color: INK }}>{Math.round(r.percent)}%</Text>
                 </View>
               );
             })}
-            {listed.length ? (
-              <Legend>
-                <Text style={{ fontSize: 7.2, color: MUTED, marginTop: 3 }}>Up or Down: points above or below the class</Text>
-              </Legend>
-            ) : (
-              <Text style={{ fontSize: 7.5, color: MUTED }}>No marked tests this month yet.</Text>
-            )}
+            {listed.length ? null : <Text style={{ fontSize: 7.5, color: MUTED }}>No marked tests this month yet.</Text>}
           </View>
           <View style={{ width: GAP }} />
           <View style={{ width: COL }}>
