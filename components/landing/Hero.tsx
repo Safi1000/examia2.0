@@ -18,7 +18,7 @@ export function Hero() {
         {/* A status line, not a button: the gold button below is the one thing to tap. */}
         <p className="inline-flex min-h-9 items-center gap-2 rounded-full border border-hairline bg-band-a/50 px-4 text-sm text-muted-foreground">
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold" />
-          <span><span className="hidden sm:inline">Live online · </span>Free trials open for May / June 2027</span>
+          <span><span className="hidden sm:inline">Live online. </span>Free trials open for May / June 2027</span>
         </p>
 
         <h1 className="mt-7 text-[2.5rem] leading-[1.06] sm:text-6xl md:text-[4.25rem]">

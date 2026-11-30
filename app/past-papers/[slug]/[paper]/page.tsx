@@ -260,8 +260,8 @@ export default async function PaperPage({ params }: Props) {
             Prepared by Hamza Teaches · Updated <time dateTime={updated}>{formatDate(updated)}</time>
             <span className="mx-1.5" aria-hidden>·</span>
             Files: {f.qp.name}
-            {f.ms ? ` · ${f.ms.name}` : ""}
-            {f.insert ? ` · ${f.insert.name}` : ""}
+            {f.ms ? `, ${f.ms.name}` : ""}
+            {f.insert ? `, ${f.insert.name}` : ""}
           </p>
         </header>
 
@@ -273,7 +273,7 @@ export default async function PaperPage({ params }: Props) {
           <PaperView
             pkey={p.key}
             code={code}
-            label={`${s.short} · ${sessionLabel(p.session)} · ${paperTitle(p)}`}
+            label={`${s.short}, ${sessionLabel(p.session)}, ${paperTitle(p)}`}
             url={url}
             minutes={p.minutes}
             marks={p.marks}

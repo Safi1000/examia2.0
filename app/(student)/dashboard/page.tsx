@@ -110,7 +110,7 @@ export default function DashboardPage() {
     .sort((a, b) => +new Date(b.releasedAt!) - +new Date(a.releasedAt!))
     .flatMap((x) => {
       const t = db.tests.find((tt) => tt.id === x.testId);
-      return t ? [{ key: `r-${x.id}`, href: `/results/${t.id}`, title: t.title, meta: `Result out · ${shownPercent(gradeSubmission(t, x).percent)}%`, cta: "See result", quiet: true }] : [];
+      return t ? [{ key: `r-${x.id}`, href: `/results/${t.id}`, title: t.title, meta: `Result out: ${shownPercent(gradeSubmission(t, x).percent)}%`, cta: "See result", quiet: true }] : [];
     });
 
   // Class recordings still open (2 days after class) from a class they didn't join and haven't
@@ -142,7 +142,7 @@ export default function DashboardPage() {
         key: `rec-${slotKey(sl)}`,
         href: `/classes?watch=${encodeURIComponent(slotKey(sl))}`,
         title: `${sl.subject} class recording`,
-        meta: `Class on ${new Date(sl.startMs).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Asia/Karachi" })} · open until ${new Date(closes).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true })}`,
+        meta: `Class on ${new Date(sl.startMs).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Asia/Karachi" })}, open until ${new Date(closes).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true })}`,
         cta: "Watch",
       };
     });
@@ -150,11 +150,11 @@ export default function DashboardPage() {
   const subjectOf = (id?: string | null) => (id ? db.subjects.find((x) => x.id === id)?.name : undefined);
   type Todo = { key: string; href: string; title: string; meta: string; cta: string; /** A shorter word for phones, where the row is tight. */ ctaShort?: string; quiet?: boolean; focus?: { kind: "test" | "homework"; subject?: string; id: string } };
   const todo: Todo[] = [
-    ...tests.open.map((t) => ({ key: t.id, href: `/test/${t.id}`, title: t.title, meta: `Test · closes ${formatRelative(t.closesAt, nowMs)}`, cta: "Start", focus: { kind: "test" as const, subject: t.subject, id: t.id } })),
+    ...tests.open.map((t) => ({ key: t.id, href: `/test/${t.id}`, title: t.title, meta: `Test, closes ${formatRelative(t.closesAt, nowMs)}`, cta: "Start", focus: { kind: "test" as const, subject: t.subject, id: t.id } })),
     // Straight to that homework on the Homework page, not the top of the list.
-    ...overdue.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework · overdue since ${formatWhen(a.dueAt)}`, cta: "Hand in work", ctaShort: "Hand in", focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
+    ...overdue.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework, overdue since ${formatWhen(a.dueAt)}`, cta: "Hand in work", ctaShort: "Hand in", focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
     // Homework due in the next 3 days counts as to do, the same rule as the Homework tab's number; later homework stays on the list, quietly.
-    ...dueSoon.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework · due ${formatRelative(a.dueAt, nowMs)}`, cta: "Hand in work", ctaShort: "Hand in", quiet: +new Date(a.dueAt) - nowMs >= 3 * 86_400_000, focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
+    ...dueSoon.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework, due ${formatRelative(a.dueAt, nowMs)}`, cta: "Hand in work", ctaShort: "Hand in", quiet: +new Date(a.dueAt) - nowMs >= 3 * 86_400_000, focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
     ...recordingTodo,
     ...newResults,
   ];

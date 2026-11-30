@@ -100,7 +100,7 @@ export function NotifyStep() {
         <p className="text-base font-semibold text-ink">Notifications are blocked</p>
         <p className="mt-1.5 text-base text-ink-2">
           {dev === "android"
-            ? "Tap the icon to the left of the address, then Permissions → Notifications → Allow. Then come back here."
+            ? "Tap the icon to the left of the address, then Permissions, then Notifications, then Allow. Then come back here."
             : "Allow notifications for this site in your browser settings, then come back here."}
         </p>
       </div>

@@ -832,14 +832,14 @@ export function PaperView({
       {mode === "view" && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" onClick={start} className={gold}>
-            {minutes ? `Practise it timed · ${minutes} min` : "Practise it timed"}
+            {minutes ? `Practise it timed, ${minutes} min` : "Practise it timed"}
           </button>
           {mine ? (
             <p className="flex items-center gap-3 text-sm tabular-nums text-muted-foreground">
               <span>
                 <span className="font-semibold text-success">Done</span>
-                {mine.s != null && mine.m ? ` · ${mine.s}/${mine.m}` : ""}
-                {mine.g ? ` · grade ${mine.g}` : ""}
+                {mine.s != null && mine.m ? `, ${mine.s}/${mine.m}` : ""}
+                {mine.g ? `, grade ${mine.g}` : ""}
               </span>
               <button type="button" onClick={() => unmarkDone(pkey)} className="min-h-11 rounded-full px-2 font-semibold transition-colors duration-150 hover:text-foreground">
                 Unmark
@@ -873,7 +873,7 @@ export function PaperView({
           <div className="flex items-center gap-2 border-t border-hairline-strong bg-band-c px-4 py-3">
             {answer ? (
               <button type="button" onClick={() => setSheetOpen((o) => !o)} aria-expanded={sheetOpen} className={cn(ghost, "flex-1")}>
-                {sheetOpen ? "Hide answer sheet" : `Answer sheet · ${answered}/${answerable}`}
+                {sheetOpen ? "Hide answer sheet" : `Answer sheet: ${answered}/${answerable}`}
               </button>
             ) : (
               <span className="flex-1 text-sm text-muted-foreground">Write your answers on paper.</span>

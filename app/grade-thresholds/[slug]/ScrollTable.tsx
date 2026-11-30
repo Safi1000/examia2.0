@@ -81,7 +81,7 @@ export function ScrollTable({ head, rows, caption }: { head: ReactNode[]; rows: 
       </div>
       {more && (
         <p aria-hidden className="mt-2 text-right text-xs text-faint">
-          Swipe for more columns →
+          Swipe for more columns
         </p>
       )}
     </div>

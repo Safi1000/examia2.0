@@ -56,7 +56,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
           {studentName ? `${studentName}\u2019s report` : "Monthly report"}
         </div>
         <div style={{ fontSize: 36, marginTop: 12, color: "#8a949a" }}>
-          {month ? `Monthly progress report · ${month}` : "Monthly progress report"}
+          {month ? `Monthly progress report: ${month}` : "Monthly progress report"}
         </div>
         <div style={{ marginTop: 48, height: 6, width: 180, background: "#FBC159" }} />
       </div>

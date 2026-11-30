@@ -78,7 +78,7 @@ function SyllabusArt() {
       <div className={`relative overflow-hidden ${plate}`}>
         <div className="flex items-center justify-between px-3.5 pt-2.5 text-[10px] text-faint">
           <span className="text-[11px] font-semibold text-foreground">Your syllabus</span>
-          <span>Cambridge · Edexcel</span>
+          <span>Cambridge and Edexcel</span>
         </div>
         <div className="mx-3.5 mt-2 grid grid-cols-4 rounded-full border border-white/[0.07] bg-black/20 p-[2px]">
           {LEVELS.map((l, i) => (

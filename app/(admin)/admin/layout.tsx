@@ -77,7 +77,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     document.documentElement.setAttribute("data-ta", "");
     return () => document.documentElement.removeAttribute("data-ta");
   }, [ta]);
-  useDocumentTitle(isAdmin ? pageTitle(pathname, TITLES, "Teacher console") : "Console sign in · Hamza Teaches");
+  useDocumentTitle(isAdmin ? pageTitle(pathname, TITLES, "Teacher console") : "Console sign in: Hamza Teaches");
 
   useSessionTimeout(
     () => {

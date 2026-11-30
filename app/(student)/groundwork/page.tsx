@@ -143,7 +143,7 @@ export default function GroundworkPage() {
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 block text-sm text-ink-3">
                           {it.tag} · {it.subject}
-                          {it.kind === "homework" ? ` · ${it.why}` : ""}
+                          {it.kind === "homework" ? `, ${it.why}` : ""}
                         </span>
                         <span className="line-clamp-2 block text-base font-semibold text-ink">{it.title}</span>
                       </span>
@@ -178,7 +178,7 @@ export default function GroundworkPage() {
                     <Link href={p.href} className="row-link flex w-full items-center gap-4 px-5 py-4 text-left">
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 block text-sm text-ink-3">
-                          {p.fresh ? "Past papers · new this week" : "Past papers · keep it fresh"} · {p.subject}
+                          {p.subject} past papers, {p.fresh ? "new this week" : "keep it fresh"}
                         </span>
                         <span className="line-clamp-2 block text-base font-semibold text-ink">{p.chapter.name}</span>
                       </span>
@@ -219,7 +219,7 @@ export default function GroundworkPage() {
               top?.me && top.me.rank <= 3 && top.me.minutes > 0 ? (
                 <ShareMoment
                   label="Share"
-                  moment={{ kicker: "Focus · top this week", big: top.me.rank === 1 ? "#1 in my class" : `Top ${top.me.rank} in my class`, sub: `${fmt(top.me.minutes)} of study this week`, name, scene }}
+                  moment={{ kicker: "Focus, top this week", big: top.me.rank === 1 ? "#1 in my class" : `Top ${top.me.rank} in my class`, sub: `${fmt(top.me.minutes)} of study this week`, name, scene }}
                 />
               ) : null
             }

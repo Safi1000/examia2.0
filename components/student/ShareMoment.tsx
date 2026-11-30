@@ -128,7 +128,7 @@ export async function drawMoment(m: Moment): Promise<Blob> {
   ctx.fillText(m.name, 96, H - 300);
   ctx.fillStyle = "rgba(255,255,255,.7)";
   ctx.font = `500 34px ${font}`;
-  ctx.fillText(`Studying with Hamza Teaches · ${SITE}`, 96, H - 240);
+  ctx.fillText(`Studying with Hamza Teaches, ${SITE}`, 96, H - 240);
   if (photoDone && scene.by) {
     ctx.fillStyle = "rgba(255,255,255,.5)";
     ctx.font = `400 24px ${font}`;

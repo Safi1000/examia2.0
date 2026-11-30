@@ -110,7 +110,7 @@ export function topicMastery(
     .map(({ name, subject, awarded, available }) => {
       const p = percent(awarded, available);
       return {
-        topic: qualify ? `${subject} · ${name}` : name,
+        topic: qualify ? `${subject}: ${name}` : name,
         name,
         subject,
         awarded,

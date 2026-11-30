@@ -18,9 +18,7 @@ import type { BoardPage } from "@/components/board/storage";
 
 /** `pg`: the page a change belongs to, so one sent just as the page changes can't land on the next page. */
 export type BoardMsg = (
-  // stroke being drawn right now (`from`: only the points after this many; `k`: its place in the run of
-  // previews for that stroke, so one that arrives late is left out instead of cutting the line short)
-  | { t: "live"; s: Stroke; from?: number; k?: number }
+  | { t: "live"; s: Stroke; from?: number } // stroke being drawn right now (`from`: only the points after this many)
   | { t: "add"; s: Stroke; q?: number }
   | { t: "del"; ids: string[]; q?: number }
   | { t: "set"; strokes: Stroke[]; images?: BoardImage[]; q?: number } // full board (join, repair)
@@ -44,27 +42,9 @@ export type BoardMsg = (
   // move itself lands as a batch of "add"s, then a last "xf" with `done`). `d`: dx, dy, k, ax, ay;
   // `ids`/`imgs`: what is moving (in the first message, then once a second). An older tab ignores it.
   | { t: "xf"; id: string; ids?: string[]; imgs?: string[]; d?: [number, number, number, number, number]; done?: boolean }
-  // Asking for the board. `have`: what the asker already holds, so only the difference comes back
-  // (an older tab ignores it and sends the whole board). `q`: the asker's count, so a device opened
-  // fresh catches up with it before it answers.
-  | { t: "hello"; have?: Have; q?: number }
+  | { t: "hello" } // asking for the full board
   | { t: "rev"; n: number; last: string; d?: string; d2?: string; p?: BoardPage; v?: View; vg?: number; vb?: 0 | 1 } // heartbeat: item count, newest stroke, a fingerprint (`d2`: one that also knows where each thing is; older tabs ignore it), the page and the view (`vg`/`vb`: the view's gesture key), so the other side can self-check
 ) & { pg?: string };
-
-/**
- * What a device already holds, sent with "hello": each stroke and picture by id with a short
- * fingerprint of its current form. `keep`: made on the asking device and maybe still on its way, so
- * the answer never takes them off.
- */
-export type Have = { s: Array<[string, string]>; m: Array<[string, string]>; keep?: string[] };
-const fnv = (str: string) => {
-  let x = 2166136261;
-  for (let i = 0; i < str.length; i++) x = Math.imul(x ^ str.charCodeAt(i), 16777619);
-  return (x >>> 0).toString(36);
-};
-/** One stroke's fingerprint (from its packed copy, which both sides hold): the same things boardDigest looks at. */
-export const strokeSig = (s: Stroke) => fnv(`${s.kind}|${s.pts.length}|${s.text ?? ""}|${s.color}${s.pts.length ? `|${Math.round(s.pts[0][0])}|${Math.round(s.pts[0][1])}` : ""}`);
-export const imageSig = (m: BoardImage) => fnv(`${Math.round(m.x)}|${Math.round(m.y)}|${Math.round(m.w)}`);
 
 /**
  * A short fingerprint of a board (which strokes and pictures, in their current form). `withPlace`:
@@ -128,23 +108,9 @@ export class Ledger {
    * lower one. (A tablet opened fresh counts from zero; holding on to an older, higher number made
    * the laptop refuse everything the tablet wrote afterwards.)
    */
-  adopt(q: number, keepNewer = false) {
+  adopt(q: number) {
     this.floor = q;
-    // (`keepNewer`: changes numbered after that board overtook it on the way, and still count.)
-    if (!keepNewer) this.seen.clear();
-    else for (const [id, v] of this.seen) if (v <= q) this.seen.delete(id);
-  }
-  /** The count this device is at (sent with "hello"). */
-  now(): number {
-    return this.clock * 2 + this.tie;
-  }
-  /** The number of the last change heard about this stroke or picture (0: none). */
-  at(id: string): number {
-    return this.seen.get(id) ?? 0;
-  }
-  /** The number of the last full board or clear taken. */
-  get base(): number {
-    return this.floor;
+    this.seen.clear();
   }
   hear(q?: number) {
     if (q !== undefined) this.clock = Math.max(this.clock, Math.floor(q / 2));
@@ -198,7 +164,6 @@ function assembler(onMsg: (m: BoardMsg) => void) {
       a.got[p.i] = p.s;
       a.left--;
     }
-    a.at = now; // still arriving (a big board comes in over several seconds)
     open.set(p.id, a);
     if (a.left > 0) return;
     open.delete(p.id);
@@ -214,103 +179,34 @@ function deliver(m: BoardMsg, onMsg: (m: BoardMsg) => void) {
   else onMsg(m);
 }
 
-/** Previews and heartbeats: only worth sending while the link is up (the next one replaces them anyway). */
-const PASSING = new Set<BoardMsg["t"]>(["live", "view", "pt", "xf", "rev", "mag"]);
-/** A message of up to this many pieces goes at once; a bigger one (a full board) is fed out steadily. */
-const BURST = 6;
-const PACE_MS = 100;
-const PER_PACE = 2;
-
-/**
- * Sends messages over `raw`. A long class makes a full board of several megabytes: sent all at once,
- * that is a hundred or more messages in one go, which the live service answers by cutting the
- * connection (and each reconnect then asked for the whole board again). So a big message goes out
- * about 20 pieces a second, with the pen's small messages passing between them, and previews are
- * simply left out while the link is down instead of each becoming its own web request.
- */
-function sender(raw: (p: BoardMsg | Piece) => void, ready: () => boolean) {
-  let line: Array<{ p: BoardMsg | Piece; set: boolean }> = [];
-  let timer: ReturnType<typeof setInterval> | null = null;
-  let last = 0;
-  const stop = () => {
-    if (timer) clearInterval(timer);
-    timer = null;
-  };
-  const feed = () => {
-    // (A tab in the background runs its timers about once a second: it sends more each time.)
-    const now = Date.now();
-    const n = Math.min(20, Math.max(PER_PACE, Math.round(((now - last) / PACE_MS) * PER_PACE)));
-    last = now;
-    for (const x of line.splice(0, n)) raw(x.p);
-    if (!line.length) stop();
-  };
-  return {
-    send(m: BoardMsg) {
-      if (PASSING.has(m.t) && !ready()) return;
-      const ps = pieces(m);
-      if (ps.length <= BURST) {
-        for (const p of ps) raw(p);
-        return;
-      }
-      // A newer full board replaces one still waiting to go.
-      if (m.t === "set") line = line.filter((x) => !x.set);
-      for (const p of ps) line.push({ p, set: m.t === "set" });
-      if (!timer) {
-        last = Date.now();
-        timer = setInterval(feed, PACE_MS);
-        feed();
-      }
-    },
-    close: stop,
-  };
-}
-
-/** Why a "hello" may be due: joining for the first time, back after a dropped connection, or back on this tab. */
-export type HelloWhy = "join" | "rejoin" | "wake";
-export interface BoardLinkOptions {
-  /** Ask for the board on joining and on waking (viewers always do; both teacher devices too). */
-  askOnJoin?: boolean;
-  /**
-   * After a dropped connection, what to send first: the laptop's own recent writing, so work done
-   * while the Wi-Fi was down reaches the tablet.
-   */
-  beforeRejoin?: () => BoardMsg | null;
-  /**
-   * The "hello" for each occasion, or null for none (the board may check itself against the next
-   * heartbeat instead, which costs nothing when it missed nothing). Without it: a plain "hello".
-   */
-  hello?: (why: HelloWhy) => BoardMsg | null;
-}
-
 export function connectBoard(
   room: string,
   role: "teacher" | "viewer",
   onMsg: (m: BoardMsg) => void,
   /** viewers watching, and how many OTHER teacher devices (tablet or laptop) are here. */
   onPeople?: (viewers: number, teachers: number) => void,
-  { askOnJoin = role === "viewer", beforeRejoin, hello = () => ({ t: "hello" }) }: BoardLinkOptions = {},
+  /** Ask for the full board on joining and on waking (viewers always do; the laptop editor too). */
+  askOnJoin = role === "viewer",
+  /**
+   * After a dropped connection, what to send before asking for the board: the laptop's own board,
+   * so writing done while the Wi-Fi was down reaches the tablet instead of being replaced.
+   */
+  beforeRejoin?: () => BoardMsg | null,
 ): BoardLink {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const receive = assembler(onMsg);
 
   if (!url || !key) {
-    // (Local preview: the same pieces and pacing as the live link, over the browser's own channel.)
     const bc = new BroadcastChannel(`ht-board-${room}`);
-    bc.onmessage = (e) => receive(e.data as BoardMsg | Piece);
+    bc.onmessage = (e) => deliver(e.data as BoardMsg, onMsg);
     onPeople?.(0, role === "viewer" ? 1 : 0);
     let open = true;
-    const out = sender((p) => open && bc.postMessage(p), () => open);
-    if (askOnJoin)
-      setTimeout(() => {
-        const m = hello("join");
-        if (m) out.send(m);
-      }, 0);
+    const post = (m: BoardMsg) => open && bc.postMessage(m);
+    if (askOnJoin) setTimeout(() => post({ t: "hello" }), 0);
     return {
-      send: out.send,
+      send: post,
       close: () => {
         open = false;
-        out.close();
         bc.close();
       },
     };
@@ -324,22 +220,15 @@ export function connectBoard(
   });
   const presenceKey = `${role}-${Math.random().toString(36).slice(2, 8)}`;
   let ch: RealtimeChannel | null = null;
+  const receive = assembler(onMsg);
   let closed = false;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let joinedOnce = false;
-  // How long to wait before joining again: longer each time it fails in a row (a link that keeps
-  // dropping is not hammered), back to the start once it has held for a while.
-  let wait = 1500;
-  let steady: ReturnType<typeof setTimeout> | null = null;
   // Channels taken down on purpose: their closing must not start another rejoin.
   const dead = new WeakSet<RealtimeChannel>();
-  const out = sender(
-    (p) => void ch?.send({ type: "broadcast", event: "m", payload: p }),
-    () => ch?.state === "joined",
-  );
 
   // (Re)join the room. If the connection drops (Wi-Fi blip, laptop sleep),
-  // join again by itself and catch up, so nothing is missed.
+  // join again by itself and ask for the full board, so nothing is missed.
   const join = () => {
     if (closed) return;
     const c = sb.channel(`board:${room}`, { config: { broadcast: { self: false }, presence: { key: presenceKey } } });
@@ -356,26 +245,15 @@ export function connectBoard(
       if (dead.has(c)) return;
       if (status === "SUBSCRIBED") {
         void c.track({ role });
-        if (steady) clearTimeout(steady);
-        steady = setTimeout(() => {
-          steady = null;
-          wait = 1500;
-        }, 20_000);
-        const again = joinedOnce;
-        joinedOnce = true;
-        if (again && beforeRejoin) {
+        if (joinedOnce && beforeRejoin) {
           const mine = beforeRejoin();
-          if (mine) out.send(mine);
+          if (mine) for (const p of pieces(mine)) void c.send({ type: "broadcast", event: "m", payload: p });
         }
-        if (askOnJoin) {
-          const m = hello(again ? "rejoin" : "join");
-          if (m) out.send(m);
-        }
+        joinedOnce = true;
+        if (askOnJoin) void c.send({ type: "broadcast", event: "m", payload: { t: "hello" } });
       } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") && !closed) {
         // The link is down: nobody else is here as far as this device can tell.
         onPeople?.(0, 0);
-        if (steady) clearTimeout(steady);
-        steady = null;
         if (retry) return;
         retry = setTimeout(() => {
           retry = null;
@@ -385,8 +263,7 @@ export function connectBoard(
           // Fully gone first: joining straight away got the same broken channel back.
           dead.add(c);
           void sb.removeChannel(c).finally(join);
-        }, wait);
-        wait = Math.min(12_000, wait * 2);
+        }, 1500);
       }
     });
   };
@@ -394,19 +271,17 @@ export function connectBoard(
 
   // Coming back to the tab (laptop woke up): make sure we're still in sync.
   const onVisible = () => {
-    if (document.visibilityState !== "visible" || !askOnJoin) return;
-    const m = hello("wake");
-    if (m) out.send(m);
+    if (document.visibilityState === "visible" && askOnJoin) ch?.send({ type: "broadcast", event: "m", payload: { t: "hello" } });
   };
   document.addEventListener("visibilitychange", onVisible);
 
   return {
-    send: out.send,
+    send: (m) => {
+      for (const p of pieces(m)) void ch?.send({ type: "broadcast", event: "m", payload: p });
+    },
     close: () => {
       closed = true;
       if (retry) clearTimeout(retry);
-      if (steady) clearTimeout(steady);
-      out.close();
       document.removeEventListener("visibilitychange", onVisible);
       void sb.removeAllChannels();
     },

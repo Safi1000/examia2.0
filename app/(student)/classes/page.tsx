@@ -176,7 +176,7 @@ export default function ClassesPage() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-6 sm:pt-8">
       <div className="rise space-y-10">
-      <PageHeader title="Classes" eyebrow={`${dayRange(schedule.days)} · Pakistan time`}>
+      <PageHeader title="Classes" eyebrow={`${dayRange(schedule.days)}, Pakistan time`}>
         {today < getSchedule().termStarts && (
           <p>
             Classes start on {new Date(`${getSchedule().termStarts}T12:00:00+05:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}.
@@ -205,7 +205,7 @@ export default function ClassesPage() {
                   </span>
                   <span className="mt-0.5 block text-sm text-ink-3">
                     {levelName(s)}
-                    {s.joint && !s.cancelled ? " · joint class" : ""}
+                    {s.joint && !s.cancelled ? ", joint class" : ""}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
@@ -350,7 +350,7 @@ function RecordingList({
                             <span className="block text-base font-semibold text-ink">{r.subject}</span>
                             <span className="mt-0.5 block text-sm text-ink-3 tabular-nums">
                               {dayName(r.date)}
-                              {twoLevels && r.level ? ` · ${r.level}` : ""} · open until {closesLabel(r.closesAt)}
+                              {twoLevels && r.level ? `, ${r.level}` : ""}, open until {closesLabel(r.closesAt)}
                             </span>
                           </span>
                           {seen ? (

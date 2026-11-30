@@ -7,7 +7,7 @@ import { FarewellPublic } from "@/components/student/FarewellScreen";
  * sitemap.
  */
 export const metadata: Metadata = {
-  title: "Thank you · Hamza Teaches",
+  title: "Thank you: Hamza Teaches",
   robots: { index: false, follow: false },
 };
 

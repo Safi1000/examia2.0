@@ -292,7 +292,7 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
               className="group flex min-h-11 items-center gap-2 text-left text-xs text-white/70 transition-colors duration-150 hover:text-white"
             >
               <WorldGlyph />
-              <span className="[text-shadow:0_1px_8px_rgba(0,0,0,.5)]">{surprise ? `Surprise me · ${world.title}` : world.title}</span>
+              <span className="[text-shadow:0_1px_8px_rgba(0,0,0,.5)]">{surprise ? `Surprise me: ${world.title}` : world.title}</span>
             </button>
             {tray && (
               <WorldPicker

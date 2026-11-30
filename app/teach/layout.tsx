@@ -9,7 +9,7 @@ import { ScheduleGate } from "@/components/ScheduleGate";
  * so a long class never logs out. Teacher sign-in only.
  */
 export const metadata: Metadata = {
-  title: "Whiteboard · Hamza Teaches",
+  title: "Whiteboard: Hamza Teaches",
   robots: { index: false, follow: false },
 };
 

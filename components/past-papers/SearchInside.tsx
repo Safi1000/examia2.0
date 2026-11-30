@@ -207,7 +207,7 @@ export function SearchInside({ syllabi, suggestions }: { syllabi: Array<{ code: 
                       <span className="text-base font-semibold tabular-nums text-foreground underline-offset-4 group-hover:underline">{h.c}</span>
                       <span className="text-sm tabular-nums text-faint">
                         Page {h.p}
-                        {h.n > 1 ? ` · ${h.n} mentions` : ""}
+                        {h.n > 1 ? `, ${h.n} mentions` : ""}
                       </span>
                     </span>
                     <span className="block text-sm text-muted-foreground">{h.l}</span>

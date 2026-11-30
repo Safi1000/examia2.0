@@ -742,7 +742,7 @@ export default function FocusMode({
     // Not timing (the receipt): nothing of the session stays on the lock screen.
     if (!running) return clearLockScreen();
     showOnLockScreen(
-      { title: held ? "Paused" : phase === "rest" ? `Break · ${minsLeft} min left` : `${minsLeft} min left`, subject, totalMs: total, leftMs: left, paused: held },
+      { title: held ? "Paused" : phase === "rest" ? `Break, ${minsLeft} min left` : `${minsLeft} min left`, subject, totalMs: total, leftMs: left, paused: held },
       // Stop on the lock screen only pauses: one touch in the notification shade never ends the whole session.
       { play: resume, pause, stop: pause },
     );
@@ -750,7 +750,7 @@ export default function FocusMode({
   }, [running, minsLeft, held, phase, subject]);
   useEffect(() => {
     if (!running) return setTitleOverride(null);
-    setTitleOverride(`${clock(left)} · ${held ? "Paused" : phase === "rest" ? "Break" : subject}`);
+    setTitleOverride(`${clock(left)} ${held ? "Paused" : phase === "rest" ? "Break" : subject}`);
   }, [running, left, phase, subject, held]);
 
   // ---- While a block runs only the clock, the line and the world show. One tap brings the controls back;

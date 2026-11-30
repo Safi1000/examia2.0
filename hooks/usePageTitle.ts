@@ -12,7 +12,7 @@ export function pageTitle(pathname: string, map: Record<string, string>, suffix:
   const key = Object.keys(map)
     .filter((p) => pathname === p || pathname.startsWith(`${p}/`))
     .sort((a, b) => b.length - a.length)[0];
-  return key ? `${map[key]} · ${suffix}` : suffix;
+  return key ? `${map[key]}: ${suffix}` : suffix;
 }
 
 /**

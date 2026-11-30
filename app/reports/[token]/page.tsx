@@ -101,7 +101,7 @@ export async function generateMetadata({
   const { token } = await params;
   const report = await fetchReport(token);
   // A private page either way: never in search results, even when the link no longer works.
-  if (typeof report === "string") return { title: `Report · ${COMPANY_NAME}`, robots: NO_INDEX };
+  if (typeof report === "string") return { title: `Report: ${COMPANY_NAME}`, robots: NO_INDEX };
 
   // WhatsApp reads these to build the preview card on the link.
   const title = `${whose(report.student_name)} report for ${monthLabel(report.month)}`;

@@ -255,7 +255,7 @@ export function reportData(db: Database, studentId: string, month: string, teach
   // Short, scannable actions: a label and the specifics, nothing more.
   const nextSteps: string[] = [];
   if (focus.length) nextSteps.push(`Extra practice: ${focus.map((f) => f.name).slice(0, 2).join(", ")}`);
-  if (upcoming.length) nextSteps.push(`Next test: ${upcoming[0].title} · ${fmt(upcoming[0].closes)}`);
+  if (upcoming.length) nextSteps.push(`Next test: ${upcoming[0].title}, ${fmt(upcoming[0].closes)}`);
   if (missed.length) nextSteps.push(`Catch up: ${missed.length} missed test${missed.length === 1 ? "" : "s"}`);
   if (attendance && attendance.percent < 85) nextSteps.push("Attend every class");
 

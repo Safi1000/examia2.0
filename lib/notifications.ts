@@ -84,12 +84,12 @@ export function testCountdown(
 // Timestamps
 // ---------------------------------------------------------------------------
 
-/** "15 July 2026 • 09:00 AM" — the brief wants date and time always together. */
+/** "15 July 2026, 09:00 AM" — the brief wants date and time always together. */
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true });
-  return `${date} • ${time.toUpperCase()}`;
+  return `${date}, ${time.toUpperCase()}`;
 }
 
 /** "Just now", "5 minutes ago", "2 hours ago", "Yesterday", "12 Mar 2026". */

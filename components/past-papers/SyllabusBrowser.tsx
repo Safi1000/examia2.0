@@ -203,12 +203,12 @@ export function SyllabusBrowser({ series, papers }: { series: BrowserSeries[]; p
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-semibold leading-snug text-foreground">
                           Paper {p.num}
-                          {p.title ? ` · ${p.title}` : ""}
+                          {p.title ? `, ${p.title}` : ""}
                         </span>
                         <span className="mt-0.5 block text-sm tabular-nums text-muted-foreground">
                           {p.pv.length > 1 ? `Variant ${p.pv.slice(-1)}` : ""}
-                          {p.minutes ? ` · ${time(p.minutes)}` : ""}
-                          {p.marks ? ` · ${p.marks} marks` : ""}
+                          {p.minutes ? `, ${time(p.minutes)}` : ""}
+                          {p.marks ? `, ${p.marks} marks` : ""}
                         </span>
                         {d ? (
                           <span className="mt-1 block text-sm font-semibold tabular-nums text-success">

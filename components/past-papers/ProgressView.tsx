@@ -100,8 +100,8 @@ export function ProgressView({ syllabi, exam }: { syllabi: ProgressSyllabus[]; e
             </h2>
             <p className="text-sm tabular-nums text-muted-foreground">
               {papers.length} {papers.length === 1 ? "paper" : "papers"}
-              {avg != null ? ` · average ${avg}%` : ""}
-              {asked ? ` · ${asked} questions` : ""}
+              {avg != null ? `, average ${avg}%` : ""}
+              {asked ? `, ${asked} questions` : ""}
             </p>
           </div>
 

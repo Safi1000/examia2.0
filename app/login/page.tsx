@@ -78,7 +78,7 @@ export default function StudentLoginPage() {
     // The script "Welcome." is off white here, so the logo is the one brand gold and Sign in turns gold when ready.
     <div className="contents [&_p[style*='font-caveat']]:!text-ink">
     <AuthShell
-      kicker="Private · Students only"
+      kicker="Private, students only"
       title="Student sign in"
       greeting="Welcome."
       onSecret={() => router.push("/admin")}

@@ -43,11 +43,11 @@ export const metadata: Metadata = {
 };
 
 const CODES: Record<string, string> = {
-  "accounting/o-level-igcse": "7707 · 0452",
+  "accounting/o-level-igcse": "7707, 0452",
   "accounting/a-level": "9706",
-  "business/o-level-igcse": "7081 · 0264",
+  "business/o-level-igcse": "7081, 0264",
   "business/a-level": "9609",
-  "economics/o-level-igcse": "2281 · 0455",
+  "economics/o-level-igcse": "2281, 0455",
   "economics/a-level": "9708",
 };
 

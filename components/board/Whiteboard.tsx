@@ -71,7 +71,7 @@ import {
   xformImage,
   xformStroke,
 } from "@/components/board/engine";
-import { boardDigest, connectBoard, imageSig, Ledger, strokeSig, type BoardLink, type BoardMsg, type Have, type HelloWhy } from "@/components/board/sync";
+import { boardDigest, connectBoard, Ledger, type BoardLink, type BoardMsg } from "@/components/board/sync";
 import { deleteBoard, loadBoard, loadIndex, saveBoard, saveIndex, type BoardPage } from "@/components/board/storage";
 import { useDatabase } from "@/lib/data/store";
 import { LEVEL_LABEL, classBoardPages, classPageId, liveSlotsOn, pkDate, slotKey } from "@/lib/timetable";
@@ -1536,60 +1536,14 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     [dropSolo, saveSolo],
   );
 
-  // The laptop: what it made that the tablet has not yet been seen to hold (id, the number it went out
-  // with, its page). Emptied each time the tablet's heartbeat matches this board. If the link drops,
-  // or the boards differ, these go again once with the SAME number, so the tablet takes what it
-  // missed and still refuses anything it has since rubbed out.
-  const unsure = useRef(new Map<string, { q: number; pg: string; img: boolean; tried: boolean }>());
-  const noteMine = useCallback((m: BoardMsg) => {
-    const pg = pageRef.current.id;
-    for (const x of m.t === "batch" ? m.ms : [m]) {
-      if (x.t === "add" && x.q !== undefined) unsure.current.set(x.s.id, { q: x.q, pg, img: false, tried: false });
-      else if (x.t === "img" && x.q !== undefined) unsure.current.set(x.m.id, { q: x.q, pg, img: true, tried: false });
-      else if (x.t === "del" || x.t === "imgdel") for (const id of x.ids) unsure.current.delete(id);
-      else if (x.t === "clear") unsure.current.clear();
-    }
-  }, []);
-  /** Those still on this page's board, as one message with their first numbers (null: none). Each goes once. */
-  const mineAgain = useCallback((): BoardMsg | null => {
-    const pg = pageRef.current.id;
-    const ms: BoardMsg[] = [];
-    for (const [id, u] of unsure.current) {
-      if (u.pg !== pg || u.tried) continue;
-      unsure.current.set(id, { ...u, tried: true });
-      if (u.img) {
-        const m = images.current.find((x) => x.id === id);
-        if (m && !m.url.startsWith("blob:")) ms.push({ t: "img", m, q: u.q, pg });
-      } else {
-        const x = strokes.current.find((y) => y.id === id);
-        if (x) ms.push({ t: "add", s: packOnce(x), q: u.q, pg });
-      }
-    }
-    return ms.length ? { t: "batch", ms } : null;
-  }, []);
-
   // Everything goes to the private room: just Hamza's tablet and laptop, nobody else.
   const send = useCallback(
     (m: BoardMsg) => {
       if (!lead) noteSolo(m);
-      const st = stampMsg(ledger, m);
-      if (!lead) noteMine(st);
-      link.current?.send(tagPage(st, pageRef.current.id));
+      link.current?.send(tagPage(stampMsg(ledger, m), pageRef.current.id));
     },
-    [ledger, lead, noteSolo, noteMine],
+    [ledger, lead, noteSolo],
   );
-  // The board's fingerprints for the heartbeat, worked out again only when the board has changed
-  // (the lists are replaced, never edited in place): on a long class that was two passes over every
-  // stroke, every two seconds, on both devices.
-  const marks = useRef<{ s: Stroke[] | null; m: BoardImage[] | null; n: number; d: string; d2: string }>({ s: null, m: null, n: 0, d: "", d2: "" });
-  const boardMarks = useCallback(() => {
-    const c = marks.current;
-    if (c.s !== strokes.current || c.m !== images.current) {
-      const shared = images.current.filter((x) => !x.url.startsWith("blob:"));
-      marks.current = { s: strokes.current, m: images.current, n: strokes.current.length + shared.length, d: boardDigest(strokes.current, shared), d2: boardDigest(strokes.current.map(packOnce), shared, true) };
-    }
-    return marks.current;
-  }, []);
   const fullBoard = useCallback(
     (): BoardMsg => ({ t: "set", strokes: strokes.current.map(packOnce), images: images.current.filter((m) => !m.url.startsWith("blob:")) }),
     [],
@@ -1611,12 +1565,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const gotBoard = useRef(false);
   const resync = useRef<"join" | "rev">("join");
   const revMiss = useRef(0);
-  // Putting a difference right: how many tries in a row have not worked, and when the next may go.
-  const repair = useRef({ fails: 0, gate: 0 });
-  // The newest preview of the other device's stroke taken (see "live").
-  const liveSeq = useRef({ id: "", k: 0 });
-  // Set below (it reads the board): the "hello" for joining, rejoining and coming back to the tab.
-  const helloRef = useRef<(why: HelloWhy) => BoardMsg | null>(() => ({ t: "hello" }));
   // The last view heard from the other device (the laptop also places new pictures there).
   const teacherView = useRef<View | null>(null);
   // Who leads the view (see "the view, both ways" further down): the key of the gesture that leads,
@@ -1804,21 +1752,16 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       "teacher",
       (m) => (early ? early.push(m) : onRemote.current(m)),
       (_viewers, others) => onPeople(others),
-      {
-        askOnJoin: true,
-        // Back after a dropped connection: the laptop sends only its own recent writing (it used to
-        // send its whole board, and then ask for the tablet's whole board, on every reconnect).
-        beforeRejoin: lead ? undefined : mineAgain,
-        hello: (why) => helloRef.current(why),
-      },
+      true,
+      lead ? undefined : () => tagPage(stampMsg(ledger, fullBoard()), pageRef.current.id),
     );
     // Heartbeat (tablet only): the laptop and students compare it with what they have and fetch the board again if behind.
     const beat = lead
       ? setInterval(() => {
-          const k = boardMarks();
+          const shared = images.current.filter((m) => !m.url.startsWith("blob:"));
           const { w, h } = screen.current;
           // The view goes too: a "view" message that got lost is put right within two seconds.
-          send({ t: "rev", n: k.n, last: strokes.current[strokes.current.length - 1]?.id ?? "", d: k.d, d2: k.d2, p: pageRef.current, ...(w && h ? { v: sharedView(w, h), vg: viewKey.current.g, vb: viewKey.current.by } : {}) });
+          send({ t: "rev", n: strokes.current.length + shared.length, last: strokes.current[strokes.current.length - 1]?.id ?? "", d: boardDigest(strokes.current, shared), d2: boardDigest(strokes.current.map(packOnce), shared, true), p: pageRef.current, ...(w && h ? { v: sharedView(w, h), vg: viewKey.current.g, vb: viewKey.current.by } : {}) });
         }, 2000)
       : undefined;
     return () => {
@@ -1830,7 +1773,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       clearInterval(beat);
       link.current?.close();
     };
-  }, [room, storeKey, keyFor, requestDraw, send, screen, fullBoard, lead, ledger, persist, camsKey, soloKey, mineAgain, boardMarks]);
+  }, [room, storeKey, keyFor, requestDraw, send, screen, fullBoard, lead, ledger, persist, camsKey, soloKey]);
 
 
   // Keeps the text box on its words while the board pans or zooms.
@@ -2307,83 +2250,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     requestDraw();
     syncMeta();
   };
-  // ---- putting a difference right without sending the whole board
-  // (A long class is several megabytes. Sending all of it for one missed stroke, or on every
-  // reconnect, is what made the laptop lag and blink late in a lesson: 30 Nov 2026.)
-  /**
-   * The answer to a "hello" that says what the asker holds. The tablet: what the laptop lacks or
-   * holds in an older form, and what it should let go ("same": nothing; null: so much that the
-   * whole board is simpler). The laptop: only what the tablet has never been sent.
-   */
-  const difference = (have: Have): BoardMsg | "same" | null => {
-    const mineS = strokes.current.map(packOnce);
-    const mineI = images.current.filter((x) => !x.url.startsWith("blob:"));
-    const hs = new Map(have.s);
-    const hm = new Map(have.m);
-    if (!lead) {
-      const s = mineS.filter((x) => !hs.has(x.id));
-      const im = mineI.filter((x) => !hm.has(x.id));
-      return s.length || im.length ? { t: "set", strokes: s, images: im } : "same";
-    }
-    const add = mineS.filter((x) => hs.get(x.id) !== strokeSig(x));
-    const addI = mineI.filter((x) => hm.get(x.id) !== imageSig(x));
-    if (add.length > 1500 || add.length > mineS.length * 0.6 + 40) return null;
-    const keep = new Set(have.keep ?? []);
-    const ids = new Set(mineS.map((x) => x.id));
-    const idsI = new Set(mineI.map((x) => x.id));
-    const del = have.s.map((x) => x[0]).filter((id) => !ids.has(id) && !keep.has(id));
-    const delI = have.m.map((x) => x[0]).filter((id) => !idsI.has(id) && !keep.has(id));
-    const ms: BoardMsg[] = [];
-    if (del.length) ms.push({ t: "del", ids: del });
-    if (delI.length) ms.push({ t: "imgdel", ids: delI });
-    for (const x of add) ms.push({ t: "add", s: x });
-    for (const x of addI) ms.push({ t: "img", m: x });
-    return ms.length ? { t: "batch", ms } : "same";
-  };
-  /** What this device holds, for a "hello". `keep`: its own writing that may still be on its way. */
-  const haveNow = (keep: string[] = []): Have => ({
-    s: strokes.current.map((x) => [x.id, strokeSig(packOnce(x))]),
-    m: images.current.filter((x) => !x.url.startsWith("blob:")).map((x) => [x.id, imageSig(x)]),
-    ...(keep.length ? { keep } : {}),
-  });
-  /** The laptop, when its board and the tablet's differ: ask for just the difference. */
-  const askDifference = () => {
-    const pid = pageRef.current.id;
-    // Its recent writing the tablet may have missed goes again (once, with its first number)...
-    const again = mineAgain();
-    const keep: string[] = [];
-    if (again?.t === "batch") for (const x of again.ms) keep.push(x.t === "add" ? x.s.id : x.t === "img" ? x.m.id : "");
-    // ...and what was made here while the tablet was away (as it does with a full board).
-    const mine = solo.current.get(pid);
-    if (mine?.size) {
-      solo.current.delete(pid);
-      saveSolo();
-      for (const x of strokes.current) if (mine.has(x.id)) send({ t: "add", s: packStroke(x) });
-      for (const x of images.current) if (mine.has(x.id) && !x.url.startsWith("blob:")) send({ t: "img", m: x });
-      keep.push(...mine);
-    }
-    // Sent once: from here the tablet's word on them is final.
-    for (const [id, u] of unsure.current) if (u.pg === pid && !u.tried) unsure.current.set(id, { ...u, tried: true });
-    if (again) link.current?.send(again);
-    link.current?.send({ t: "hello", q: ledger.now(), have: haveNow(keep) });
-  };
-  useEffect(() => {
-    helloRef.current = (why) => {
-      // Joining: the whole board, as always.
-      if (why === "join") return { t: "hello", q: ledger.now() };
-      if (!lead) {
-        // The laptop, back after a dropped link or on this tab again: the tablet's next heartbeat
-        // (within two seconds) says whether anything was missed. Usually nothing was, and nothing
-        // is sent at all; one difference is enough to put it right.
-        revMiss.current = 1;
-        return null;
-      }
-      // The tablet back on its tab heard everything meanwhile. After a dropped link it asks the
-      // laptop only for what it has never been sent.
-      return why === "wake" ? null : { t: "hello", q: ledger.now(), have: haveNow() };
-    };
-  });
-
   // Messages from the other device. Every change is checked against the ledger first, so one that
   // arrives late, twice or out of order can never undo something newer.
   useEffect(() => {
@@ -2399,9 +2265,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           // The other device asked for the board: answer it on this channel only (page first).
           if (lead) link.current?.send({ t: "page", p: pageRef.current });
           if (lead) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current });
-          // It said what it holds: only the difference goes (null: too far apart, the whole board).
-          const part = m.have ? difference(m.have) : null;
-          if (part !== "same") link.current?.send(tagPage(stampMsg(ledger, part ?? fullBoard()), pageRef.current.id));
+          link.current?.send(tagPage(stampMsg(ledger, fullBoard()), pageRef.current.id));
           // And the view, from whichever device leads it.
           if (owning() && (lead || peerTwoWay.current)) sendViewNow(true);
           return;
@@ -2466,30 +2330,22 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
             if (newer > 0) viewKey.current = { g: rk.g, by: rk.by === myBy ? ((1 - myBy) as 0 | 1) : (rk.by as 0 | 1) };
             pushSample(m.v, undefined, true, `${rk.g}|${rk.by}`);
           }
-          const mk = boardMarks();
+          const shared = images.current.filter((x) => !x.url.startsWith("blob:"));
           // (A tablet that sends `d2` is checked against where things are, too; an older one as before.)
-          const same = m.d2 !== undefined ? mk.d2 === m.d2 : m.d !== undefined ? mk.d === m.d : mk.n === m.n && (strokes.current[strokes.current.length - 1]?.id ?? "") === m.last;
-          // Behind twice in a row (not just a stroke in flight): put it right.
+          const same =
+            m.d2 !== undefined
+              ? boardDigest(strokes.current.map(packOnce), shared, true) === m.d2
+              : m.d !== undefined
+              ? boardDigest(strokes.current, shared) === m.d
+              : strokes.current.length + shared.length === m.n && (strokes.current[strokes.current.length - 1]?.id ?? "") === m.last;
+          // Behind twice in a row (not just a stroke in flight): take the tablet's board.
           revMiss.current = same ? 0 : revMiss.current + 1;
-          if (same) {
-            // The tablet has everything on this page, so nothing made here is still waiting.
-            dropSolo(null);
-            for (const [id, u] of unsure.current) if (u.pg === pageRef.current.id) unsure.current.delete(id);
-            repair.current = { fails: 0, gate: 0 };
-          }
+          // The tablet has everything on this page, so nothing made here alone is still waiting.
+          if (same) dropSolo(null);
           if (revMiss.current >= 2) {
             revMiss.current = 0;
-            const R = repair.current;
-            const now = Date.now();
-            if (now < R.gate) return;
             resync.current = "rev";
-            // First only the difference (a few strokes, however full the page). Still different after
-            // that: the tablet's whole board, and then less and less often, so two boards that will
-            // not agree can never flood the link with full boards (which froze the pen and the view).
-            if (R.fails === 0) askDifference();
-            else link.current?.send({ t: "hello", q: ledger.now() });
-            R.gate = now + (R.fails === 0 ? 3000 : Math.min(60_000, 8000 * 2 ** (R.fails - 1)));
-            R.fails++;
+            link.current?.send({ t: "hello" });
           }
           return;
         }
@@ -2501,12 +2357,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           // The final stroke already came: this preview is stale. (Not for typed words: editing them
           // removes the old version first, and their previews arrive in order.)
           if (m.s.kind !== "text" && ledger.known(m.s.id)) return;
-          // An older preview arriving after a newer one (the link was busy): left out. Taken, it cut
-          // the line being written back to where it was a moment before.
-          if (m.k !== undefined) {
-            if (liveSeq.current.id === m.s.id && m.k <= liveSeq.current.k) return;
-            liveSeq.current = { id: m.s.id, k: m.k };
-          }
           if (m.from) {
             // Just the newest points: add them to what's on screen (if a part went missing, wait for the next whole one).
             const have = remoteLive.current;
@@ -2590,29 +2440,18 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           // The laptop always takes the tablet's board as the truth (catching up, or opening while
           // the tablet is on): merging its own older copy would bring back what was erased.
           resync.current = "join";
-          // A full board travels in pieces over a few seconds, and what is written meanwhile passes it
-          // on the way. Anything numbered after this board was put together is newer than it: it
-          // stays as it is here (written, moved or rubbed out), instead of blinking away until the
-          // next check. (Only for a board numbered after the last one: a tablet opened fresh counts
-          // from zero, and its board is taken whole, as before.)
-          const q0 = m.q;
-          const inOrder = q0 !== undefined && q0 > ledger.base;
-          const newer = (id: string) => inOrder && ledger.at(id) > q0;
-          const base = inOrder ? theirs.filter((x) => !newer(x.id)) : theirs;
-          const baseI = inOrder ? theirImgs.filter((x) => !newer(x.id)) : theirImgs;
-          const haveS = new Set(base.map((x) => x.id));
-          const haveI = new Set(baseI.map((x) => x.id));
+          const haveS = new Set(theirs.map((x) => x.id));
+          const haveI = new Set(theirImgs.map((x) => x.id));
           // Two things of its own stay: a picture still uploading (it reaches the tablet when it is
           // done), and what was made here while the tablet was away, which goes to the tablet now.
           const mine = solo.current.get(pid);
-          const keepS = mine?.size ? strokes.current.filter((x) => mine.has(x.id) && !haveS.has(x.id) && !newer(x.id)) : [];
-          const keepI = images.current.filter((x) => !haveI.has(x.id) && !newer(x.id) && (x.url.startsWith("blob:") || !!mine?.has(x.id)));
-          strokes.current = [...base, ...keepS, ...(inOrder ? strokes.current.filter((x) => newer(x.id)) : [])];
-          images.current = [...baseI, ...keepI, ...(inOrder ? images.current.filter((x) => newer(x.id)) : [])];
-          // The stroke being written on the other device stays on screen unless the board now has it.
-          if (remoteLive.current && (haveS.has(remoteLive.current.id) || remoteLive.current.kind === "text")) remoteLive.current = null;
+          const keepS = mine?.size ? strokes.current.filter((x) => mine.has(x.id) && !haveS.has(x.id)) : [];
+          const keepI = images.current.filter((x) => !haveI.has(x.id) && (x.url.startsWith("blob:") || !!mine?.has(x.id)));
+          strokes.current = [...theirs, ...keepS];
+          images.current = [...theirImgs, ...keepI];
+          remoteLive.current = null;
           // The tablet's numbers are taken as they are, even lower ones (a tablet opened fresh).
-          if (q0 !== undefined) ledger.adopt(q0, inOrder);
+          if (m.q !== undefined) ledger.adopt(m.q);
           if (selectedRef.current && !images.current.some((x) => x.id === selectedRef.current)) select(null);
           const giveBack = (ss: Stroke[], ii: BoardImage[]) => {
             for (const x of ss) send({ t: "add", s: packStroke(x) });
@@ -3237,7 +3076,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const from = s.kind === "ink" && k.n > 4 && k.times % 20 !== 0 ? k.n - 4 : 0;
     const packed = packStroke(from ? { ...s, pts: s.pts.slice(from) } : s);
     k.n = s.pts.length;
-    send(from ? { t: "live", s: packed, from, k: k.times } : { t: "live", s: packed, k: k.times });
+    send(from ? { t: "live", s: packed, from } : { t: "live", s: packed });
   };
 
   // Where the eraser was a moment ago (world), so a quick rub also catches thin lines it jumped over.

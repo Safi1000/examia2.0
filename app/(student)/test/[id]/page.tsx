@@ -717,7 +717,7 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
   const openLeave = useCallback(() => setLeaveOpen(true), []);
   useLeaveGuard(sittingNow && !timeUp && !submitting, openLeave);
   // Time left in the browser tab, so it shows even on another tab.
-  useDocumentTitle(sittingNow && test ? `${formatCountdown(remaining)} · ${test.title}` : null);
+  useDocumentTitle(sittingNow && test ? `${formatCountdown(remaining)} ${test.title}` : null);
 
   // Back online after a failed hand-in: try again by itself, once per
   // reconnection (never in a loop while the signal is merely weak).

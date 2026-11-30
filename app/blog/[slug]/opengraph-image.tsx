@@ -28,7 +28,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         }}
       >
         <div style={{ display: "flex", fontSize: 24, letterSpacing: 6, color: "#FBC159", fontWeight: 700 }}>
-          {a ? `${a.subject} · ${a.level}`.toUpperCase() : "HAMZA TEACHES"}
+          {a ? `${a.subject}: ${a.level}`.toUpperCase() : "HAMZA TEACHES"}
         </div>
         <div style={{ display: "flex", fontSize: 64, fontWeight: 800, lineHeight: 1.08, letterSpacing: -1.5, maxWidth: 1040 }}>
           {a?.title ?? "The Exam Room"}

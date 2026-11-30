@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from "next";
  * /board-lab itself now forwards to the teacher console.
  */
 export const metadata: Metadata = {
-  title: "Board · Hamza Teaches",
+  title: "Board: Hamza Teaches",
   robots: { index: false, follow: false },
 };
 

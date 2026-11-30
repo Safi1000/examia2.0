@@ -71,7 +71,7 @@ export function ElasticityCalculator() {
           {revenue && (
             <Result
               label="Total revenue"
-              value={`${fmt(revenue.before)} → ${fmt(revenue.after)}`}
+              value={`${fmt(revenue.before)} to ${fmt(revenue.after)}`}
               note={revenueMove > 0 ? "Revenue rose." : revenueMove < 0 ? "Revenue fell." : "Revenue stayed the same."}
             />
           )}

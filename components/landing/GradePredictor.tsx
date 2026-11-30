@@ -139,7 +139,7 @@ export function GradePredictor({ initial }: { initial?: { subject: Subject; qual
           <Segmented legend="1. Subject" name={`${uid}-s`} options={SUBJECTS} value={subject} onChange={reset(setSubject)} />
           <Segmented
             legend="2. Level"
-            hint={syl ? `Cambridge board · syllabus ${syl.code}` : undefined}
+            hint={syl ? `Cambridge board, syllabus ${syl.code}` : undefined}
             name={`${uid}-q`}
             options={QUALIFICATIONS}
             value={qual}

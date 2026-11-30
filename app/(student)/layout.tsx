@@ -79,7 +79,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   }, [session, initializing, loadFailed, router]);
   // Tab title per page; the test runner sets its own (the countdown).
   useDocumentTitle(
-    /^\/test\/[^/]+$/.test(pathname) ? null : /^\/test\/[^/]+\/submitted$/.test(pathname) ? "Handed in · Hamza Teaches" : pageTitle(pathname, TITLES, "Hamza Teaches"),
+    /^\/test\/[^/]+$/.test(pathname) ? null : /^\/test\/[^/]+\/submitted$/.test(pathname) ? "Handed in: Hamza Teaches" : pageTitle(pathname, TITLES, "Hamza Teaches"),
   );
   // Groundwork minutes from a session that was cut off (closed app, flat
   // battery) are added once that session is clearly over.

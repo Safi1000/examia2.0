@@ -68,12 +68,12 @@ export const EXAM_PAPERS: ExamPaper[] = [
   P("A2", "Accounting", 4, "9706/42", "2027-05-25", 60),
   P("A2", "Economics", 3, "9708/32", "2027-06-11", 75, true),
   // O Level and IGCSE (same dates for both)
-  P("O", "Business", 1, "7081/12 · 0264/12", "2027-05-12", 90),
-  P("O", "Accounting", 2, "7707/22 · 0452/22", "2027-05-19", 105),
-  P("O", "Business", 2, "7081/22 · 0264/22", "2027-05-21", 90),
-  P("O", "Economics", 2, "2281/22 · 0455/22", "2027-05-26", 120),
-  P("O", "Accounting", 1, "7707/12 · 0452/12", "2027-06-03", 90, true),
-  P("O", "Economics", 1, "2281/12 · 0455/12", "2027-06-11", 60, true),
+  P("O", "Business", 1, "7081/12, 0264/12", "2027-05-12", 90),
+  P("O", "Accounting", 2, "7707/22, 0452/22", "2027-05-19", 105),
+  P("O", "Business", 2, "7081/22, 0264/22", "2027-05-21", 90),
+  P("O", "Economics", 2, "2281/22, 0455/22", "2027-05-26", 120),
+  P("O", "Accounting", 1, "7707/12, 0452/12", "2027-06-03", 90, true),
+  P("O", "Economics", 1, "2281/12, 0455/12", "2027-06-11", 60, true),
 ].sort((a, b) => a.date.localeCompare(b.date) || a.subject.localeCompare(b.subject));
 
 /** Whole days from today (Pakistan) to a date; 0 on the day, negative once it has passed. */

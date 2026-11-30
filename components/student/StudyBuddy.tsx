@@ -151,7 +151,7 @@ export function StudyBuddy({
           </p>
           <p className="text-sm text-ink-3">
             {level.name} level
-            {stats.streak > 1 && ` · ${stats.streak} day streak`}
+            {stats.streak > 1 && `, ${stats.streak} day streak`}
           </p>
         </div>
         <button

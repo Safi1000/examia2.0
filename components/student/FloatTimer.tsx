@@ -80,7 +80,7 @@ function drawFrame(c: HTMLCanvasElement, v: FloatView) {
   ctx.textAlign = "left";
   ctx.fillStyle = accent;
   ctx.font = `700 22px ${font}`;
-  const label = (v.paused ? "PAUSED" : v.phase === "rest" ? "BREAK" : "FOCUS") + (v.phase === "focus" ? `  ·  ${v.subject.toUpperCase()}` : "");
+  const label = (v.paused ? "PAUSED" : v.phase === "rest" ? "BREAK" : "FOCUS") + (v.phase === "focus" ? `: ${v.subject.toUpperCase()}` : "");
   ctx.fillText(label.slice(0, 40), 40, 58);
 
   ctx.fillStyle = v.paused ? "rgba(255,255,255,.55)" : "#ffffff";
@@ -330,7 +330,7 @@ function MiniTimer({ view, actions }: { view: FloatView; actions: Actions }) {
     <div className="flex h-full select-none flex-col justify-between bg-[#0f1214] p-5 text-white" style={{ fontFamily: "inherit" }}>
       <div className="flex items-center justify-between gap-3">
         <p className={`truncate text-sm font-semibold ${rest ? "text-[#7FD1A6]" : "text-[#FBC159]"}`}>
-          {view.paused ? "Paused" : rest ? "Break" : `Focus · ${view.subject}`}
+          {view.paused ? "Paused" : rest ? "Break" : `Focus: ${view.subject}`}
         </p>
       </div>
       <div>

@@ -37,7 +37,7 @@ export function AnnouncementsPanel({ student }: { student: Student }) {
                 {/* Spans, not paragraphs (a button can't hold one). A long link wraps instead of running off the card. */}
                 <span className={`block whitespace-pre-line break-words text-base text-ink [overflow-wrap:anywhere] ${isOpen ? "" : "line-clamp-2"}`}>{a.body}</span>
                 <span className="mt-0.5 block text-sm text-ink-3">
-                  {a.pinned ? "Pinned · " : ""}
+                  {a.pinned ? "Pinned, " : ""}
                   {formatDate(a.createdAt)}
                 </span>
               </button>

@@ -50,7 +50,7 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
     levels: [
       {
         level: "O Level / IGCSE",
-        codes: "O Level 7707 · IGCSE 0452",
+        codes: "O Level 7707, IGCSE 0452",
         title: "The foundations",
         body: "Double entry, the trial balance, and a full set of final accounts from a blank page.",
         topics: [
@@ -103,7 +103,7 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
     levels: [
       {
         level: "O Level / IGCSE",
-        codes: "O Level 7081 / 7115 · IGCSE 0264 / 0450",
+        codes: "O Level 7081 / 7115, IGCSE 0264 / 0450",
         title: "The foundations",
         body: "Business types, the marketing mix, and how a firm actually reaches a decision.",
         topics: [
@@ -162,7 +162,7 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
     levels: [
       {
         level: "O Level / IGCSE",
-        codes: "O Level 2281 · IGCSE 0455",
+        codes: "O Level 2281, IGCSE 0455",
         title: "The foundations",
         body: "Supply, demand, and why a price moves the way it does.",
         topics: [

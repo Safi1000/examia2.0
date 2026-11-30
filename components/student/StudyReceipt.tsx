@@ -117,7 +117,7 @@ export function Receipt({ r, className, variant = "paper" }: { r: ReceiptData; c
       <div className="px-6 pb-6 pt-5 text-[13px] leading-[1.65]" style={glass ? { color: "var(--w-ink)", fontFamily: MONO } : { background: PAPER, color: INK, fontFamily: MONO }}>
         <div className="text-center">
           <p className="text-[15px] font-bold tracking-[0.18em]">HAMZA TEACHES</p>
-          <p className="text-xs tracking-[0.22em] opacity-70">FOCUS · STUDY RECEIPT</p>
+          <p className="text-xs tracking-[0.22em] opacity-70">FOCUS STUDY RECEIPT</p>
         </div>
         <ReceiptRule glass={glass} />
         <Row l={L.date} r={L.time} />
@@ -265,7 +265,7 @@ export async function drawReceipt(r: ReceiptData, scene?: Scene): Promise<Blob> 
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   center("HAMZA TEACHES", 40, 700);
-  center("FOCUS · STUDY RECEIPT", 26, 400, 0.7);
+  center("FOCUS STUDY RECEIPT", 26, 400, 0.7);
   rule();
   row(L.date, L.time);
   row("STUDENT", r.name.toUpperCase());
@@ -311,7 +311,7 @@ export async function drawReceipt(r: ReceiptData, scene?: Scene): Promise<Blob> 
   ctx.fillStyle = "rgba(255,255,255,.85)";
   ctx.font = `600 34px -apple-system, system-ui, sans-serif`;
   ctx.textAlign = "center";
-  ctx.fillText(`Studying with Hamza Teaches · ${SITE}`, W / 2, H - 110);
+  ctx.fillText(`Studying with Hamza Teaches, ${SITE}`, W / 2, H - 110);
   return new Promise((resolve, reject) => c.toBlob((bl) => (bl ? resolve(bl) : reject(new Error("no image"))), "image/png"));
 }
 

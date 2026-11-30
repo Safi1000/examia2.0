@@ -99,7 +99,7 @@ export function Progress({
           <p className="text-sm font-semibold text-muted-foreground">Your progress</p>
           <p className="mt-1 text-4xl font-bold tabular-nums text-foreground">{ready ? `${pct}%` : "0%"}</p>
           <p className="text-sm tabular-nums text-muted-foreground">
-            {sure} of {total} subtopics confident{weak.length ? ` · ${weak.length} not sure` : ""}
+            {sure} of {total} subtopics confident{weak.length ? `, ${weak.length} not sure` : ""}
           </p>
         </div>
         <p className="max-w-[30ch] text-sm text-muted-foreground">Saved on this device. Rate each subtopic below as you revise.</p>

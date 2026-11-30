@@ -194,7 +194,7 @@ export default function ProgressPage() {
                       <span className="line-clamp-2 break-words text-base font-semibold text-ink">{test.title}</span>
                       <span className="mt-0.5 block text-sm text-ink-3 tabular-nums">
                         {test.subject}
-                        {sub.submittedAt ? ` · ${formatDate(sub.submittedAt)}` : ""}
+                        {sub.submittedAt ? `, ${formatDate(sub.submittedAt)}` : ""}
                       </span>
                     </span>
                     <span className="shrink-0 tabular-nums text-sm font-semibold text-ink">{shownPercent(pct)}%</span>

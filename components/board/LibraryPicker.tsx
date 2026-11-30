@@ -615,8 +615,8 @@ export function LibraryPicker({ open, onClose, onPick, big = false, dark = false
                         </span>
                         <span className="block truncate text-[13px] text-[var(--lp-mute)]">
                           {paperTitle(p)}
-                          {p.minutes ? ` · ${p.minutes} min` : ""}
-                          {pageCount(qp) ? ` · ${pageCount(qp)} pages` : ""}
+                          {p.minutes ? `, ${p.minutes} min` : ""}
+                          {pageCount(qp) ? `, ${pageCount(qp)} pages` : ""}
                         </span>
                       </span>
                     </button>
@@ -649,7 +649,7 @@ export function LibraryPicker({ open, onClose, onPick, big = false, dark = false
                   <li key={`${h.c}-${h.p}`}>
                     <button type="button" onClick={() => void pickHit(h)} className={`w-full rounded-[12px] border border-[color:var(--lp-line)] p-3 text-left transition-colors hover:bg-[var(--lp-soft)] ${RING} ${big ? "min-h-11" : ""}`}>
                       <span className={`block font-medium ${text}`}>
-                        {h.l.split(" · ").slice(1).join(" · ")} · page {h.p}
+                        {h.l.split(" · ").slice(1).join(", ")}, page {h.p}
                       </span>
                       {h.s && (
                         <span className="mt-0.5 block text-[13px] leading-snug text-[var(--lp-mute)]">
