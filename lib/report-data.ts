@@ -25,8 +25,10 @@ import {
 import { capAs, gradeLetter, gradeSubmission, isAsStudent, type GradeLetter } from "@/lib/grading";
 import { topicMastery } from "@/lib/scoring";
 import { displayName } from "@/lib/display-name";
-import { syllabusProgress } from "@/lib/syllabus-progress";
-import { LEVEL_SHORT } from "@/lib/notes-library";
+import { syllabusProgress, topicalFor, type TopicalIndex } from "@/lib/syllabus-progress";
+import { deckCards, drillsFor } from "@/lib/report-practice";
+import { SITE_URL } from "@/lib/seo";
+import { LEVEL_SHORT, bookFor, matchChapter, subjectOfName, type NoteSubject } from "@/lib/notes-library";
 
 export interface ReportResult {
   title: string;
@@ -44,6 +46,21 @@ export interface ReportTopic {
   percent: number;
   awarded: number;
   available: number;
+}
+
+export interface PlanStep {
+  kind: "redo" | "notes" | "papers" | "cards" | "drill" | "test" | "recording";
+  text: string;
+  /** A page on the site (topical past papers). */
+  href?: string;
+}
+
+/** One thing to work on: the topic or task, why (marks, test, date), and exactly what to do. */
+export interface PlanItem {
+  title: string;
+  subject: string;
+  why: string;
+  steps: PlanStep[];
 }
 
 export interface ReportData {
@@ -77,7 +94,10 @@ export interface ReportData {
   dots: Array<"done" | "missed" | "open">;
   /** A short handwritten headline for the month. */
   headline: string;
+  /** Short lines for the PDF's Next box, one per plan item. */
   nextSteps: string[];
+  /** The full study plan behind the Next lines. */
+  plan: PlanItem[];
   teacherNote: string;
   /** AS-only student: the grade scale tops out at A. */
   asOnly: boolean;
@@ -107,7 +127,7 @@ export function monthLabel(month: string): string {
   return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
-export function reportData(db: Database, studentId: string, month: string, teacherNote = ""): ReportData | null {
+export function reportData(db: Database, studentId: string, month: string, teacherNote = "", topical: TopicalIndex | null = null): ReportData | null {
   const student = studentById(db, studentId);
   if (!student) return null;
   if (!month) month = monthOf(new Date().toISOString());
@@ -249,14 +269,15 @@ export function reportData(db: Database, studentId: string, month: string, teach
     latest: b.latest?.name ?? null,
   }));
 
-  // The newest chapter taught this month.
-  const fresh = progress.filter((b) => b.latest && b.covered > (before.get(b.key) ?? 0)).map((b) => b.latest!.name);
 
-  // Advice a parent can act on (Hamza, 2026-12-01: "more specific"): the exact
-  // topic, test, marks and date, plus one thing to do about it. Each line is
-  // "Label: detail" and must fit two short lines on the PDF.
+  // The study plan (Hamza, 2026-12-01: "much more specific": recordings,
+  // notes, past papers, drills). Each item names the topic, why it is there
+  // (marks, test, date) and the exact things to do: the notes chapter, the
+  // topical past paper page with its question count, the app's flashcards and
+  // number drills on it, the class recording. Only things that exist are named.
   const GENERIC = /^(general|full syllabus|mixed|mixed topics|revision|unit \d+|paper \d+)$/i;
   const topicOf = (q: { topic: string }) => q.topic.trim() || "General";
+  const site = (path: string) => `${SITE_URL}${path}`;
   // The test this month where a weak topic lost the most marks.
   const worstTestFor = (f: ReportTopic) => {
     let best: { title: string; lost: number } | null = null;
@@ -273,37 +294,99 @@ export function reportData(db: Database, studentId: string, month: string, teach
     }
     return best;
   };
-  // The first weak topic gets the full plan; a second one gets a shorter line so the two never read the same.
-  const practise = (f: ReportTopic, first: boolean) => {
-    const lost = f.available - f.awarded;
-    const marks = lost === f.available ? `lost all ${lost} marks` : `lost ${lost} of ${f.available} marks`;
-    const where = worstTestFor(f);
-    const todo = first ? "Redo those questions, then 2 past paper questions on it" : "Read my notes on it again before the next test";
-    if (GENERIC.test(f.name)) {
-      return where ? `${where.title}: ${marks}. ${first ? "Redo the questions that lost marks, then 2 past paper questions like them" : todo}` : `${f.subject}: ${marks}. ${todo}`;
+  // A topic or test name to the student's own notes chapter, through the book for that subject.
+  const chapterFor = (subject: string, ...names: string[]) => {
+    const want = subjectOfName(subject);
+    const shelf = progress.find((b) => b.subject === want);
+    const book = shelf ? bookFor(shelf.level, shelf.subject as NoteSubject) : null;
+    if (!shelf || !book) return null;
+    for (const n of names) {
+      if (!n || GENERIC.test(n)) continue;
+      const ref = matchChapter(book, n);
+      if (!ref || ref.unit) continue;
+      const ch = shelf.chapters.find((c) => c.num === ref.num);
+      if (ch) return { shelf, ch };
     }
-    return `${f.name}: ${marks}${where ? ` in ${where.title}` : ""}. ${todo}`;
+    return null;
   };
-  const steps: string[] = [];
-  if (focus[0]) steps.push(practise(focus[0], true));
+  // Everything there is to practise one chapter with, as plan steps.
+  const resources = (subject: string, names: string[], papers = 10): PlanStep[] => {
+    const hit = chapterFor(subject, ...names);
+    const out: PlanStep[] = [];
+    if (!hit) return out;
+    const { shelf, ch } = hit;
+    const subj = shelf.subject as NoteSubject;
+    if (ch.out) out.push({ kind: "notes", text: `Read my notes on ${ch.num} ${ch.name} again (Notes, in the portal)` });
+    const tp = topicalFor(topical, shelf.paperCode, ch.num);
+    if (tp) out.push({ kind: "papers", text: `Do ${Math.min(papers, tp.count)} of the ${tp.count} past paper questions on this topic`, href: site(tp.href) });
+    const cards = deckCards(subj, shelf.level, ch.num);
+    if (cards) out.push({ kind: "cards", text: `Go through the ${cards} flashcards on this topic in the Hamza Teaches app` });
+    const drills = drillsFor(subj, shelf.level, ch.name, ...names);
+    if (drills.length) out.push({ kind: "drill", text: `Number drill${drills.length > 1 ? "s" : ""} in the app: ${drills.join(" and ")}, until 8 of 10 are right` });
+    return out;
+  };
+  const plan: PlanItem[] = [];
+  focus.slice(0, 2).forEach((f, i) => {
+    const lost = f.available - f.awarded;
+    const where = worstTestFor(f);
+    const generic = GENERIC.test(f.name);
+    const title = generic ? (where?.title ?? f.subject) : f.name;
+    const marks = lost === f.available ? `Lost all ${lost} marks` : `Lost ${lost} of ${f.available} marks`;
+    const steps: PlanStep[] = [];
+    if (where) steps.push({ kind: "redo", text: `Redo the questions that lost marks in ${where.title}, without looking at the answers first` });
+    steps.push(...resources(f.subject, [f.name, where?.title ?? ""], i === 0 ? 10 : 5));
+    plan.push({ title, subject: f.subject, why: `${marks}${where && !generic ? ` in ${where.title}` : ""}`, steps });
+  });
   const next = testsForStudent(db, student)
     .filter((t) => !handed.has(t.id) && new Date(t.closesAt).getTime() >= Date.now())
     .sort((a, b) => a.closesAt.localeCompare(b.closesAt))[0];
   if (next) {
     const topics = Array.from(new Set(next.questions.map(topicOf).filter((n) => !GENERIC.test(n)))).slice(0, 2);
-    steps.push(`Next test: ${next.title}, due ${fmt(dayOf(next.closesAt))}.` + (topics.length ? ` Revise ${topics.join(" and ")}` : " Revise this month's notes"));
+    const steps: PlanStep[] = [];
+    if (topics.length) steps.push({ kind: "test", text: `Revise ${topics.join(" and ")}` });
+    steps.push(...resources(next.subject, [...topics, next.title], 5).filter((r) => r.kind !== "drill"));
+    plan.push({ title: `Next test: ${next.title}`, subject: next.subject, why: `Due ${fmt(dayOf(next.closesAt))}`, steps });
   }
   if (missed.length) {
-    const more = missed.length > 1 ? ` and ${missed.length - 1} more` : "";
-    steps.push(`Catch up: ${missed[0].title} (missed ${fmt(missed[0].closed)})${more}. Work through ${missed.length > 1 ? "them" : "it"} this week`);
+    plan.push({
+      title: missed.length === 1 ? `Missed test: ${missed[0].title}` : `${missed.length} missed tests`,
+      subject: "",
+      why: missed.length === 1 ? `Closed ${fmt(missed[0].closed)}` : missed.slice(0, 3).map((m) => `${m.title} (${fmt(m.closed)})`).join(", "),
+      steps: [{ kind: "test", text: `Work through ${missed.length === 1 ? "it" : "them"} at home this week, timed, as in the exam` }],
+    });
   }
-  if (attendance && attendance.percent < 85) {
-    const gone = attendance.days.filter((d) => d.status === "absent").map((d) => fmt(d.date));
-    steps.push(gone.length ? `Attendance: missed class on ${gone.slice(0, 3).join(", ")}${gone.length > 3 ? ` and ${gone.length - 3} more` : ""}. Every class from here counts` : "Attendance: aim for every class from here");
+  const gone = attendance ? attendance.days.filter((d) => d.status === "absent").map((d) => fmt(d.date)) : [];
+  if (gone.length) {
+    plan.push({
+      title: `Missed class${gone.length > 1 ? "es" : ""}`,
+      subject: "",
+      why: `${gone.slice(0, 4).join(", ")}${gone.length > 4 ? ` and ${gone.length - 4} more` : ""}`,
+      steps: [{ kind: "recording", text: `Message me to reopen the recording${gone.length > 1 ? "s" : ""}, then watch with the notes open` }],
+    });
   }
-  if (focus[1]) steps.push(practise(focus[1], false));
-  if (fresh.length) steps.push(`New this month: ${fresh[0]}. Try 2 past paper questions on it this week`);
-  const nextSteps = steps;
+  const freshShelf = progress.find((b) => b.latest && b.covered > (before.get(b.key) ?? 0));
+  if (freshShelf?.latest && plan.length < 4) {
+    const ch = freshShelf.latest;
+    plan.push({ title: `New this month: ${ch.num} ${ch.name}`, subject: freshShelf.subject, why: "Taught in class", steps: resources(freshShelf.subject, [ch.name], 5).filter((r) => r.kind !== "notes") });
+  }
+
+  // The PDF's "Next" box has room for three short lines: the first two things from each item.
+  const short: Record<PlanStep["kind"], (s: PlanStep) => string> = {
+    redo: () => "redo them",
+    notes: (s) => `notes ${s.text.match(/on (\d+(?:\.\d+)+)/)?.[1] ?? ""}`.trim(),
+    papers: (s) => `${s.text.match(/^Do (\d+)/)?.[1] ?? ""} topical past paper questions`,
+    cards: (s) => `${s.text.match(/the (\d+) flashcards/)?.[1] ?? ""} flashcards`,
+    drill: (s) => s.text.replace(/^Number drills? in the app: /, "").replace(/, until.*$/, "") + " drill",
+    test: (s) => (s.text.charAt(0).toLowerCase() + s.text.slice(1)).replace(/ and .*$/, ""),
+    recording: () => "ask me to reopen the recording",
+  };
+  const nextSteps = plan.map((p) => {
+    const bits = p.steps.slice(0, 3).map((st) => short[st.kind](st));
+    const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+    // The test's name is already under Latest results, so the PDF line leaves it out.
+    const why = p.why.replace(/ in .+$/, "");
+    return `${p.title}: ${why.charAt(0).toLowerCase()}${why.slice(1)}.${bits.length ? ` ${cap(bits.join(", "))}` : ""}`;
+  });
 
   return {
     name,
@@ -343,6 +426,7 @@ export function reportData(db: Database, studentId: string, month: string, teach
                 ? "Getting there"
                 : "Needs support",
     nextSteps: nextSteps.slice(0, 3),
+    plan,
     teacherNote: teacherNote.trim(),
     asOnly: isAsStudent(student.id),
     syllabus,

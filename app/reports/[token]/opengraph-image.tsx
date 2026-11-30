@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og";
+import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { COMPANY_NAME } from "@/lib/config";
 import { displayName, firstName } from "@/lib/display-name";
@@ -15,6 +17,9 @@ export const runtime = "nodejs";
 export const alt = "Monthly progress report";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+// The gold handwritten logo (480 x 223), read once (Next's own pattern for local assets).
+const logo = readFile(join(process.cwd(), "logo/logo-web.png")).then((b) => `data:image/png;base64,${b.toString("base64")}`);
 
 export default async function Image({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -34,6 +39,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
     }
   }
 
+  const logoSrc = await logo;
   return new ImageResponse(
     (
       <div
@@ -49,10 +55,8 @@ export default async function Image({ params }: { params: Promise<{ token: strin
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ fontSize: 30, letterSpacing: 8, color: "#FBC159", textTransform: "uppercase" }}>
-          {COMPANY_NAME}
-        </div>
-        <div style={{ fontSize: 68, fontWeight: 700, marginTop: 24 }}>
+        <img src={logoSrc} alt={COMPANY_NAME} width={430} height={200} style={{ marginLeft: -16 }} />
+        <div style={{ fontSize: 68, fontWeight: 700, marginTop: 8 }}>
           {studentName ? `${studentName}\u2019s report` : "Monthly report"}
         </div>
         <div style={{ fontSize: 36, marginTop: 12, color: "#8a949a" }}>

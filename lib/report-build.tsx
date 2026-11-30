@@ -3,6 +3,7 @@
 import type { Database } from "@/lib/data/seed";
 import { studentById } from "@/lib/data/selectors";
 import { reportData } from "@/lib/report-data";
+import type { TopicalIndex } from "@/lib/syllabus-progress";
 
 /**
  * Builds a student's monthly report PDF.
@@ -34,7 +35,11 @@ export async function buildStudentReport(
     import("@/components/admin/ReportDocument"),
   ]);
 
-  const data = reportData(db, studentId, month, teacherNote);
+  // Topical past paper counts for the study plan; the report still builds without them.
+  const topical = await fetch("/api/topical-index")
+    .then((r) => (r.ok ? (r.json() as Promise<TopicalIndex>) : null))
+    .catch(() => null);
+  const data = reportData(db, studentId, month, teacherNote, topical);
   if (!data) return null;
   const blob = await pdf(<ReportDocument data={data} />).toBlob();
 

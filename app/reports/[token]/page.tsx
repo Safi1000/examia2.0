@@ -5,7 +5,7 @@ import { COMPANY_NAME } from "@/lib/config";
 import { signDownloadUrl } from "@/lib/signed-view";
 import { displayName, firstName } from "@/lib/display-name";
 import { isReportLinkLive, reportLinkDay } from "@/lib/report-data";
-import { OpenReportLink, ReportPreview } from "./ReportPreview";
+import { OpenReportLink, ReportPicture, ReportPreview } from "./ReportPreview";
 
 /**
  * The parent's view of a monthly report.
@@ -178,17 +178,17 @@ export default async function ReportPage({ params }: { params: Promise<{ token: 
         <div className="flex flex-wrap gap-3">
           <a
             href={downloadHref}
-            className="inline-flex h-12 select-none items-center justify-center rounded-full bg-brand px-7 text-base font-semibold text-on-brand transition-[filter,transform] duration-150 ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="inline-flex h-12 w-full select-none items-center justify-center rounded-full bg-brand px-7 sm:w-auto text-base font-semibold text-on-brand transition-[filter,transform] duration-150 ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             Download the report
           </a>
           {preview && <OpenReportLink href={inlineHref} />}
         </div>
-        {!preview && <p className="mt-3 text-base text-ink-2">The report opens as a PDF on your phone.</p>}
         <p className="mt-3 text-base text-ink-2">This link works until {reportLinkDay(report.expires_at)}.</p>
       </section>
 
       <ReportPreview src={`${inlineHref}#toolbar=0`} initialShow={preview} />
+      <ReportPicture src={inlineHref} alt={`${whose(report.student_name)} monthly report for ${monthLabel(report.month)}`} />
     </main>
   );
 }
