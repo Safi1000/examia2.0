@@ -358,7 +358,7 @@ export function reportData(db: Database, studentId: string, month: string, teach
   const gone = attendance ? attendance.days.filter((d) => d.status === "absent").map((d) => fmt(d.date)) : [];
   if (gone.length) {
     plan.push({
-      title: `Missed class${gone.length > 1 ? "es" : ""}`,
+      title: `Missed lesson${gone.length > 1 ? "s" : ""}`,
       subject: "",
       why: `${gone.slice(0, 4).join(", ")}${gone.length > 4 ? ` and ${gone.length - 4} more` : ""}`,
       steps: [{ kind: "recording", text: `Message me to reopen the recording${gone.length > 1 ? "s" : ""}, then watch with the notes open` }],
@@ -367,7 +367,7 @@ export function reportData(db: Database, studentId: string, month: string, teach
   const freshShelf = progress.find((b) => b.latest && b.covered > (before.get(b.key) ?? 0));
   if (freshShelf?.latest && plan.length < 4) {
     const ch = freshShelf.latest;
-    plan.push({ title: `New this month: ${ch.num} ${ch.name}`, subject: freshShelf.subject, why: "Taught in class", steps: resources(freshShelf.subject, [ch.name], 5).filter((r) => r.kind !== "notes") });
+    plan.push({ title: `New this month: ${ch.num} ${ch.name}`, subject: freshShelf.subject, why: "Taught this month", steps: resources(freshShelf.subject, [ch.name], 5).filter((r) => r.kind !== "notes") });
   }
 
   // The PDF's "Next" box has room for three short lines: the first two things from each item.

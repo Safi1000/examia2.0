@@ -144,7 +144,7 @@ function Attendance({ a }: { a: ReportData["attendance"] }) {
         </View>
       ) : null}
       <Text style={{ fontSize: 7.2, color: BODY, marginTop: a.days.length ? 2 : 6 }}>
-        {total ? `${a.present + a.late} of ${total} classes` : "This month"}
+        {total ? `${a.present + a.late} of ${total} lessons` : "This month"}
         {a.late ? `, ${a.late} late` : ""}
         {total && !missed.length ? <Text style={{ color: GOOD }}>{"  ·  none missed"}</Text> : null}
       </Text>
@@ -307,7 +307,7 @@ function Syllabus({ data }: { data: ReportData }) {
   if (!rows.length) return null;
   return (
     <View style={{ width: COL }}>
-      <Text style={s.h2}>Syllabus covered in class</Text>
+      <Text style={s.h2}>Syllabus covered so far</Text>
       {rows.slice(0, 4).map((r) => (
         <View key={r.label} style={{ marginBottom: 7 }}>
           <View style={[s.row, { alignItems: "flex-end", justifyContent: "space-between" }]}>

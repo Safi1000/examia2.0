@@ -175,16 +175,17 @@ export default async function ReportPage({ params }: { params: Promise<{ token: 
       )}
 
       <section className="mt-8">
-        <div className="flex flex-wrap gap-3">
+        {/* Download first, Open the report centred below it (Hamza, 2026-12-01). */}
+        <div className="flex flex-col items-center gap-3">
           <a
             href={downloadHref}
-            className="inline-flex h-12 w-full select-none items-center justify-center rounded-full bg-brand px-7 sm:w-auto text-base font-semibold text-on-brand transition-[filter,transform] duration-150 ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="inline-flex h-12 w-full select-none items-center justify-center rounded-full bg-brand px-7 text-base sm:w-72 font-semibold text-on-brand transition-[filter,transform] duration-150 ease-[var(--ease-out)] hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             Download the report
           </a>
           {preview && <OpenReportLink href={inlineHref} />}
         </div>
-        <p className="mt-3 text-base text-ink-2">This link works until {reportLinkDay(report.expires_at)}.</p>
+        <p className="mt-4 text-center text-base text-ink-2">This link works until {reportLinkDay(report.expires_at)}.</p>
       </section>
 
       <ReportPreview src={`${inlineHref}#toolbar=0`} initialShow={preview} />

@@ -28,7 +28,7 @@ export function OpenReportLink({ href }: { href: string }) {
       href={href}
       target="_blank"
       rel="noopener"
-      className="inline-flex h-12 select-none items-center justify-center rounded-full border border-border-strong px-7 text-base font-semibold text-ink transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-ink-3 hover:bg-surface-2 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="inline-flex h-12 w-full select-none items-center justify-center rounded-full border border-border-strong px-7 sm:w-72 text-base font-semibold text-ink transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-ink-3 hover:bg-surface-2 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       Open the report
     </a>
