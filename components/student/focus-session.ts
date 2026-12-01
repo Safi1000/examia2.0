@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { MIN_COUNTED, recordFocusOn } from "@/lib/focus";
+import { MIN_COUNTED } from "@/lib/focus";
 import { trackFocusItem, type FocusItem } from "@/lib/activity-tracker";
 
 /**
@@ -100,7 +100,7 @@ export const ownRunning = (on: boolean) => {
  * now; where the browser can't tell, it waits until the session is clearly over.
  */
 export function useRecoverFocus(enabled: boolean) {
-  const { updateProfile } = useAuth();
+  const { recordFocus } = useAuth();
   useEffect(() => {
     if (!enabled) return;
     const settle = (startedAt: number) => {
@@ -113,7 +113,7 @@ export function useRecoverFocus(enabled: boolean) {
       // Counted on the day it was studied, not the day the student came back.
       const when = Math.min(at, r.awayAt ?? r.savedAt ?? at);
       if (m > 0) {
-        updateProfile((latest) => ({ focus: recordFocusOn(latest.focus, m, r.subject, when, at) }));
+        recordFocus(m, r.subject, when, at);
         trackFocusItem(r.item, m, when);
       }
     };
@@ -138,5 +138,5 @@ export function useRecoverFocus(enabled: boolean) {
     check();
     document.addEventListener("visibilitychange", check);
     return () => document.removeEventListener("visibilitychange", check);
-  }, [enabled, updateProfile]);
+  }, [enabled, recordFocus]);
 }

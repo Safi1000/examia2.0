@@ -87,6 +87,9 @@
 @media (max-width: 767.98px) {
   .landing .public-calm > section:not(#top) {
     padding-block: 36px;
+    /* Section (StudyBits.tsx) also sets mt-16; on phones the padding alone
+       makes the rhythm, otherwise the gap doubles to 136px. */
+    margin-top: 0;
   }
   /* Swipe rows (ReviewSlider.tsx): no scrollbar. Outside Tailwind's layer so it
      beats the site-wide thin scrollbar rule in globals.css. */

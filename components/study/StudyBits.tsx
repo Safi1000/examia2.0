@@ -38,8 +38,26 @@ export function Section({ title, id, children, intro }: { title: string; id?: st
 
 /** A table that scrolls sideways on its own on a phone, never the page. */
 export function Table({ head, rows, caption }: { head: ReactNode[]; rows: ReactNode[][]; caption?: string }) {
+  // Short tables (3 columns or fewer) read as a list on a phone: nothing runs
+  // off the edge, nothing to swipe. Wider tables keep the sideways scroll.
+  const stack = head.length <= 3;
   return (
-    <div className="overflow-x-auto rounded-tile border border-hairline">
+    <>
+      {stack && (
+        <ul className="sm:hidden" aria-label={caption}>
+          {rows.map((r, i) => (
+            <li key={i} className={i > 0 ? "border-t border-hairline py-4" : "pb-4"}>
+              <p className="font-semibold text-foreground">{r[0]}</p>
+              {r.slice(1).map((c, j) => (
+                <p key={j} className={j === 0 ? "mt-1 tabular-nums text-body" : "mt-0.5 text-muted-foreground"}>
+                  {c}
+                </p>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={(stack ? "hidden sm:block " : "") + "overflow-x-auto rounded-tile border border-hairline"}>
       <table className="w-full min-w-[480px] border-collapse text-left text-base">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead className="bg-card-raised">
@@ -69,7 +87,8 @@ export function Table({ head, rows, caption }: { head: ReactNode[]; rows: ReactN
           ))}
         </tbody>
       </table>
-    </div>
+      </div>
+    </>
   );
 }
 

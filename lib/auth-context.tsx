@@ -2,6 +2,7 @@
 
 import { DEFAULT_ACCESS, cleanAccess } from "@/lib/staff-areas";
 import type { Profile } from "@/lib/profile";
+import { recordFocusOn } from "@/lib/focus";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import type { Session } from "@/types";
@@ -21,6 +22,30 @@ import {
 } from "@/lib/theme";
 
 const DEMO_PROFILE_KEY = "ht_demo_profile";
+
+/** Study blocks waiting for the account to confirm them (see recordFocus). */
+const FOCUS_OUTBOX_KEY = "ht_focus_outbox";
+type FocusEntry = { id: string; owner: string; m: number; subject: string; began: number; at: number };
+const readOutbox = (): FocusEntry[] => {
+  try {
+    const l = JSON.parse(localStorage.getItem(FOCUS_OUTBOX_KEY) ?? "[]");
+    return Array.isArray(l) ? (l as FocusEntry[]) : [];
+  } catch {
+    return [];
+  }
+};
+const writeOutbox = (l: FocusEntry[]) => {
+  try {
+    if (l.length) localStorage.setItem(FOCUS_OUTBOX_KEY, JSON.stringify(l));
+    else localStorage.removeItem(FOCUS_OUTBOX_KEY);
+  } catch {}
+};
+const dropFromOutbox = (id: string) => writeOutbox(readOutbox().filter((e) => e.id !== id));
+/** Adds a block once: a block already on the account (its id in focusSent) adds nothing. */
+const focusPatch = (e: FocusEntry) => (latest: Profile): Partial<Profile> =>
+  latest.focusSent?.includes(e.id)
+    ? {}
+    : { focus: recordFocusOn(latest.focus, e.m, e.subject, e.began, e.at), focusSent: [...(latest.focusSent ?? []), e.id].slice(-40) };
 
 /** Resolve a Supabase user into the app's session shape (role + studentId). */
 async function resolveSession(user: User): Promise<Session> {
@@ -55,7 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const currentUserId = useRef<string | null>(null);
   const [failedUser, setFailedUser] = useState<User | null>(null);
   /** Changes that couldn't be saved yet (offline); retried when the student is back. */
-  const unsaved = useRef<Array<Partial<Profile> | ((latest: Profile) => Partial<Profile>)>>([]);
+  type Patch = Partial<Profile> | ((latest: Profile) => Partial<Profile>);
+  const unsaved = useRef<Array<{ patch: Patch; onSaved?: () => void }>>([]);
 
   /**
    * Bring up a session: resolve role, hydrate the data cache, publish. Idempotent
@@ -253,7 +279,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * laptop never undo each other.
    */
   const saving = useRef<Promise<unknown>>(Promise.resolve());
-  const updateProfile = useCallback((patch: Partial<Profile> | ((latest: Profile) => Partial<Profile>), local = true) => {
+  const updateProfile = useCallback((patch: Patch, local = true, onSaved?: () => void) => {
     const apply = (base: Profile) => ({ ...base, ...(typeof patch === "function" ? patch(base) : patch) });
     if (local) setProfile((cur) => apply(cur));
     // Whose change this is. If someone else is signed in by the time it is
@@ -269,6 +295,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           localStorage.setItem(DEMO_PROFILE_KEY, JSON.stringify(next));
         } catch {}
+        onSaved?.();
         return;
       }
       if (!owner || currentUserId.current !== owner) return;
@@ -283,12 +310,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const next = apply(latest);
         const { data: saved, error } = await supabase().auth.updateUser({ data: { profile: next } });
         if (error) throw error;
+        onSaved?.();
         if (currentUserId.current !== owner) return;
         const fresh = ((saved.user?.user_metadata as Record<string, unknown> | undefined)?.profile as Profile) ?? next;
         if (!unsaved.current.length) setProfile((cur) => (sameProfile(cur, fresh) ? cur : fresh));
       } catch (e) {
         console.error("[profile] save", e);
-        if (currentUserId.current === owner) unsaved.current.push(patch);
+        if (currentUserId.current === owner) unsaved.current.push({ patch, onSaved });
       }
     });
   }, []);
@@ -298,9 +326,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const queue = unsaved.current;
     if (!queue.length) return false;
     unsaved.current = [];
-    for (const p of queue) updateProfile(p, false);
+    for (const q of queue) updateProfile(q.patch, false, q.onSaved);
     return true;
   }, [updateProfile]);
+
+  const recordFocus = useCallback(
+    (m: number, subject: string, began: number, at: number) => {
+      const owner = currentUserId.current;
+      if (DEMO || !owner) return updateProfile((latest) => ({ focus: recordFocusOn(latest.focus, m, subject, began, at) }));
+      const e: FocusEntry = { id: `${at.toString(36)}${Math.random().toString(36).slice(2, 7)}`, owner, m, subject, began, at };
+      writeOutbox([...readOutbox(), e]);
+      updateProfile(focusPatch(e), true, () => dropFromOutbox(e.id));
+    },
+    [updateProfile],
+  );
+
+  // Study minutes left on this phone by an earlier visit (the app was closed
+  // before the save went through): send them now. Each block is added once.
+  const studentId = session?.role === "student" ? session.studentId : null;
+  useEffect(() => {
+    if (DEMO || !studentId) return;
+    const me = currentUserId.current;
+    if (!me) return;
+    for (const e of readOutbox()) if (e.owner === me) updateProfile(focusPatch(e), true, () => dropFromOutbox(e.id));
+  }, [studentId, updateProfile]);
 
   // Coming back to the tab: pick up changes made on another device.
   useEffect(() => {
@@ -396,8 +445,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setTheme,
       profile,
       updateProfile,
+      recordFocus,
     }),
-    [session, initializing, failedUser, retryLoad, loginStudent, loginAdmin, logout, themeId, setTheme, profile, updateProfile],
+    [session, initializing, failedUser, retryLoad, loginStudent, loginAdmin, logout, themeId, setTheme, profile, updateProfile, recordFocus],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

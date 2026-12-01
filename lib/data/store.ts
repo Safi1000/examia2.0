@@ -532,10 +532,37 @@ class Store {
     syncAsLevels(this.state.classes ?? [], this.state.students ?? []);
     this.listeners.forEach((l) => l());
   }
+  /**
+   * Change the data. Only the lists the change actually touches are copied
+   * (on first use); every other list stays the very same object, so a mark or
+   * a register tick no longer copies every paper and pen stroke in memory,
+   * and screens that use only the untouched lists don't redraw.
+   */
   private commit(mutator: (draft: Database) => void) {
-    const next: Database = structuredClone(this.state);
-    mutator(next);
-    this.state = next;
+    const base = this.state as unknown as Record<string, unknown>;
+    const next = { ...base } as Record<string, unknown>;
+    const copied = new Set<string>();
+    const draft = new Proxy(next, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && !copied.has(key) && Object.prototype.hasOwnProperty.call(base, key)) {
+          copied.add(key);
+          const v = base[key];
+          if (v !== null && typeof v === "object") target[key] = structuredClone(v);
+        }
+        return Reflect.get(target, key, receiver);
+      },
+      set(target, key, value) {
+        if (typeof key === "string") copied.add(key);
+        target[key as string] = value;
+        return true;
+      },
+      deleteProperty(target, key) {
+        if (typeof key === "string") copied.add(key);
+        return Reflect.deleteProperty(target, key);
+      },
+    });
+    mutator(draft as unknown as Database);
+    this.state = next as unknown as Database;
     this.notify();
     this.saveSoon();
   }
@@ -3181,7 +3208,8 @@ class Store {
   }
 
   // ---- Announcements ---------------------------------------------------
-  async addAnnouncement(input: Omit<Announcement, "id" | "createdAt" | "dismissedBy">, toPhones = false): Promise<number | null> {
+  /** Phones reached, "morning" when it waits for 8 am (posted at night), or null when it couldn't go out. */
+  async addAnnouncement(input: Omit<Announcement, "id" | "createdAt" | "dismissedBy">, toPhones = false): Promise<number | "morning" | null> {
     this.note(`ann:${input.body.slice(0, 40)}`, `posted an announcement: "${input.body.slice(0, 80)}"`);
     const id = genId();
     const createdAt = new Date().toISOString();
@@ -3224,7 +3252,8 @@ class Store {
       });
       // A refused or failed send is "couldn't go out", not "no phones to notify".
       if (!res.ok) return null;
-      return ((await res.json()) as { sent?: number }).sent ?? 0;
+      const out = (await res.json()) as { sent?: number; held?: boolean };
+      return out.held ? "morning" : (out.sent ?? 0);
     } catch {
       return null;
     }

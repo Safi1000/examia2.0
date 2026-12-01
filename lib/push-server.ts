@@ -305,15 +305,49 @@ export async function notifyClassChange(sb: SupabaseClient, studentIds: string[]
  * Hamza ticked "Also send to phones" on a notice: one short notification to
  * the students it is for (its cohort, or everyone). Quiet hours still apply.
  */
-export async function notifyAnnouncement(id: string, cohortId: string | null, text: string): Promise<number> {
-  if (!pushReady() || isQuietHours()) return 0;
+export async function notifyAnnouncement(id: string, cohortId: string | null, text: string): Promise<{ sent: number; held?: boolean }> {
+  if (!pushReady()) return { sent: 0 };
   const sb = serviceClient();
-  const who = (await reachableStudents(sb)).filter((s) => !cohortId || s.cohortId === cohortId);
+  // At night it waits for the morning run (8 am), the way homework does.
+  // If the database can't hold it (push_at not added yet), it goes nowhere, as before.
+  if (isQuietHours()) {
+    const { error } = await sb.from("announcements").update({ push_at: new Date(nextMorning()).toISOString() }).eq("id", id);
+    if (error) console.error("[push] hold announcement", error.message);
+    return { sent: 0, held: !error };
+  }
+  const who = await reachableStudents(sb);
+  return { sent: await deliver(sb, announcementItems(who, id, cohortId, text)) };
+}
+
+function announcementItems(who: Reach[], id: string, cohortId: string | null, text: string): Item[] {
   const body = text.length > 140 ? `${text.slice(0, 137).trimEnd()}…` : text;
-  return deliver(
-    sb,
-    who.map((s) => ({ studentId: s.id, kind: "news" as const, refs: [`ann:${id}`], title: "A note from Hamza", body, url: "/dashboard", tag: `ann-${id}`, priority: -2 })),
-  );
+  return who
+    .filter((s) => !cohortId || s.cohortId === cohortId)
+    .map((s) => ({ studentId: s.id, kind: "news" as const, refs: [`ann:${id}`], title: "A note from Hamza", body, url: "/dashboard", tag: `ann-${id}`, priority: -2 }));
+}
+
+/** 8 am Pakistan time at the end of the current quiet hours. */
+function nextMorning(now = Date.now()): number {
+  const PK = 5 * 3_600_000; // Pakistan has no daylight saving
+  const pk = new Date(now + PK);
+  const day = pk.getUTCHours() >= 22 ? pk.getUTCDate() + 1 : pk.getUTCDate();
+  return Date.UTC(pk.getUTCFullYear(), pk.getUTCMonth(), day, 8) - PK;
+}
+
+/** Notices posted at night for phones, now due. Never throws: a missing column just means none. */
+async function heldAnnouncements(sb: SupabaseClient): Promise<Array<{ id: string; cohort_id: string | null; body: string }>> {
+  try {
+    const { data, error } = await sb
+      .from("announcements")
+      .select("id,cohort_id,body")
+      .not("push_at", "is", null)
+      .lte("push_at", new Date().toISOString())
+      .gt("push_at", new Date(Date.now() - 864e5).toISOString());
+    if (error) return [];
+    return (data ?? []) as Array<{ id: string; cohort_id: string | null; body: string }>;
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -463,7 +497,10 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
 
   // Student profiles (study times, recordings watched), read once for this run.
   const profiles = await studentProfiles(sb, students.map((s) => s.id));
+  // Notices Hamza posted last night for phones go out first thing.
+  const held = await heldAnnouncements(sb);
   const items: Item[] = [
+    ...held.flatMap((a) => announcementItems(students, a.id, a.cohort_id, a.body)),
     ...(await resultItems(sb)),
     // Runs every 15 minutes, so look 20 minutes back: every class start is caught once (the log stops repeats).
     ...(await classItems(sb, students, now, 20)),
@@ -494,7 +531,10 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
   }
   // "Stop automatic reminders" (Hamza, per student, on Today): the chasing kinds wait until the day set.
   const muted = await mutedStudents(sb, pkDate(now));
-  return { sent: await deliver(sb, muted.size ? items.filter((i) => !(muted.has(i.studentId) && chases(i))) : items) };
+  const sent = await deliver(sb, muted.size ? items.filter((i) => !(muted.has(i.studentId) && chases(i))) : items);
+  // Sent (the log stops any repeat), so they stop waiting.
+  if (held.length) await sb.from("announcements").update({ push_at: null }).in("id", held.map((a) => a.id));
+  return { sent };
 }
 
 /**

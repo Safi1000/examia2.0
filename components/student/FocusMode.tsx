@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
-import { STUDY_NAME, MIN_COUNTED, currentStats, recordFocusOn } from "@/lib/focus";
+import { STUDY_NAME, MIN_COUNTED, currentStats } from "@/lib/focus";
 import { QUOTES, type Quote } from "@/lib/groundwork";
 import { pickQuote } from "@/lib/groundwork-quotes";
 import { clearRunning, loadRunning, minutesToAdd, ownRunning, saveRunning } from "@/components/student/focus-session";
@@ -125,7 +125,7 @@ export default function FocusMode({
   /** Shown in the live study room while the timer runs. */
   me?: { id: string; name: string; avatar?: string };
 }) {
-  const { updateProfile, profile } = useAuth();
+  const { updateProfile, recordFocus, profile } = useAuth();
   // Callers pass a username or a name: either way the receipt and the study room get a first name ("amelia.k2" → "Amelia").
   const firstName = me ? displayName(me.name).split(" ")[0] || me.name : "Me";
   const [openedAt] = useState(() => Date.now());
@@ -293,7 +293,7 @@ export default function FocusMode({
       // On the day the block started: a late block that runs past midnight stays on yesterday, so it never breaks that day's streak.
       const began = startedAt.current ?? at;
       // "Something else" is filed under Other in the week's subjects.
-      updateProfile((latest) => ({ focus: recordFocusOn(latest.focus, m, subj === OTHER_CHOICE ? "Other" : subj, began, at) }));
+      recordFocus(m, subj === OTHER_CHOICE ? "Other" : subj, began, at);
       trackFocusItem(focusItem, m, at);
     }
     return logged.current;
@@ -545,7 +545,7 @@ export default function FocusMode({
       // On the day it was studied, as the next-visit recovery does (focus-session).
       const when = Math.min(at, old.awayAt ?? old.savedAt ?? at);
       if (m > 0) {
-        updateProfile((latest) => ({ focus: recordFocusOn(latest.focus, m, old.subject, when, at) }));
+        recordFocus(m, old.subject, when, at);
         trackFocusItem(old.item, m, when);
       }
     }

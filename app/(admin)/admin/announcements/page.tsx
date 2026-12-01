@@ -48,8 +48,10 @@ export default function AnnouncementsPage() {
             ? "Announcement posted."
             : sent === null
               ? "Posted. Phone notifications couldn't go out (they may not be set up yet), so it shows in the portal only."
-              : sent === 0
-                ? "Posted. No phones to notify right now (quiet hours, or no one has notifications on)."
+              : sent === "morning"
+                ? "Posted. Phones get it at 8 am."
+                : sent === 0
+                ? "Posted. No phones to notify right now (no one has notifications on)."
                 : `Posted and sent to ${sent} ${sent === 1 ? "student" : "students"}.`,
           "success",
         );

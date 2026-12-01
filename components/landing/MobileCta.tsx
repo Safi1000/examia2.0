@@ -1,7 +1,41 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { waLink, track } from "@/lib/landing";
 import { Magnetic } from "./Magnetic";
+
+/**
+ * On phones the button steps aside while the visitor reads (scrolling down),
+ * so it never sits on top of a paragraph or a table, and comes back the moment
+ * they scroll up, pause, or reach the end of the page. Desktop never hides it:
+ * the text column there leaves the corner free.
+ */
+function useStepAside() {
+  const [aside, setAside] = useState(false);
+  useEffect(() => {
+    const phone = window.matchMedia("(max-width: 639px)");
+    let lastY = window.scrollY;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      if (!phone.matches) return setAside(false);
+      const y = window.scrollY;
+      const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
+      const down = y > lastY + 4;
+      const up = y < lastY - 4;
+      if (atEnd || y < 120 || up) setAside(false);
+      else if (down) setAside(true);
+      lastY = y;
+      clearTimeout(idle);
+      idle = setTimeout(() => setAside(false), 1400);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(idle);
+    };
+  }, []);
+  return aside;
+}
 
 /**
  * Floating WhatsApp button, bottom right, on every screen size. The round
@@ -9,9 +43,11 @@ import { Magnetic } from "./Magnetic";
  * (desktop) and is always read out to screen readers.
  */
 export function MobileCta() {
+  const aside = useStepAside();
   return (
     <div
-      className="fixed bottom-5 right-5 z-40 sm:bottom-7 sm:right-7"
+      data-aside={aside ? "" : undefined}
+      className="wa-dock fixed bottom-5 right-5 z-40 sm:bottom-7 sm:right-7"
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
       <Magnetic strength={0.35}>

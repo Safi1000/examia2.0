@@ -23,8 +23,8 @@ export async function POST(req: NextRequest) {
   if (typeof id !== "string" || !/^[\w-]{1,64}$/.test(id) || typeof text !== "string" || !text.trim()) return NextResponse.json({ error: "bad request" }, { status: 400 });
   try {
     // Only the first lines reach a phone anyway; the rest is never needed here.
-    const sent = await notifyAnnouncement(id, typeof cohortId === "string" ? cohortId : null, text.trim().slice(0, 2000));
-    return NextResponse.json({ sent });
+    const { sent, held } = await notifyAnnouncement(id, typeof cohortId === "string" ? cohortId : null, text.trim().slice(0, 2000));
+    return NextResponse.json({ sent, held: !!held });
   } catch (e) {
     console.error("[notify] announcement", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "could not send" }, { status: 502 });

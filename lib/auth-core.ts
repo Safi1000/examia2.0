@@ -27,6 +27,12 @@ export interface AuthContextValue {
   profile: Profile;
   /** A patch, or a function of the latest saved profile (use that for counters like study time). */
   updateProfile: (patch: Partial<Profile> | ((latest: Profile) => Partial<Profile>)) => void;
+  /**
+   * Add study minutes. Kept on this device until the account confirms the save,
+   * so minutes are never lost to a weak signal or a closed app, and never
+   * counted twice when they are sent again.
+   */
+  recordFocus: (minutes: number, subject: string, whenMs: number, nowMs: number) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

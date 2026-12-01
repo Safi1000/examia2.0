@@ -40,6 +40,8 @@ export interface Profile {
   /** Finished (or skipped) the welcome flow. */
   onboarded?: boolean;
   focus?: FocusStats;
+  /** Ids of the last study blocks already added, so a block re-sent after a weak signal is never counted twice. */
+  focusSent?: string[];
   /** Groundwork: planned study times, with a reminder at each. */
   studySlots?: Array<{ day: number; time: string }>;
   /** Groundwork: study days a week to aim for (the weekly streak). */
