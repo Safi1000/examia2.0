@@ -6,6 +6,7 @@ import { MarketingShell } from "@/components/landing/MarketingShell";
 import { TrialBox } from "@/components/study/StudyBits";
 import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
 import { PaperView, type ViewDoc } from "@/components/past-papers/PaperView";
+import type { MarkQuestion } from "@/components/past-papers/MarkPanel";
 import { PaperSearch } from "@/components/past-papers/PaperSearch";
 import { PaperPicker, SessionFiles } from "@/components/past-papers/SessionPanel";
 import { PaperTabs, type PaperTab } from "@/components/past-papers/PaperTabs";
@@ -195,10 +196,23 @@ export default async function PaperPage({ params }: Props) {
 
   const stage = stageOfPaper(s, p.num);
 
+  // What "Log my mark" lists for a written paper: every part with its marks where a worked
+  // solution gives them, else just the question numbers; the first topic each question is filed under.
+  const solved = solutionFor(f.qp.name);
+  const topicOf = (n: number) => {
+    const tp = questions.find((r) => r.n === n)?.topics[0];
+    return tp ? { name: tp.name, href: tp.href } : null;
+  };
+  const markQuestions: MarkQuestion[] = key
+    ? []
+    : solved
+      ? solved.questions.map((q, i) => ({ title: q.title, topic: topicOf(i + 1), parts: q.parts.map((x) => ({ label: x.label, title: x.title, marks: x.marks })) }))
+      : questions.map((r) => ({ title: `Question ${r.n}`, topic: topicOf(r.n), parts: [{ label: String(r.n), title: "", marks: null }] }));
+
   const quiet = "inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground";
   // Everything written about this paper, behind one toggle: only the parts this paper has.
   const tabs: PaperTab[] = [
-    ...(solutionFor(f.qp.name) ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} /> }] : []),
+    ...(solved ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} /> }] : []),
     ...(questions.length ? [{ id: "questions", label: key ? "Questions and answers" : "Questions", content: <QuestionByQuestion rows={questions} code={code} /> }] : []),
     ...(t
       ? [
@@ -333,6 +347,7 @@ export default async function PaperPage({ params }: Props) {
             answer={key}
             thresholds={t ? { ...t, series: sessionLabel(p.session) } : null}
             report={f.er}
+            markQuestions={markQuestions}
           />
         </div>
 

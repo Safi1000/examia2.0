@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "@/lib/landing";
 import { cn } from "@/lib/cn";
+import { MarkPanel, type MarkLost, type MarkQuestion } from "./MarkPanel";
 import { addRecent, markDone, recordAnswers, unmarkDone, useNight, useProgress } from "./progress";
 import { ShareScore } from "./Bits";
 import dynamic from "next/dynamic";
@@ -269,6 +270,7 @@ export function PaperView({
   answer,
   thresholds,
   report = null,
+  markQuestions = [],
 }: {
   pkey: string;
   code: string;
@@ -281,6 +283,8 @@ export function PaperView({
   thresholds: ViewThresholds | null;
   /** The series' examiner report, if there is one. */
   report?: string | null;
+  /** The questions of a written paper, for marking it one by one. Empty when the data has none. */
+  markQuestions?: MarkQuestion[];
 }) {
   const [tab, setTab] = useState<Tab>("qp");
   const [split, setSplit] = useState(false);
@@ -294,8 +298,8 @@ export function PaperView({
   const [now, setNow] = useState(0);
   const [answers, setAnswers] = useState<string[]>(() => Array(answer?.length ?? 0).fill(""));
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [typed, setTyped] = useState("");
   const [score, setScore] = useState<number | null>(null);
+  const [lost, setLost] = useState<MarkLost | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const guideBtn = useRef<HTMLButtonElement>(null);
@@ -450,22 +454,28 @@ export function PaperView({
     }
     toView();
   };
-  const saveMark = () => {
-    // Enter on an empty box would read as 0 and save a zero they never typed.
-    if (typed.trim() === "") return;
-    const n = Number(typed);
-    if (!Number.isInteger(n) || n < 0 || (total != null && n > total)) return;
+  const saveMark = (n: number, most: MarkLost | null) => {
     setScore(n);
+    setLost(most);
     setMode("result");
     markDone(pkey, { s: n, m: total, g: gradeOf(n, thresholds) });
     track("past_paper_marked", { paper: code, score: n });
+  };
+  /** "That is a B. 4 more marks for an A.", from this paper's own thresholds; nothing when it has none. */
+  const gradeHint = (n: number) => {
+    if (!thresholds) return "";
+    const g = gradeOf(n, thresholds);
+    const idx = thresholds.grades.findIndex(([x]) => x === g);
+    const up = idx > 0 ? thresholds.grades[idx - 1] : idx < 0 ? thresholds.grades[thresholds.grades.length - 1] : null;
+    const more = up ? `${up[1] - n} more ${up[1] - n === 1 ? "mark" : "marks"} for ${/^[AE]/.test(up[0]) ? "an" : "a"} ${up[0]}.` : "The top grade on this paper.";
+    return idx < 0 ? more : `Grade ${g}. ${more}`;
   };
   const reset = () => {
     setMode("view");
     setRunningSince(null);
     setBanked(0);
     setScore(null);
-    setTyped("");
+    setLost(null);
     if (answer) {
       setAnswers(Array(answer.length).fill(""));
       writeAns(pkey, null);
@@ -538,6 +548,19 @@ export function PaperView({
               {elapsed > 0 && minutes ? ` Time: ${clock(elapsed)} of ${minutes} minutes.` : ""}
             </p>
           )}
+          {lost && (
+            <p className="mt-4 max-w-[62ch] text-base leading-relaxed text-muted-foreground">
+              Most marks lost on <span className="font-semibold text-foreground">{lost.name}</span>, {lost.lost} dropped.
+              {lost.topic && (
+                <>
+                  {" "}
+                  <a href={lost.topic.href} className="font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+                    Practise more on {lost.topic.name}
+                  </a>
+                </>
+              )}
+            </p>
+          )}
           {answer && counted - score > 0 && (
             <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Questions you missed">
               {[...answer].map((r, i) =>
@@ -570,42 +593,7 @@ export function PaperView({
         </div>
       )}
 
-      {/* Marking a written paper */}
-      {mode === "mark" && (
-        <form
-          className="pc-surface mb-5 flex flex-wrap items-end gap-3 rounded-card p-5 sm:p-6"
-          onSubmit={(e) => {
-            e.preventDefault();
-            saveMark();
-          }}
-        >
-          <div className="w-full">
-            <p className="text-lg font-semibold text-foreground">Mark it with the mark scheme</p>
-            <p className="mt-1 max-w-[60ch] text-base text-muted-foreground">Add up your marks honestly, then put your total in.</p>
-          </div>
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-foreground">Your mark{total != null ? ` out of ${total}` : ""}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={total ?? undefined}
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              className="h-12 w-32 rounded-field border border-hairline-strong bg-card px-4 text-lg tabular-nums text-foreground transition-colors duration-150 hover:border-white/25 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-gold"
-            />
-          </label>
-          <button type="submit" className={gold} disabled={typed === "" || (total != null && Number(typed) > total)}>
-            {thresholds ? "Show my grade" : "Save"}
-          </button>
-          <button type="button" onClick={reset} className="min-h-11 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground">
-            Cancel
-          </button>
-          {total != null && Number(typed) > total && <p className="w-full text-sm text-error-x">The most this paper can get is {total}.</p>}
-        </form>
-      )}
-
-      <div className={cn(practising && answer && "lg:grid lg:grid-cols-[minmax(0,1fr)_288px] lg:gap-5")}>
+      <div className={cn(practising && answer && "lg:grid lg:grid-cols-[minmax(0,1fr)_288px] lg:gap-5", mode === "mark" && "flex flex-col-reverse gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_380px]")}>
         {/* The viewer */}
         <div
           ref={panel}
@@ -673,7 +661,7 @@ export function PaperView({
                 </>
               ) : (
                 <>
-                  <span className="hidden items-center sm:flex">
+                  <span className={cn("hidden items-center sm:flex", mode === "mark" && "lg:hidden")}>
                     <button type="button" className={cn(iconBtn, "inline-flex")} onClick={() => setZoom(ZOOMS[Math.max(0, zi - 1)])} disabled={zi <= 0} aria-label="Zoom out">
                       <Icon d={I.minus} />
                     </button>
@@ -683,7 +671,7 @@ export function PaperView({
                     </button>
                     <span aria-hidden className="mx-1 h-5 w-px bg-hairline-strong" />
                   </span>
-                  {ms && (
+                  {ms && mode !== "mark" && (
                     <button type="button" className={cn(iconBtn, named, "hidden lg:inline-flex", split && "bg-white/10 text-foreground")} onClick={() => {
                         setSplit(!split);
                         rememberView(split ? tab : "split");
@@ -701,7 +689,7 @@ export function PaperView({
                     <Icon d={I.night} />
                     <Name>Night</Name>
                   </button>
-                  <button type="button" className={cn(iconBtn, named, "web-only hidden sm:inline-flex")} onClick={print} aria-label={`Print ${current.label}`} title="Print">
+                  <button type="button" className={cn(iconBtn, named, "web-only hidden sm:inline-flex", mode === "mark" && "lg:hidden")} onClick={print} aria-label={`Print ${current.label}`} title="Print">
                     <Icon d={I.print} />
                     <Name>Print</Name>
                   </button>
@@ -709,7 +697,7 @@ export function PaperView({
                     <Icon d={I.download} />
                     <Name>Download</Name>
                   </a>
-                  {canFull && (
+                  {canFull && mode !== "mark" && (
                     <button type="button" className={cn(iconBtn, named, "hidden sm:inline-flex")} onClick={fullscreen} aria-label="Full screen" title="Full screen">
                       <Icon d={I.full} />
                       <Name>Full screen</Name>
@@ -816,6 +804,9 @@ export function PaperView({
           )}
         </div>
 
+        {/* Marking a written paper: beside the mark scheme on a computer, above it on a phone */}
+        {mode === "mark" && <MarkPanel pkey={pkey} total={total} questions={markQuestions} hint={gradeHint} onSave={saveMark} onCancel={reset} className="lg:h-[calc(100dvh-124px)] lg:min-h-[520px]" />}
+
         {practising && answer && (
           <aside className="hidden lg:block" aria-label="Answer sheet">
             <div className="pc-surface flex h-[calc(100dvh-124px)] min-h-[520px] flex-col rounded-card">
@@ -865,7 +856,7 @@ export function PaperView({
               }}
               className="min-h-11 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
-              Already did it? Enter your mark
+              Log my mark
             </button>
           )}
           {answer && <span className="text-sm text-faint">Multiple choice: marked for you the moment you finish.</span>}
