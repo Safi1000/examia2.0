@@ -126,7 +126,7 @@ export function StudyBuddy({
             <span className="min-w-0 flex-1">
               <span className="block text-base font-semibold text-ink">Today&apos;s mission</span>
               <span className="block truncate text-sm text-ink-2">
-                {mission.topic} <span className="text-ink-3">· {mission.subject} · {mission.minutes ?? MISSION_MIN} min</span>
+                {mission.topic} <span className="text-ink-3">in {mission.subject}, {mission.minutes ?? MISSION_MIN} min</span>
               </span>
             </span>
             <Icon.ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />

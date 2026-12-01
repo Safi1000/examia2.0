@@ -443,7 +443,7 @@ function PlanCard({ week, plan, nowMs, workOn }: { week: PlanWeek | null; plan: 
             </span>
             <span className="block truncate font-semibold text-ink">
               {paperName(paper)}
-              <span className="font-normal text-ink-3"> · {examDateLabel(paper.date, nowMs)}</span>
+              <span className="font-normal text-ink-3">, {examDateLabel(paper.date, nowMs)}</span>
             </span>
           </p>
         </div>
@@ -458,7 +458,7 @@ function PlanCard({ week, plan, nowMs, workOn }: { week: PlanWeek | null; plan: 
       {week && (
         <p className={cn("text-sm text-ink-2 tabular-nums", paper ? "mt-3 border-t border-hairline pt-3" : "mt-1")}>
           {PHASE_LABEL[week.phase]}
-          {week.tests.length > 0 && <> · {week.tests.length === 1 ? "1 test" : `${week.tests.length} tests`} this week</>}
+          {week.tests.length > 0 && <>. {week.tests.length === 1 ? "1 test" : `${week.tests.length} tests`} this week.</>}
         </p>
       )}
       {topics.length === 0 ? (

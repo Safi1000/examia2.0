@@ -58,7 +58,7 @@ export default function SubmittedPage() {
 {/* After a reload the answers stay hidden until results are out: only show a real count. */}
         {submission.answers.length > 0 && (
         <Row label="Questions answered">
-          <span className="font-semibold text-ink tabular-nums">{answered} / {test.questions.length}</span>
+          <span className="font-semibold text-ink tabular-nums">{answered} of {test.questions.length}</span>
         </Row>
         )}
         <Row label="Handed in at">

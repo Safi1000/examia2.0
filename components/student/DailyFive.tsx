@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import type { BookProgress } from "@/lib/syllabus-progress";
 import type { DailyQuestion } from "@/app/api/daily-five/route";
 import { Crop } from "@/components/past-papers/TopicalList";
@@ -220,9 +221,35 @@ function Sheet({
     };
   }, [onClose]);
 
-  const q = i < total ? questions[i] : null;
-  const pick = q ? picks[i] : undefined;
+  // A second go at the ones missed: it never changes today's score, but a
+  // right answer takes the question off the past paper mistakes list.
+  const [again, setAgain] = useState<{ list: number[]; at: number; picks: Record<number, string> } | null>(null);
+  const [againDone, setAgainDone] = useState<{ right: number; of: number } | null>(null);
+  const missed = questions.map((qq, k) => (picks[k] !== undefined && picks[k] !== qq.a ? k : -1)).filter((k) => k >= 0);
+
+  const k0 = again ? again.list[again.at] : i;
+  const q = again ? questions[k0] : i < total ? questions[i] : null;
+  const pick = again ? again.picks[k0] : q ? picks[i] : undefined;
   const score = questions.reduce((n, qq, k) => n + (picks[k] === qq.a ? 1 : 0), 0);
+  const choose = (qq: DailyQuestion, letter: string) => {
+    if (!again) return onAnswer(qq, letter);
+    if (again.picks[k0] !== undefined) return;
+    setAgain({ ...again, picks: { ...again.picks, [k0]: letter } });
+    recordAnswers([{ id: qq.id, right: letter === qq.a }]);
+  };
+  const next = () => {
+    if (!again) return setI(i + 1);
+    if (again.at + 1 < again.list.length) return setAgain({ ...again, at: again.at + 1 });
+    setAgainDone({ right: again.list.filter((k) => again.picks[k] === questions[k].a).length, of: again.list.length });
+    setAgain(null);
+    setI(total);
+  };
+  // The topic missed most today, for the notes nudge on a tough set.
+  const toughTopic = (() => {
+    const n = new Map<string, number>();
+    for (const k of missed) n.set(questions[k].topic, (n.get(questions[k].topic) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
+  })();
 
   return (
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Daily 5" className="fixed inset-0 z-[70] flex flex-col bg-paper text-ink outline-none">
@@ -247,7 +274,7 @@ function Sheet({
             />
           ))}
         </div>
-        <span className="w-11 text-right text-sm tabular-nums text-ink-3">{q ? `${i + 1}/${total}` : ""}</span>
+        <span className="w-11 text-right text-sm tabular-nums text-ink-3">{again ? `${again.at + 1}/${again.list.length}` : q ? `${i + 1}/${total}` : ""}</span>
       </header>
 
       <div className="flex-1 overflow-y-auto overscroll-contain">
@@ -255,7 +282,7 @@ function Sheet({
           {q ? (
             <div key={q.id} className="animate-fade-up">
               <p className="text-sm font-medium text-ink-3">
-                {q.topic} · {q.c} Q{q.n}
+                {again ? "Second go. " : ""}{q.topic}, {q.c} Q{q.n}
               </p>
               <div className="mt-3 overflow-hidden rounded-tile ring-1 ring-hairline-strong">
                 <Crop seg={q.segs[0]} night={false} alt={`Question ${q.n} from ${q.c}`} />
@@ -269,7 +296,7 @@ function Sheet({
                       key={L}
                       type="button"
                       disabled={!!pick}
-                      onClick={() => onAnswer(q, L)}
+                      onClick={() => choose(q, L)}
                       aria-label={`Answer ${L}${pick ? (right ? ", correct" : mine ? ", your answer, wrong" : "") : ""}`}
                       className={cn(
                         "flex h-14 items-center justify-center rounded-tile border text-lg font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
@@ -288,10 +315,10 @@ function Sheet({
                 {pick && (
                   <div className="flex items-center justify-between gap-3">
                     <p className={cn("text-base font-semibold", pick === q.a ? "text-success" : "text-error")}>
-                      {pick === q.a ? "Right." : `The answer is ${q.a}.`}
+                      {pick === q.a ? "Right." : `Not quite. It's ${q.a}.`}
                     </p>
-                    <Button size="lg" onClick={() => setI(i + 1)} autoFocus>
-                      {i + 1 < total ? "Next" : "See score"}
+                    <Button size="lg" onClick={next} autoFocus>
+                      {again ? (again.at + 1 < again.list.length ? "Next" : "Done") : i + 1 < total ? "Next" : "See score"}
                       <Icon.ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -303,15 +330,30 @@ function Sheet({
               <p className="text-sm font-medium text-ink-3">{finished ? "Today's Daily 5" : "Daily 5"}</p>
               <p className="mt-3 text-title-lg font-bold tracking-[-0.025em] text-ink tabular-nums">
                 {score}
-                <span className="text-xl text-ink-3"> / {total}</span>
+                <span className="text-xl text-ink-3"> of {total}</span>
               </p>
               <p className="mx-auto mt-4 max-w-xs text-base text-ink-2">
                 {score === total
                   ? "Every one right. That's how topics stick."
-                  : score >= total - 2
-                    ? "Good work. The ones you missed come back in your past paper mistakes."
-                    : "The ones you missed are worth a second look in your notes."}
+                  : againDone
+                    ? againDone.right === againDone.of
+                      ? "Second go: every one right. That's the one that counts."
+                      : `Second go: ${againDone.right} of ${againDone.of} right. Those topics are worth ten minutes this week.`
+                    : score >= total - 2
+                      ? `Good work. The ${missed.length === 1 ? "one" : missed.length === 2 ? "two" : missed.length} you missed ${missed.length === 1 ? "is" : "are"} saved for another go.`
+                      : `Tough set. The notes on ${toughTopic ?? "these topics"} will help.`}
               </p>
+              {finished && score < total && !againDone && missed.length > 0 && (
+                score >= total - 2 ? (
+                  <Button variant="secondary" size="lg" className="mt-5" onClick={() => setAgain({ list: missed, at: 0, picks: {} })}>
+                    Try {missed.length === 1 ? "it" : "them"} again
+                  </Button>
+                ) : (
+                  <Link href="/notes" className={buttonClasses({ variant: "secondary", size: "lg", className: "mt-5" })}>
+                    Open the notes
+                  </Link>
+                )
+              )}
               <ul className="surface mx-auto mt-8 max-w-sm divide-y divide-hairline overflow-hidden rounded-card text-left">
                 {questions.map((qq, k) => {
                   // Not answered yet (the day's set can change when a new note comes out): an empty ring, not a cross.

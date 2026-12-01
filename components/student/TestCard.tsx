@@ -103,7 +103,7 @@ export function TestCard({
 
         {result && (
           <span className="text-sm tabular-nums text-ink-2">
-            <span className="font-bold text-ink">{result.awarded}/{result.total}</span> · <span className="font-semibold text-ink">{result.letter}</span>
+            <span className="font-bold text-ink">{result.awarded} of {result.total}</span>, grade <span className="font-semibold text-ink">{result.letter}</span>
           </span>
         )}
 

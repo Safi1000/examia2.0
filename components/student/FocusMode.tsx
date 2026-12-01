@@ -1251,7 +1251,7 @@ export default function FocusMode({
                     <button type="button" onClick={() => startBlock(5)} className={quietLink}>
                       5 more minutes
                     </button>
-                    <span aria-hidden className="w-soft opacity-60">·</span>
+                    <span aria-hidden className="w-soft opacity-60">or</span>
                     <button type="button" onClick={takeBreak} className={quietLink}>
                       5 minute break
                     </button>

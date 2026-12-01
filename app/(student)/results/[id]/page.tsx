@@ -149,7 +149,7 @@ export default function ResultsPage() {
                     aria-label={`Question ${x.n}, ${x.lost} ${x.lost === 1 ? "mark" : "marks"} lost`}
                     className="inline-flex min-h-11 items-center rounded-full border border-border px-3.5 text-sm font-semibold tabular-nums text-ink-2 transition-colors duration-150 ease-[var(--ease-out)] hover:border-border-strong hover:text-ink"
                   >
-                    Q{x.n} <span className="ml-1.5 text-warning">−{x.lost}</span>
+                    Q{x.n}<span className="font-normal text-ink-2">, {x.lost} {x.lost === 1 ? "mark" : "marks"}</span>
                   </a>
                 </li>
               ))}
@@ -286,7 +286,7 @@ function BreakdownCard({ index, question, answer }: { index: number; question: Q
         </div>
         {pending ? (
           <Badge tone="neutral" className="tabular-nums">
-            Not marked yet · {question.marks} {question.marks === 1 ? "mark" : "marks"}
+            Not marked yet, {question.marks} {question.marks === 1 ? "mark" : "marks"}
           </Badge>
         ) : (
           <Badge tone={full ? "success" : zero ? "error" : "warning"} className="tabular-nums">

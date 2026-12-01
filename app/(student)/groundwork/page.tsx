@@ -142,7 +142,7 @@ export default function GroundworkPage() {
                     >
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 block text-sm text-ink-3">
-                          {it.tag} · {it.subject}
+                          {it.tag}, {it.subject}
                           {it.kind === "homework" ? `, ${it.why}` : ""}
                         </span>
                         <span className="line-clamp-2 block text-base font-semibold text-ink">{it.title}</span>

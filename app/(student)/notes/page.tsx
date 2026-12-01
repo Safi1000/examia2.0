@@ -382,7 +382,7 @@ function ShelfView({ shelf, positions, nowMs, onOpen }: { shelf: Shelf; position
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm text-ink-3">
-                    Unit {u.num} · {!has ? "Coming soon" : ready === u.chapters.length ? "All ready" : `${ready} of ${u.chapters.length} ready`}
+                    Unit {u.num}: {!has ? "Coming soon" : ready === u.chapters.length ? "All ready" : `${ready} of ${u.chapters.length} ready`}
                   </span>
                   <span className={cn("mt-0.5 block text-lg font-semibold leading-snug", has ? "text-ink" : "text-ink-2")}>{u.name}</span>
                 </span>

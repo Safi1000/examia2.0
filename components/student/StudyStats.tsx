@@ -50,7 +50,7 @@ export function StudyStats({ nowMs }: { nowMs: number }) {
         <div className="min-w-0 flex-1">
           <p className="label-quiet text-ink-3">{STUDY_NAME}</p>
           <p className="text-lg font-bold text-ink">
-            {level.name} <span className="text-sm font-medium text-ink-3">· {hrs(total)} h studied</span>
+            {level.name} <span className="text-sm font-medium text-ink-3">, {hrs(total)} h studied</span>
           </p>
           {level.next ? (
             <div className="mt-2 flex items-center gap-3">
@@ -120,7 +120,7 @@ export function StudyStats({ nowMs }: { nowMs: number }) {
         </div>
       )}
 
-      <p className="text-sm text-ink-3">Levels: {LEVELS.map((l) => `${l.name} ${l.hours} h`).join(" · ")}</p>
+      <p className="text-sm text-ink-3">Levels: {LEVELS.map((l) => `${l.name} ${l.hours} h`).join(", ")}</p>
     </Card>
   );
 }

@@ -156,7 +156,7 @@ export default function StudentAssignmentsPage() {
         <details open={doneOpen} onToggle={(e) => setDoneOpen(e.currentTarget.open)} className="group">
           <summary className="surface surface-link flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-card px-5 text-base font-semibold text-ink sm:px-6 [&::-webkit-details-marker]:hidden">
             <span>
-              Done <span className="font-normal text-ink-3 tabular-nums">· {done.length}</span>
+              Done <span className="ml-1 font-normal text-ink-3 tabular-nums">{done.length}</span>
             </span>
             <Icon.ChevronRight className="h-5 w-5 text-ink-3 transition-transform duration-200 ease-[var(--ease-out)] group-open:rotate-90" />
           </summary>
@@ -350,7 +350,7 @@ function AssignmentCard({
       <p className={cn("mt-1 text-sm tabular-nums", overdue && !mine ? "font-semibold text-error" : "text-ink-2")}>
         {!mine && !overdue ? (
           <>
-            Due {formatRelative(assignment.dueAt, nowMs)} <span className="text-ink-3">· {formatWhen(assignment.dueAt)}</span>
+            Due {formatRelative(assignment.dueAt, nowMs)} <span className="text-ink-3">, {formatWhen(assignment.dueAt)}</span>
           </>
         ) : (
           <>Due {formatWhen(assignment.dueAt)}</>
@@ -369,7 +369,7 @@ function AssignmentCard({
       {mine && mine.fileUrls.length > 0 && finished === null && (
         <div className="mt-5 border-t border-hairline pt-4">
           <p className="mb-2 text-sm tabular-nums text-ink-3">
-            Your work · {mine.fileUrls.length} {mine.fileUrls.length === 1 ? "page" : "pages"} · handed in {formatTimestamp(mine.submittedAt)}
+            Your work: {mine.fileUrls.length} {mine.fileUrls.length === 1 ? "page" : "pages"}, handed in {formatTimestamp(mine.submittedAt)}
           </p>
           <PageStack urls={mine.fileUrls} label="Your work" />
           {/* Wrong photo? Take it out (or swap the only one), until Hamza has replied. */}

@@ -82,7 +82,7 @@ function QuestionViewInner({
         {question.topic.trim() && <Badge tone="neutral">{question.topic}</Badge>}
         <span className="text-sm text-ink-2 tabular-nums">
           {question.marks} {question.marks === 1 ? "mark" : "marks"}
-          <span aria-hidden className="mx-1.5 text-ink-3">·</span>
+          <span aria-hidden className="mx-2" />
           {TYPE_LABEL[question.type] ?? question.type}
         </span>
       </div>

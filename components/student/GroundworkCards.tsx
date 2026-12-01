@@ -75,7 +75,7 @@ export function WeekCard({ nowMs, name, headline = true }: { nowMs: number; name
             {streak.thisWeek} of {target} days
           </p>
           <p className="mt-1 text-sm text-ink-3">
-            {fmt(stats.weekMinutes)} this week · {level.name}
+            {fmt(stats.weekMinutes)} this week, {level.name}
           </p>
         </div>
         {streak.weeks > 0 && (
@@ -249,7 +249,7 @@ export function ReviewCard({ weak, nowMs, onStudy }: { weak: Array<{ subject: st
               <button type="button" onClick={() => onStudy(q)} className="min-w-0 text-left">
                 <span className="block truncate text-base font-semibold text-ink">{q.topic}</span>
                 <span className="block text-sm text-ink-3">
-                  {q.subject} · review {q.step + 1} of 4
+                  {q.subject}, review {q.step + 1} of 4
                 </span>
               </button>
               <button

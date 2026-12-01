@@ -68,7 +68,7 @@ export function ClassNow({ db, student, nowMs, nextOnPhone = true }: { db: Datab
           <span className="label-quiet block text-ink-3">Next class</span>
           <span className="mt-0.5 block text-base text-ink-2">
             <span className="font-semibold text-ink">{next.subject}</span>
-            <span aria-hidden className="mx-1.5 text-ink-3">·</span>
+            <span className="mr-1.5 text-ink-3">,</span>
             {next.date === today
               ? "today, "
               : next.date === addDays(today, 1)
@@ -133,7 +133,7 @@ export function ClassNow({ db, student, nowMs, nextOnPhone = true }: { db: Datab
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
           <p className="text-sm text-ink-2">
             <span className="font-semibold text-ink">Next: {after.subject}</span> at {clockHere(after.date, after.start)}
-            <span className="text-ink-3"> · starts {formatRelative(new Date(after.startMs).toISOString(), nowMs)}</span>
+            <span className="text-ink-3">, starts {formatRelative(new Date(after.startMs).toISOString(), nowMs)}</span>
           </p>
           {urlFor(after) ? (
             <a

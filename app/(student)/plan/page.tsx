@@ -134,9 +134,9 @@ export default function PlanPage() {
                     <span className="block text-base font-semibold text-ink">{paperName(p)}</span>
                     {/* Each fact stays whole; the line only ever breaks between facts. */}
                     <span className="flex flex-wrap gap-x-1.5 text-sm text-ink-2 tabular-nums [&>span]:whitespace-nowrap">
-                      <span>{examDateLabel(p.date, nowMs)}</span>
-                      <span><span aria-hidden className="text-ink-3">· </span>{duration(p.minutes)}</span>
-                      {p.multipleChoice && <span><span aria-hidden className="text-ink-3">· </span>multiple choice</span>}
+                      <span>{examDateLabel(p.date, nowMs)},</span>
+                      <span>{duration(p.minutes)}{p.multipleChoice ? "," : ""}</span>
+                      {p.multipleChoice && <span>multiple choice</span>}
                     </span>
                   </span>
                   <span className="shrink-0 text-right text-sm tabular-nums text-ink-2">
@@ -157,7 +157,7 @@ export default function PlanPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <SectionTitle size="card">This week</SectionTitle>
           <p className="text-sm text-ink-2">
-            Week of {weekLabel(current.start)} · {PHASE[current.phase].label}
+            Week of {weekLabel(current.start)}, {PHASE[current.phase].label.toLowerCase()}
           </p>
         </div>
 
@@ -248,7 +248,7 @@ export default function PlanPage() {
             {(allWeeks ? upcoming : upcoming.slice(0, AHEAD_SHOWN)).map((w) => (
               <li key={w.index} className="flex flex-col gap-1.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <span className="shrink-0 text-base text-ink-2">
-                  <span className="font-semibold text-ink tabular-nums">{weekLabel(w.start)}</span> · {PHASE[w.phase].label}
+                  <span className="font-semibold text-ink tabular-nums">{weekLabel(w.start)}</span>, {PHASE[w.phase].label.toLowerCase()}
                 </span>
                 <span className="text-sm text-ink-2 sm:text-right">
                   {w.topics.length

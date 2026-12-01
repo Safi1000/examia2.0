@@ -222,7 +222,7 @@ export function Welcome({ db, student }: { db: Database; student: Student }) {
           {picked.length > 0 && (
             <div className="px-5 py-4 text-base">
               <p className="label-quiet text-ink-3">Aiming for</p>
-              <p className="mt-1 text-ink">{picked.map((sub) => `${targets[sub]} in ${sub}`).join(" · ")}</p>
+              <p className="mt-1 text-ink">{picked.map((sub) => `${targets[sub]} in ${sub}`).join(", ")}</p>
             </div>
           )}
           {nextDay && (

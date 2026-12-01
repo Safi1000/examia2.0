@@ -215,10 +215,9 @@ function StudyRow({ row, lead }: { row: Row; lead?: boolean }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-3">
             {row.open && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink-3" />}
-            <span>{row.type}</span>
+            <span>{row.type}{row.subject ? "," : ""}</span>
             {row.subject && (
               <>
-                <span aria-hidden>·</span>
                 <span className="truncate font-medium">{row.subject}</span>
               </>
             )}
