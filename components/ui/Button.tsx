@@ -33,8 +33,15 @@ const sizeClass: Record<Size, string> = {
   lg: "h-12 px-7 text-base rounded-full",
 };
 
+// Half the button's height, so the closed shape is a true circle.
+const morphClip: Record<Size, string> = {
+  sm: "[clip-path:inset(0_calc(50%-1.25rem)_round_9999px)] pointer-coarse:[clip-path:inset(0_calc(50%-1.375rem)_round_9999px)]",
+  md: "[clip-path:inset(0_calc(50%-1.375rem)_round_9999px)]",
+  lg: "[clip-path:inset(0_calc(50%-1.5rem)_round_9999px)]",
+};
+
 const baseClass =
-  "inline-flex select-none items-center justify-center gap-2 font-semibold transition-[background,border-color,filter,opacity,transform] duration-150 ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex select-none items-center justify-center gap-2 font-semibold transition-[background,border-color,filter,opacity,transform] duration-300 ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.95] active:duration-100 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Class string for rendering a Link styled as a button (avoids <a> in <button>). */
 export function buttonClasses(opts?: { variant?: Variant; size?: Size; fullWidth?: boolean; className?: string }) {
@@ -46,6 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   { variant = "primary", size = "md", loading, fullWidth, className, children, disabled, type = "button", ...rest },
   ref,
 ) {
+  const morphs = variant === "primary" || variant === "danger";
   return (
     <button
       ref={ref}
@@ -54,17 +62,29 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex select-none items-center justify-center gap-2 font-semibold transition-[background,border-color,filter,opacity,transform] duration-150 ease-[var(--ease-out)]",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]",
+        "inline-flex select-none items-center justify-center gap-2 font-semibold transition-[background,border-color,filter,opacity,transform,clip-path] [transition-duration:300ms,300ms,300ms,300ms,300ms,520ms] ease-[var(--ease-out)]",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.95] active:duration-100",
         "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
         variantClass[variant],
         sizeClass[size],
         fullWidth && "w-full",
+        // A filled button becomes its own progress: the shape closes to a circle around the
+        // spinner and opens again when the work is done. The box keeps its size, so nothing
+        // around it moves. The resting shape sits outside the button so the focus ring shows.
+        morphs && !loading && "[clip-path:inset(-6px_-6px_round_9999px)]",
+        morphs && loading && cn("relative !opacity-100 text-transparent [&>*:not([data-spin])]:opacity-0", morphClip[size]),
         className,
       )}
       {...rest}
     >
-      {loading && <Spinner size={16} className={variant === "secondary" || variant === "ghost" ? "text-ink-2" : "text-on-brand"} />}
+      {loading &&
+        (morphs ? (
+          <span data-spin className="absolute inset-0 flex animate-fade-in items-center justify-center text-on-brand">
+            <Spinner size={18} className="text-on-brand" />
+          </span>
+        ) : (
+          <Spinner size={16} className="text-ink-2" />
+        ))}
       {children}
     </button>
   );

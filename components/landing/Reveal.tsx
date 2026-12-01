@@ -18,10 +18,61 @@ import { usePathname } from "next/navigation";
  * hidden, so nothing flickers.
  * Without JavaScript or with reduced motion, everything is simply there.
  */
+// Pages that are read top to bottom. Tools, papers, search and the blog posts
+// are left out: they are used, not read, and must never wait on a scroll.
+const AUTO =
+  /^\/(tuition|online-classes|private-candidates|about|syllabus|grade-thresholds|guides|losing-marks)(\/|$)|^\/(blog|past-papers|tools)\/?$/;
+
+/** Takes a block's mark off, so it is a plain block again. */
+function clear(el: HTMLElement) {
+  el.removeAttribute("data-reveal");
+  el.classList.remove("is-in");
+  el.style.removeProperty("--rd");
+}
+
 export function Reveal() {
   const pathname = usePathname();
   useEffect(() => {
     const root = document.documentElement;
+    // Reading pages get the same calm arrival without each page marking its own
+    // blocks. Walking down from the page, the outermost blocks that START below
+    // the first screen are marked; anything a visitor can already see is left
+    // alone, so nothing on screen ever hides. Blocks side by side arrive one
+    // after another (they belong together, so they move together). Once a block
+    // has arrived its mark is taken off again, so it behaves exactly as before.
+    const auto: HTMLElement[] = [];
+    const main = document.querySelector<HTMLElement>("main");
+    if (main && AUTO.test(pathname)) {
+      const vh = window.innerHeight;
+      const mark = (el: HTMLElement, delay: number) => {
+        el.setAttribute("data-reveal", "");
+        if (delay) el.style.setProperty("--rd", `${delay}ms`);
+        auto.push(el);
+        el.addEventListener("transitionend", (e) => {
+          if (e.target === el && el.classList.contains("is-in")) clear(el);
+        });
+      };
+      const walk = (parent: HTMLElement, depth: number) => {
+        let rowTop = NaN;
+        let inRow = 0;
+        for (const el of Array.from(parent.children) as HTMLElement[]) {
+          if (!(el instanceof HTMLElement) || el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
+          if (el.hasAttribute("data-reveal") || el.querySelector("[data-reveal]")) continue; // the page marks its own
+          const pos = getComputedStyle(el).position;
+          if (pos === "fixed" || pos === "sticky") continue;
+          const r = el.getBoundingClientRect();
+          if (r.height < 40 || r.width < 40) continue;
+          if (r.top >= vh * 0.95) {
+            inRow = Math.abs(r.top - rowTop) < 8 ? inRow + 1 : 0;
+            rowTop = r.top;
+            mark(el, Math.min(inRow, 3) * 90);
+          } else if (r.bottom > vh && depth < 4) {
+            walk(el, depth + 1);
+          }
+        }
+      };
+      walk(main, 0);
+    }
     let left = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
     const check = () => {
       const vh = window.innerHeight;
@@ -59,6 +110,7 @@ export function Reveal() {
       stop();
       window.clearTimeout(timer);
       root.classList.remove("reveal-on");
+      auto.forEach(clear);
     };
   }, [pathname]);
   return null;

@@ -68,17 +68,24 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* ---- Animations (referenced as Tailwind `animate-*`) ---- */
-  --animate-fade-up: fade-up 0.32s var(--ease-out) both;
+  --animate-fade-up: fade-up 0.46s var(--ease-out) both;
   /* The page entrance: 14px up over 640ms (see .rise for the staggered version). */
   --animate-rise: rise 0.64s var(--ease-out) both;
-  --animate-scale-in: scale-in 0.15s var(--ease-out) both;
-  --animate-slide-in: slide-in 0.25s var(--ease-out) both;
+  --animate-scale-in: scale-in 0.34s var(--ease-out) both;
+  --animate-slide-in: slide-in 0.38s var(--ease-out) both;
   --animate-low-pulse: low-pulse 1s ease-in-out infinite;
   /* Short, calm entrances for things that open on top (portal kit only). */
-  --animate-fade-in: fade-in 0.16s ease-out both;
-  --animate-toast-in: toast-in 0.2s var(--ease-out) both;
-  --animate-sheet-up: sheet-up 0.22s var(--ease-out) both;
-  --animate-drawer-in: drawer-in 0.2s var(--ease-out) both;
+  --animate-fade-in: fade-in 0.32s ease-out both;
+  --animate-toast-in: toast-in 0.42s var(--ease-out) both;
+  --animate-sheet-up: sheet-up 0.52s var(--ease-out) both;
+  --animate-drawer-in: drawer-in 0.36s var(--ease-out) both;
+  /* Leaving the way they came (motion round, Dec 2026): a touch quicker than the entrance. */
+  --animate-fade-out: fade-out 0.26s ease-in both;
+  --animate-sheet-down: sheet-down 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+  --animate-scale-out: scale-out 0.2s ease-in both;
+  --animate-toast-out: toast-out 0.26s ease-in both;
+  /* Something new arrived in a list: it opens its own space, then its light settles. */
+  --animate-arrive: arrive 0.6s var(--ease-out) both;
 }
 
 /* Cohort dots: their names are built at runtime (lib/tokens.ts cohortVar), so
@@ -214,7 +221,7 @@ html:has(.landing) { scroll-behavior: smooth; }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.93); }
   to { opacity: 1; transform: scale(1); }
 }
 @keyframes slide-in {
@@ -226,15 +233,35 @@ html:has(.landing) { scroll-behavior: smooth; }
   to { opacity: 1; }
 }
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(22px) scale(0.96); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes sheet-up {
-  from { opacity: 0; transform: translateY(24px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes sheet-down {
+  from { transform: translateY(var(--sheet-from, 0px)); }
+  to { transform: translateY(100%); }
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes scale-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.95); }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(16px) scale(0.96); }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes drawer-in {
-  from { opacity: 0; transform: translateX(-16px); }
+  from { opacity: 0; transform: translateX(-28px); }
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes low-pulse {
@@ -246,14 +273,14 @@ html:has(.landing) { scroll-behavior: smooth; }
    --pulse-delay lets it wait for a page entrance to finish. */
 @keyframes pulse-confirm {
   0%, 100% { transform: scale(1); }
-  45% { transform: scale(1.03); }
+  45% { transform: scale(1.06); }
 }
 @keyframes pulse-confirm-fade {
   from { opacity: 0.55; }
   to { opacity: 1; }
 }
 .pulse-confirm {
-  animation: pulse-confirm 180ms var(--ease-out) var(--pulse-delay, 0ms) both;
+  animation: pulse-confirm 420ms var(--ease-out) var(--pulse-delay, 0ms) both;
 }
 @media (prefers-reduced-motion: reduce) {
   /* !important beats the page-wide reduced motion rule, so the fade still shows. */
@@ -503,7 +530,8 @@ body {
   .rise > * { animation: none !important; }
   /* The animate-* entrances (question changes, sheets, toasts) appear in place. */
   .animate-fade-up, .animate-rise, .animate-scale-in, .animate-slide-in,
-  .animate-fade-in, .animate-toast-in, .animate-sheet-up, .animate-drawer-in { animation: none !important; }
+  .animate-fade-in, .animate-toast-in, .animate-sheet-up, .animate-drawer-in,
+  .animate-arrive { animation: none !important; }
 }
 
 /* Portal art (components/student/PortalArt.tsx): images fade in once loaded,
@@ -976,14 +1004,14 @@ html[data-app] .web-only {
 @media (prefers-reduced-motion: no-preference) {
   .reveal-on [data-reveal] {
     opacity: 0;
-    translate: 0 18px;
+    translate: 0 28px;
   }
   .reveal-on [data-reveal].is-in {
     opacity: 1;
     translate: 0 0;
     transition:
-      opacity 0.6s var(--ease-out) var(--rd, 0ms),
-      translate 0.7s var(--ease-out) var(--rd, 0ms);
+      opacity 0.75s var(--ease-out) var(--rd, 0ms),
+      translate 0.9s var(--ease-out) var(--rd, 0ms);
   }
   /* The ticket is handed over: it comes up and settles from a steeper tilt. */
   .reveal-on [data-reveal="ticket"] {
@@ -1036,3 +1064,77 @@ html[data-app] .web-only {
     .swipe-row li:nth-child(5) [data-reveal] { --rd: 180ms; }
   }
 }
+
+/* ---- Motion round, Dec 2026 (Hamza's motion laws; preview picks M1 to M15) ----
+   Shared pieces used by the portal and the public site. Everything here is
+   transform and opacity only, plays once, and is switched off by the page-wide
+   reduced motion rule above. */
+
+/* M9: a press that is felt. Goes down fast, comes back soft. */
+.press {
+  transition: scale 0.38s var(--ease-out), filter 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.press:active { scale: 0.95; transition-duration: 0.09s; }
+
+/* M5: rows that ease open. Browsers that cannot do it simply open at once. */
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    opacity: 0;
+    transition: block-size 0.42s var(--ease-out), opacity 0.32s ease-out, content-visibility 0.42s allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; opacity: 1; }
+}
+
+/* M12: what changed lights up. A gold dot beside the new thing fades after a moment;
+   the thing itself settles from a lighter surface. */
+@keyframes new-dot { 0%, 70% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.4; } }
+@keyframes new-settle { from { background-color: rgba(251, 193, 89, 0.14); } }
+.new-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--color-brand); animation: new-dot 3.2s ease-out both; }
+.new-settle { animation: new-settle 2.2s var(--ease-out) 0.2s backwards; }
+
+/* M6 and M15: a tick that draws itself, and marks that roll in like a counter. */
+.tick-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.5s var(--ease-out) var(--tick-delay, 0.45s) forwards; }
+.ring-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.8s var(--ease-out) forwards; }
+.odo { display: inline-flex; height: 1em; line-height: 1; overflow: hidden; vertical-align: -0.08em; font-variant-numeric: tabular-nums; }
+.odo > span { display: block; animation: odo-roll 1.2s var(--ease-out) var(--od, 0.3s) both; }
+.odo > span > i { display: block; height: 1em; font-style: normal; }
+@keyframes odo-roll { from { translate: 0 0; } to { translate: 0 calc(var(--n) * -1em); } }
+@media (prefers-reduced-motion: reduce) {
+  .tick-draw, .ring-draw { animation: none !important; stroke-dashoffset: 0; }
+  .odo > span { animation: none !important; translate: 0 calc(var(--n) * -1em); }
+  .new-dot { animation: none !important; opacity: 0; }
+}
+
+/* M13: a row that shows there is more. The last card peeks in, and a swipe settles on a card. */
+.peek-row { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.peek-row::-webkit-scrollbar { display: none; }
+.peek-row > * { flex: none; scroll-snap-align: start; }
+
+/* M1: the card you tap grows into its page (React ViewTransition, share="page-morph"). */
+::view-transition-group(.page-morph) { animation-duration: 0.56s; animation-timing-function: var(--ease-out); }
+::view-transition-old(.page-morph) { animation: fade-out 0.2s ease-out both; }
+::view-transition-new(.page-morph) { animation: fade-in 0.4s ease-out 0.12s both; }
+/* The card and the page keep their own size inside the growing shape, so nothing stretches:
+   the page is uncovered as the shape opens. */
+::view-transition-old(.page-morph), ::view-transition-new(.page-morph) { width: 100%; height: 100%; object-fit: none; object-position: top left; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.001ms !important; }
+}
+
+/* M10: messages stack. The newest sits in front; older ones tuck behind it,
+   smaller and dimmer, and fan out on hover, focus or a tap. */
+.toast-item { transition: scale 0.42s var(--ease-out), opacity 0.42s ease-out, margin 0.42s var(--ease-out); }
+.toast-item[data-depth="1"] { scale: 0.94; opacity: 0.8; margin-bottom: -2.6rem; }
+.toast-item[data-depth="2"] { scale: 0.88; opacity: 0.55; margin-bottom: -2.6rem; }
+.toast-stack:hover .toast-item, .toast-stack:focus-within .toast-item, .toast-stack[data-fanned] .toast-item { scale: 1; opacity: 1; margin-bottom: 0; }
+/* M3: good news pulses once as it lands (scale only, so it never fights the entrance). */
+@keyframes pulse-scale { 0%, 100% { scale: 1; } 45% { scale: 1.05; } }
+.toast-item[data-tone="success"][data-depth="0"]:not([data-leaving]) { animation: toast-in 0.42s var(--ease-out) both, pulse-scale 0.44s var(--ease-out) 0.46s; }
+@media (prefers-reduced-motion: reduce) {
+  .toast-item { animation: none !important; }
+}
+/* M5: while the sliding pill is in place, the chosen option gives up its own highlight to it. */
+[data-glide] > [aria-selected="true"] { background-color: transparent !important; box-shadow: none !important; }

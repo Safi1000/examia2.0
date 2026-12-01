@@ -15,6 +15,7 @@ import { PageStack, PageViewerModal } from "@/components/PageStack";
 import { PaperText } from "@/components/PaperText";
 import { isPastPaper, withoutSources } from "@/lib/paper-builder";
 import { buttonClasses } from "@/components/ui/Button";
+import { Odometer } from "@/components/ui/Motion";
 import { gradeSubmission } from "@/lib/grading";
 import { formatDuration, formatTimestamp } from "@/lib/time";
 import { cn } from "@/lib/cn";
@@ -104,7 +105,8 @@ export default function ResultsPage() {
         <div className="mt-6 flex items-end justify-between gap-4">
           <div>
             <p className="text-[3.25rem] font-extrabold leading-none tracking-[-0.035em] tabular-nums text-ink">
-              {grade.awarded}
+              {/* The marks roll in like a counter (whole marks only). */}
+              {Number.isInteger(grade.awarded) ? <Odometer value={grade.awarded} /> : grade.awarded}
               <span className="text-title font-bold tracking-[-0.02em] text-ink-3">/{grade.total}</span>
             </p>
             <p className="mt-2 text-base text-ink-2 tabular-nums">{shownPercent(grade.percent)}% on this test</p>

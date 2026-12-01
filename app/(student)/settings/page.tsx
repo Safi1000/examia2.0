@@ -103,7 +103,13 @@ function ChangePassword() {
           autoComplete="new-password"
           value={next}
           onChange={(e) => { setNext(e.target.value); setError(null); }}
-          hint={`At least ${MIN} characters.`}
+          // Checked as it is typed: how many are left, then a tick once it is long enough.
+          hint={
+            !next ? `At least ${MIN} characters.`
+            : next.length < MIN ? `${MIN - next.length} more ${MIN - next.length === 1 ? "character" : "characters"}.`
+            : "Long enough."
+          }
+          valid={next.length >= MIN}
           error={error?.field === "next" ? error.msg : undefined}
           required
         />
@@ -113,6 +119,8 @@ function ChangePassword() {
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => { setConfirm(e.target.value); setError(null); }}
+          hint={!confirm ? undefined : confirm === next ? "They match." : "Not the same yet."}
+          valid={!!confirm && confirm === next && next.length >= MIN}
           error={error?.field === "confirm" ? error.msg : undefined}
           required
         />

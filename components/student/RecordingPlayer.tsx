@@ -66,7 +66,7 @@ export function RecordingPlayer({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={`${title} recording`}>
+    <div className="fixed inset-0 z-[70] flex animate-fade-in flex-col bg-black" role="dialog" aria-modal="true" aria-label={`${title} recording`}>
       <div className="flex items-center justify-between gap-3 bg-bg px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-6">
         <span className="min-w-0">
           <span className="block truncate text-base font-semibold text-ink">{title}</span>

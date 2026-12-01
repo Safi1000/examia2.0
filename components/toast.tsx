@@ -16,6 +16,8 @@ interface Toast {
   message: string;
   tone: ToastTone;
   action?: ToastAction;
+  /** On its way out: the leaving move plays, then it is removed. */
+  leaving?: boolean;
 }
 
 interface ToastContextValue {
@@ -41,16 +43,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   // Measured as the toast is raised, so it appears in the right place at once instead of moving.
   const [lift, setLift] = useState(0);
 
+  // Leaves the way it came: marked as leaving, then removed once the move has played.
+  const dismiss = useCallback((id: number) => {
+    setToasts((t) => t.map((x) => (x.id === id ? { ...x, leaving: true } : x)));
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 260);
+  }, []);
+
   const toast = useCallback((message: string, tone: ToastTone = "default", action?: ToastAction) => {
     const id = nextId++;
     setLift(avoidLift());
     setToasts((t) => [...t, { id, message, tone, action }].slice(-MAX_TOASTS));
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), displayMs(message, tone, action));
-  }, []);
+    window.setTimeout(() => dismiss(id), displayMs(message, tone, action));
+  }, [dismiss]);
 
   // A stable value: showing a toast re-renders the toasts, not every screen that uses useToast.
   const value = useMemo(() => ({ toast }), [toast]);
-  const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
 
   return (
     <ToastContext.Provider value={value}>
@@ -100,6 +107,9 @@ function ToastViewport({
   onLift: (px: number) => void;
 }) {
   const showing = toasts.length > 0;
+  // Older messages tuck behind the newest. A tap, hover or keyboard focus fans them out.
+  const [fanned, setFanned] = useState(false);
+  if (!showing && fanned) setFanned(false);
 
   // While a toast is up, keep it clear of bottom bars as the page scrolls or resizes.
   useEffect(() => {
@@ -119,16 +129,29 @@ function ToastViewport({
     // bar marked data-toast-avoid, so a message never covers a button someone
     // is about to tap.
     <div
-      className="pointer-events-none fixed inset-x-0 z-[150] flex flex-col items-center gap-2 px-4"
+      className="toast-stack pointer-events-none fixed inset-x-0 z-[150] flex flex-col items-center gap-2 px-4"
+      data-fanned={fanned || undefined}
       style={{ bottom: lift ? `max(${BASE_BOTTOM}, ${lift}px)` : BASE_BOTTOM }}
       role="region"
       aria-live="polite"
       aria-label="Notifications"
     >
-      {toasts.map((t) => (
+      {toasts.map((t, i) => {
+        const depth = Math.min(2, toasts.length - 1 - i);
+        return (
         <div
           key={t.id}
-          className={`pointer-events-auto flex w-full max-w-sm animate-toast-in items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-[var(--shadow-md)] ${toneStyles[t.tone]}`}
+          data-depth={depth}
+          data-tone={t.tone}
+          data-leaving={t.leaving || undefined}
+          onClickCapture={(e) => {
+            // A tucked message opens the stack first, so its Undo can be reached.
+            if (depth > 0 && !fanned) {
+              e.stopPropagation();
+              setFanned(true);
+            }
+          }}
+          className={`toast-item pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-[var(--shadow-md)] ${t.leaving ? "animate-toast-out" : "animate-toast-in"} ${toneStyles[t.tone]}`}
         >
           <button type="button" onClick={() => onDismiss(t.id)} className="min-h-6 flex-1 text-left">
             {t.message}
@@ -146,7 +169,8 @@ function ToastViewport({
             </button>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>,
     document.body,
   );

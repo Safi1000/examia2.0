@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MorphTo } from "@/components/PageMorph";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useDatabase } from "@/lib/data/store";
@@ -94,6 +95,7 @@ export default function PlanPage() {
   const upcoming = plan.weeks.filter((w) => w.index > current.index);
 
   return (
+    <MorphTo page="plan">
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-6 sm:pt-8">
       <div className="rise space-y-10">
       <PageHeader title="My plan">
@@ -281,5 +283,6 @@ export default function PlanPage() {
       )}
       </div>
     </div>
+    </MorphTo>
   );
 }

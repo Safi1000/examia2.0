@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 export interface TabItem {
@@ -19,6 +20,29 @@ export function Tabs({
   onChange: (id: string) => void;
   className?: string;
 }) {
+  // One marker for the whole row: it slides to the chosen tab, so the eye follows
+  // the change instead of seeing one line vanish and another appear.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
+  const [slides, setSlides] = useState(false);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const el = list.querySelector<HTMLElement>('[aria-selected="true"]');
+      setMark(el ? { x: el.offsetLeft + 8, w: Math.max(0, el.offsetWidth - 16) } : null);
+    };
+    measure();
+    // The first placement appears in place; only later changes slide.
+    const t = window.setTimeout(() => setSlides(true), 60);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(list);
+    return () => {
+      window.clearTimeout(t);
+      ro?.disconnect();
+    };
+  }, [active, tabs]);
+
   // If nothing matches `active`, the first tab still takes keyboard focus.
   const focusId = tabs.some((t) => t.id === active) ? active : tabs[0]?.id;
 
@@ -41,10 +65,11 @@ export function Tabs({
 
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label="Sections"
       onKeyDown={onKeyDown}
-      className={cn("flex gap-1 overflow-x-auto border-b border-border", className)}
+      className={cn("relative flex gap-1 overflow-x-auto border-b border-border", className)}
     >
       {tabs.map((t) => {
         const selected = t.id === active;
@@ -72,10 +97,20 @@ export function Tabs({
                 {t.count}
               </span>
             )}
-            {selected && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-ink" />}
+            {selected && !mark && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-ink" />}
           </button>
         );
       })}
+      {mark && (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-ink",
+            slides && "transition-[transform,width] duration-500 ease-[var(--ease-out)]",
+          )}
+          style={{ transform: `translateX(${mark.x}px)`, width: mark.w }}
+        />
+      )}
     </div>
   );
 }

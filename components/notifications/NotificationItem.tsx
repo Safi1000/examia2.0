@@ -377,7 +377,8 @@ export function NotificationItem({
     <div
       className={cn(
         "group relative flex items-start border-b border-hairline transition-colors duration-150 last:border-b-0",
-        unread && "bg-white/[0.025]",
+        // Unread: it arrives lit, then the light settles, so what is new is seen (not just different).
+        unread && "new-settle bg-white/[0.025]",
         !inert && "hover:bg-surface-2",
       )}
     >

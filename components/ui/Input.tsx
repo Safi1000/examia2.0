@@ -7,6 +7,12 @@ interface FieldProps {
   label?: string;
   hint?: string;
   error?: string;
+  /**
+   * Checked as it is typed and found right: a small tick draws itself at the
+   * end of the field and the hint turns green. Leave it out for fields that
+   * are not checked live.
+   */
+  valid?: boolean;
   required?: boolean;
   /** Classes for the outer wrapper. When given, it replaces the default full width, so a page can size the field. */
   wrapperClassName?: string;
@@ -41,12 +47,14 @@ const fieldShell =
 export const Input = forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement> & FieldProps & InputOnly
->(function Input({ label, hint, error, required, className, wrapperClassName, compact, id, ...rest }, ref) {
+>(function Input({ label, hint, error, valid, required, className, wrapperClassName, compact, id, ...rest }, ref) {
   const autoId = useId();
   const fieldId = id ?? autoId;
+  const ok = !!valid && !error;
   return (
     <div className={wrapperClassName ?? "w-full"}>
       {label && <Label htmlFor={fieldId} required={required}>{label}</Label>}
+      <div className="relative">
       <input
         ref={ref}
         id={fieldId}
@@ -57,15 +65,21 @@ export const Input = forwardRef<
         className={cn(
           fieldShell,
           compact ? cn(controlHeight, "rounded-full px-4 text-base sm:text-sm") : "h-12 rounded-field px-3.5",
-          error ? "border-error" : "border-field hover:border-ink-2",
+          error ? "border-error" : ok ? "border-success pr-10" : "border-field hover:border-ink-2",
           className,
         )}
         {...rest}
       />
+      {ok && (
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-success" aria-hidden>
+          <path d="M3 8.5l3.2 3.2L13 4.8" pathLength={1} className="tick-draw" style={{ "--tick-delay": "0s" } as React.CSSProperties} />
+        </svg>
+      )}
+      </div>
       {error ? (
-        <p id={`${fieldId}-err`} className="mt-1.5 text-sm font-medium text-error">{error}</p>
+        <p id={`${fieldId}-err`} className="mt-1.5 animate-fade-up text-sm font-medium text-error">{error}</p>
       ) : hint ? (
-        <p id={`${fieldId}-hint`} className="mt-1.5 text-sm text-ink-3">{hint}</p>
+        <p id={`${fieldId}-hint`} className={cn("mt-1.5 text-sm transition-colors duration-300", ok ? "text-success" : "text-ink-3")}>{hint}</p>
       ) : null}
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DrawnTick, Odometer } from "@/components/ui/Motion";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useDatabase } from "@/lib/data/store";
@@ -45,9 +46,9 @@ export default function SubmittedPage() {
     <div className="mx-auto max-w-md px-5 pb-16 pt-12">
       <div className="rise">
       <div className="text-center">
-        {/* The tick pulses once as it lands (pulse to confirm), after the page has risen in. */}
-        <div className="pulse-confirm mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-success/25 bg-success-soft text-success" style={{ "--pulse-delay": "420ms" } as React.CSSProperties}>
-          <Icon.Check className="h-8 w-8" />
+        {/* The ring draws, then the tick, then it pulses once as it lands (pulse to confirm). */}
+        <div className="pulse-confirm mx-auto flex h-20 w-20 items-center justify-center text-success" style={{ "--pulse-delay": "1150ms", "--tick-delay": "0.7s" } as React.CSSProperties}>
+          <DrawnTick className="h-20 w-20" />
         </div>
         <h1 className="mt-5 text-title font-bold tracking-[-0.025em] text-ink sm:text-title-lg">Done.</h1>
         <p className="mt-2 text-base leading-relaxed text-ink-2">
@@ -59,7 +60,7 @@ export default function SubmittedPage() {
 {/* After a reload the answers stay hidden until results are out: only show a real count. */}
         {submission.answers.length > 0 && (
         <Row label="Questions answered">
-          <span className="font-semibold text-ink tabular-nums">{answered} of {test.questions.length}</span>
+          <span className="font-semibold text-ink tabular-nums"><Odometer value={answered} /> of {test.questions.length}</span>
         </Row>
         )}
         <Row label="Handed in at">

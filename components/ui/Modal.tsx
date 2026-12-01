@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
@@ -56,6 +56,11 @@ function openerOutside(panel: HTMLElement | null): HTMLElement | null {
 /**
  * Accessible dialog: Esc + backdrop close, focus moves in and stays in, scroll
  * locked. Near-full-screen on phones, centered card on larger screens.
+ *
+ * Motion: it leaves the way it came (the sheet slides back down, the card
+ * settles away) and, on phones, the sheet can be dragged down by its top to
+ * close. It follows the finger, resists when pulled up, and springs back if
+ * let go early.
  */
 export function Modal({
   open,
@@ -75,7 +80,80 @@ export function Modal({
   size?: "sm" | "md" | "lg";
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const descId = useId();
+
+  // Stays on screen for a moment after `open` turns false, so the way out can play.
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+  if (open && (!mounted || closing)) {
+    setMounted(true);
+    setClosing(false);
+  }
+  if (!open && mounted && !closing) setClosing(true);
+  const closingRef = useRef(false);
+  useEffect(() => {
+    closingRef.current = closing;
+    if (!closing) return;
+    const t = window.setTimeout(() => {
+      setMounted(false);
+      setClosing(false);
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [closing]);
+  // A drag leaves the sheet held where the finger let go; the way out starts from there.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!closing || !panel) return;
+    panel.style.animation = "";
+    panel.style.transform = "";
+    panel.style.transition = "";
+  }, [closing]);
+
+  // Drag to close (phones, touch or pen only).
+  const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
+  const onDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" || !window.matchMedia("(max-width: 639px)").matches) return;
+    if ((e.target as HTMLElement).closest("button,a,input,select,textarea")) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    drag.current = { y: e.clientY, t: e.timeStamp, dy: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    panel.style.animation = "none";
+    panel.style.transition = "none";
+  };
+  const onDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const panel = panelRef.current;
+    if (!d || !panel) return;
+    let dy = e.clientY - d.y;
+    if (dy < 0) dy = dy / 5; // pulled up: it resists
+    d.dy = dy;
+    panel.style.transform = `translateY(${dy}px)`;
+    if (backdropRef.current) backdropRef.current.style.opacity = String(Math.max(0.35, 1 - Math.max(0, dy) / 520));
+  };
+  const onDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const panel = panelRef.current;
+    if (!d || !panel) return;
+    drag.current = null;
+    const speed = d.dy / Math.max(1, e.timeStamp - d.t);
+    const settle = () => {
+      panel.style.transition = "transform 0.42s var(--ease-out)";
+      panel.style.transform = "";
+      if (backdropRef.current) backdropRef.current.style.opacity = "";
+    };
+    if (d.dy > 110 || (d.dy > 36 && speed > 0.5)) {
+      panel.style.setProperty("--sheet-from", `${Math.round(d.dy)}px`);
+      onCloseRef.current();
+      // If the page chose not to close (unsaved work), the sheet comes back up.
+      window.setTimeout(() => {
+        if (!closingRef.current && panel.isConnected) settle();
+      }, 380);
+    } else {
+      settle();
+    }
+  };
 
   // Keep the latest onClose without making it an effect dependency — otherwise
   // a new inline onClose each parent render would re-run the effect and steal
@@ -135,19 +213,24 @@ export function Modal({
     };
   }, [open]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (!mounted || typeof document === "undefined") return null;
 
   const sizeClass = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl" }[size];
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      className={cn("fixed inset-0 z-50 flex items-end justify-center sm:items-center", closing && "pointer-events-none")}
       role="dialog"
       aria-modal="true"
       aria-label={title}
       aria-describedby={description ? descId : undefined}
     >
-      <div className="absolute inset-0 animate-fade-in bg-black/60" onClick={onClose} aria-hidden />
+      <div
+        ref={backdropRef}
+        className={cn("absolute inset-0 bg-black/60", closing ? "animate-fade-out" : "animate-fade-in")}
+        onClick={onClose}
+        aria-hidden
+      />
       <div
         ref={panelRef}
         tabIndex={-1}
@@ -155,11 +238,20 @@ export function Modal({
           "relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-border bg-surface shadow-[var(--shadow-lg)] outline-none",
           // Solid on every screen size (no glass).
           // Phones: a sheet that rises from the bottom. Wider: a card that settles in place.
-          "max-sm:animate-sheet-up sm:animate-scale-in sm:max-h-[88dvh] sm:rounded-xl",
+          closing ? "max-sm:animate-sheet-down sm:animate-scale-out" : "max-sm:animate-sheet-up sm:animate-scale-in",
+          "sm:max-h-[88dvh] sm:rounded-xl",
           sizeClass,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+        <div
+          className="relative flex items-start justify-between gap-4 border-b border-border px-5 py-4 max-sm:touch-none max-sm:pt-6"
+          onPointerDown={onDragStart}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragEnd}
+          onPointerCancel={onDragEnd}
+        >
+          {/* The handle: says this sheet can be pulled down (phones only). */}
+          <span className="absolute left-1/2 top-2 h-1 w-9 -translate-x-1/2 rounded-full bg-border-strong sm:hidden" aria-hidden />
           <div className="min-w-0">
             <h2 className="break-words text-lg font-bold tracking-[-0.01em] text-ink">{title}</h2>
             {description && <p id={descId} className="mt-0.5 text-sm text-ink-2">{description}</p>}

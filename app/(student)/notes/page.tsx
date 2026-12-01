@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { EmptyArt, PageHeader, ProgressRing, SectionTitle } from "@/components/student/PortalKit";
 import { buttonClasses } from "@/components/ui/Button";
 import { chipClass, segmentGroup, segmentItem } from "@/components/ui/Segmented";
+import { SegmentGlide } from "@/components/ui/SegmentGlide";
 import type { Note, Student } from "@/types";
 import { shelvesFor, type Shelf } from "@/lib/note-shelves";
 import { DEMO } from "@/lib/demo";
@@ -263,6 +264,7 @@ function Library({ db, student, positions, onOpen, want }: { db: Db; student: St
             (books.length <= 3 ? (
               // Two or three subjects: one segmented control, like iOS.
               <div role="tablist" aria-label="Subjects" className={cn(segmentGroup, "mb-8 w-full")}>
+                <SegmentGlide />
                 {books.map((s) => (
                   <button
                     key={s.key}

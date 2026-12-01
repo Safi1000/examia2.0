@@ -46,7 +46,7 @@ export function CookieBanner() {
     <div
       role="dialog"
       aria-label="Cookie choice"
-      className="pc-surface fixed bottom-3 left-3 right-20 z-[45] rounded-card p-4 sm:bottom-7 sm:left-7 sm:right-auto sm:max-w-sm"
+      className="pc-surface fixed bottom-3 left-3 right-20 z-[45] animate-toast-in rounded-card p-4 sm:bottom-7 sm:left-7 sm:right-auto sm:max-w-sm"
     >
       <p className="text-sm leading-relaxed text-body">
         I use one advertising cookie to see which ads bring students here. Is that okay?{" "}

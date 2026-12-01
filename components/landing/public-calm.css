@@ -59,7 +59,7 @@
   background-color: #2a2d31;
 }
 .pc-surface-link:active {
-  transform: scale(0.995);
+  transform: scale(0.98);
 }
 
 /* The small label above a heading or inside a card. */

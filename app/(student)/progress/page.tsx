@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MorphTo } from "@/components/PageMorph";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useDatabase } from "@/lib/data/store";
@@ -108,6 +109,7 @@ export default function ProgressPage() {
   const lastN = snap ? Math.min(5, snap.marked) : 0;
 
   return (
+    <MorphTo page="progress">
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-6 sm:pt-8">
       <div className="rise space-y-10">
       <PageHeader title="Progress" />
@@ -258,6 +260,7 @@ export default function ProgressPage() {
 
       </div>
     </div>
+    </MorphTo>
   );
 }
 

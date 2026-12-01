@@ -225,7 +225,7 @@ export function PageViewerModal({
   }
 
   return createPortal(
-    <div ref={dialogRef} className="fixed inset-0 z-50 flex flex-col bg-paper" role="dialog" aria-modal="true" aria-label={label}>
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex animate-fade-in flex-col bg-paper" role="dialog" aria-modal="true" aria-label={label}>
       <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface pb-1.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.375rem,env(safe-area-inset-top))] sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))]">
         <span className="truncate text-sm font-semibold text-ink">{label}</span>
         {urls.length > 1 && (

@@ -141,11 +141,11 @@ export function BookingFlow({
         {days === null ? (
           <div className="skeleton mt-3 h-[72px] rounded-tile" aria-hidden />
         ) : (
-          <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
+          <div className="-mx-1 mt-3 flex snap-x snap-proximity scroll-px-1 gap-2 overflow-x-auto overscroll-x-contain px-1 pb-2 [scrollbar-width:thin]">
             {days.map((d) => (
               <label
                 key={d.key}
-                className="relative flex min-h-[72px] min-w-[72px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-tile border border-hairline-strong px-3 text-muted-foreground transition-colors duration-200 hover:text-foreground has-[:checked]:border-white/[0.16] has-[:checked]:bg-white/[0.09] has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
+                className="relative flex min-h-[72px] min-w-[72px] shrink-0 snap-start cursor-pointer flex-col items-center justify-center rounded-tile border border-hairline-strong px-3 text-muted-foreground transition-colors duration-200 hover:text-foreground has-[:checked]:border-white/[0.16] has-[:checked]:bg-white/[0.09] has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
               >
                 <input
                   type="radio"
@@ -168,7 +168,7 @@ export function BookingFlow({
       )}
 
       {day && classes.length > 0 && (
-        <div aria-live="polite">
+        <div aria-live="polite" key={`${day.key}-${classes.length}`} className="animate-fade-up">
           <p className="text-sm font-semibold text-foreground">
             {n()} Your class that day{" "}
             <span className="font-normal text-faint">{abroad ? "(Pakistan time, yours underneath)" : "(Pakistan time)"}</span>

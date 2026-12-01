@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MorphTo, useFirstOpen } from "@/components/PageMorph";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -65,6 +66,8 @@ const PHASE_LABEL: Record<PlanWeek["phase"], string> = {
  * Tests, Homework and Progress, so nothing here repeats them.
  */
 export default function DashboardPage() {
+  // Home is opened many times a day: its entrance plays once, then it is simply there.
+  const enter = useFirstOpen("home") ? "rise" : "";
   const { session, profile } = useAuth();
   const db = useDatabase();
   const nowMs = useNow();
@@ -192,7 +195,7 @@ export default function DashboardPage() {
           Phones read the day's work first: hero, To do, Your classes, reminders, notices,
           so the gold Start sits on the first screen. From 768px up the reminder card
           goes back above To do (md:order), as it always was on laptops. */}
-      <div className="rise flex flex-col gap-10">
+      <div className={`${enter} flex flex-col gap-10`}>
         {/* The greeting and the next class are one thought: 12px apart, then the usual gap to the next section. */}
         <div className="space-y-3 md:order-1">
           <HomeHero studentId={student.id} totalMinutes={profile.focus?.totalMinutes}>
@@ -271,7 +274,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="rise space-y-10">
+      <div className={`${enter} space-y-10`}>
         {/* One study card, a row each: Daily 5 (five quick past paper questions
             from covered chapters), today's mission, and Groundwork with its
             focus block Start. That Start stays quiet while something above has the gold one. */}
@@ -556,6 +559,7 @@ function CardHead({ title, more }: { title: string; more: string }) {
 function PerformanceCard({ perf, attendance, syllabus, target }: { perf: Snapshot | null; attendance: { percent: number; month: string } | null; syllabus: { covered: number; total: number } | null; target?: string }) {
   const graded = !!perf && perf.marked >= 3;
   return (
+    <MorphTo page="progress">
     <Link href="/progress" className="surface surface-link block rounded-card p-5 sm:p-6">
       <CardHead title="How you're doing" more="Progress" />
       {!graded && (
@@ -605,6 +609,7 @@ function PerformanceCard({ perf, attendance, syllabus, target }: { perf: Snapsho
         </p>
       )}
     </Link>
+    </MorphTo>
   );
 }
 
@@ -622,6 +627,7 @@ function PlanCard({ week, plan, nowMs, workOn }: { week: PlanWeek | null; plan: 
   const topics = week?.topics ?? [];
   const newTopics = topics.some((t) => !shown.has(topicKey(t)));
   return (
+    <MorphTo page="plan">
     <Link href="/plan" className="surface surface-link block rounded-card p-5 sm:p-6">
       <CardHead title="This week" more="My plan" />
       {paper ? (
@@ -664,5 +670,6 @@ function PlanCard({ week, plan, nowMs, workOn }: { week: PlanWeek | null; plan: 
         )
       )}
     </Link>
+    </MorphTo>
   );
 }

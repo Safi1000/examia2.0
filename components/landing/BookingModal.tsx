@@ -107,7 +107,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       {children}
       {state && (
         <div
-          className="landing-portal fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6"
+          className="landing-portal fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-black/60 sm:items-center sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) requestClose();
           }}
@@ -117,7 +117,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="booking-title"
-            className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-card border border-hairline bg-card sm:rounded-card"
+            className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-t-card border border-hairline bg-card sm:rounded-card max-sm:animate-sheet-up sm:animate-scale-in"
           >
             <div className="flex items-start justify-between gap-4 border-b border-hairline px-6 py-5 md:px-8">
               <div>

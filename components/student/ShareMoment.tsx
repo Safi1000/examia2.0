@@ -208,8 +208,8 @@ export function ShareMoment({ moment, label = "Share", className }: { moment: Mo
       </button>
       {fallback &&
         createPortal(
-          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Share your card" onClick={() => setFallback(null)}>
-            <div className="surface w-full max-w-sm rounded-card p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[120] flex animate-fade-in items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Share your card" onClick={() => setFallback(null)}>
+            <div className="surface w-full max-w-sm animate-scale-in rounded-card p-5" onClick={(e) => e.stopPropagation()}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={fallback} alt="Your share card" className="mx-auto max-h-[55dvh] rounded-tile" />
               <div className="mt-4 grid gap-2">

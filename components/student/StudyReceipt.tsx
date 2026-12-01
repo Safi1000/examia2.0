@@ -417,8 +417,8 @@ export function ShareReceipt({ r, scene, buttonClassName }: { r: ReceiptData; sc
       </button>
       {preview &&
         createPortal(
-          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Your study receipt" onClick={() => setPreview(null)}>
-            <div className="w-full max-w-sm rounded-card border border-hairline bg-surface p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[70] flex animate-fade-in items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Your study receipt" onClick={() => setPreview(null)}>
+            <div className="w-full max-w-sm animate-scale-in rounded-card border border-hairline bg-surface p-5" onClick={(e) => e.stopPropagation()}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={preview} alt="Your study receipt" className="mx-auto max-h-[60dvh] rounded-tile" />
               <div className="mt-4 grid gap-2">
