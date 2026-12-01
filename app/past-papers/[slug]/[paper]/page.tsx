@@ -212,7 +212,7 @@ export default async function PaperPage({ params }: Props) {
   const quiet = "inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground";
   // Everything written about this paper, behind one toggle: only the parts this paper has.
   const tabs: PaperTab[] = [
-    ...(solved ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} /> }] : []),
+    ...(solved ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} pageHref={(n) => `${url}/question-${n}`} /> }] : []),
     ...(questions.length ? [{ id: "questions", label: key ? "Questions and answers" : "Questions", content: <QuestionByQuestion rows={questions} code={code} /> }] : []),
     ...(t
       ? [

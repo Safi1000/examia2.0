@@ -45,7 +45,7 @@ function Text({ spans }: { spans: Span[] }) {
 /** Right align figure columns: every column after the first. */
 const num = (i: number) => (i > 0 ? "whitespace-nowrap pl-3 text-right tabular-nums" : "");
 
-function Blocks({ blocks }: { blocks: Block[] }) {
+export function Blocks({ blocks }: { blocks: Block[] }) {
   return (
     <>
       {blocks.map((b, i): ReactNode => {
@@ -108,7 +108,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
 
 const plural = (n: number) => `${n} mark${n === 1 ? "" : "s"}`;
 
-export function WorkedSolution({ qpName, code }: { qpName: string; code: string }) {
+export function WorkedSolution({ qpName, code, pageHref }: { qpName: string; code: string; pageHref?: (n: number) => string }) {
   const s = solutionFor(qpName);
   if (!s) return null;
   const many = s.questions.length > 1;
@@ -140,6 +140,11 @@ export function WorkedSolution({ qpName, code }: { qpName: string; code: string 
           <h3 className="text-base font-semibold text-foreground">
             {q.title} <span className="font-normal text-faint">({plural(q.marks)})</span>
           </h3>
+          {pageHref && (
+            <a href={pageHref(Number(q.title.match(/^Question\s+(\d+)/i)?.[1] ?? i + 1))} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground underline decoration-hairline-strong underline-offset-4 hover:text-foreground">
+              This question on its own page
+            </a>
+          )}
           <div className="mt-1">
             {q.parts.map((p, j) => (
               <details key={j} className="group">

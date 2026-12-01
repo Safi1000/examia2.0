@@ -17,6 +17,7 @@ import { STAGES_PUBLISHED, stageData, stageHref, stagePages } from "@/lib/stage"
 import { TIMETABLE_HUB, TIMETABLE_PAGES, TIMETABLE_UPDATED, timetableHref } from "@/lib/exam-timetable";
 import { hasTopical, topicalFor } from "@/lib/topical";
 import { EXAMINER_REPORTS, EXAMINER_REPORTS_HUB, reportForPaper, reportHref, reportPublished } from "@/lib/examiner-reports";
+import { QUESTION_PAGES, questionHref } from "@/lib/question-pages";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjects";
 
 /**
@@ -26,6 +27,7 @@ import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjec
  */
 const SERIES_PUBLISHED = "2026-11-28";
 const PAPER_NUMBERS_PUBLISHED = "2026-11-29";
+const QUESTIONS_PUBLISHED = "2026-12-02";
 const latest = (...dates: Array<string | undefined>) => dates.filter((d): d is string => !!d).sort().at(-1)!;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -85,6 +87,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         return { url: absolute(paperHref(s.slug, p)), lastModified: latest(PAPERS_UPDATED, report && report.mistakes.length > 0 ? report.published : undefined), changeFrequency: "yearly" as const, priority: 0.6 };
       }),
     ),
+    // One page per past paper question with a full worked solution (lib/question-pages.ts).
+    ...QUESTION_PAGES.map((q) => ({ url: absolute(questionHref(q)), lastModified: QUESTIONS_PUBLISHED, changeFrequency: "yearly" as const, priority: 0.6 })),
     ...SYLLABI.map((s) => ({ url: absolute(`/syllabus/${s.slug}`), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...["/syllabus/edexcel", ...EDEXCEL.map((q) => `/syllabus/edexcel/${q.slug}`)].map((path) => ({ url: absolute(path), lastModified: "2026-11-24", changeFrequency: "monthly" as const, priority: 0.6 })),
     ...COUNTRY_PAGES.map((c) => ({ url: absolute(`/online-classes/${c.slug}`), changeFrequency: "monthly" as const, priority: 0.6 })),
