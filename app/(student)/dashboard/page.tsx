@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/lib/auth-context";
 import { useNow } from "@/hooks/useNow";
 import { useDatabase } from "@/lib/data/store";
@@ -17,11 +19,17 @@ import { Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 import { formatRelative, formatWhen } from "@/lib/time";
 import { buildStudyPlan, type PlanWeek, type StudyPlan } from "@/lib/study-plan";
-import { examDateLabel, nextExam, paperName } from "@/lib/exam-dates";
-import { performanceSnapshot, shownPercent, type Snapshot } from "@/lib/performance";
+import { examDateLabel, nextExam, paperName, type ExamPaper } from "@/lib/exam-dates";
+import { EXAM_EVE_COPY, examEveNow, eveTakeaways, type ExamEve } from "@/lib/exam-eve";
+import { performanceSnapshot, sameSubject, shownPercent, weakTopics, type Snapshot } from "@/lib/performance";
 import { StudyBuddy, todaysMission } from "@/components/student/StudyBuddy";
-import { DailyFive } from "@/components/student/DailyFive";
-import { syllabusProgress } from "@/lib/syllabus-progress";
+import { DailyFive, dailyFiveAnsweredToday, openDailyFive, useDailyFiveStatus } from "@/components/student/DailyFive";
+import { paperCodeFor, syllabusProgress, topicalFor, type BookProgress } from "@/lib/syllabus-progress";
+import { useTopicalIndex } from "@/components/student/SyllabusCard";
+import { shelvesFor } from "@/lib/note-shelves";
+import { matchChapter, readPositions, subjectOfName, type NotePos } from "@/lib/notes-library";
+import { topicNotesFinder } from "@/components/student/topic-notes";
+import { studentSubjects } from "@/components/student/Welcome";
 import { displayName } from "@/lib/display-name";
 import { cn } from "@/lib/cn";
 import { DEMO } from "@/lib/demo";
@@ -32,6 +40,9 @@ import { SectionTitle } from "@/components/student/PortalKit";
 import type { Database } from "@/lib/data/seed";
 import type { Student } from "@/types";
 import { JOIN_EARLY_MIN, RECORDING_HOURS, addDays, clockHere, pkDate, slotKey, slotsForStudent, useClassLinks, useSchedule, type DaySlot } from "@/lib/classes";
+
+// The focus timer loads only when a Home button opens it.
+const FocusMode = dynamic(() => import("@/components/student/FocusMode"), { ssr: false });
 
 /** In Pakistan time, like every other time on Home. After midnight it is not morning yet. */
 function greeting(d = new Date()) {
@@ -91,6 +102,9 @@ export default function DashboardPage() {
   // Their target beside the grade, when every subject has the same one.
   const target = perf ? overallTarget(profile.targets, student, perf.bySubject.map((x) => x.subject)) : undefined;
   const week = plan.weeks.find((w) => w.isCurrent) ?? null;
+
+  // Exam eve: from 6 pm the evening before one of their own papers, the hero is the calm card.
+  const eve = demoEve(plan.papers, nowMs) ?? examEveNow(plan.papers, nowMs);
 
   // One line that answers "what do I do now?".
   const first = tests.open[0];
@@ -162,8 +176,12 @@ export default function DashboardPage() {
   // A class about to start or running shows its gold Join button on the class
   // card: then that is the one gold action on Home, and everything else stays outlined.
   const classOn = slotsForStudent(db, student, pkDate(nowMs)).some((sl) => nowMs >= sl.startMs - JOIN_EARLY_MIN * 60_000 && nowMs < sl.endMs);
-  // Otherwise one gold button on the list: the most urgent item. The rest stay quiet.
-  const lead = classOn ? undefined : todo.find((x) => !x.quiet)?.key;
+  // On exam eve the hero's "Ten minute last look" is the gold one; with nothing due,
+  // the hero's next step is. Otherwise one gold button on the list: the most urgent item.
+  const caughtUp = todo.length === 0;
+  const heroGold = !classOn && (eve?.kind === "eve" || (caughtUp && !eve));
+  const lead = classOn || heroGold ? undefined : todo.find((x) => !x.quiet)?.key;
+  const name = displayName(student.username).split(" ")[0];
 
   return (
     // Phones and tablets: one column. Laptops: what to do now on the left, how
@@ -177,7 +195,20 @@ export default function DashboardPage() {
       <div className="rise flex flex-col gap-10">
         {/* The greeting and the next class are one thought: 12px apart, then the usual gap to the next section. */}
         <div className="space-y-3 md:order-1">
-          <HomeHero name={displayName(student.username).split(" ")[0]} status={status} studentId={student.id} totalMinutes={profile.focus?.totalMinutes} />
+          <HomeHero studentId={student.id} totalMinutes={profile.focus?.totalMinutes}>
+            {eve ? (
+              <ExamEveCard eve={eve} db={db} student={student} gold={!classOn} />
+            ) : (
+              <>
+                <HeroGreeting name={name} />
+                {caughtUp ? (
+                  <CaughtUpStep db={db} student={student} books={books} perf={perf} nowMs={nowMs} nextTest={tests.next ? formatWhen(tests.next.opensAt) : null} gold={!classOn} />
+                ) : (
+                  <p className="mt-3 max-w-[40ch] text-base leading-relaxed text-pretty text-ink-2">{status}</p>
+                )}
+              </>
+            )}
+          </HomeHero>
           <ClassNow db={db} student={student} nowMs={nowMs} nextOnPhone={false} />
         </div>
 
@@ -227,15 +258,6 @@ export default function DashboardPage() {
           </section>
         )}
 
-        {todo.length === 0 && (
-          <div className="surface flex items-center gap-4 rounded-card p-5 sm:p-6 md:order-3">
-            <p className="text-base text-ink-2">
-              <span className="block font-semibold text-ink">Nothing due right now.</span>
-              Good time to read a chapter or try your Daily 5.
-            </p>
-          </div>
-        )}
-
         {/* Phones: Classes has no tab of its own (it lives on Home, like the phone app). */}
         <YourClasses db={db} student={student} nowMs={nowMs} />
         {/* Hidden when the card has nothing to say, so it leaves no gap. */}
@@ -256,7 +278,7 @@ export default function DashboardPage() {
         <section aria-label="Study">
           <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
             <DailyFive books={books} />
-            <StudyBuddy db={db} student={student} nowMs={nowMs} mission={mission} quiet={toDoCount > 0 || classOn} />
+            <StudyBuddy db={db} student={student} nowMs={nowMs} mission={mission} quiet={toDoCount > 0 || classOn || heroGold} />
           </ul>
         </section>
 
@@ -331,18 +353,187 @@ function partOfDay(d = new Date()) {
  * The greeting band at the top of Home: the student's own island, which gains a
  * piece for every full focus block (IslandHeader), lit for the time of day.
  */
-function HomeHero({ name, status, studentId, totalMinutes }: { name: string; status: string; studentId: string; totalMinutes: number | undefined }) {
+function HomeHero({ studentId, totalMinutes, children }: { studentId: string; totalMinutes: number | undefined; children: React.ReactNode }) {
   return (
     <IslandHeader studentId={studentId} totalMinutes={totalMinutes} timeOfDay={partOfDay()}>
+      {children}
+    </IslandHeader>
+  );
+}
+
+function HeroGreeting({ name }: { name: string }) {
+  return (
+    <>
       <p className="label-quiet text-ink-2">
         {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Karachi" })}
       </p>
       <h1 className="mt-2 break-words text-title font-bold tracking-[-0.025em] text-ink [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] sm:text-title-lg">
         {greeting()}, {name}.
       </h1>
-      <p className="mt-3 max-w-[40ch] text-base leading-relaxed text-pretty text-ink-2">{status}</p>
-    </IslandHeader>
+    </>
   );
+}
+
+const heroLine = "mt-3 max-w-[40ch] text-base leading-relaxed text-pretty text-ink-2";
+const heroButton = (gold: boolean) => buttonClasses({ variant: gold ? "primary" : "secondary", size: "lg", fullWidth: true, className: "mt-5 sm:w-auto" });
+
+/**
+ * Nothing due: one sentence and one button for the best next thing, picked from
+ * what Home already knows, in this order: today's Daily 5, the weakest topic,
+ * the chapter they were reading, then a focus block.
+ */
+function CaughtUpStep({ db, student, books, perf, nowMs, nextTest, gold }: { db: Database; student: Student; books: BookProgress[]; perf: Snapshot | null; nowMs: number; nextTest: string | null; gold: boolean }) {
+  const d5 = useDailyFiveStatus();
+  const index = useTopicalIndex();
+  const shelves = useMemo(() => shelvesFor(db, student), [db, student]);
+  const notesFor = useMemo(() => topicNotesFinder(db, student), [db, student]);
+  // Where they were in each note, kept on this device. Home renders only in the browser.
+  const [positions] = useState<Record<string, NotePos>>(() => (typeof window === "undefined" ? {} : readPositions()));
+  const [focusOpen, setFocusOpen] = useState(false);
+  const { profile } = useAuth();
+
+  // Until today's set has loaded, go by what is known: chapters covered, and answers saved today.
+  const covered = books.some((b) => b.chapters.some((c) => c.out));
+  const d5Available = d5.ready ? d5.available : covered;
+  const answered = d5.ready ? d5.answered : dailyFiveAnsweredToday(nowMs);
+  const d5Done = d5.ready ? d5.total > 0 && d5.answered >= d5.total : answered >= 5;
+  const weak = perf && perf.marked >= 3 ? perf.weakest[0] : undefined;
+
+  const step = ((): { line: string; sub?: string; label: string; href?: string; onClick?: () => void } => {
+    if (d5Available && !d5Done) {
+      return answered > 0
+        ? { line: "Nothing due. Finish today's Daily 5?", sub: "Pick up where you left off.", label: "Finish Daily 5", onClick: openDailyFive }
+        : { line: "Nothing due. Five quick questions?", sub: "From topics you've covered. About 3 minutes.", label: "Start Daily 5", onClick: openDailyFive };
+    }
+    if (weak) {
+      // The same place Progress's "Practise" goes: that topic's past paper questions, else its notes, else Study.
+      const subj = subjectOfName(weak.subject);
+      for (const sh of shelves) {
+        if (!sh.book || !subj || sh.book.subject !== subj) continue;
+        const ch = matchChapter(sh.book, weak.name);
+        const t = ch && !ch.unit ? topicalFor(index, paperCodeFor(sh.book), ch.num) : null;
+        if (t) return { line: `Nothing due. Your weakest topic is ${weak.name} at ${weak.percent}%.`, label: `Practise ${weak.name}`, href: t.href };
+      }
+      const notes = notesFor(weak.subject, weak.name);
+      return { line: `Nothing due. Your weakest topic is ${weak.name} at ${weak.percent}%.`, label: notes ? `Read the notes on ${weak.name}` : "Open your study list", href: notes?.href ?? "/study" };
+    }
+    // The note they were last reading (the same rule as Notes' "Carry on reading").
+    const readable = new Map<string, string>();
+    for (const sh of shelves) {
+      for (const [slot, list] of sh.byChapter) {
+        const chapter = sh.book?.units.flatMap((u) => u.chapters).find(([n]) => n === slot)?.[1];
+        for (const n of list) if (!readable.has(n.id)) readable.set(n.id, chapter || n.title);
+      }
+      for (const n of sh.more) if (!readable.has(n.id)) readable.set(n.id, n.title);
+    }
+    const resume = Object.entries(positions)
+      .filter(([id, p]) => readable.has(id) && p.page > 1 && p.page < p.pages && nowMs - p.at < 45 * 864e5)
+      .sort((a, b) => b[1].at - a[1].at)[0];
+    if (resume) {
+      return { line: `Nothing due. You stopped on page ${resume[1].page} of ${readable.get(resume[0])}.`, label: "Carry on reading", href: `/notes?open=${encodeURIComponent(resume[0])}&page=${resume[1].page}` };
+    }
+    return { line: "Nothing due. Good time for one focus block.", label: "Start a focus block", onClick: () => setFocusOpen(true) };
+  })();
+
+  return (
+    <>
+      <p className={cn(heroLine, "font-semibold text-ink")}>{step.line}</p>
+      {(step.sub || nextTest) && (
+        <p className="mt-1 max-w-[40ch] text-sm leading-relaxed text-pretty text-ink-2">
+          {step.sub}
+          {step.sub && nextTest ? " " : ""}
+          {nextTest ? `Next test opens ${nextTest}.` : ""}
+        </p>
+      )}
+      {step.href ? (
+        <Link href={step.href} className={heroButton(gold)}>
+          {step.label}
+        </Link>
+      ) : (
+        <button type="button" onClick={step.onClick} className={heroButton(gold)}>
+          {step.label}
+        </button>
+      )}
+      {/* On body, like every Focus opener: the page entrance's transform would trap a fixed screen. */}
+      {focusOpen &&
+        createPortal(
+          <FocusMode subjects={studentSubjects(db, student)} me={{ id: student.id, name: student.username, avatar: profile.avatar }} onClose={() => setFocusOpen(false)} />,
+          document.body,
+        )}
+    </>
+  );
+}
+
+/**
+ * Exam eve: the evening before one of their papers, a calm card in place of the
+ * greeting. Three things the examiners keep saying about that syllabus, their
+ * own two weakest topics in that subject, and one ten minute focus block. After
+ * 10 pm only the sleep line; on the morning of the paper, the morning line.
+ */
+function ExamEveCard({ eve, db, student, gold }: { eve: ExamEve; db: Database; student: Student; gold: boolean }) {
+  const { profile } = useAuth();
+  const [open, setOpen] = useState(false);
+  const paper = eve.papers[0];
+  const lines = eve.kind === "eve" ? eveTakeaways(paper) : [];
+  // Their own weakest topics in that subject, from their marked tests (none when not known).
+  const glance = useMemo(
+    () => (eve.kind === "eve" ? weakTopics(db, student).filter((t) => eve.papers.some((p) => sameSubject(t.subject, p.subject))).slice(0, 2).map((t) => t.topic) : []),
+    [db, student, eve],
+  );
+
+  if (eve.kind !== "eve") {
+    return (
+      <h1 className="max-w-[32ch] text-xl font-bold leading-snug tracking-[-0.015em] text-ink text-pretty [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] sm:text-title">
+        {eve.kind === "morning" ? EXAM_EVE_COPY.morning : eve.today ? EXAM_EVE_COPY.sleepToday : EXAM_EVE_COPY.sleep}
+      </h1>
+    );
+  }
+  return (
+    <>
+      <h1 className="break-words text-title font-bold tracking-[-0.025em] text-ink [text-shadow:0_2px_18px_rgba(0,0,0,0.35)]">Tomorrow: {eve.name}.</h1>
+      {lines.length > 0 && (
+        <>
+          <p className="mt-3 text-sm text-ink-2">{EXAM_EVE_COPY.takeawaysIntro}</p>
+          <ul className="mt-2.5 max-w-[44ch] space-y-2">
+            {lines.map((l) => (
+              <li key={l} className="grid grid-cols-[0.875rem_minmax(0,1fr)] gap-2 text-base leading-snug text-ink-2">
+                <span aria-hidden className="mt-2 h-1.5 w-1.5 rounded-full bg-brand" />
+                <span>{l}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {glance.length > 0 && (
+        <p className="mt-4 text-base text-ink-2">
+          {glance.length === 2 ? "Your two to glance at: " : "One to glance at: "}
+          <span className="font-semibold text-ink">{glance.join(", ")}</span>.
+        </p>
+      )}
+      <button type="button" onClick={() => setOpen(true)} className={heroButton(gold)}>
+        {EXAM_EVE_COPY.button}
+      </button>
+      {open &&
+        createPortal(
+          <FocusMode
+            subjects={studentSubjects(db, student)}
+            mission={{ subject: paper.subject, topic: `${eve.name} last look`, minutes: 10, tag: "Exam eve", item: { kind: "test", title: `${eve.name} last look` } }}
+            me={{ id: student.id, name: student.username, avatar: profile.avatar }}
+            onClose={() => setOpen(false)}
+          />,
+          document.body,
+        )}
+    </>
+  );
+}
+
+/** Preview only (npm run dev:demo): ?eve=eve|sleep|morning shows that exam eve moment for their next paper. */
+function demoEve(papers: ExamPaper[], nowMs: number): ExamEve | null {
+  if (!DEMO || typeof window === "undefined") return null;
+  const k = new URLSearchParams(window.location.search).get("eve");
+  if (k !== "eve" && k !== "sleep" && k !== "morning") return null;
+  const p = nextExam(papers, nowMs) ?? papers[0];
+  return p ? { kind: k, papers: [p], name: paperName(p) } : null;
 }
 
 /** A card's title with its "see more" link on the same line, to keep the card short. */

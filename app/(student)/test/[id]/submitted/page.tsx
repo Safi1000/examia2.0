@@ -45,7 +45,8 @@ export default function SubmittedPage() {
     <div className="mx-auto max-w-md px-5 pb-16 pt-12">
       <div className="rise">
       <div className="text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-success/25 bg-success-soft text-success">
+        {/* The tick pulses once as it lands (pulse to confirm), after the page has risen in. */}
+        <div className="pulse-confirm mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-success/25 bg-success-soft text-success" style={{ "--pulse-delay": "420ms" } as React.CSSProperties}>
           <Icon.Check className="h-8 w-8" />
         </div>
         <h1 className="mt-5 text-title font-bold tracking-[-0.025em] text-ink sm:text-title-lg">Done.</h1>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useOptionalAuth } from "@/lib/auth-core";
 import { preloadPortal } from "@/components/providers";
 import { COMPANY_NAME } from "@/lib/config";
@@ -96,7 +97,17 @@ function StudyMenu({ open, onClose, account }: { open: boolean; onClose: () => v
  * `heroCta`: the page opens with its own gold hero button on screen (the homepage),
  * so the bar's button starts quiet in the first paint instead of flashing gold.
  */
+/**
+ * Study pages (past papers, paper pages, tools, articles and the marks check) have their
+ * own gold action, so the bar's trial button stays quiet there the whole time.
+ */
+const QUIET_PREFIXES = ["/past-papers", "/tools", "/blog", "/losing-marks"];
+function isStudyPage(path: string | null) {
+  return !!path && QUIET_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
 export function Nav({ heroCta: startQuiet = false }: { heroCta?: boolean } = {}) {
+  const studyPage = isStudyPage(usePathname());
   // Public pages render outside AuthProvider (so they reach the server HTML),
   // so there is no session here and the link reads "Login".
   const session = useOptionalAuth()?.session;
@@ -175,7 +186,7 @@ export function Nav({ heroCta: startQuiet = false }: { heroCta?: boolean } = {})
           <BookButton
             from="nav"
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-200 ease-[var(--ease-out)] active:scale-[0.98] sm:min-h-12 sm:px-6 sm:text-base ${
-              heroCta
+              heroCta || studyPage
                 ? "border-white/20 bg-transparent text-ink hover:border-white/40"
                 : "border-gold bg-gold text-band-b hover:bg-gold-hover"
             } ${focusRing}`}

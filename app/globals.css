@@ -241,6 +241,24 @@ html:has(.landing) { scroll-behavior: smooth; }
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
+/* Pulse to confirm (motion law 1): the thing that saved grows 3% and settles, once,
+   about 180ms. Small on purpose: Daily 5 is used every day. Reduce Motion: a fade only.
+   --pulse-delay lets it wait for a page entrance to finish. */
+@keyframes pulse-confirm {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.03); }
+}
+@keyframes pulse-confirm-fade {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+.pulse-confirm {
+  animation: pulse-confirm 180ms var(--ease-out) var(--pulse-delay, 0ms) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* !important beats the page-wide reduced motion rule, so the fade still shows. */
+  .pulse-confirm { animation: pulse-confirm-fade 180ms ease-out var(--pulse-delay, 0ms) both !important; }
+}
 @keyframes draw {
   to { stroke-dashoffset: 0; }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { BookProgress } from "@/lib/syllabus-progress";
@@ -54,6 +54,46 @@ function picksFor(saved: Saved, questions: DailyQuestion[]): (string | undefined
     const at = ids.indexOf(q.id);
     return at >= 0 ? saved.picks[at] : undefined;
   });
+}
+
+/**
+ * What Home's "nothing due" line needs to know about today's Daily 5, shared
+ * from the card below: whether there is a set, and how much of it is done.
+ * `ready` stays false until the set has loaded.
+ */
+export type DailyFiveStatus = { ready: boolean; available: boolean; answered: number; total: number };
+let status: DailyFiveStatus = { ready: false, available: false, answered: 0, total: 0 };
+const listeners = new Set<() => void>();
+let opener: (() => void) | null = null;
+function publish(next: DailyFiveStatus) {
+  if (next.ready === status.ready && next.available === status.available && next.answered === status.answered && next.total === status.total) return;
+  status = next;
+  for (const f of listeners) f();
+}
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  return () => {
+    listeners.delete(f);
+  };
+};
+export function useDailyFiveStatus(): DailyFiveStatus {
+  return useSyncExternalStore(subscribe, () => status, () => status);
+}
+/** Opens the Daily 5 sheet from elsewhere on Home (the card must be on the page). */
+export function openDailyFive() {
+  opener?.();
+}
+/** Today's answers saved on this device, before the set has loaded. */
+export function dailyFiveAnsweredToday(nowMs: number): number {
+  if (typeof window === "undefined") return 0;
+  return load(dayOf(nowMs)).picks.length;
+}
+
+/** A short tap on phones that can, paired with the pulse. */
+function buzz() {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(12);
+  } catch {}
 }
 
 const cache = new Map<string, Promise<DailyQuestion[]>>();
@@ -122,6 +162,19 @@ export function DailyFive({ books }: { books: BookProgress[] }) {
     },
     [day, questions],
   );
+
+  // Home's "nothing due" line reads how today's set stands, and can open it.
+  const answeredNow = questions ? picksFor(saved, questions).filter((p) => p !== undefined).length : 0;
+  useEffect(() => {
+    publish({ ready: !query || questions !== null, available: !!questions?.length, answered: answeredNow, total: questions?.length ?? 0 });
+  }, [query, questions, answeredNow]);
+  useEffect(() => {
+    opener = () => setOpen(true);
+    return () => {
+      opener = null;
+      publish({ ready: false, available: false, answered: 0, total: 0 });
+    };
+  }, []);
 
   // Nothing covered yet, or a subject with no multiple choice paper: no card.
   if (!questions || questions.length === 0) return null;
@@ -232,6 +285,8 @@ function Sheet({
   const pick = again ? again.picks[k0] : q ? picks[i] : undefined;
   const score = questions.reduce((n, qq, k) => n + (picks[k] === qq.a ? 1 : 0), 0);
   const choose = (qq: DailyQuestion, letter: string) => {
+    if (pick !== undefined) return;
+    buzz();
     if (!again) return onAnswer(qq, letter);
     if (again.picks[k0] !== undefined) return;
     setAgain({ ...again, picks: { ...again.picks, [k0]: letter } });
@@ -269,7 +324,7 @@ function Sheet({
               key={qq.id}
               className={cn(
                 "h-1 flex-1 rounded-full transition-colors duration-200",
-                picks[k] === undefined ? (k === i ? "bg-white/35" : "bg-white/10") : picks[k] === qq.a ? "bg-success" : "bg-error",
+                picks[k] === undefined ? (k === i ? "bg-white/35" : "bg-white/10") : picks[k] === qq.a ? "bg-brand" : "bg-white/25",
               )}
             />
           ))}
@@ -298,12 +353,16 @@ function Sheet({
                       disabled={!!pick}
                       onClick={() => choose(q, L)}
                       aria-label={`Answer ${L}${pick ? (right ? ", correct" : mine ? ", your answer, wrong" : "") : ""}`}
+                      // Right: a gold ring (filled softly when it was their pick). Wrong: their pick goes
+                      // quiet and the right one is outlined. The tapped one pulses once (pulse-confirm).
                       className={cn(
                         "flex h-14 items-center justify-center rounded-tile border text-lg font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                         !pick && "border-border-strong bg-surface text-ink hover:border-ink-3 active:scale-[0.98]",
-                        pick && right && "border-success bg-success text-on-brand",
-                        pick && mine && !right && "border-error bg-error-soft text-error",
+                        pick && right && "border-brand text-ink ring-1 ring-inset ring-brand",
+                        pick && right && mine && "bg-brand-soft",
+                        pick && mine && !right && "border-ink-3 text-ink-2",
                         pick && !right && !mine && "border-border text-ink-3",
+                        mine && "pulse-confirm",
                       )}
                     >
                       {L}
@@ -314,7 +373,7 @@ function Sheet({
               <div aria-live="polite" className="mt-4 min-h-[3.5rem]">
                 {pick && (
                   <div className="flex items-center justify-between gap-3">
-                    <p className={cn("text-base font-semibold", pick === q.a ? "text-success" : "text-error")}>
+                    <p className={cn("text-base font-semibold", pick === q.a ? "text-brand" : "text-ink")}>
                       {pick === q.a ? "Right." : `Not quite. It's ${q.a}.`}
                     </p>
                     <Button size="lg" onClick={next} autoFocus>

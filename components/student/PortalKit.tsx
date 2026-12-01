@@ -368,7 +368,8 @@ export function FinishMoment({ mark, title, line, facts, primary, secondary, cla
   return (
     <section className={cn("mx-auto max-w-md text-center", className)}>
       {mark === "tick" ? (
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-success/25 bg-success-soft text-success">
+        // The tick pulses once as it lands (pulse to confirm), after the card has risen in.
+        <div className="pulse-confirm mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-success/25 bg-success-soft text-success" style={{ "--pulse-delay": "240ms" } as React.CSSProperties}>
           <Icon.Check className="h-8 w-8" />
         </div>
       ) : mark ? <div className="mb-5 flex justify-center">{mark}</div> : null}
