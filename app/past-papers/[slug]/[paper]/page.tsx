@@ -34,6 +34,7 @@ import paperText from "@/lib/past-paper-text.json";
 import { articlesForPaper, articlesForPaperNumber, paperDescription, paperQuestions } from "@/lib/paper-seo";
 import { reportForPaper } from "@/lib/examiner-reports";
 import { QuestionByQuestion } from "@/components/papers/QuestionByQuestion";
+import { WorkedSolution } from "@/components/papers/WorkedSolution";
 import { SeriesPage } from "@/components/past-papers/SeriesPage";
 import { seriesDescription, seriesFor, seriesTitle } from "@/lib/series";
 import { PaperNumberPage } from "@/components/past-papers/PaperNumberPage";
@@ -292,6 +293,8 @@ export default async function PaperPage({ params }: Props) {
           </h2>
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">{about}</p>
         </section>
+
+        <WorkedSolution qpName={f.qp.name} code={code} />
 
         <QuestionByQuestion rows={questions} code={code} />
 
