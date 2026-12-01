@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, TrialBox } from "@/components/study/StudyBits";
+import { TrialBox } from "@/components/study/StudyBits";
 import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
 import { PaperView, type ViewDoc } from "@/components/past-papers/PaperView";
 import { PaperSearch } from "@/components/past-papers/PaperSearch";
-import { SessionFiles, SessionSwitch } from "@/components/past-papers/SessionPanel";
+import { PaperPicker, SessionFiles } from "@/components/past-papers/SessionPanel";
+import { PaperTabs, type PaperTab } from "@/components/past-papers/PaperTabs";
 import { SharePaper } from "@/components/past-papers/SharePaper";
-import { formatDate } from "@/lib/time";
 import {
   PAPERS_UPDATED,
   PAST_PAPER_SYLLABI,
@@ -30,17 +30,16 @@ import {
   type Paper,
 } from "@/lib/past-papers";
 import { absolute, breadcrumbLd } from "@/lib/seo";
-import paperText from "@/lib/past-paper-text.json";
 import { articlesForPaper, articlesForPaperNumber, paperDescription, paperQuestions } from "@/lib/paper-seo";
 import { reportForPaper } from "@/lib/examiner-reports";
 import { QuestionByQuestion } from "@/components/papers/QuestionByQuestion";
-import { WorkedSolution } from "@/components/papers/WorkedSolution";
+import { WorkedSolution, solutionFor } from "@/components/papers/WorkedSolution";
 import { SeriesPage } from "@/components/past-papers/SeriesPage";
 import { seriesDescription, seriesFor, seriesTitle } from "@/lib/series";
 import { PaperNumberPage } from "@/components/past-papers/PaperNumberPage";
 import { paperNumberBySlug, paperNumberDescription, paperNumberHref, paperNumberSlug, paperNumberTitle } from "@/lib/paper-number";
 import { StagePage } from "@/components/past-papers/StagePage";
-import { STAGES, hasStages, stageBySlug, stageDescription, stageHref, stageName, stageOfPaper, stagePapers, stageTitle } from "@/lib/stage";
+import { STAGES, hasStages, stageBySlug, stageDescription, stageHref, stageName, stageOfPaper, stageTitle } from "@/lib/stage";
 import { hasTopical } from "@/lib/topical";
 
 export const dynamicParams = false;
@@ -162,9 +161,6 @@ export default async function PaperPage({ params }: Props) {
   const code = cieCode(p);
   const url = paperHref(s.slug, p);
 
-  // The paper's own words, for search engines and screen readers. Skipped when
-  // the PDF's text lost its spaces (some older papers), as it would read badly.
-  const textPages = ((paperText as unknown as Record<string, Array<[string, string]>>)[f.qp.name] ?? []).filter(([, t]) => (t.match(/ /g)?.length ?? 0) > t.length / 9);
   const questions = paperQuestions(s, p);
   // Up to two articles for this syllabus and paper, ahead of the calculator link.
   const articles = await articlesForPaper(s, p);
@@ -197,12 +193,77 @@ export default async function PaperPage({ params }: Props) {
     ...(f.insert ? [{ id: "in" as const, label: "Insert", pdf: f.insert.pdf, name: f.insert.name, pages: f.insert.pages, ratios: f.insert.ratios }] : []),
   ];
 
-  const sameSeries = all.filter((o) => o.session === p.session && o.key !== p.key);
-  const otherYears = all.filter((o) => o.num === p.num && o.session !== p.session && (o.pv.slice(-1) === p.pv.slice(-1) || o.session.s === "m"));
-  const i = all.findIndex((o) => o.key === p.key);
-  const newer = all[i - 1] ?? null;
-  const older = all[i + 1] ?? null;
   const stage = stageOfPaper(s, p.num);
+
+  const quiet = "inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground";
+  // Everything written about this paper, behind one toggle: only the parts this paper has.
+  const tabs: PaperTab[] = [
+    ...(solutionFor(f.qp.name) ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} /> }] : []),
+    ...(questions.length ? [{ id: "questions", label: key ? "Questions and answers" : "Questions", content: <QuestionByQuestion rows={questions} code={code} /> }] : []),
+    ...(t
+      ? [
+          {
+            id: "thresholds",
+            label: "Grade thresholds",
+            content: (
+              <section aria-labelledby="gt-h">
+                <h2 id="gt-h" className="text-lg font-semibold text-foreground">
+                  Grade thresholds
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  The lowest mark for each grade, out of {t.max}, on {p.code}/{p.pv}, {sessionLabel(p.session)}.
+                </p>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {t.grades.map(([g, n]) => (
+                    <li key={g} className="pc-surface min-w-[64px] rounded-tile px-3 py-2.5 text-center">
+                      <span className="block text-xs font-semibold text-muted-foreground">{g}</span>
+                      <span className="block text-xl font-bold tabular-nums text-foreground">{n}</span>
+                    </li>
+                  ))}
+                </ul>
+                {(f.er || f.gt) && (
+                  <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                    {f.er && (
+                      <a href={f.er} target="_blank" rel="noopener" className={quiet}>
+                        Examiner report
+                      </a>
+                    )}
+                    {f.gt && (
+                      <a href={f.gt} target="_blank" rel="noopener" className={quiet}>
+                        Full threshold table
+                      </a>
+                    )}
+                  </p>
+                )}
+              </section>
+            ),
+          },
+        ]
+      : []),
+    ...(report && report.mistakes.length > 0
+      ? [
+          {
+            id: "lost",
+            label: "Where marks were lost",
+            content: (
+              <section aria-labelledby="er-h" className="max-w-[70ch]">
+                <h2 id="er-h" className="text-lg font-semibold text-foreground">
+                  Where marks were lost on this paper
+                </h2>
+                <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-body marker:text-faint">
+                  {report.mistakes.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+                <Link href={report.href} className={`mt-3 ${quiet}`}>
+                  Read the {report.label}
+                </Link>
+              </section>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <MarketingShell>
@@ -235,42 +296,32 @@ export default async function PaperPage({ params }: Props) {
       />
       <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-5 md:pt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Past papers", href: "/past-papers" }, { name: s.short, href: `/past-papers/${s.slug}` }, { name: sessionLabel(p.session), href: seriesHref(s.slug, p.session) }, { name: code }]} />
+          <Link href={`/past-papers/${s.slug}`} className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+            <span aria-hidden>‹</span>
+            All {s.short} papers
+          </Link>
           <PaperSearch compact className="w-full sm:w-[320px]" />
         </div>
 
-        <header className="mt-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <header className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <div className="min-w-0">
             <h1 className="text-title font-bold leading-tight tracking-tight text-foreground md:text-4xl">
               <span className="tabular-nums">{code}</span>
               <span className="block text-lg font-medium leading-snug text-muted-foreground md:text-xl">
-                {s.name} · {sessionLabel(p.session)} · {paperTitle(p)}
+                {s.name}, {sessionLabel(p.session)}, {paperTitle(p)}
                 {variantText(p)}
               </span>
             </h1>
+            <p className="mt-2 text-base tabular-nums text-muted-foreground">{[p.minutes ? time(p.minutes) : "", p.marks ? `${p.marks} marks` : "", f.qp.pages > 0 ? `${f.qp.pages} pages` : ""].filter(Boolean).join(", ")}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ul className="flex flex-wrap gap-2 text-sm tabular-nums text-muted-foreground">
-              {p.minutes && <li className="rounded-full border border-hairline px-3 py-1">{time(p.minutes)}</li>}
-              {p.marks && <li className="rounded-full border border-hairline px-3 py-1">{p.marks} marks</li>}
-              {f.qp.pages > 0 && <li className="rounded-full border border-hairline px-3 py-1">{f.qp.pages} pages</li>}
-            </ul>
-            <SharePaper url={absolute(url)} title={`${code} ${s.subject} past paper`} code={code} />
-          </div>
-          <p className="w-full break-words text-xs tabular-nums text-faint">
-            Prepared by Hamza Teaches · Updated <time dateTime={updated}>{formatDate(updated)}</time>
-            <span className="mx-1.5" aria-hidden>·</span>
-            Files: {f.qp.name}
-            {f.ms ? `, ${f.ms.name}` : ""}
-            {f.insert ? `, ${f.insert.name}` : ""}
-          </p>
+          <SharePaper url={absolute(url)} title={`${code} ${s.subject} past paper`} code={code} />
         </header>
 
-        <div className="mt-4">
-          <SessionSwitch s={s} all={all} p={p} />
+        <div className="mt-7">
+          <PaperPicker s={s} all={all} p={p} numbers={paperNumbers(s.code)} />
         </div>
 
-        <div className="mt-2">
+        <div className="mt-4">
           <PaperView
             pkey={p.key}
             code={code}
@@ -287,121 +338,24 @@ export default async function PaperPage({ params }: Props) {
 
         <SessionFiles s={s} all={all} p={p} />
 
+        <PaperTabs tabs={tabs} className="mt-12" />
+
         <section aria-labelledby="about-h" className="mt-14 max-w-[70ch]">
           <h2 id="about-h" className="text-lg font-semibold text-foreground">
             About this paper
           </h2>
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">{about}</p>
-        </section>
-
-        <WorkedSolution qpName={f.qp.name} code={code} />
-
-        <QuestionByQuestion rows={questions} code={code} />
-
-        {textPages.length > 0 && (
-          <details className="pc-surface group mt-8 max-w-[70ch] rounded-card px-5 py-1 open:pb-5">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-              Read the question paper as text
-              <span aria-hidden className="text-lg text-faint transition-transform duration-200 group-open:rotate-45">+</span>
-            </summary>
-            <div className="mt-2 space-y-5 text-sm leading-relaxed text-muted-foreground">
-              {textPages.map(([n, t]) => (
-                <section key={n} aria-label={`Page ${n}`}>
-                  <h3 className="text-xs font-semibold text-faint">Page {n}</h3>
-                  <p className="mt-1 whitespace-pre-line">{t}</p>
-                </section>
-              ))}
-            </div>
-          </details>
-        )}
-
-        <div className="mt-10 grid gap-10 md:grid-cols-[1fr_1fr] md:gap-12">
-          {t ? (
-            <section aria-labelledby="gt-h">
-              <h2 id="gt-h" className="text-lg font-semibold text-foreground">
-                Grade thresholds
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Minimum marks out of {t.max} on {p.code}/{p.pv}, {sessionLabel(p.session)}.
-              </p>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {t.grades.map(([g, n]) => (
-                  <li key={g} className="pc-surface min-w-[64px] rounded-tile px-3 py-2.5 text-center">
-                    <span className="block text-xs font-semibold text-muted-foreground">{g}</span>
-                    <span className="block text-xl font-bold tabular-nums text-foreground">{n}</span>
-                  </li>
-                ))}
-              </ul>
-              {(f.er || f.gt) && (
-                <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                  {f.er && (
-                    <a href={f.er} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
-                      Examiner report
-                    </a>
-                  )}
-                  {f.gt && (
-                    <a href={f.gt} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
-                      Full threshold table
-                    </a>
-                  )}
-                </p>
-              )}
-            </section>
-          ) : (
-            <span />
-          )}
-
-          <nav aria-labelledby="more-h">
-            <h2 id="more-h" className="text-lg font-semibold text-foreground">
-              Keep going
-            </h2>
-            <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
-              <li>
-                <Link href={paperNumberHref(s.slug, p.num)} className="group flex min-h-12 items-center justify-between gap-3 py-2.5">
-                  <span className="text-base font-semibold tabular-nums text-foreground underline-offset-4 group-hover:underline">
-                    Every {s.code} Paper {p.num}
-                  </span>
-                  <span className="text-sm text-faint">{t ? `${t.grades[0][0]} grade marks by year` : "All years"}</span>
-                </Link>
-              </li>
-              {stage && (
-                <li>
-                  <Link href={stageHref(s.slug, stage)} className="group flex min-h-12 items-center justify-between gap-3 py-2.5">
-                    <span className="text-base font-semibold text-foreground underline-offset-4 group-hover:underline">{stageName(s, stage)} papers</span>
-                    <span className="text-sm text-faint">{stagePapers(stage)}</span>
-                  </Link>
-                </li>
-              )}
-              {[...(newer ? [{ o: newer, l: "Newer" }] : []), ...(older ? [{ o: older, l: "Older" }] : []), ...sameSeries.slice(0, 3).map((o) => ({ o, l: "Same series" })), ...otherYears.slice(0, 3).map((o) => ({ o, l: `Paper ${p.num}` }))]
-                .filter((x, i, a) => a.findIndex((y) => y.o.key === x.o.key) === i)
-                .slice(0, 7)
-                .map(({ o, l }) => (
-                  <li key={o.key}>
-                    <Link href={paperHref(s.slug, o)} className="group flex min-h-12 items-center justify-between gap-3 py-2.5">
-                      <span className="text-base font-semibold tabular-nums text-foreground underline-offset-4 group-hover:underline">{cieCode(o)}</span>
-                      <span className="text-sm text-faint">{l}</span>
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          </nav>
-        </div>
-
-        {report && report.mistakes.length > 0 && (
-          <section aria-labelledby="er-h" className="mt-12 max-w-[70ch]">
-            <h2 id="er-h" className="text-lg font-semibold text-foreground">
-              Where marks were lost on this paper
-            </h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-body marker:text-faint">
-              {report.mistakes.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-            <Link href={report.href} className="mt-3 inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
-              Read the {report.label}
+          <p className="mt-3 flex flex-wrap gap-x-6">
+            <Link href={paperNumberHref(s.slug, p.num)} className={quiet}>
+              Every {s.code} Paper {p.num}
             </Link>
-          </section>
-        )}
+            {stage && (
+              <Link href={stageHref(s.slug, stage)} className={quiet}>
+                {stageName(s, stage)} papers
+              </Link>
+            )}
+          </p>
+        </section>
 
         <RelatedLinks small links={related} max={11} className="mt-12 max-w-[70ch]" />
 

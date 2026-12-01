@@ -36,6 +36,10 @@ const ghost =
 const iconBtn =
   "h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-30 disabled:hover:bg-transparent";
 
+/** On a computer each tool carries its name under the icon, so nobody has to guess. Phones keep the icons. */
+const named = "lg:h-12 lg:w-auto lg:min-w-12 lg:flex-col lg:gap-1 lg:rounded-xl lg:px-2.5";
+const Name = ({ children }: { children: string }) => <span className="hidden whitespace-nowrap text-[11px] font-semibold leading-none lg:block">{children}</span>;
+
 const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 
 /** The view they last picked (Paper, Mark scheme, Insert or Side by side), kept for this visit so the next paper opens the same way. */
@@ -680,29 +684,35 @@ export function PaperView({
                     <span aria-hidden className="mx-1 h-5 w-px bg-hairline-strong" />
                   </span>
                   {ms && (
-                    <button type="button" className={cn(iconBtn, "hidden lg:inline-flex", split && "bg-white/10 text-foreground")} onClick={() => {
+                    <button type="button" className={cn(iconBtn, named, "hidden lg:inline-flex", split && "bg-white/10 text-foreground")} onClick={() => {
                         setSplit(!split);
                         rememberView(split ? tab : "split");
                       }}
                       aria-pressed={split} aria-label="Question paper and mark scheme side by side" title="Side by side">
                       <Icon d={I.split} />
+                      <Name>Side by side</Name>
                     </button>
                   )}
-                  <button ref={guideBtn} type="button" className={cn(iconBtn, "inline-flex", guide && "bg-white/10 text-foreground")} onClick={() => setGuide(!guide)} aria-pressed={guide} aria-label="How this paper is marked" title="How this paper is marked">
+                  <button ref={guideBtn} type="button" className={cn(iconBtn, named, "inline-flex", guide && "bg-white/10 text-foreground")} onClick={() => setGuide(!guide)} aria-pressed={guide} aria-label="How this paper is marked" title="How this paper is marked">
                     <Icon d={I.guide} />
+                    <Name>Marking help</Name>
                   </button>
-                  <button type="button" className={cn(iconBtn, "inline-flex", night && "bg-white/10 text-foreground")} onClick={toggleNight} aria-pressed={night} aria-label="Night colours" title="Night colours">
+                  <button type="button" className={cn(iconBtn, named, "inline-flex", night && "bg-white/10 text-foreground")} onClick={toggleNight} aria-pressed={night} aria-label="Night colours" title="Night colours">
                     <Icon d={I.night} />
+                    <Name>Night</Name>
                   </button>
-                  <button type="button" className={cn(iconBtn, "web-only hidden sm:inline-flex")} onClick={print} aria-label={`Print ${current.label}`} title="Print">
+                  <button type="button" className={cn(iconBtn, named, "web-only hidden sm:inline-flex")} onClick={print} aria-label={`Print ${current.label}`} title="Print">
                     <Icon d={I.print} />
+                    <Name>Print</Name>
                   </button>
-                  <a href={current.pdf} download className={cn(iconBtn, "inline-flex")} aria-label={`Download ${current.label} PDF`} title="Download PDF">
+                  <a href={current.pdf} download className={cn(iconBtn, named, "inline-flex")} aria-label={`Download ${current.label} PDF`} title="Download PDF">
                     <Icon d={I.download} />
+                    <Name>Download</Name>
                   </a>
                   {canFull && (
-                    <button type="button" className={cn(iconBtn, "hidden sm:inline-flex")} onClick={fullscreen} aria-label="Full screen" title="Full screen">
+                    <button type="button" className={cn(iconBtn, named, "hidden sm:inline-flex")} onClick={fullscreen} aria-label="Full screen" title="Full screen">
                       <Icon d={I.full} />
+                      <Name>Full screen</Name>
                     </button>
                   )}
                 </>

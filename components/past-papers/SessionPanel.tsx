@@ -7,7 +7,6 @@ import {
   seriesHref,
   sessionKey,
   sessionLabel,
-  sessionsFor,
   type Paper,
   type PaperSession,
   type PastPaperSyllabus,
@@ -16,76 +15,140 @@ import { THRESHOLD_PAGES, sessionsOf, type Session } from "@/lib/threshold-pages
 
 /*
  * Moving around one paper's series, server-rendered (no script):
- * SessionSwitch sits above the viewer (older and newer series, other variants),
+ * PaperPicker sits above the viewer (year, session, paper and variant toggles),
  * SessionFiles below it (every file this series has on the site).
  * Links only to files and pages that exist in the data. The viewer remembers
  * Paper, Mark scheme or Side by side, so switching keeps the same view.
  */
 
 const SHORT: Record<PaperSession["s"], string> = { m: "Feb/Mar", s: "May/Jun", w: "Oct/Nov" };
-const short = (x: PaperSession) => `${SHORT[x.s]} ${x.y}`;
+const ORDER: PaperSession["s"][] = ["m", "s", "w"];
 
+const group = "inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-white/[0.05] p-1 [scrollbar-width:none]";
 const chip =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold tabular-nums transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
+  "inline-flex min-h-10 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-sm font-semibold tabular-nums transition-colors duration-150 pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 const chipOff = "text-muted-foreground hover:bg-white/5 hover:text-foreground";
 const chipOn = "bg-white/[0.09] text-foreground";
+const chipNone = "cursor-default text-faint opacity-40";
 
-/** The same paper (same variant if it was sat, else the nearest one) in another series. */
-function inSeries(all: Paper[], k: string, p: Paper) {
-  const list = all.filter((o) => sessionKey(o.session) === k && o.num === p.num);
-  return list.find((o) => o.pv === p.pv) ?? list.find((o) => o.pv.slice(-1) === p.pv.slice(-1)) ?? list[0] ?? null;
+/**
+ * The closest paper to the one on screen that also fits `want`: same paper
+ * number, variant, session and year where it can, the nearest year where it can't.
+ */
+function closest(all: Paper[], p: Paper, want: (o: Paper) => boolean): Paper | null {
+  let best: Paper | null = null;
+  let top = -Infinity;
+  for (const o of all) {
+    if (!want(o)) continue;
+    const score =
+      (o.num === p.num ? 1000 : 0) +
+      (o.session.y === p.session.y ? 300 : 0) +
+      (o.session.s === p.session.s ? 100 : 0) +
+      (o.pv.slice(-1) === p.pv.slice(-1) ? 30 : 0) -
+      Math.abs(o.session.y - p.session.y);
+    if (score > top) {
+      top = score;
+      best = o;
+    }
+  }
+  return best;
 }
 
-function neighbours(s: PastPaperSyllabus, all: Paper[], p: Paper) {
-  // Newest series first.
-  const series = sessionsFor(s.code).map(sessionKey);
-  const i = series.indexOf(sessionKey(p.session));
-  let newer: Paper | null = null;
-  let older: Paper | null = null;
-  for (let j = i - 1; j >= 0 && !newer; j--) newer = inSeries(all, series[j], p);
-  for (let j = i + 1; j < series.length && !older; j++) older = inSeries(all, series[j], p);
-  return { newer, older };
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="pl-1 text-xs font-semibold text-faint">{label}</span>
+      {children}
+    </div>
+  );
 }
 
-export function SessionSwitch({ s, all, p }: { s: PastPaperSyllabus; all: Paper[]; p: Paper }) {
-  const { newer, older } = neighbours(s, all, p);
+/** One choice in a toggle: the page it opens, or a greyed step when that paper was never set. */
+function Choice({ slug, to, on, label, say }: { slug: string; to: Paper | null; on: boolean; label: string; say: string }) {
+  if (on)
+    return (
+      <span aria-current="page" className={cn(chip, chipOn)}>
+        {label}
+      </span>
+    );
+  if (!to)
+    return (
+      <span aria-disabled className={cn(chip, chipNone)} title={`No ${say}`}>
+        {label}
+      </span>
+    );
+  return (
+    <Link href={paperHref(slug, to)} className={cn(chip, chipOff)} aria-label={say} title={say}>
+      {label}
+    </Link>
+  );
+}
+
+/**
+ * The toggles above the viewer: year, session, paper and variant. Server-rendered
+ * links, so every step is a real page. Each choice keeps the rest of what is on
+ * screen where that paper exists; the viewer remembers Paper, Mark scheme or
+ * Side by side, so switching keeps the same view.
+ */
+export function PaperPicker({ s, all, p, numbers }: { s: PastPaperSyllabus; all: Paper[]; p: Paper; numbers: Array<{ num: string; title: string | null }> }) {
+  const y = p.session.y;
+  const years = [...new Set(all.filter((o) => o.num === p.num).map((o) => o.session.y))].sort((a, b) => a - b);
+  const olderY = years.filter((x) => x < y).at(-1);
+  const newerY = years.find((x) => x > y);
+  const older = olderY ? closest(all, p, (o) => o.num === p.num && o.session.y === olderY) : null;
+  const newer = newerY ? closest(all, p, (o) => o.num === p.num && o.session.y === newerY) : null;
   const variants = all.filter((o) => sessionKey(o.session) === sessionKey(p.session) && o.num === p.num);
-  if (!newer && !older && variants.length < 2) return null;
+  const arrow = cn(chip, "px-0 text-lg");
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-      <nav aria-label="Other series of this paper" className={cn("flex items-center", older && "-ml-3")}>
-        {older ? (
-          <Link href={paperHref(s.slug, older)} className={cn(chip, chipOff, "gap-1.5")} aria-label={`Older: ${sessionLabel(older.session)}, paper ${older.pv}`}>
-            <span aria-hidden>‹</span>
-            {short(older.session)}
-          </Link>
-        ) : null}
-        <span className="px-2 text-sm font-semibold text-foreground">{short(p.session)}</span>
-        {newer ? (
-          <Link href={paperHref(s.slug, newer)} className={cn(chip, chipOff, "gap-1.5")} aria-label={`Newer: ${sessionLabel(newer.session)}, paper ${newer.pv}`}>
-            {short(newer.session)}
-            <span aria-hidden>›</span>
-          </Link>
-        ) : null}
-      </nav>
-      {variants.length > 1 && (
-        <nav aria-label={`Paper ${p.num} variants, ${sessionLabel(p.session)}`} className="flex items-center gap-1">
-          <span className="pr-1 text-sm text-faint">Variant</span>
-          {variants.map((o) =>
-            o.key === p.key ? (
-              <span key={o.key} aria-current="page" className={cn(chip, chipOn)}>
-                {o.pv}
-              </span>
-            ) : (
-              <Link key={o.key} href={paperHref(s.slug, o)} className={cn(chip, chipOff)} aria-label={`Paper ${o.pv}`}>
-                {o.pv}
-              </Link>
-            ),
+    <nav aria-label="Choose a paper" className="flex flex-wrap gap-x-7 gap-y-4">
+      <Row label="Year">
+        <div className={group}>
+          {older ? (
+            <Link href={paperHref(s.slug, older)} className={cn(arrow, chipOff)} aria-label={`${olderY}, the year before`} title={`${olderY}`}>
+              <span aria-hidden>‹</span>
+            </Link>
+          ) : (
+            <span aria-hidden className={cn(arrow, chipNone)}>‹</span>
           )}
-        </nav>
+          <span aria-current="page" className={cn(chip, chipOn, "min-w-16")}>
+            {y}
+          </span>
+          {newer ? (
+            <Link href={paperHref(s.slug, newer)} className={cn(arrow, chipOff)} aria-label={`${newerY}, the year after`} title={`${newerY}`}>
+              <span aria-hidden>›</span>
+            </Link>
+          ) : (
+            <span aria-hidden className={cn(arrow, chipNone)}>›</span>
+          )}
+        </div>
+      </Row>
+      <Row label="Session">
+        <div className={group}>
+          {ORDER.map((k) => (
+            <Choice key={k} slug={s.slug} on={k === p.session.s} to={closest(all, p, (o) => o.num === p.num && o.session.y === y && o.session.s === k)} label={SHORT[k]} say={`${SHORT[k]} ${y} paper`} />
+          ))}
+        </div>
+      </Row>
+      {numbers.length > 1 && (
+        <Row label="Paper">
+          <div className={group}>
+            {numbers.map((n) => (
+              <Choice key={n.num} slug={s.slug} on={n.num === p.num} to={closest(all, p, (o) => o.num === n.num)} label={n.num} say={`Paper ${n.num}${n.title ? `, ${n.title}` : ""}`} />
+            ))}
+          </div>
+        </Row>
       )}
-    </div>
+      {variants.length > 1 && (
+        <Row label="Variant">
+          <div className={group}>
+            {variants.map((o) => (
+              <Choice key={o.key} slug={s.slug} on={o.key === p.key} to={o} label={o.pv.slice(-1)} say={`Paper ${o.pv}`} />
+            ))}
+          </div>
+        </Row>
+      )}
+    </nav>
   );
 }
 
@@ -127,7 +190,7 @@ export function SessionFiles({ s, all, p }: { s: PastPaperSyllabus; all: Paper[]
             <li key={o.key} className={cn("flex items-center justify-between gap-2 border-b border-hairline py-0.5", here && "-mx-2 rounded-tile border-transparent bg-white/[0.04] px-2")}>
               <span className="min-w-0 truncate text-sm tabular-nums text-foreground" aria-current={here ? "page" : undefined}>
                 <span className="font-semibold">Paper {o.pv}</span>
-                {o.title ? <span className="text-faint"> · {o.title}</span> : null}
+                {o.title ? <span className="text-faint">, {o.title}</span> : null}
               </span>
               <span className="flex shrink-0">
                 <Link prefetch={false} href={`${href}?doc=qp`} className={fileLink} aria-label={`Paper ${o.pv} question paper`}>

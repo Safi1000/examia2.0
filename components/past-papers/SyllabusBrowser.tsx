@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useProgress } from "./progress";
 
@@ -35,25 +35,33 @@ const SERIES = [
 ] as const;
 
 
-/** A quiet drop-down: one row of three fits a phone. The off-white selected step once it is narrowing the list. */
-const SELECT =
-  "h-11 w-full min-w-0 cursor-pointer appearance-none truncate rounded-full border bg-card pl-4 pr-9 text-sm font-semibold text-foreground transition-colors duration-150 hover:border-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
-
-function Pick({ on, children }: { on: boolean; children: ReactNode }) {
+/** One row of choices: tap one, it lights up. "All" is always first, so there is nothing to clear. */
+function Toggle<T extends string | number>({ label, value, set, options }: { label: string; value: T | null; set: (v: T | null) => void; options: Array<{ v: T; label: string; say?: string }> }) {
+  const chip =
+    "min-h-10 min-w-11 shrink-0 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold tabular-nums transition-colors duration-150 pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
+  const on = "bg-white/[0.09] text-foreground";
+  const off = "text-muted-foreground hover:bg-white/5 hover:text-foreground";
   return (
-    <span className={cn("relative block min-w-0 [&>select]:border-hairline-strong", on && "[&>select]:border-white/[0.16] [&>select]:bg-white/[0.09]")}>
-      {children}
-      <svg aria-hidden viewBox="0 0 20 20" className={cn("pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2", on ? "text-foreground" : "text-faint")} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="m5 8 5 5 5-5" />
-      </svg>
-    </span>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="pl-1 text-xs font-semibold text-faint">{label}</span>
+      <div role="group" aria-label={label} className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-white/[0.05] p-1 [scrollbar-width:none]">
+        <button type="button" aria-pressed={value == null} onClick={() => set(null)} className={cn(chip, value == null ? on : off)}>
+          All
+        </button>
+        {options.map((o) => (
+          <button key={o.v} type="button" aria-pressed={value === o.v} onClick={() => set(o.v)} title={o.say} aria-label={o.say} className={cn(chip, value === o.v ? on : off)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
 const time = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 
 /**
- * All the papers for one syllabus with three filters (paper, year, series).
+ * All the papers for one syllabus with three toggles (paper, session, year).
  * Every paper is in the page's HTML (so search engines see every link); the
  * filters only hide rows. The choice is kept in the address, so a filtered
  * list can be shared.
@@ -67,7 +75,7 @@ export function SyllabusBrowser({ series, papers }: { series: BrowserSeries[]; p
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    // Only values this syllabus has: an old link (?paper=5, ?year=2019) would otherwise show an empty list with a blank drop-down.
+    // Only values this syllabus has: an old link (?paper=5, ?year=2019) would otherwise show an empty list with a blank toggle.
     const p = q.get("paper");
     const y = Number(q.get("year"));
     const sr = q.get("series");
@@ -102,60 +110,14 @@ export function SyllabusBrowser({ series, papers }: { series: BrowserSeries[]; p
 
   return (
     <div>
-      <div className="sticky top-[84px] z-30 -mx-5 border-b border-hairline bg-band-a px-5 py-3 sm:top-[96px] sm:mx-0 sm:px-0">
-        <div className="grid grid-cols-3 gap-2 sm:max-w-xl">
-          <label className="sr-only" htmlFor="f-paper">Paper</label>
-          <Pick on={!!paper}>
-            <select id="f-paper" value={paper ?? ""} onChange={(e) => setPaper(e.target.value || null)} className={SELECT}>
-              <option value="">Paper</option>
-              {papers.map((p) => (
-                <option key={p.num} value={p.num}>
-                  Paper {p.num}
-                  {p.title ? `: ${p.title}` : ""}
-                </option>
-              ))}
-            </select>
-          </Pick>
-          <label className="sr-only" htmlFor="f-year">Year</label>
-          <Pick on={!!year}>
-            <select id="f-year" value={year ?? ""} onChange={(e) => setYear(Number(e.target.value) || null)} className={SELECT}>
-              <option value="">Year</option>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </Pick>
-          <label className="sr-only" htmlFor="f-series">Series</label>
-          <Pick on={!!ser}>
-            <select id="f-series" value={ser ?? ""} onChange={(e) => setSer(e.target.value || null)} className={SELECT}>
-              <option value="">Series</option>
-              {SERIES.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.label}
-                </option>
-              ))}
-            </select>
-          </Pick>
-        </div>
+      <div className="flex flex-wrap gap-x-7 gap-y-4">
+        <Toggle label="Paper" value={paper} set={setPaper} options={papers.map((p) => ({ v: p.num, label: p.num, say: `Paper ${p.num}${p.title ? `, ${p.title}` : ""}` }))} />
+        <Toggle label="Session" value={ser} set={setSer} options={SERIES.map((x) => ({ v: x.id as string, label: x.label }))} />
+        <Toggle label="Year" value={year} set={setYear} options={years.map((y) => ({ v: y, label: String(y) }))} />
       </div>
 
-      <p className="mt-5 flex min-h-11 items-center justify-between gap-4 text-sm text-muted-foreground" aria-live="polite">
-        <span>{filtered ? `${count} ${count === 1 ? "paper matches" : "papers match"}` : "Newest first"}</span>
-        {filtered && (
-          <button
-            type="button"
-            onClick={() => {
-              setPaper(null);
-              setYear(null);
-              setSer(null);
-            }}
-            className="min-h-11 rounded-full px-3 font-semibold text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-          >
-            Clear filters
-          </button>
-        )}
+      <p className="mt-6 flex min-h-11 items-center text-sm text-muted-foreground" aria-live="polite">
+        {filtered ? `${count} ${count === 1 ? "paper" : "papers"}` : "Every paper, newest first"}
       </p>
 
       <div className="space-y-10">
