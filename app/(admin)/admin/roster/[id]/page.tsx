@@ -286,7 +286,7 @@ function StudentDetail() {
 
   /**
    * "Send a fresh link": the same PDF and note under a new link with 7 new
-   * days. The old link stops at once. Opens the parent's chat like Send does.
+   * days. A link still in date stays the same link. Opens the parent's chat like Send does.
    */
   async function sendFreshLink(reportId: string, month: string) {
     if (!student?.whatsapp) return;

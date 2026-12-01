@@ -54,7 +54,7 @@ import type {
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { Database } from "@/lib/data/seed";
 import { lateWindows } from "@/lib/data/selectors";
-import { reportLinkExpiry } from "@/lib/report-data";
+import { isReportLinkLive, reportLinkExpiry } from "@/lib/report-data";
 import { DEMO } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
 import { TIDY_MAX, TIDY_TYPES, findDoubledNotices, isUuid, stillExtra, type DoubledNotice, type NoticeRow } from "@/lib/doubled-notices";
@@ -3335,11 +3335,10 @@ class Store {
   /**
    * Record a generated report and hand back its private link.
    *
-   * One row per student per month. Every save gets a NEW token and 7 days from
-   * now: each save is followed by the link going into WhatsApp, so a link
-   * handed out before must not be revived for another week. The old link stops
-   * the moment the new one is made (its parent gets the new one in the same
-   * chat). `markReportSent` then restarts the 7 days from the actual send.
+   * One row per student per month. A link still in date is kept and gets 7
+   * days from now, with the new PDF behind it, so a message already in a
+   * parent's chat keeps opening. Only a finished link gets a new token.
+   * `markReportSent` then restarts the 7 days from the actual send.
    */
   async saveReport(input: {
     studentId: string;
@@ -3351,8 +3350,21 @@ class Store {
     const existing = this.state.reports.find(
       (r) => r.studentId === input.studentId && r.month === input.month,
     );
-    const id = existing?.id ?? genId();
-    const token = reportToken();
+    // A link already out for this month keeps working: building the report
+    // again (a second Send, a restarted run, a Skip after the chat opened) puts
+    // the new PDF behind the SAME link while it is in date, so the message a
+    // parent already holds never goes dead (Hamza, 2026-12-01: many parents saw
+    // "This link isn't working"). Asked of the database, not this device's
+    // copy, which can be behind. Only a finished link gets a new token.
+    const { data: saved } = await supabase()
+      .from("reports")
+      .select("id, token, expires_at")
+      .eq("student_id", input.studentId)
+      .eq("month", input.month)
+      .maybeSingle();
+    const kept = saved as { id: string; token: string; expires_at: string } | null;
+    const id = kept?.id ?? existing?.id ?? genId();
+    const token = kept && isReportLinkLive(kept.expires_at) ? kept.token : reportToken();
 
     const { data, error } = await supabase()
       .from("reports")
@@ -3404,16 +3416,20 @@ class Store {
   }
 
   /**
-   * A fresh link to a report already made, for "Send a fresh link": same PDF
-   * and note, a new token (the old link stops now) and 7 days from now.
-   * Awaited, so the link only goes out once it really works.
+   * "Send a fresh link" for a report already made: same PDF and note, 7 days
+   * from now. A link still in date is kept, so the message a parent already
+   * holds keeps opening; only a finished link gets a new token. Awaited, so
+   * the link only goes out once it really works.
    */
   async freshReportLink(reportId: string): Promise<ReportRecord> {
     if (!this.ownerOnly()) throw new Error("Only Hamza can do that.");
     const now = Date.now();
+    const { data: saved } = await supabase().from("reports").select("token, expires_at").eq("id", reportId).maybeSingle();
+    const kept = saved as { token: string; expires_at: string } | null;
+    const token = kept && isReportLinkLive(kept.expires_at, now) ? kept.token : reportToken();
     const { data, error } = await supabase()
       .from("reports")
-      .update({ token: reportToken(), sent_at: new Date(now).toISOString(), expires_at: reportLinkExpiry(now) })
+      .update({ token, sent_at: new Date(now).toISOString(), expires_at: reportLinkExpiry(now) })
       .eq("id", reportId)
       .select()
       .single();
