@@ -104,9 +104,11 @@ async function markScheme(file) {
   const odd = [];
   for (const lines of await pdfLines(file))
     for (const cells of lines) {
-      if (!/^\d{1,2}$/.test(cells[0]) || cells.length < 2) continue;
+      if (!/^\d{1,3}$/.test(cells[0]) || cells.length < 2) continue;
       // Rows are "n | answer | marks"; a long note can lose its marks cell.
-      const n = Number(cells[0]);
+      let n = Number(cells[0]);
+      // Cambridge sometimes prints a stray digit before the number ("113" for 13, 0455 March 2020 Paper 12).
+      if (n > 99 || (rows.size && n !== rows.size + 1 && String(n).endsWith(String(rows.size + 1)))) n = rows.size + 1;
       const answer = cells.slice(1, /^\d$/.test(cells[cells.length - 1]) && cells.length > 2 ? -1 : undefined).join(" ");
       if (rows.has(n)) {
         odd.push(`question ${n} appears twice`);

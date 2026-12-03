@@ -7,6 +7,7 @@ import { Crumbs, Section } from "@/components/study/StudyBits";
 import { WaitlistBox } from "@/components/tools/WaitlistBox";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { breadcrumbLd, fitTitle } from "@/lib/seo";
+import { YEAR_RANGE } from "@/lib/past-papers";
 import "@/components/landing/public-calm.css";
 
 const title = "Free Tools for Accounting, Business and Economics";
@@ -29,7 +30,7 @@ const GROUPS: Array<{ title: string; tools: Array<{ href: string; name: string; 
       { href: "/tools/exam-timetable", name: "Exam dates", what: `Every Accounting, Business and Economics paper for ${EXAM_SERIES.name}, in date order.` },
       { href: "/tools/revision-planner", name: "Revision planner", what: "A plan for each week up to your exam, weak topics first." },
       { href: "/tools/formula-sheet", name: "Formula sheets", what: "Every formula for your syllabus code on one page. Free to print." },
-      { href: "/past-papers", name: "Past papers", what: "Every paper from 2022 to 2025 with mark schemes, inserts, examiner reports and thresholds." },
+      { href: "/past-papers", name: "Past papers", what: `Every paper from ${YEAR_RANGE} with mark schemes, inserts, examiner reports and thresholds.` },
     ],
   },
   {

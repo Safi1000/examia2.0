@@ -1,6 +1,6 @@
 /**
  * The past paper library: every Cambridge paper, mark scheme, insert, examiner
- * report and grade threshold table from 2022 to 2026 for the nine syllabuses
+ * report and grade threshold table from 2020 to 2026 for the nine syllabuses
  * Hamza teaches, hosted on this site.
  *
  * Files are served from /papers/... (a rewrite in next.config.ts to the file
@@ -226,10 +226,10 @@ export const answerKey = (p: Paper) => M.k[p.key] ?? null;
 /**
  * When the paper files and their data last changed (YYYY-MM-DD): the git date of
  * the last commit to lib/past-paper-meta.json, past-paper-tags.json and
- * past-paper-qtext.json (a750f99, 21 Nov 2026). Shown as "Updated" on paper and
+ * past-paper-qtext.json (4 Dec 2026: 2020 and 2021 papers, A Level Paper 3 and 4 topics). Shown as "Updated" on paper and
  * topic pages. Move it on when papers, mark schemes or their data change.
  */
-export const PAPERS_UPDATED = "2026-11-21";
+export const PAPERS_UPDATED = "2026-12-04";
 
 /** What one paper page needs to show the files. */
 export function filesFor(p: Paper) {

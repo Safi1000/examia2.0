@@ -4,6 +4,7 @@ import { ToolShell } from "@/components/tools/ToolShell";
 import { SYLLABI } from "@/lib/syllabus";
 import { EXAMS } from "@/lib/study-plan";
 import { fitTitle } from "@/lib/seo";
+import { YEAR_RANGE } from "@/lib/past-papers";
 
 const title = "Exam Countdown for O Level, IGCSE and A Level 2027";
 const description =
@@ -48,7 +49,7 @@ export default async function ExamCountdownPage({ searchParams }: Props) {
       related={[
         { href: "/tools/exam-timetable", label: "Exam dates, paper by paper: Accounting, Business and Economics" },
         { href: "/tools/revision-planner", label: "Revision planner: turn the days into a weekly plan" },
-        { href: "/past-papers", label: "Past papers 2022 to 2025, with mark schemes" },
+        { href: "/past-papers", label: `Past papers ${YEAR_RANGE}, with mark schemes` },
         { href: "/grade-thresholds", label: "Grade thresholds: the marks you need" },
       ]}
       how={
