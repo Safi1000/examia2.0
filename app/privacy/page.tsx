@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           h: "1. Who is responsible",
           body: (
             <p>
-              Hamza Teaches is run by Hamza, a private tutor based in Rawalpindi, Pakistan, teaching students
+              Hamza Teaches is run by Hamza, an independent teacher based in Rawalpindi, Pakistan, teaching students
               online in Pakistan and abroad. I decide how your information is used, so I am responsible for it.
               Contact me on {wa}, on Instagram at{" "}
               <a href={LANDING.instagram} target="_blank" rel="noopener noreferrer">@hamzateaches</a>, or by
@@ -181,7 +181,7 @@ export default function PrivacyPage() {
                 <li><strong className="text-foreground">Expo</strong>: passes the phone app&apos;s notifications to Apple and Google.</li>
                 <li><strong className="text-foreground">Apple and Google</strong>: deliver notifications to your phone, and run the App Store and Google Play.</li>
               </ul>
-              <p>I never sell your information, and I never share it with other tutors, schools or advertisers.</p>
+              <p>I never sell your information, and I never share it with other teachers, schools or advertisers.</p>
             </>
           ),
         },

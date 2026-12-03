@@ -57,7 +57,7 @@ export function tuitionLink(code: string): RelatedLink | null {
   const page = t ? LEVEL_PAGES.find((p) => p.subjectSlug === t[0] && p.slug === t[1]) : undefined;
   if (!t || !page) return null;
   const subject = t[0][0].toUpperCase() + t[0].slice(1);
-  return { href: levelPath(t[0], t[1]), label: `${page.name} ${subject} tutor: live online classes` };
+  return { href: levelPath(t[0], t[1]), label: `${page.name} ${subject} teacher: live online classes` };
 }
 
 /** The Edexcel guide that matches a Cambridge syllabus, or null. */

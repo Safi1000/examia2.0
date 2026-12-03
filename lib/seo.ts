@@ -76,7 +76,7 @@ export function organizationLd() {
     name: COMPANY_NAME,
     url: SITE_URL,
     description:
-      "Accounting, Business and Economics tuition for Cambridge and Pearson Edexcel O Level, IGCSE, AS and A Level: live online classes worldwide and in person classes in Rawalpindi and Islamabad, taught by Hamza Sadakat since 2022.",
+      "Accounting, Business and Economics classes for Cambridge and Pearson Edexcel O Level, IGCSE, AS and A Level: live online worldwide and in person in Rawalpindi and Islamabad, taught by Hamza Sadakat since 2022.",
     address: { "@type": "PostalAddress", addressLocality: "Rawalpindi", addressRegion: "Punjab", addressCountry: "PK" },
     areaServed: AREA_SERVED,
     openingHoursSpecification: OPENING_HOURS,
@@ -111,7 +111,7 @@ export function personLd() {
     alternateName: ["Hamza Teaches", "Hamza Sadaqat"],
     url: SITE_URL,
     image: absolute("/hamza.jpg"),
-    jobTitle: "Accounting, Business and Economics tutor",
+    jobTitle: "Accounting, Business and Economics teacher",
     worksFor: { "@id": ORG_ID },
     hasCredential: { "@type": "EducationalOccupationalCredential", name: "ACCA Affiliate" },
     workLocation: AREA_SERVED,
@@ -168,7 +168,7 @@ export function articleLd(a: {
       "@id": PERSON_ID,
       name: "Hamza Sadakat",
       url: SITE_URL,
-      jobTitle: "Accounting, Business and Economics tutor",
+      jobTitle: "Accounting, Business and Economics teacher",
     },
     publisher: { "@type": "EducationalOrganization", "@id": ORG_ID, name: COMPANY_NAME, url: SITE_URL },
   };
@@ -205,7 +205,7 @@ export function coursesLd(slug?: string) {
     s.levels.map((l) => ({
       "@context": "https://schema.org",
       "@type": "Course",
-      name: `${s.subject} tuition: ${l.level}`,
+      name: `${s.subject} classes: ${l.level}`,
       description: `${l.title}. ${l.body} Cambridge and Pearson Edexcel.`,
       courseCode: l.codes,
       url: absolute(tuitionPath(s.slug)),

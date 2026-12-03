@@ -89,7 +89,7 @@ export default function TermsPage() {
           body: (
             <p>
               I will teach the whole syllabus, set and mark weekly practice, and tell you honestly where you stand.
-              Exam results also depend on the student&apos;s own work, so no tutor can promise a grade. The grade
+              Exam results also depend on the student&apos;s own work, so no teacher can promise a grade. The grade
               predictor on this site gives an estimate only; exam boards set new grade thresholds every session.
             </p>
           ),

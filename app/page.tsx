@@ -8,7 +8,7 @@ import { coursesLd, faqLd, organizationLd, personLd, websiteLd } from "@/lib/seo
 
 const description =
   "Live online Accounting, Business and Economics classes for Cambridge and Edexcel O Level, IGCSE, AS and A Level. Recorded lessons, weekly tests. Free trial lesson.";
-const title = "Accounting, Business & Economics Tuition | Hamza Teaches";
+const title = "Accounting, Business & Economics Classes | Hamza Teaches";
 
 export const metadata: Metadata = {
   title,

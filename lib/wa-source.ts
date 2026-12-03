@@ -86,7 +86,7 @@ const PAGES: Array<[string, string]> = [
   ["/syllabus", "your syllabus pages"],
   ["/private-candidates", "your private candidate guide"],
   ["/online-classes", "your online classes page"],
-  ["/tuition", "your tuition page"],
+  ["/tuition", "one of your subject pages"],
   ["/losing-marks", "your losing marks page"],
   ["/board-lab", "your whiteboard page"],
   ["/search", "your site search"],

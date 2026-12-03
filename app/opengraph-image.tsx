@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
  * code from the brand tokens so it never goes stale. Swap for a designed
  * 1200x630 PNG (app/opengraph-image.png) when one exists.
  */
-export const alt = "Hamza Teaches: Accounting, Business and Economics tuition for O Level, IGCSE and A Level";
+export const alt = "Hamza Teaches: Accounting, Business and Economics classes for O Level, IGCSE and A Level";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -30,7 +30,7 @@ export default function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, maxWidth: 960 }}>
-            Accounting, Business and Economics tuition
+            Accounting, Business and Economics classes
           </div>
           <div style={{ marginTop: 28, fontSize: 36, color: "#B0B6BB" }}>
             Start from scratch. Finish exam ready.

@@ -16,7 +16,7 @@ export async function GET() {
 
   const body = `# Hamza Teaches
 
-> Accounting, Business and Economics tuition for Cambridge and Pearson Edexcel students at O Level, IGCSE, AS Level and A Level, taught by Hamza Sadakat: live online classes on Google Meet with cameras on, and in person classes in Rawalpindi and Islamabad, Pakistan. The first lesson is a free trial, booked on WhatsApp.
+> Accounting, Business and Economics classes for Cambridge and Pearson Edexcel students at O Level, IGCSE, AS Level and A Level, taught by Hamza Sadakat: live online on Google Meet with cameras on, and in person in Rawalpindi and Islamabad, Pakistan. The first lesson is a free trial, booked on WhatsApp.
 
 Key facts:
 - Teacher: Hamza Sadakat, ACCA Affiliate, who got straight A's in these same subjects and teaches every class personally. 100+ students taught over 4+ years.

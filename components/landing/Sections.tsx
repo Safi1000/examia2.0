@@ -318,7 +318,7 @@ export function MeetHamza() {
           <div className="pc-frame relative aspect-square w-full md:aspect-[3/4] overflow-hidden rounded-card bg-card">
             <Image
               src="/hamza.jpg"
-              alt="Hamza, online O Level and A Level Accounting, Business and Economics tutor"
+              alt="Hamza, online O Level and A Level Accounting, Business and Economics teacher"
               fill
               sizes="(max-width: 768px) 90vw, 384px"
               className="object-cover object-top"
