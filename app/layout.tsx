@@ -8,6 +8,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { MetaPixel } from "@/components/MetaPixel";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
+import { WaSource } from "@/components/WaSource";
 import { RouteProgress } from "@/components/RouteProgress";
 import { COMPANY_NAME, GSC_VERIFICATION } from "@/lib/config";
 import { SITE_URL } from "@/lib/seo";
@@ -73,6 +74,7 @@ export default function RootLayout({
             hydration, which kept the pixel out of the server HTML entirely. */}
         <MetaPixel />
         <GoogleAnalytics />
+        <WaSource />
         <RouteProgress />
         <Providers>{children}</Providers>
       </body>
