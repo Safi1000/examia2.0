@@ -284,8 +284,20 @@ function Sheet({
   const q = again ? questions[k0] : i < total ? questions[i] : null;
   const pick = again ? again.picks[k0] : q ? picks[i] : undefined;
   const score = questions.reduce((n, qq, k) => n + (picks[k] === qq.a ? 1 : 0), 0);
+  // After a wrong first pick the other letters stay live: the student keeps
+  // going until they find the right one. Only the first pick is scored and
+  // saved; these later tries live on this screen only.
+  const [tries, setTries] = useState<Record<string, string[]>>({});
+  const triesKey = q ? `${again ? "again" : "first"}:${q.id}` : "";
+  const extra = tries[triesKey] ?? [];
+  const solved = !!q && pick !== undefined && (pick === q.a || extra.includes(q.a));
   const choose = (qq: DailyQuestion, letter: string) => {
-    if (pick !== undefined) return;
+    if (pick !== undefined) {
+      if (solved || letter === pick || extra.includes(letter)) return;
+      buzz();
+      setTries((t) => ({ ...t, [triesKey]: [...extra, letter] }));
+      return;
+    }
     buzz();
     if (!again) return onAnswer(qq, letter);
     if (again.picks[k0] !== undefined) return;
@@ -346,23 +358,26 @@ function Sheet({
                 {LETTERS.map((L) => {
                   const right = L === q.a;
                   const mine = L === pick;
+                  // Tried and wrong: their first pick or a later try.
+                  const missedL = !right && (mine || extra.includes(L));
+                  const live = !pick || (!solved && !missedL);
+                  const last = L === (extra.length ? extra[extra.length - 1] : pick);
                   return (
                     <button
                       key={L}
                       type="button"
-                      disabled={!!pick}
+                      disabled={!live}
                       onClick={() => choose(q, L)}
-                      aria-label={`Answer ${L}${pick ? (right ? ", correct" : mine ? ", your answer, wrong" : "") : ""}`}
-                      // Right: a gold ring (filled softly when it was their pick). Wrong: their pick goes
-                      // quiet and the right one is outlined. The tapped one pulses once (pulse-confirm).
+                      aria-label={`Answer ${L}${pick ? (right && solved ? ", correct" : missedL ? ", wrong" : "") : ""}`}
+                      // Untried letters stay tappable until the right one is found. Right: a gold ring
+                      // (filled softly when found). Wrong: crossed out and quiet. The tapped one pulses once.
                       className={cn(
-                        "flex h-14 items-center justify-center rounded-tile border text-lg font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                        !pick && "border-border-strong bg-surface text-ink hover:border-ink-3 active:scale-[0.98]",
-                        pick && right && "border-brand text-ink ring-1 ring-inset ring-brand",
-                        pick && right && mine && "bg-brand-soft",
-                        pick && mine && !right && "border-ink-3 text-ink-2",
-                        pick && !right && !mine && "border-border text-ink-3",
-                        mine && "pulse-confirm",
+                        "relative flex h-14 items-center justify-center rounded-tile border text-lg font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                        live && "border-border-strong bg-surface text-ink hover:border-ink-3 active:scale-[0.98]",
+                        solved && right && "border-brand bg-brand-soft text-ink ring-1 ring-inset ring-brand",
+                        missedL && "border-border text-ink-3 line-through decoration-2",
+                        solved && !right && !missedL && "border-border text-ink-3",
+                        last && "pulse-confirm",
                       )}
                     >
                       {L}
@@ -371,12 +386,17 @@ function Sheet({
                 })}
               </div>
               <div aria-live="polite" className="mt-4 min-h-[3.5rem]">
-                {pick && (
+                {pick && !solved && (
+                  <p className="pt-3 text-base font-semibold text-ink">
+                    {extra.length ? "Not that one either. Keep going." : "Not quite. Try another one."}
+                  </p>
+                )}
+                {pick && solved && (
                   <div className="flex items-center justify-between gap-3">
                     <p className={cn("text-base font-semibold", pick === q.a ? "text-brand" : "text-ink")}>
-                      {pick === q.a ? "Right." : `Not quite. It's ${q.a}.`}
+                      {pick === q.a ? "Right." : `That's it, ${q.a}. Your first pick is the one that counts.`}
                     </p>
-                    <Button size="lg" onClick={next} autoFocus>
+                    <Button size="lg" onClick={next} autoFocus className="shrink-0">
                       {again ? (again.at + 1 < again.list.length ? "Next" : "Done") : i + 1 < total ? "Next" : "See score"}
                       <Icon.ChevronRight className="h-4 w-4" />
                     </Button>

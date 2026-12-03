@@ -23,6 +23,8 @@ export function TopicPractice({ topics, syllabus }: { topics: Array<{ topic: str
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [right, setRight] = useState(0);
+  // Later tries after a wrong first pick (only the first pick is scored).
+  const [extra, setExtra] = useState<string[]>([]);
 
   const items = topics.find((t) => t.topic === topic)?.items ?? [];
   const item = items[i];
@@ -32,16 +34,24 @@ export function TopicPractice({ topics, syllabus }: { topics: Array<{ topic: str
     setTopic(t);
     setI(0);
     setPicked(null);
+    setExtra([]);
     setRight(0);
     track("mcq_topic", { syllabus, topic: t });
   };
+  const solved = !!picked && !!item && (picked === item.correct || extra.includes(item.correct));
   const answer = (l: string) => {
-    if (picked || !item) return;
+    if (!item) return;
+    if (picked) {
+      if (solved || l === picked || extra.includes(l)) return;
+      setExtra([...extra, l]);
+      return;
+    }
     setPicked(l);
     if (l === item.correct) setRight((r) => r + 1);
   };
   const next = () => {
     setPicked(null);
+    setExtra([]);
     setI((x) => x + 1);
   };
 
@@ -69,17 +79,22 @@ export function TopicPractice({ topics, syllabus }: { topics: Array<{ topic: str
           </p>
           <div role="group" aria-label={`Your answer to question ${item.n}`} className="mt-5 flex gap-3">
             {LETTERS.map((l) => {
-              const shade = !picked ? "" : l === item.correct ? " border-success bg-success/15 text-success" : l === picked ? " border-error-x text-error-x" : " opacity-50";
+              const missed = l !== item.correct && (l === picked || extra.includes(l));
+              const live = !picked || (!solved && !missed);
+              const shade = live ? "" : solved && l === item.correct ? " border-success bg-success/15 text-success" : missed ? " border-error-x text-error-x line-through decoration-2" : " opacity-50";
               return (
-                <button key={l} type="button" disabled={!!picked} className={bubble + shade} onClick={() => answer(l)}>
+                <button key={l} type="button" disabled={!live} aria-label={`Answer ${l}${missed ? ", not correct" : solved && l === item.correct ? ", correct" : ""}`} className={bubble + shade} onClick={() => answer(l)}>
                   {l}
                 </button>
               );
             })}
           </div>
-          {picked && (
+          {picked && !solved && (
+            <p className="mt-5 text-base font-semibold text-foreground">{extra.length ? "Not that one either. Keep going." : "Not quite. Try another one."}</p>
+          )}
+          {solved && (
             <div className="mt-5 text-base leading-relaxed text-body">
-              <p className="font-semibold text-foreground">{picked === item.correct ? "Right." : `Not this time. The answer is ${item.correct}.`}</p>
+              <p className="font-semibold text-foreground">{picked === item.correct ? "Right." : `That's it, ${item.correct}. Your first pick is the one that counts.`}</p>
               {item.note && <p className="mt-2 text-muted-foreground">{item.note}</p>}
               <button type="button" onClick={next} className={`mt-5 ${goldAction}`}>
                 {i + 1 < items.length ? "Next question" : "See my score"}

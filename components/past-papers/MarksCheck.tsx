@@ -60,6 +60,8 @@ export function MarksCheck() {
   const [stage, setStage] = useState<Stage>({ at: "pick" });
   const [questions, setQuestions] = useState<CheckQuestion[]>([]);
   const [picks, setPicks] = useState<Record<string, string>>({});
+  // Later tries after a wrong first pick (only the first pick is scored).
+  const [tries, setTries] = useState<Record<string, string[]>>({});
   const box = useRef<HTMLDivElement>(null);
 
   const levels = CHECKS.filter((c) => c.subject === (subject ?? "Economics")).map((c) => c.level);
@@ -80,6 +82,7 @@ export function MarksCheck() {
     if (!choice) return;
     setStage({ at: "loading" });
     setPicks({});
+    setTries({});
     try {
       const seed = Math.floor(Math.random() * 1000);
       const res = await fetch(`/api/marks-check?k=${encodeURIComponent(choice.key)}&s=${seed}`);
@@ -97,7 +100,13 @@ export function MarksCheck() {
   };
 
   const answer = (q: CheckQuestion, letter: string) => {
-    if (picks[q.id]) return;
+    const first = picks[q.id];
+    if (first) {
+      const t = tries[q.id] ?? [];
+      if (first === q.a || t.includes(q.a) || letter === first || t.includes(letter)) return;
+      setTries((x) => ({ ...x, [q.id]: [...t, letter] }));
+      return;
+    }
     setPicks((p) => ({ ...p, [q.id]: letter }));
     recordAnswers([{ id: q.id, right: letter === q.a }]);
   };
@@ -149,6 +158,8 @@ export function MarksCheck() {
   if (stage.at === "ask") {
     const q = questions[stage.i];
     const pick = picks[q.id];
+    const extra = tries[q.id] ?? [];
+    const solved = !!pick && (pick === q.a || extra.includes(q.a));
     const last = stage.i + 1 >= questions.length;
     return (
       <div ref={box} className="scroll-mt-28">
@@ -176,34 +187,38 @@ export function MarksCheck() {
           <div role="group" aria-label="Your answer" className="mt-4 grid grid-cols-4 gap-2.5">
             {LETTERS.map((L) => {
               const right = L === q.a;
-              const mine = L === pick;
+              const missed = !right && (L === pick || extra.includes(L));
+              const live = !pick || (!solved && !missed);
               return (
                 <button
                   key={L}
                   type="button"
-                  disabled={!!pick}
+                  disabled={!live}
                   onClick={() => answer(q, L)}
-                  aria-label={`Answer ${L}${pick ? (right ? ", correct" : mine ? ", your answer, not correct" : "") : ""}`}
+                  aria-label={`Answer ${L}${pick ? (right && solved ? ", correct" : missed ? ", not correct" : "") : ""}`}
                   className={cn(
                     "flex h-14 items-center justify-center gap-1.5 rounded-field border text-lg font-bold transition-colors duration-150",
                     focusRing,
-                    !pick && "border-hairline-strong text-foreground hover:border-white/30 hover:bg-white/[0.04] motion-safe:active:scale-[0.98]",
-                    pick && right && "border-foreground bg-foreground text-band-b",
-                    pick && mine && !right && "border-dashed border-white/35 text-muted-foreground",
-                    pick && !right && !mine && "border-hairline text-faint",
+                    live && "border-hairline-strong text-foreground hover:border-white/30 hover:bg-white/[0.04] motion-safe:active:scale-[0.98]",
+                    solved && right && "border-foreground bg-foreground text-band-b",
+                    missed && "border-dashed border-white/35 text-muted-foreground line-through decoration-2",
+                    solved && !right && !missed && "border-hairline text-faint",
                   )}
                 >
                   {L}
-                  {pick && right && <Tick className="h-3.5 w-3.5" />}
+                  {solved && right && <Tick className="h-3.5 w-3.5" />}
                 </button>
               );
             })}
           </div>
 
           <div aria-live="polite" className="mt-5 flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-3">
-            {pick && (
+            {pick && !solved && (
+              <p className="text-base font-semibold text-foreground">{extra.length ? "Not that one either. Keep going." : "Not quite. Try another one."}</p>
+            )}
+            {solved && (
               <>
-                <p className="text-base font-semibold text-foreground">{pick === q.a ? "Right." : `Not this one. It's ${q.a}.`}</p>
+                <p className="text-base font-semibold text-foreground">{pick === q.a ? "Right." : `That's it, ${q.a}. Your first pick is the one that counts.`}</p>
                 <button
                   type="button"
                   autoFocus

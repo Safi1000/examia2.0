@@ -66,11 +66,19 @@ export function Crop({ seg, night, alt }: { seg: Seg; night: boolean; alt: strin
 }
 
 function McqCard({ q, night }: { q: TopicalQuestion; night: boolean }) {
+  // The first pick is the one recorded. After a wrong one the other letters
+  // stay live until the right one is found.
   const [pick, setPick] = useState<string | null>(null);
+  const [extra, setExtra] = useState<string[]>([]);
+  const solved = !!pick && (pick === q.a || (!!q.a && extra.includes(q.a)));
   const answer = (L: string) => {
-    if (pick) return;
-    setPick(L);
-    recordAnswers([{ id: q.id, right: L === q.a }]);
+    if (!pick) {
+      setPick(L);
+      recordAnswers([{ id: q.id, right: L === q.a }]);
+      return;
+    }
+    if (solved || L === pick || extra.includes(L)) return;
+    setExtra([...extra, L]);
   };
   return (
     <>
@@ -80,20 +88,21 @@ function McqCard({ q, night }: { q: TopicalQuestion; night: boolean }) {
       <div role="group" aria-label="Your answer" className="mt-3 grid grid-cols-4 gap-2">
         {["A", "B", "C", "D"].map((L) => {
           const right = L === q.a;
-          const mine = L === pick;
+          const missed = !right && (L === pick || extra.includes(L));
+          const live = !pick || (!solved && !missed);
           return (
             <button
               key={L}
               type="button"
-              disabled={!!pick}
+              disabled={!live}
               onClick={() => answer(L)}
-              aria-label={`Answer ${L}${pick ? (right ? ", correct" : mine ? ", your answer, wrong" : "") : ""}`}
+              aria-label={`Answer ${L}${pick ? (right && solved ? ", correct" : missed ? ", wrong" : "") : ""}`}
               className={cn(
                 "flex h-12 items-center justify-center rounded-field border text-lg font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
-                !pick && "border-hairline-strong text-foreground hover:border-white/25 hover:bg-white/[0.04]",
-                pick && right && "border-success bg-success-soft text-success",
-                pick && mine && !right && "border-error bg-error-soft text-error",
-                pick && !right && !mine && "border-hairline text-faint",
+                live && "border-hairline-strong text-foreground hover:border-white/25 hover:bg-white/[0.04]",
+                solved && right && "border-success bg-success-soft text-success",
+                missed && "border-error/60 text-error line-through decoration-2",
+                solved && !right && !missed && "border-hairline text-faint",
               )}
             >
               {L}
@@ -102,7 +111,14 @@ function McqCard({ q, night }: { q: TopicalQuestion; night: boolean }) {
         })}
       </div>
       <p aria-live="polite" className="mt-2 min-h-6 text-sm">
-        {pick && (pick === q.a ? <span className="text-success">Right.</span> : <span className="text-error-x">The answer is {q.a}. Saved to your mistakes.</span>)}
+        {pick &&
+          (pick === q.a ? (
+            <span className="text-success">Right.</span>
+          ) : solved ? (
+            <span className="text-success">That&apos;s it, {q.a}. Saved to your mistakes for another go later.</span>
+          ) : (
+            <span className="text-foreground">{extra.length ? "Not that one either. Keep going." : "Not quite. Try another one."}</span>
+          ))}
       </p>
     </>
   );
