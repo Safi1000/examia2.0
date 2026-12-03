@@ -178,7 +178,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           {ta ? (session?.staffName || "St").slice(0, 2).toUpperCase() : "HS"}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-ink">{ta ? session?.staffName || "Staff" : "Hamza Sadaqat"}</span>
+          <span className="block truncate text-sm font-semibold text-ink">{ta ? session?.staffName || "Staff" : "Hamza Sadakat"}</span>
           <span className="block text-xs text-ink-3">{ta ? "Staff" : "Teacher"}</span>
         </span>
         <button

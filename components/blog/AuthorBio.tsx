@@ -16,7 +16,7 @@ export function AuthorBio() {
         <p className="text-sm text-faint">Written by</p>
         <h2 id="author-h" className="text-lg font-bold text-ink">
           <Link href="/#meet" className="underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
-            Hamza Sadaqat
+            Hamza Sadakat
           </Link>
         </h2>
         <p className="mt-0.5 text-sm text-muted-foreground">I teach Accounting, Business and Economics, and I answer every message myself.</p>

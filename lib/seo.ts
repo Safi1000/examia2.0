@@ -50,7 +50,23 @@ const ORG_ID = `${SITE_URL}/#organization`;
 export const PERSON_ID = `${SITE_URL}/#hamza`;
 
 /** Every profile that is Hamza / Hamza Teaches. Search engines use these to join them into one entity. */
-export const SAME_AS = [LANDING.instagram, LANDING.youtube];
+export const SAME_AS = [LANDING.instagram, LANDING.youtube, LANDING.facebook];
+
+/** Where Hamza teaches in person; online classes reach everywhere else. */
+const AREA_SERVED = [
+  { "@type": "City", name: "Rawalpindi", containedInPlace: { "@type": "Country", name: "Pakistan" } },
+  { "@type": "City", name: "Islamabad", containedInPlace: { "@type": "Country", name: "Pakistan" } },
+];
+
+/** Teaching hours, Pakistan time (Hamza, 4 Dec 2026). */
+const OPENING_HOURS = [
+  {
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    opens: "15:00",
+    closes: "21:30",
+  },
+];
 
 export function organizationLd() {
   return {
@@ -60,10 +76,13 @@ export function organizationLd() {
     name: COMPANY_NAME,
     url: SITE_URL,
     description:
-      "Live online tuition in Accounting, Business and Economics for Cambridge and Pearson Edexcel O Level, IGCSE, AS and A Level.",
-    address: { "@type": "PostalAddress", addressLocality: "Rawalpindi", addressCountry: "PK" },
+      "Accounting, Business and Economics tuition for Cambridge and Pearson Edexcel O Level, IGCSE, AS and A Level: live online classes worldwide and in person classes in Rawalpindi and Islamabad, taught by Hamza Sadakat since 2022.",
+    address: { "@type": "PostalAddress", addressLocality: "Rawalpindi", addressRegion: "Punjab", addressCountry: "PK" },
+    areaServed: AREA_SERVED,
+    openingHoursSpecification: OPENING_HOURS,
     sameAs: SAME_AS,
     email: LANDING.email,
+    telephone: `+${LANDING.waNumber}`,
     founder: { "@id": PERSON_ID },
     logo: absolute("/apple-icon"),
     knowsAbout: [
@@ -86,14 +105,16 @@ export function personLd() {
     "@type": "Person",
     "@id": PERSON_ID,
     // Use this exact spelling on every profile (Instagram, YouTube, LinkedIn, Google).
-    name: "Hamza Sadaqat",
+    name: "Hamza Sadakat",
     givenName: "Hamza",
-    familyName: "Sadaqat",
-    alternateName: "Hamza Teaches",
+    familyName: "Sadakat",
+    alternateName: ["Hamza Teaches", "Hamza Sadaqat"],
     url: SITE_URL,
     image: absolute("/hamza.jpg"),
     jobTitle: "Accounting, Business and Economics tutor",
     worksFor: { "@id": ORG_ID },
+    hasCredential: { "@type": "EducationalOccupationalCredential", name: "ACCA Affiliate" },
+    workLocation: AREA_SERVED,
     sameAs: SAME_AS,
     knowsAbout: ["Accounting", "Business Studies", "Economics", "Cambridge O Level", "Cambridge IGCSE", "Cambridge International AS & A Level", "Pearson Edexcel"],
   };
@@ -145,7 +166,7 @@ export function articleLd(a: {
     author: {
       "@type": "Person",
       "@id": PERSON_ID,
-      name: "Hamza Sadaqat",
+      name: "Hamza Sadakat",
       url: SITE_URL,
       jobTitle: "Accounting, Business and Economics tutor",
     },

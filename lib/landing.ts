@@ -18,6 +18,8 @@ export const LANDING = {
   instagram: process.env.NEXT_PUBLIC_INSTAGRAM || "https://instagram.com/hamzateaches",
   /** YouTube channel "Hamza Teaches" (the handle is spelled with a "u" on purpose). */
   youtube: process.env.NEXT_PUBLIC_YOUTUBE || "https://www.youtube.com/@humzateaches",
+  /** Facebook Page "Hamza Teaches" (no custom address yet). */
+  facebook: process.env.NEXT_PUBLIC_FACEBOOK || "https://www.facebook.com/61590498057515",
   /** Public contact email (privacy policy, structured data). */
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hamzasadakat7@gmail.com",
   brand: COMPANY_NAME,

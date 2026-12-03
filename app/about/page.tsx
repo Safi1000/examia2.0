@@ -31,7 +31,7 @@ import { topicalFor } from "@/lib/topical";
  */
 const title = "About Hamza: Accounting, Business and Economics Teacher";
 const description =
-  "Hamza is an ACCA Affiliate teaching Cambridge and Edexcel O Level, IGCSE, AS and A Level Accounting, Business and Economics, live online from Rawalpindi.";
+  "Hamza Sadakat, ACCA Affiliate, teaches O Level, IGCSE and A Level Accounting, Business and Economics in person in Rawalpindi and Islamabad and online.";
 const path = "/about";
 
 export const metadata: Metadata = {
@@ -157,7 +157,7 @@ export default function AboutPage() {
                   qualified in the subjects I teach. No side hustles, no rotating tutors: the person who teaches your class is the person who
                   marks your test and answers your messages.
                 </p>
-                <p className="mt-4 text-base text-muted-foreground">Based in Rawalpindi. Teaching students across Pakistan and the Gulf.</p>
+                <p className="mt-4 text-base text-muted-foreground">Based in Rawalpindi. Teaching in person in Rawalpindi and Islamabad, and online across Pakistan and the Gulf.</p>
 
                 <dl className="pc-surface mt-8 grid grid-cols-3 divide-x divide-hairline rounded-tile">
                   {STATS.map((s) => (

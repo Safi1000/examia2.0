@@ -16,17 +16,19 @@ export async function GET() {
 
   const body = `# Hamza Teaches
 
-> Live online tuition in Accounting, Business and Economics for Cambridge and Pearson Edexcel students at O Level, IGCSE, AS Level and A Level, taught by Hamza Sadaqat. Classes run on Google Meet with cameras on. The first lesson is a free trial, booked on WhatsApp.
+> Accounting, Business and Economics tuition for Cambridge and Pearson Edexcel students at O Level, IGCSE, AS Level and A Level, taught by Hamza Sadakat: live online classes on Google Meet with cameras on, and in person classes in Rawalpindi and Islamabad, Pakistan. The first lesson is a free trial, booked on WhatsApp.
 
 Key facts:
-- Teacher: Hamza Sadaqat, ACCA Affiliate, who got straight A's in these same subjects and teaches every class personally. 100+ students taught over 4+ years.
+- Teacher: Hamza Sadakat, ACCA Affiliate, who got straight A's in these same subjects and teaches every class personally. 100+ students taught over 4+ years.
 - Subjects: Accounting, Business Studies, Economics.
 - Syllabuses: Cambridge IGCSE Accounting 0452, Business 0264 (replaces Business Studies 0450 from 2027 exams), Economics 0455; Cambridge O Level Accounting 7707, Business 7081 (replaces Business Studies 7115 from June 2027), Economics 2281; Cambridge International AS & A Level Accounting 9706, Business 9609, Economics 9708.
 - Format: live online classes on Google Meet, every class recorded and the recording open for 48 hours, weekly tests marked by Hamza, and a personal student portal for notes, tests and marks.
 - Current session: preparing students for the May/June 2027 Cambridge exams.
 - Fees: shared privately on WhatsApp; they depend on level and number of subjects.
-- Based in Rawalpindi, Pakistan; teaches students online.
-- Contact: WhatsApp from the website, Instagram ${LANDING.instagram}, YouTube ${LANDING.youtube}, email ${LANDING.email}.
+- Based in Rawalpindi, Pakistan. Teaches in person in Rawalpindi and Islamabad, and online for students anywhere.
+- Teaching hours: Monday to Friday, 3 pm to 9:30 pm Pakistan time. Teaching since 2022.
+- Name: Hamza Sadakat (older pages may spell it Sadaqat; same person). Brand: Hamza Teaches.
+- Contact: WhatsApp from the website, Instagram ${LANDING.instagram}, YouTube ${LANDING.youtube}, Facebook ${LANDING.facebook}, email ${LANDING.email}.
 
 ## Main pages
 

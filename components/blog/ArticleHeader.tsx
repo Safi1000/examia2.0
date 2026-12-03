@@ -52,7 +52,7 @@ export function ArticleHeader({ a }: { a: Article }) {
             href="/#meet"
             className="text-[0.95rem] font-semibold text-ink underline decoration-transparent underline-offset-4 transition-colors duration-200 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
-            Hamza Sadaqat
+            Hamza Sadakat
           </Link>
           <p className="mt-1 text-sm text-faint">
             {a.updated ? "Updated " : ""}

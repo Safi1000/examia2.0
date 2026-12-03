@@ -341,7 +341,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
   const note = data.teacherNote.length > 260 ? `${data.teacherNote.slice(0, 257).replace(/\s+\S*$/, "")}…` : data.teacherNote;
 
   return (
-    <Document title={`${data.name} · ${data.monthLabel} report`} author="Hamza Sadaqat">
+    <Document title={`${data.name} · ${data.monthLabel} report`} author="Hamza Sadakat">
       {/* Always one page: content is capped (four listed results, three topics each, a short note). */}
       {/* wrap off: whatever happens, a parent gets one page, never a near-empty second one. */}
       <Page size="A4" style={s.page} wrap={false}>
@@ -441,7 +441,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
         {note ? (
           <View style={{ marginTop: 8, borderLeftWidth: 1.5, borderColor: GOLD, paddingLeft: 11 }}>
             <Text style={{ fontSize: 8.4, color: INK, lineHeight: 1.5, maxLines: 5, textOverflow: "ellipsis" }}>{note}</Text>
-            <Text style={{ fontFamily: "Caveat", fontSize: 14, color: GOLD, marginTop: 3 }}>Hamza Sadaqat</Text>
+            <Text style={{ fontFamily: "Caveat", fontSize: 14, color: GOLD, marginTop: 3 }}>Hamza Sadakat</Text>
           </View>
         ) : null}
 

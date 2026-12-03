@@ -98,8 +98,8 @@ export const CITY_PAGES: CityPage[] = [
       "I teach from Rawalpindi. Students across Islamabad and Rawalpindi join the same live online classes as students in the rest of Pakistan and the Gulf, in the evening after school.",
     local: [
       {
-        title: "Taught from Rawalpindi",
-        body: "The classes are online, so there is no centre to travel to, but you are learning from a teacher in your own city.",
+        title: "In person or online",
+        body: "I teach in person in Rawalpindi and Islamabad, and live online for anyone who would rather not travel. Either way, you are learning from a teacher in your own city.",
       },
       {
         title: "Private candidates in Islamabad",
@@ -112,8 +112,8 @@ export const CITY_PAGES: CityPage[] = [
     ],
     faq: [
       {
-        q: "Can I attend in person in Rawalpindi?",
-        a: "Classes run live online, and every lesson is recorded.",
+        q: "Can I attend in person in Rawalpindi or Islamabad?",
+        a: "Yes. I teach in person in Rawalpindi and Islamabad, Monday to Friday between 3 pm and 9:30 pm, and live online too. Message me on WhatsApp to ask about in person classes.",
       },
       {
         q: "Who is this for?",
