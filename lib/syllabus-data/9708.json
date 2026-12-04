@@ -1538,7 +1538,13 @@
       "num": "9.3.7",
       "name": "policies to reduce unemployment and their effectiveness",
       "points": []
-     },
+     }
+    ]
+   },
+   {
+    "num": "9.4",
+    "name": "Money and banking",
+    "parts": [
      {
       "num": "9.4.1",
       "name": "definition, functions and characteristics of money",
@@ -1736,6 +1742,16 @@
     "num": "11.3",
     "name": "Economic development",
     "parts": [
+     {
+      "num": "11.3.1",
+      "name": "classification of economies in terms of their level of development",
+      "points": []
+     },
+     {
+      "num": "11.3.2",
+      "name": "classification of economies in terms of their level of national income",
+      "points": []
+     },
      {
       "num": "11.3.3",
       "name": "indicators of living standards and economic development:",
