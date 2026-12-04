@@ -1,0 +1,309 @@
+export const meta = {
+  title: "FIFO and AVCO for AS Accounting 9706: inventory valuation, perpetual and periodic, with worked examples",
+  description:
+    "FIFO values closing inventory at the latest prices; AVCO at a weighted average. 9706 method, perpetual and periodic, profit effect and practice.",
+  subject: "Accounting",
+  level: "AS Level",
+  code: "AS Level 9706",
+  type: "Topic",
+  seoTitle: "9706 FIFO and AVCO: Inventory Valuation With Examples",
+  date: "2026-12-04",
+};
+
+FIFO (first in first out) assumes the oldest units are issued first, so closing inventory is valued at the most recent purchase prices. AVCO (weighted average cost) values every issue and the closing inventory at an average cost. Perpetual AVCO works out a new average after each receipt; periodic AVCO works out one average for the whole period. When prices rise, FIFO gives the higher closing inventory and the higher profit.
+
+## How do FIFO and AVCO work in A Level Accounting?
+
+Both methods answer one question: at what cost do I charge the units that leave the stores, and at what cost do I value the units still on the shelf? The units are identical. Only the cost attached to them changes.
+
+**FIFO** treats the stores like a queue. The first units received are the first units issued. So issues are charged at the oldest prices, and whatever is left at the end comes from the latest receipts.
+
+**AVCO** mixes all the units together. Each unit carries the same cost: the total cost of the units held divided by the number of units held. Issues and closing inventory both use that average.
+
+Four more words matter in 9706:
+
+| Term | What it means | When the average or cost is set |
+|---|---|---|
+| Perpetual | The inventory record is updated after every receipt and every issue | AVCO: a new average after each receipt |
+| Periodic | The value is worked out once, at the end of the period | AVCO: one average of opening inventory and all receipts for the period |
+| Receipt | Units coming into the stores from a supplier | Recorded at the purchase price |
+| Issue | Units leaving the stores, to production or to a customer | Charged at the FIFO or AVCO cost, never at the selling price |
+
+For FIFO, perpetual and periodic always give the same closing inventory. The units left are always the most recent ones, whichever way you count. The difference between perpetual and periodic only shows up with AVCO.
+
+## What does the 9706 syllabus say about inventory valuation?
+
+Section 2.1.1, Materials and labour, is in the AS Level part of the 2026 to 2028 syllabus. Among its points, it lists:
+
+- how the cost of materials and labour is accounted for
+- valuing closing inventory by FIFO and by AVCO, with the words "perpetual and periodic" in brackets after the two methods
+- how just in time (JIT) inventory management works
+
+So both versions are on the syllabus, and you need to be able to do both. The section also expects you to use this understanding to evaluate information and make business decisions. You can tick it off on my [9706 syllabus checklist](/syllabus/a-level-accounting-9706).
+
+One thing that is not in section 2.1.1: the rules of IAS 2 Inventories. IAS 2 is listed in section 3.2.1, which is the A Level part. Inventory valuation also appears at AS Level in section 1.5.1, as one of the adjustments to draft financial statements. My [9706 International Accounting Standards guide](/blog/a-level-accounting-9706-international-accounting-standards) covers it.
+
+## Worked example: a perpetual inventory card with FIFO and AVCO
+
+Rosewood Joinery makes garden furniture. Its stores department holds tins of varnish and issues them to the workshop. In March:
+
+| Date | Detail |
+|---|---|
+| 1 March | Opening inventory 40 tins at $5.00 each |
+| 4 March | Received 60 tins at $5.50 each |
+| 10 March | Issued 70 tins to production |
+| 18 March | Received 50 tins at $6.50 each |
+| 25 March | Issued 40 tins to production |
+
+Calculate the cost of the issues and the value of closing inventory at 31 March using (a) FIFO, (b) AVCO perpetual and (c) AVCO periodic.
+
+**Step 1: units first.** Opening 40, plus receipts of 60 and 50, gives 150 tins available. Issues total 110. So 40 tins are left at 31 March, whatever the method. Total cost available is $200 + $330 + $325 = $855.
+
+### (a) FIFO
+
+| Date | Receipts | Issues | Balance |
+|---|---|---|---|
+| 1 March | | | 40 at $5.00 = $200 |
+| 4 March | 60 at $5.50 = $330 | | 40 at $5.00 and 60 at $5.50 = $530 |
+| 10 March | | 40 at $5.00 and 30 at $5.50 = $365 | 30 at $5.50 = $165 |
+| 18 March | 50 at $6.50 = $325 | | 30 at $5.50 and 50 at $6.50 = $490 |
+| 25 March | | 30 at $5.50 and 10 at $6.50 = $230 | 40 at $6.50 = $260 |
+
+Issues cost $365 + $230 = $595. Closing inventory is $260: all 40 tins come from the 18 March delivery. Check: $595 + $260 = $855.
+
+### (b) AVCO perpetual
+
+| Date | Receipts | Issues | Balance |
+|---|---|---|---|
+| 1 March | | | 40 at $5.00 = $200 |
+| 4 March | 60 at $5.50 = $330 | | 100 at $5.30 = $530 |
+| 10 March | | 70 at $5.30 = $371 | 30 at $5.30 = $159 |
+| 18 March | 50 at $6.50 = $325 | | 80 at $6.05 = $484 |
+| 25 March | | 40 at $6.05 = $242 | 40 at $6.05 = $242 |
+
+The new average after 4 March is $530 ÷ 100 = $5.30. After 18 March it is $484 ÷ 80 = $6.05. Issues cost $371 + $242 = $613. Closing inventory is $242. Check: $613 + $242 = $855.
+
+### (c) AVCO periodic
+
+There is no card. Take everything available in March:
+
+- Total cost $855 ÷ 150 tins = $5.70 a tin
+- Closing inventory: 40 × $5.70 = $228
+- Issues: 110 × $5.70 = $627
+
+Check: $627 + $228 = $855.
+
+### What this does to profit
+
+| Method | Cost charged to production | Closing inventory |
+|---|---|---|
+| FIFO | $595 | $260 |
+| AVCO perpetual | $613 | $242 |
+| AVCO periodic | $627 | $228 |
+
+Prices rose during March. FIFO kept the newest, dearest tins in closing inventory and charged the older, cheaper ones to production. So FIFO gives the lowest cost and, if the furniture is sold, the highest profit. The gap is exactly the gap in closing inventory: $260 less $242 is $18, and $613 less $595 is also $18. Any value that stays in closing inventory is a value that has not gone into cost.
+
+Periodic AVCO came out lowest here because its single average gives the early, cheap tins full weight. Perpetual AVCO had already issued most of them by 10 March, before the dear delivery arrived. While prices keep rising, perpetual AVCO can never come out below periodic AVCO. The two match only when no issue falls before the last receipt.
+
+<Tip title="Units before dollars">
+Before any cost, work out the closing units: opening plus receipts minus issues. If your final line does not show that number of units, a row is wrong, and you can find it before you waste time on prices.
+</Tip>
+
+## How do you value inventory for 9706 when prices are rising or falling?
+
+When prices rise, FIFO gives a higher closing inventory, a lower cost of sales and a higher profit than AVCO. The June 2022 Paper 12 question 22 tested exactly this: direct material costs were rising, and the key (D) was cost of sales decreases, profit for the year increases, closing inventory increases, for FIFO compared with AVCO.
+
+When prices fall, the logic runs the other way. FIFO then leaves the newest, cheapest units in closing inventory, so FIFO gives the lower closing value and the lower profit.
+
+The November 2022 Paper 12 question 23 asked which statements about FIFO were correct. The key (C) paired issues at the oldest purchase prices with higher profit during inflation. Both facts come from the same idea: the old, cheap units go out first.
+
+Two knock on effects are worth knowing, as my own teaching points rather than anything a scheme states:
+
+- This period's closing inventory is next period's opening inventory. A higher closing value now means a higher cost of sales next period when those units are used.
+- Over the whole life of a business the total profit is the same under both methods. Only the timing differs.
+
+## How often is FIFO and AVCO tested in 9706?
+
+I searched every 9706 Paper 1 and Paper 2 question paper on disk from March 2022 to June 2026: 32 Paper 1 papers and 32 Paper 2 papers. I counted questions that name FIFO, AVCO, first in first out or weighted average cost. A question that values inventory without naming a method would not show up in this search. Papers 1 and 2 have no inserts.
+
+Paper 1 (multiple choice): 11 different questions on 12 papers. June 2026 Papers 11 and 13 share one question.
+
+| Session and paper | Question | What it asked |
+|---|---|---|
+| March 2022 Paper 12 | 24 | Gross profit using FIFO after three purchases |
+| June 2022 Paper 12 | 22 | Effect of FIFO instead of AVCO when costs rise |
+| June 2022 Paper 13 | 23 | Year end closing inventory using AVCO |
+| November 2022 Paper 12 | 23 | Which statements about FIFO are correct |
+| November 2023 Paper 12 | 23 | Gross profit using FIFO with sales between purchases |
+| June 2024 Paper 13 | 24 | Direct cost per unit with materials priced by FIFO |
+| November 2024 Paper 11 | 24 | Closing inventory using AVCO, with dated receipts and an issue |
+| November 2024 Paper 12 | 24 | Closing inventory using FIFO over three months |
+| March 2025 Paper 12 | 23 | Closing inventory using FIFO |
+| November 2025 Paper 13 | 23 | Closing inventory using AVCO (periodic) |
+| June 2026 Papers 11 and 13 | 24 | Gross profit using FIFO |
+
+Paper 2: three parts, all inside Question 4, the cost and management accounting question.
+
+| Session and paper | Part and marks | What it asked |
+|---|---|---|
+| November 2023 Paper 21 | 4(g), 1 + 1 | State how closing inventory is valued under FIFO and under AVCO |
+| March 2025 Paper 22 | 4(c), 5 | Complete a table of inventory values using AVCO |
+| June 2026 Paper 22 | 4(f), 2 | State two features of AVCO |
+
+So in that window a question naming a method came up in 12 of 32 Paper 1 papers and 3 of 32 Paper 2 papers. Only one question, November 2025 Paper 13, uses the word periodic. I also searched the Paper 3 and Paper 4 question papers and inserts for the same window: none names either method. You can practise all of these through the [9706 past papers by topic](/past-papers/a-level-accounting-9706/topics).
+
+## How is it marked?
+
+**Paper 1** gives one mark per question and nothing for working. The wrong options are often the answers you get from the wrong method, so the method matters as much as the arithmetic. My [9706 Paper 1 multiple choice tips](/blog/a-level-accounting-9706-paper-1-mcq-tips) cover the wider technique.
+
+**Paper 2, March 2025 Paper 22 4(c)**, was worth 5 marks. The answer was a table with one value per date. The 1 January value was printed, and the scheme gives one mark beside each of the other five lines. The scheme shows the value after each receipt and after each issue, so a balance after every line is what it rewards.
+
+One detail from that scheme: it prints $50.52 for the 21 January balance. The exact working is $160 ÷ 19 × 6 = $50.526, which rounds to $50.53. The printed figure matches rounding the average to $8.42 first and then multiplying by 6, and also matches cutting $50.526 off after two decimal places. The scheme states no rounding rule, and its 27 January figure of $150.52 carries the same figure forward. My advice is to keep the average to at least two decimal places and show it, so an examiner can follow your figure.
+
+**Paper 2, November 2023 Paper 21 4(g)**, gave 1 mark for FIFO and 1 for AVCO. The scheme's FIFO point is about the order of use: the earliest goods received go out first. Its AVCO point is that a fresh average is worked out whenever more stock is bought. Both lines end with "Accept other valid responses".
+
+**Paper 2, June 2026 Paper 22 4(f)**, gave 2 marks for two features of AVCO, from a list of five creditable points, plus other valid answers, with a maximum of 2. Among them: the average evens out price movements, it is worked out again after each purchase, and it may differ from every price on the supplier's invoices.
+
+## Where are marks lost?
+
+Only two examiner reports on disk comment on FIFO or AVCO parts: November 2023 and March 2025. The June 2022 report gives the keys but no comment on either June 2022 question, and there is no report on disk for June 2024, November 2024 or November 2025. So the Paper 1 rows below come from the question paper and its key, not from a report, and they show the trap, not what students chose.
+
+| Where | What went wrong, or the trap | What to do instead |
+|---|---|---|
+| November 2023 Paper 21 4(g), report | The report rates this part poorly answered, with answers too general to meet the task | Give one precise point per method: under FIFO the earliest goods go out first, so closing inventory is the latest purchases; under AVCO the average is worked out again after each purchase |
+| March 2025 Paper 22 4(c), report | The report says "very few correct responses", and that many appeared not to know the AVCO steps for the stores department's balances | Recalculate the average after each receipt, charge issues at it, and show the balance after every line |
+| November 2025 Paper 13 Q23, paper and key | The key (A, $6540) is periodic AVCO. Options B ($6720) and D ($7800) equal what perpetual AVCO and FIFO give | Read the method in brackets. Periodic means one average for the year |
+| November 2024 Paper 11 Q24, paper and key | The stem gives a $7.00 price on the issue line; the key (B, $2245) does not use it | Charge issues at the AVCO cost, never at a price printed beside the issue |
+| June 2024 Paper 13 Q24, paper and key | The key (A, $148) is materials by FIFO plus labour. Option D ($233) equals that plus fixed overhead per unit | Direct cost means materials, labour and direct expenses only |
+| June 2022 Paper 12 Q22, paper and key | Three columns move together, so one wrong link gives a wrong option | Fix closing inventory first, then cost of sales moves the other way and profit with closing inventory |
+
+The November 2023 report did have good news on the same question: on the whole, part 4(h) on the principles of JIT was answered well.
+
+<BookingBox />
+
+## How do you answer a FIFO or AVCO question in 9706 Paper 1?
+
+This is how I teach it, in five steps:
+
+1. Underline the method, and whether it says periodic. If an AVCO question gives no dates for its issues or sales, one average for the period is the only route. June 2022 Paper 13 question 23 was like that, and the key (B, $5270) is one average for the year.
+2. Cross out selling prices and any price printed on an issue line. Neither sets the inventory value. November 2024 Paper 11 question 24 and March 2025 Paper 12 question 23 both print a price beside the issue, and neither key uses it.
+3. Find the closing units: opening plus receipts minus issues.
+4. For FIFO, take those units from the latest receipts and stop. You rarely need a full card.
+5. For perpetual AVCO, write a short card with a new average after each receipt. For periodic AVCO, one sum: total cost ÷ total units.
+
+Here is how that works on the November 2025 Paper 13 question 23. A new business bought 700 units at $20 in January and 300 at $26 in July, and issued 250 in January and 450 in July. Closing units are 1000 less 700, so 300.
+
+- Periodic AVCO: ($14 000 + $7800) ÷ 1000 = $21.80, and 300 × $21.80 = $6540. This is the key.
+- Perpetual AVCO would give: 450 left at $20 after January ($9000), plus $7800, is 750 units at $22.40; 300 left × $22.40 = $6720.
+- FIFO would give the 300 July units at $26 = $7800.
+
+Each wrong method lands on an option. That is why step 1 matters.
+
+The November 2024 Paper 11 question 24 names neither perpetual nor periodic, but its key is the perpetual figure. Opening 200 units at $6.00 plus 300 at $6.50 gives 500 units costing $3150, an average of $6.30. The 250 units issued go out at $6.30, so $1575. That leaves 250 units at $1575. Add 100 at $6.70 ($670) and the closing inventory is 350 units at $2245.
+
+## How do you answer FIFO and AVCO parts in 9706 Paper 2?
+
+Paper 2 Question 4 carries 30 marks, and the inventory part is small within it: 2, 2 or 5 marks in the three cases above. But the March 2025 report row above shows how few answers to that 5 mark part were right.
+
+For a calculation table, like March 2025 4(c), I tell my students:
+
+- Write the running units in the margin beside each date, even if the table only asks for dollars.
+- After each receipt, divide the total value by the total units. Show it.
+- After each issue, value the issue at that average and take it off.
+- Put a value against every date in the table. Each line is a mark in that scheme.
+
+For a "state" question, like November 2023 4(g) or June 2026 4(f), give one clear idea per mark. The 2023 scheme credited the order of use for FIFO and the fresh average after each purchase for AVCO, and it allows other sound answers. I tell my students to link the method to the closing figure: under FIFO the oldest goods go out first, so closing inventory is valued at the cost of the most recent purchases; under AVCO a new average is worked out after each purchase, and closing inventory is valued at that average. That is my wording, not the scheme's.
+
+## Practice questions
+
+These are my own questions. The marking notes are my judgement, not Cambridge's.
+
+### Practice question 1
+
+Wren Paints buys pigment powder. It had no opening inventory in February.
+
+| Date | Detail |
+|---|---|
+| 3 February | Received 200 kg at $2.00 per kg |
+| 11 February | Issued 100 kg |
+| 19 February | Received 300 kg at $3.00 per kg |
+| 27 February | Issued 300 kg |
+
+Calculate the value of closing inventory at 28 February using (a) FIFO, (b) AVCO perpetual and (c) AVCO periodic. [6]
+
+**Answer.** Closing units: 200 plus 300, less 100 and 300, leaves 100 kg.
+
+(a) FIFO: the 100 kg left come from the 19 February delivery. 100 × $3.00 = **$300**.
+
+(b) AVCO perpetual: after 11 February, 100 kg at $2.00 = $200. Add $900 from 19 February: 400 kg cost $1100, average $2.75. Issue 300 × $2.75 = $825. Closing inventory 100 × $2.75 = **$275**.
+
+(c) AVCO periodic: total cost $400 + $900 = $1300 for 500 kg, average $2.60. Closing inventory 100 × $2.60 = **$260**.
+
+My marking: 1 for the method and 1 for the answer in each part.
+
+### Practice question 2
+
+Linden Trading had no opening inventory. For the year it had revenue of $48 000 and purchases of $31 000. Closing inventory was $6400 using FIFO and $5900 using AVCO.
+
+(a) Calculate the gross profit under each method. [4]
+(b) Explain why the two gross profits differ by $500. [2]
+
+**Answer.**
+
+| | FIFO | AVCO |
+|---|---|---|
+| Revenue | $48 000 | $48 000 |
+| Purchases | $31 000 | $31 000 |
+| Less closing inventory | ($6400) | ($5900) |
+| Cost of sales | $24 600 | $25 100 |
+| Gross profit | $23 400 | $22 900 |
+
+(b) Closing inventory is deducted in finding cost of sales. FIFO leaves $500 more in closing inventory, so its cost of sales is $500 lower and its gross profit $500 higher. A higher FIFO value suggests prices rose during the year.
+
+My marking: (a) 1 for each cost of sales and 1 for each gross profit; (b) 1 for the link to cost of sales and 1 for the effect on profit.
+
+### Practice question 3
+
+A manufacturer's material prices have risen steadily this year. Explain one advantage and one disadvantage of valuing its inventory using FIFO. [4]
+
+**Answer.**
+
+Advantage: closing inventory is valued at the most recent purchase prices (1). So the statement of financial position shows inventory close to what it would cost to replace (1).
+
+Disadvantage: issues to production are charged at older, lower prices (1). So production costs look low and profit is higher, which may lead the business to set selling prices or pay dividends from profits that are partly due to rising prices (1).
+
+My marking: 1 for the point and 1 for its development, on each side.
+
+## What about JIT and the rest of section 2.1.1?
+
+JIT (just in time) sits in the same syllabus section. Materials arrive when production needs them, so very little inventory is held. In my view, with little closing inventory held, the choice between FIFO and AVCO matters less for profit. June 2026 Paper 22 4(g) asked for one advantage and one disadvantage of JIT, for 4 marks.
+
+If you are starting the AS course from scratch, my [9706 from zero guide](/blog/a-level-accounting-9706-from-zero-what-to-learn-first) shows where this section fits. If you study IGCSE or O Level, my [0452 and 7707 inventory valuation guide](/blog/igcse-o-level-accounting-inventory-valuation-0452-7707) is the one for you. To see what each grade needed in past sessions, look at the [9706 grade thresholds](/grade-thresholds/a-level-accounting-9706).
+
+## FAQ
+
+### Is FIFO or AVCO better for A Level Accounting?
+
+Neither is better in general. FIFO values closing inventory at recent prices, so it gives a more current figure on the statement of financial position. AVCO smooths out price changes, so the cost charged to production moves less from one month to the next.
+
+### Does FIFO give a different answer for perpetual and periodic?
+
+No. Under FIFO the units left are always the latest ones received, so both give the same closing inventory. Perpetual and periodic only give different answers under AVCO.
+
+### Do I include opening inventory in the AVCO average?
+
+Yes. The average is the total cost of everything held, opening inventory included, divided by the total units held. Leave the opening units out and the average is wrong from the first line.
+
+### Which method gives the higher profit when prices rise?
+
+FIFO. It charges the older, cheaper units to cost of sales and keeps the dearer ones in closing inventory. June 2022 Paper 12 question 22 tested exactly this.
+
+### How many decimal places should I use for AVCO?
+
+The March 2025 Paper 22 scheme, which prints an AVCO table, states no rounding rule. My advice is to keep the average to at least two decimal places, show it, and round only the final dollar value.
+
+### Is FIFO and AVCO on Paper 1 or Paper 2?
+
+Both. From March 2022 to June 2026 a question naming FIFO or AVCO came up in 12 of 32 Paper 1 papers and in 3 Paper 2 parts, all inside Question 4. No Paper 3 or Paper 4 question named either method in that window.
+
+Sources: [Cambridge International AS & A Level Accounting 9706 syllabus for 2026, 2027 and 2028](https://www.cambridgeinternational.org/Images/697417-2026-2028-syllabus.pdf); 9706 examiner reports for June 2022, November 2023 and March 2025; 9706 Paper 1 question papers and mark schemes for March 2022 Paper 12; June 2022 Papers 12 and 13; November 2022 Paper 12; November 2023 Paper 12; June 2024 Paper 13; November 2024 Papers 11 and 12; March 2025 Paper 12; November 2025 Paper 13; June 2026 Papers 11 and 13; 9706 Paper 2 question papers and mark schemes for November 2023 Paper 21, March 2025 Paper 22 and June 2026 Paper 22.
