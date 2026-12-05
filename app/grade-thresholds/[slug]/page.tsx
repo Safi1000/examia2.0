@@ -7,7 +7,7 @@ import { MarketingShell, FaqList } from "@/components/landing/MarketingShell";
 import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
 import { ScrollTable as Table } from "./ScrollTable";
 import "@/components/landing/public-calm.css";
-import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
+import { RelatedLinks, seriesLink, syllabusLinksWithPapers } from "@/components/study/RelatedLinks";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
 import { fitDescription } from "@/lib/topic-seo";
 import { NEXT_SESSION } from "@/lib/grade-thresholds";
@@ -350,6 +350,7 @@ export default async function ThresholdSyllabusPage({ params }: Props) {
                 <div className="space-y-8">
                   {sessionsOf(s).map((sess) => {
                     const vs = Object.entries(s.sessions[sess]!.variants).sort(([x], [y]) => x.localeCompare(y));
+                    const papers = seriesLink(p.code, sess);
                     return (
                       <div key={sess}>
                         <h3 className="mb-2 flex flex-wrap items-center gap-x-3 text-lg font-semibold text-foreground">
@@ -357,6 +358,11 @@ export default async function ThresholdSyllabusPage({ params }: Props) {
                           <a href={s.sessions[sess]!.source} className="inline-flex min-h-11 items-center text-sm font-normal text-muted-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:text-foreground" rel="noopener">
                             Official table (PDF)
                           </a>
+                          {papers && (
+                            <Link href={papers.href} aria-label={papers.label} className="inline-flex min-h-11 items-center text-sm font-normal text-muted-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:text-foreground">
+                              The papers
+                            </Link>
+                          )}
                         </h3>
                         <Table
                           caption={`${sess} thresholds`}
@@ -413,7 +419,7 @@ export default async function ThresholdSyllabusPage({ params }: Props) {
           </p>
         </section>
 
-        <RelatedLinks links={[...syllabusLinks(p.code, ["thresholds"]), { href: "/private-candidates/pakistan", label: "Retaking as a private candidate? Registration guide" }]} max={10} />
+        <RelatedLinks links={[...syllabusLinksWithPapers(p.code, ["thresholds"]), { href: "/private-candidates/pakistan", label: "Retaking as a private candidate? Registration guide" }]} max={16} />
 
         <Section title="Other syllabuses">
           <ul className="pc-surface divide-y divide-hairline overflow-hidden rounded-card">

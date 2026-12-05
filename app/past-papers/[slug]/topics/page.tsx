@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { Crumbs, TrialBox } from "@/components/study/StudyBits";
-import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
+import { RelatedLinks, syllabusLinksWithPapers } from "@/components/study/RelatedLinks";
 import { PastPapersNav } from "@/components/past-papers/Bits";
 import { TopicProgress } from "@/components/past-papers/TopicProgress";
 import { PAST_PAPER_SYLLABI, pastPaperSyllabus, searchName } from "@/lib/past-papers";
@@ -97,7 +97,7 @@ export default async function TopicIndex({ params }: Props) {
           })}
         </div>
 
-        <RelatedLinks links={syllabusLinks(s.code, ["topical"])} />
+        <RelatedLinks links={syllabusLinksWithPapers(s.code, ["topical"])} max={14} />
 
         <TrialBox
           from={`topical:${s.code}`}

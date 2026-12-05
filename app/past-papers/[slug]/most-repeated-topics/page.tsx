@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { Crumbs, TrialBox } from "@/components/study/StudyBits";
 import { PastPapersNav } from "@/components/past-papers/Bits";
+import { RelatedLinks, syllabusLinksWithPapers } from "@/components/study/RelatedLinks";
 import { RepeatedTopicsTable } from "@/components/past-papers/RepeatedTopicsTable";
 import { PAST_PAPER_SYLLABI, pastPaperSyllabus } from "@/lib/past-papers";
 import { hasTopical } from "@/lib/topical";
@@ -75,13 +76,15 @@ export default async function MostRepeatedTopicsPage({ params }: Props) {
             <li>Do not skip the bottom of the list. A rare topic can still be a full written question, so cover every topic at least once.</li>
           </ul>
           <p className="mt-5 text-base text-muted-foreground">
+            Practise them with{" "}
             <Link href={`/past-papers/${s.slug}/topics`} className={link}>
-              All {s.short} questions by topic
-            </Link>{" "}
-            ·{" "}
-            <Link href={`/past-papers/${s.slug}`} className={link}>
-              Full papers
+              every {s.short} question sorted by topic
             </Link>
+            , or sit{" "}
+            <Link href={`/past-papers/${s.slug}`} className={link}>
+              full past papers
+            </Link>
+            .
           </p>
         </section>
 
@@ -114,6 +117,8 @@ export default async function MostRepeatedTopicsPage({ params }: Props) {
             <p>A topic that came up often is likely to come up again, but Cambridge can set any topic in the syllabus. Use this to order your revision, not to drop topics.</p>
           </div>
         </section>
+
+        <RelatedLinks links={syllabusLinksWithPapers(s.code)} max={14} />
       </div>
     </MarketingShell>
   );

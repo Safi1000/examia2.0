@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import { PAST_PAPER_SYLLABI, type PastPaperSyllabus } from "@/lib/past-papers";
+import { PAST_PAPER_SYLLABI, paperNumbers, seriesHref, sessionLabel, sessionsFor, type PastPaperSyllabus } from "@/lib/past-papers";
+import { paperNumberHref } from "@/lib/paper-number";
+import { STAGES, hasStages, stageHref, stageName, stagePapers } from "@/lib/stage";
 import { SYLLABI } from "@/lib/syllabus";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { hasTopical, topicalFor } from "@/lib/topical";
@@ -93,6 +95,41 @@ export function syllabusLinks(code: string, omit: RelatedKind[] = []): RelatedLi
     ["tool", tool ?? null],
   ];
   return all.filter(([k, l]) => l && !omit.includes(k)).map(([, l]) => l!);
+}
+
+/**
+ * The paper number pages of a syllabus ("9609 Paper 3 past papers"), then its
+ * AS Level and A2 pages for the three A Level syllabuses. Built from the same
+ * lists that build those pages, so every link has a page behind it.
+ */
+export function paperPageLinks(code: string): RelatedLink[] {
+  const pp = paperSyllabus(code);
+  if (!pp) return [];
+  return [
+    ...paperNumbers(pp.code).map((n) => ({ href: paperNumberHref(pp.slug, n.num), label: `${pp.code} Paper ${n.num} past papers` })),
+    ...(hasStages(pp) ? STAGES.map((x) => ({ href: stageHref(pp.slug, x), label: `${stageName(pp, x)} past papers: ${stagePapers(x)}` })) : []),
+  ];
+}
+
+/** Syllabus links with the paper number and stage pages placed straight after the past papers hub. */
+export function syllabusLinksWithPapers(code: string, omit: RelatedKind[] = []): RelatedLink[] {
+  const base = syllabusLinks(code, omit);
+  const papers = paperPageLinks(code);
+  const at = base.findIndex((l) => /^\/past-papers\/[^/]+$/.test(l.href));
+  return at === -1 ? [...papers, ...base] : [...base.slice(0, at + 1), ...papers, ...base.slice(at + 1)];
+}
+
+/**
+ * The series page for one grade threshold session ("June 2026", "November 2025", "March 2026"),
+ * or null when the site has no papers for that series.
+ */
+export function seriesLink(code: string, session: string): RelatedLink | null {
+  const pp = paperSyllabus(code);
+  const m = /^(March|June|November) (\d{4})$/.exec(session);
+  if (!pp || !m) return null;
+  const letter = ({ March: "m", June: "s", November: "w" } as const)[m[1] as "March" | "June" | "November"];
+  const x = sessionsFor(pp.code).find((s) => s.s === letter && s.y === Number(m[2]));
+  return x ? { href: seriesHref(pp.slug, x), label: `${pp.name} ${sessionLabel(x)} past papers` } : null;
 }
 
 /** The topical page for one subtopic, named for what it holds, or null when it has no questions yet. */

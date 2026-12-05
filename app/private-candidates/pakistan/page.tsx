@@ -11,14 +11,16 @@ import { articleLd, breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
  * AS/A Level through the British Council, and how to prepare Accounting,
  * Business and Economics without a school. Facts checked against official
  * British Council and Cambridge pages on 21 November 2026
- * (seo/research-private-candidates-pk-2026-11-21.md). Still to update when
- * published: May / June 2027 British Council deadlines, late fee amounts,
+ * (seo/research-private-candidates-pk-2026-11-21.md). May / June 2027
+ * deadlines added 6 December 2026 from the British Council registration page.
+ * Still to update when published: late fee amounts,
  * private candidate centre cities, June 2027 IGCSE / O Level results date.
  */
 const title = "O Level and A Level as a Private Candidate in Pakistan (2027)";
 const description =
   "Register as a private candidate in Pakistan for Cambridge O Level, IGCSE and A Level 2027: deadlines, fees, Statement of Entry, documents and exam dates.";
-const UPDATED = "2026-11-21";
+const PUBLISHED = "2026-11-21";
+const UPDATED = "2026-12-06";
 
 export const metadata: Metadata = {
   title: fitTitle(title),
@@ -62,7 +64,7 @@ const FAQ = [
   },
   {
     q: "When is the registration deadline for May / June 2027?",
-    a: "Not published yet. The British Council registration page currently shows only October / November 2026, whose deadlines (6 August and 3 September 2026) have passed. Check the British Council registration page for the May / June 2027 table.",
+    a: "The normal deadline is Thursday 4 February 2027. The late stage 1 deadline is Wednesday 17 March 2027, and entering then costs more. The fee has to be paid by the deadline too, not just the form filled in. These are the British Council Pakistan dates for private candidates.",
   },
   {
     q: "Can I register after the deadline?",
@@ -112,7 +114,7 @@ export default function PrivateCandidatesPakistan() {
         ])}
       />
       <JsonLd
-        data={articleLd({ path: "/private-candidates/pakistan", headline: title, description, datePublished: UPDATED })}
+        data={articleLd({ path: "/private-candidates/pakistan", headline: title, description, datePublished: PUBLISHED, dateModified: UPDATED })}
       />
       <JsonLd data={faqLd(FAQ)} />
 
@@ -121,7 +123,7 @@ export default function PrivateCandidatesPakistan() {
         <h1 className="mt-8 text-title leading-[1.1] sm:text-title-lg">
           Sitting O Level, IGCSE or A Level as a private candidate in Pakistan
         </h1>
-        <p className="mt-4 text-base text-muted-foreground">Updated 21 November 2026.</p>
+        <p className="mt-4 text-base text-muted-foreground">Updated 6 December 2026.</p>
 
         <Section
           id="registration"
@@ -168,11 +170,11 @@ export default function PrivateCandidatesPakistan() {
           title="When is the registration deadline?"
           intro={
             <p>
-              The May / June 2027 deadlines are not published yet. The October / November 2026 deadlines below have passed. Check the{" "}
+              Registration for May / June 2027 is open. The normal deadline is Thursday 4 February 2027. Dates from the{" "}
               <a href={BC_REG} className={inLink} rel="noopener">
                 British Council registration page
-              </a>{" "}
-              for the new table.
+              </a>
+              .
             </p>
           }
         >
@@ -180,8 +182,8 @@ export default function PrivateCandidatesPakistan() {
             caption="British Council Pakistan deadlines"
             head={["Session", "Normal deadline", "Late stage"]}
             rows={[
+              ["May / June 2027", "Thursday 4 February 2027", "Wednesday 17 March 2027 (late stage 1)"],
               ["October / November 2026", "6 August 2026 (passed)", "3 September 2026, late stage and retakes (passed)"],
-              ["May / June 2027", "Not published yet", "Not published yet"],
             ]}
           />
           <h3 className="mt-8 text-xl font-semibold text-foreground">Can I register late?</h3>
@@ -192,8 +194,11 @@ export default function PrivateCandidatesPakistan() {
           </ul>
           <h3 className="mt-8 text-xl font-semibold text-foreground">Modified papers and access arrangements</h3>
           <p className="mt-3 text-lg leading-relaxed text-body">
-            These close earlier. For October / November 2026 the modified paper deadline was 29 June 2026. For access arrangements, contact the
-            British Council at least six weeks before your exam. You must apply again for every series.
+            These close earlier. For October / November 2026 the modified paper deadline was 29 June 2026. For May / June 2027, check the{" "}
+            <a href="https://www.britishcouncil.pk/sites/default/files/pakistan_british_council_guide_to_making_entrries_2027.pdf" className={inLink} rel="noopener">
+              British Council guide to making entries 2027
+            </a>
+            . For access arrangements, contact the British Council at least six weeks before your exam. You must apply again for every series.
           </p>
         </Section>
 

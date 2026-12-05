@@ -89,7 +89,7 @@ export function RepeatedTopicsTable({ rows, scopes }: { rows: RepeatRow[]; scope
                           {papers
                             .filter((p) => r.by[p.id]?.q)
                             .map((p) => `${p.label}: ${r.by[p.id].q}`)
-                            .join(" · ")}
+                            .join(", ")}
                         </span>
                       )}
                     </Link>
