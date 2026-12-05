@@ -4,8 +4,8 @@ import { ToolShell } from "@/components/tools/ToolShell";
 import { topicLink } from "@/components/study/RelatedLinks";
 import { fitTitle } from "@/lib/seo";
 
-const title = "Free Elasticity Calculator: PED, YED and XED";
-const description = "Free elasticity calculator for IGCSE, O Level and A Level Economics: price, income and cross elasticity of demand with the working and what it means.";
+const title = "Elasticity Calculator: PED, YED, XED Formulas and Working";
+const description = "Free PED, YED and XED calculator. YED = % change in quantity demanded ÷ % change in income. See each formula, the working and what your answer means.";
 
 export const metadata: Metadata = {
   title: fitTitle(title),

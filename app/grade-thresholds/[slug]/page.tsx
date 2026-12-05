@@ -62,26 +62,38 @@ function thresholdDescription(p: NonNullable<ReturnType<typeof thresholdPage>>):
   const s = p.syllabuses.find((x) => gradesOf(x)[0] === "A*") ?? p.syllabuses[0];
   const latest = sessionsOf(s)[0];
   const oldest = sessionsOf(s).at(-1);
-  const top = gradesOf(s)[0];
-  const a = spread(s, latest, top);
-  const shown = gradeShown(s.qualification, top);
-  const grade = shown === "A*" ? "An A*" : /^[aeiou]/i.test(shown) ? `An ${shown}` : `A ${shown}`;
-  const who = `${s.qualification} ${p.subject === "Business" && s.qualification !== "A Level" ? "Business Studies" : p.subject} ${p.code}`;
   const renamed = NEW_CODES[p.code] ? ` (now ${NEW_CODES[p.code]})` : "";
   const fallback = `Official Cambridge ${p.name}${renamed} grade thresholds, ${oldest} to ${latest}, every variant, and the marks you need for an A* or A in 2027.`;
-  if (!a) return fitDescription([fallback]);
-  const marks =
-    a.low.min === a.high.min
-      ? `${a.low.min} out of ${a.low.max} (${pct(a.low.min, a.low.max)}%)`
-      : `${a.low.min} to ${a.high.min} out of ${a.low.max} (${pct(a.low.min, a.low.max)}% to ${pct(a.high.min, a.high.max)}%)`;
-  const head = `${grade} in ${who} needed ${marks} in ${latest}.`;
+  const range = (x: (typeof p.syllabuses)[number], gr: string, withMax: boolean) => {
+    const a = spread(x, sessionsOf(x)[0], gr);
+    if (!a) return null;
+    const marks = a.low.min === a.high.min ? `${a.low.min}` : `${a.low.min} to ${a.high.min}`;
+    return withMax ? `${marks} out of ${a.low.max}` : marks;
+  };
+  // Code, the word "grade thresholds" and the session first (students search
+  // "9609 threshold 2026", "9609 may june 2026 threshold"), then the top two
+  // marks. AS Level searches land here too, so the AS top grade is named.
+  const top = gradesOf(s)[0];
+  const first = range(s, top, true);
+  if (!first) return fitDescription([fallback]);
+  const as = p.syllabuses.find((x) => x !== s && x.qualification === "AS Level" && sessionsOf(x)[0] === latest);
+  const asTop = as ? range(as, gradesOf(as)[0], true) : null;
+  const second = gradesOf(s)[1] ? range(s, gradesOf(s)[1], false) : null;
+  const shownTop = gradeShown(s.qualification, top);
+  const lead = `${p.code} grade thresholds ${latest}:`;
+  const numbers =
+    as && asTop
+      ? `${s.qualification} ${shownTop} needed ${first}, ${as.qualification} ${gradeShown(as.qualification, gradesOf(as)[0])} needed ${asTop}.`
+      : second
+        ? `${shownTop} needed ${first}, ${gradeShown(s.qualification, gradesOf(s)[1])} needed ${second}.`
+        : `${shownTop} needed ${first}.`;
+  const head = `${lead} ${numbers}`;
+  // Only the series in the data are promised (not every series since the oldest).
+  const n = sessionsOf(s).length;
   return fitDescription([
-    `${head} Every variant since ${oldest}, plus 2027 target marks and a grade checker.`,
-    `${head} Every variant since ${oldest}, plus 2027 target marks.`,
-    `${head} Official thresholds for every variant since ${oldest}, plus 2027 target marks and a grade checker.`,
-    `${head} Official thresholds for every variant since ${oldest}, plus 2027 targets.`,
-    `${head} Every variant since ${oldest} and 2027 targets.`,
-    `${head} Every variant and 2027 targets.`,
+    `${head} Every grade by variant for ${n} exam series, plus 2027 target marks.`,
+    `${head} Every grade by variant for ${n} exam series.`,
+    `${head} Every grade by variant.`,
     head,
   ]);
 }
