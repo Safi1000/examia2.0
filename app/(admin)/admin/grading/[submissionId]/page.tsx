@@ -514,8 +514,37 @@ function GradeCard({
     // Feedback only: never scores the answer by itself.
     store.gradeAnswer(submissionId, question.id, undefined, feedbackRef.current);
   }, [store, submissionId, question.id]);
+  // Undo for this question: each tap on marks, each burst of typing and each
+  // "Used before" tap is remembered, so a slip puts back in one tap.
+  const history = useRef<{ marks: number | null; feedback: string }[]>([]);
+  const [undoCount, setUndoCount] = useState(0);
+  function remember() {
+    history.current.push({ marks: awarded ?? null, feedback: feedbackRef.current });
+    if (history.current.length > 30) history.current.shift();
+    setUndoCount(history.current.length);
+  }
+  function undo() {
+    const snap = history.current.pop();
+    setUndoCount(history.current.length);
+    if (!snap) return;
+    if (released && !onTakeBack()) {
+      history.current.push(snap);
+      setUndoCount(history.current.length);
+      return;
+    }
+    if (fbTimer.current) clearTimeout(fbTimer.current);
+    fbTimer.current = null;
+    setStampNote(null);
+    setFeedback(snap.feedback);
+    feedbackRef.current = snap.feedback;
+    savedFeedback.current = snap.feedback;
+    // Marks and feedback go back together; `null` is "not marked yet".
+    store.gradeAnswer(submissionId, question.id, snap.marks, snap.feedback);
+  }
   function typeFeedback(v: string) {
     if (released && !onTakeBack()) return;
+    // A new burst of typing (no save pending) starts a new undo step.
+    if (!fbTimer.current && v !== feedbackRef.current) remember();
     setFeedback(v);
     feedbackRef.current = v;
     if (fbTimer.current) clearTimeout(fbTimer.current);
@@ -558,6 +587,7 @@ function GradeCard({
     setStampNote(null);
     // Whole marks: the portal stores whole numbers, so 2.5 looked saved but was not.
     const clamped = v === null ? null : Math.max(0, Math.min(question.marks, Math.round(Number.isFinite(v) ? v : 0)));
+    if ((clamped ?? undefined) !== awarded) remember();
     store.gradeAnswer(submissionId, question.id, clamped);
   }
 
@@ -803,6 +833,16 @@ function GradeCard({
                   </button>
                 ))}
               </div>
+              {undoCount > 0 && (
+                <button
+                  type="button"
+                  onClick={undo}
+                  aria-label="Undo the last change to marks or feedback"
+                  className="ml-auto inline-flex min-h-11 items-center px-2 text-sm font-semibold text-ink-2 underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline"
+                >
+                  Undo
+                </button>
+              )}
             </div>
             {stampNote && (
               <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-3">
