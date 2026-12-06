@@ -1,5 +1,6 @@
 import { DIAGRAM_SETS } from "@/lib/econ-diagrams";
 import { FORMULA_SHEETS } from "@/lib/formula-sheets";
+import { KEY_TERMS, KEY_TERMS_UPDATED } from "@/lib/key-terms";
 import type { MetadataRoute } from "next";
 import { allArticles } from "@/lib/blog";
 import { CITY_PAGES } from "@/lib/city-pages";
@@ -97,6 +98,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),
+    // Key terms: one page per term, from my own flashcard decks (lib/key-terms.ts).
+    { url: absolute("/key-terms"), lastModified: KEY_TERMS_UPDATED, changeFrequency: "monthly" as const, priority: 0.7 },
+    ...KEY_TERMS.map((t) => ({ url: absolute(`/key-terms/${t.slug}`), lastModified: KEY_TERMS_UPDATED, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: absolute("/tools/formula-sheet"), changeFrequency: "monthly" as const, priority: 0.7 },
     ...FORMULA_SHEETS.map((f) => ({ url: absolute(`/tools/formula-sheet/${f.slug}`), changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: absolute("/tools/economics-diagrams"), changeFrequency: "monthly" as const, priority: 0.7 },

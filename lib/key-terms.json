@@ -1,0 +1,1033 @@
+[
+ {
+  "slug": "opportunity-cost",
+  "term": "Opportunity cost",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "0455",
+    "cards": [
+     {
+      "q": "Define opportunity cost.",
+      "a": "The next best alternative given up when a choice is made.",
+      "tip": "Common mistake: It is one thing, the next best option, not the whole list of things you gave up.",
+      "topic": "1.3"
+     }
+    ]
+   },
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define opportunity cost.",
+      "a": "The value of the next best alternative given up when a choice is made.",
+      "tip": "Exam tip: name the actual alternative given up, with an example. A vague phrase such as \"something is lost\" does not show the idea.",
+      "topic": "1.1"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "comparative-advantage",
+  "term": "Comparative advantage",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define comparative advantage.",
+      "a": "The ability to produce a good at a lower opportunity cost than another country.",
+      "tip": "Common mistake: comparing output levels to find comparative advantage. Work out the opportunity cost in each country first.",
+      "topic": "6.1"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "gdp",
+  "term": "GDP (Gross Domestic Product)",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define Gross Domestic Product (GDP).",
+      "a": "The total value of goods and services produced within a country in a period, wherever the owners are from.",
+      "tip": "Exam tip: a foreign owned car factory in Pakistan adds to Pakistan's GDP, even if its profits are sent abroad.",
+      "topic": "4.1"
+     },
+     {
+      "q": "What is the difference between GDP and GNI?",
+      "a": "GDP counts output inside the country's borders. GNI counts the income of the country's residents, wherever it is earned.",
+      "tip": "Exam tip: for a country with many foreign owned firms, GNI is usually lower than GDP.",
+      "topic": "4.1"
+     },
+     {
+      "q": "What is the difference between nominal GDP and real GDP?",
+      "a": "Nominal GDP is measured at current prices. Real GDP is adjusted for changes in prices, so it shows changes in actual output.",
+      "tip": "Exam tip: quick check. If nominal GDP rises 5% and prices rise 3%, real GDP rises by only about 2%.",
+      "topic": "4.4"
+     }
+    ]
+   },
+   {
+    "deck": "0455",
+    "cards": [
+     {
+      "q": "What is real GDP per head?",
+      "a": "Real GDP divided by the population. It shows the average output, or income, for each person after adjusting for inflation.",
+      "tip": "Exam tip: compare it with total real GDP. A country can have high GDP but low GDP per head if its population is very large.",
+      "topic": "5.1"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "economies-of-scale",
+  "term": "Economies of scale",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "0455",
+    "cards": [
+     {
+      "q": "Define economies of scale.",
+      "a": "Cost savings, shown as a lower average cost per unit, when a firm increases its scale of production.",
+      "tip": "Common mistake: saying total costs fall. Total costs usually rise with output; it is the average cost per unit that falls.",
+      "topic": "3.4"
+     },
+     {
+      "q": "Define diseconomies of scale.",
+      "a": "Rises in average cost per unit when a firm gets too large, so the firm becomes less efficient.",
+      "tip": "Common mistake: saying a large firm always has lower costs. Past a certain size, average cost per unit rises again.",
+      "topic": "3.4"
+     }
+    ]
+   },
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What are economies of scale?",
+      "a": "Cost advantages that come when a business grows larger, so that average cost per unit falls.",
+      "tip": "Common mistake: saying total costs fall. Total costs rise as a firm grows; it is the average cost per unit that falls.",
+      "topic": "4.4"
+     },
+     {
+      "q": "What are diseconomies of scale?",
+      "a": "Higher average costs that come when a business grows too large to manage well.",
+      "tip": "Common mistake: thinking diseconomies mean the firm makes a loss. Average cost rises, but the firm may still be profitable.",
+      "topic": "4.4"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What are economies of scale, and why do unit costs fall?",
+      "a": "Cost advantages as output rises, so average cost per unit falls because fixed costs are spread and inputs become cheaper or more efficient.",
+      "tip": "Exam tip: quick check. Fixed costs of $10,000 over 1,000 units add $10 a unit; over 2,000 units, only $5.",
+      "topic": "9.1"
+     },
+     {
+      "q": "What are diseconomies of scale, and what causes them?",
+      "a": "Rising average costs as a firm gets too big. Causes: poor communication, slow decisions, weak coordination and low motivation.",
+      "tip": "Exam tip: link each cause to a fix. Poor communication in a large firm may be eased by decentralising or splitting into smaller units.",
+      "topic": "9.1"
+     }
+    ]
+   },
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define external economies of scale.",
+      "a": "Lower costs for all firms in an industry as the industry grows, such as a skilled labour pool, better transport and nearby suppliers.",
+      "tip": "Common mistake: calling bulk buying an external economy. External economies come from the growth of the whole industry and help every firm in it.",
+      "topic": "7.5"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-economics-firms-costs-revenue-0455-2281"
+  ]
+ },
+ {
+  "slug": "monopoly",
+  "term": "Monopoly",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "0455",
+    "cards": [
+     {
+      "q": "Define a monopoly.",
+      "a": "A market with one seller, or one firm with a large share of the market and the power to control price.",
+      "tip": "Exam tip: barriers to entry keep a monopoly's power. Once new firms can get in, its control over price weakens.",
+      "topic": "2.9"
+     },
+     {
+      "q": "What are the features of a monopoly market?",
+      "a": "One seller, no close substitutes and barriers that stop new firms entering.",
+      "tip": "Common mistake: forgetting barriers to entry. Without them, high profit would draw in rivals and the monopoly would not last.",
+      "topic": "3.7"
+     }
+    ]
+   },
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "What are the features of monopoly?",
+      "a": "A single seller (or one dominant firm). High barriers to entry. No close substitutes. Price maker.",
+      "tip": "Common mistake: thinking a monopoly can charge any price and sell any amount. It picks price or output; demand decides the other.",
+      "topic": "7.6"
+     },
+     {
+      "q": "Define a natural monopoly.",
+      "a": "A market where one firm can supply the whole market at lower cost than two or more, because long run average cost falls over the whole range of demand.",
+      "tip": "Exam tip: on the diagram, show demand cutting LRAC while LRAC is still falling. Splitting output between two firms pushes each back up the curve.",
+      "topic": "7.6"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "a-level-economics-9708-market-structures"
+  ]
+ },
+ {
+  "slug": "externalities",
+  "term": "Externalities",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define a negative externality.",
+      "a": "A cost that falls on a third party and is not paid by the buyer or seller making the decision, for example pollution from a factory.",
+      "tip": "Common mistake: calling any harm a negative externality. If the buyer bears the cost, such as a smoker's own health, it is a private cost.",
+      "topic": "7.4"
+     },
+     {
+      "q": "Define a positive externality.",
+      "a": "A benefit that goes to a third party and is not paid for by them, for example others being protected from disease when a person is vaccinated.",
+      "tip": "Exam tip: buyers ignore the gain to others, so the market underprovides. That is the case for a subsidy or state provision.",
+      "topic": "7.4"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-economics-market-failure"
+  ]
+ },
+ {
+  "slug": "division-of-labour",
+  "term": "Division of labour",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "0455",
+    "cards": [
+     {
+      "q": "Define division of labour (worker specialisation).",
+      "a": "Splitting the making of a product into separate tasks, with each worker specialising in one task.",
+      "tip": "Exam tip: give a clear case, such as a burger chain where one worker cooks, one packs and one takes orders.",
+      "topic": "3.3"
+     }
+    ]
+   },
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define division of labour.",
+      "a": "Splitting production into separate tasks, each done by a different worker.",
+      "tip": "Exam tip: car assembly lines are a clear example. One worker fits wheels, another fits doors, and output per worker rises.",
+      "topic": "1.3"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-economics-workers-wages-0455-2281"
+  ]
+ },
+ {
+  "slug": "monetary-policy",
+  "term": "Monetary policy",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "0455",
+    "cards": [
+     {
+      "q": "Define monetary policy.",
+      "a": "Use of interest rates, money supply and the exchange rate by the government or central bank to influence the economy.",
+      "tip": "Exam tip: say which way it goes. Lower interest rates and more money supply boost spending; higher rates and less money supply slow it.",
+      "topic": "4.3"
+     },
+     {
+      "q": "What is the difference between fiscal and monetary policy?",
+      "a": "Fiscal policy uses taxes and government spending. Monetary policy uses interest rates, money supply and the exchange rate.",
+      "tip": "Common mistake: Mixing them up. Taxes and spending belong to fiscal, interest rates to monetary.",
+      "topic": "4.3"
+     }
+    ]
+   },
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define monetary policy.",
+      "a": "Use of interest rates, the money supply and credit regulations by the central bank (or government) to influence AD.",
+      "tip": "Common mistake: calling changes in tax or government spending monetary policy. Those are fiscal policy.",
+      "topic": "5.3"
+     },
+     {
+      "q": "Define expansionary monetary policy.",
+      "a": "Policy that lowers interest rates or raises the money supply or credit to increase AD.",
+      "tip": "Exam tip: a real case helps. Many central banks cut interest rates sharply in 2020 to support spending during the pandemic.",
+      "topic": "5.3"
+     },
+     {
+      "q": "Define contractionary monetary policy.",
+      "a": "Policy that raises interest rates or cuts the money supply or credit to lower AD.",
+      "tip": "Exam tip: contractionary monetary policy is the usual answer to demand pull inflation, as it cools spending without new laws.",
+      "topic": "5.3"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-economics-fiscal-policy-0455-2281"
+  ]
+ },
+ {
+  "slug": "supply-side-policy",
+  "term": "Supply side policy",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "0455",
+    "cards": [
+     {
+      "q": "Define supply side policy.",
+      "a": "Policies that aim to raise the quantity or quality of resources, so the economy can produce more at lower cost.",
+      "tip": "Common mistake: treating supply side policy as raising demand. It works on the economy's productive capacity, not on spending.",
+      "topic": "4.4"
+     }
+    ]
+   },
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define a market based supply side policy.",
+      "a": "Policies that use markets and incentives to raise supply, such as privatisation, deregulation, lower taxes and flexible labour markets.",
+      "tip": "Exam tip: freeing up labour markets may lower costs and raise jobs, but can also cut job security and pay for low skilled workers.",
+      "topic": "10.3"
+     },
+     {
+      "q": "Define an interventionist supply side policy.",
+      "a": "Government action to raise supply, such as spending on training, education, infrastructure and research.",
+      "tip": "Common mistake: calling tax cuts interventionist. They work through incentives, so they are a market based policy.",
+      "topic": "10.3"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "money-supply",
+  "term": "Money supply",
+  "group": "Economics",
+  "levels": [
+   {
+    "deck": "9708",
+    "cards": [
+     {
+      "q": "Define money supply.",
+      "a": "The total amount of money in an economy, held by the public, including notes, coins and bank deposits.",
+      "tip": "Exam tip: most money is bank deposits, not notes and coins, so bank lending is the main way the money supply grows.",
+      "topic": "9.4"
+     },
+     {
+      "q": "What is the role of a central bank in money supply?",
+      "a": "It issues notes and coins, sets interest rates, acts as lender of last resort, controls reserves and uses open market operations.",
+      "tip": "Exam tip: as lender of last resort it lends to banks in trouble, to stop a run on one bank spreading through the system.",
+      "topic": "9.4"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "liquidity",
+  "term": "Liquidity",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is liquidity?",
+      "a": "The ability of a business to pay its short term debts as they fall due.",
+      "tip": "Exam tip: liquidity is about the short term: current assets against current liabilities. Long term loans do not enter the ratios.",
+      "topic": "5.5"
+     },
+     {
+      "q": "What is profitability?",
+      "a": "How much profit a business makes compared with its revenue or the money invested in it.",
+      "tip": "Common mistake: mixing up profit and profitability. Profit is a dollar amount; profitability compares it with revenue or capital, so firms of different sizes can be compared.",
+      "topic": "5.5"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What is liquidity, and why does it matter?",
+      "a": "A firm's ability to pay its short term debts as they fall due. Without it, a firm may fail even if it is profitable.",
+      "tip": "Exam tip: liquidity and profitability differ. A growing firm can be profitable yet illiquid if its cash is tied up in inventory and receivables.",
+      "topic": "10.2"
+     },
+     {
+      "q": "What is profitability, and why does it matter?",
+      "a": "A firm's ability to make profit compared with revenue or investment. It shows how well it earns and attracts investors.",
+      "tip": "Common mistake: judging profitability by profit alone. $50,000 profit is strong on $200,000 revenue but weak on $5 million.",
+      "topic": "10.2"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-accounting-interpreting-ratios-0452-7707"
+  ]
+ },
+ {
+  "slug": "working-capital",
+  "term": "Working capital",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is working capital?",
+      "a": "The money a business has for its day to day running. It is current assets minus current liabilities.",
+      "tip": "Common mistake: calling working capital the cash in the bank. It also counts inventory and trade receivables, minus what is owed soon.",
+      "topic": "5.1"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What is working capital, and how is it calculated?",
+      "a": "The money available for day to day running. Working capital = current assets minus current liabilities.",
+      "tip": "Common mistake: subtracting non current liabilities. Working capital uses only current assets and current liabilities.",
+      "topic": "5.1"
+     },
+     {
+      "q": "What is the difference between cash and profit?",
+      "a": "Cash is the money a firm actually has and can spend. Profit is revenue minus costs and may include sales not yet paid for.",
+      "tip": "Common mistake: thinking a profitable firm cannot run out of cash. Late paying customers can do it.",
+      "topic": "5.1"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "market-segmentation",
+  "term": "Market segmentation",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is market segmentation?",
+      "a": "Dividing a market into groups of customers who share similar needs or characteristics.",
+      "tip": "Common mistake: mixing up a segment and a niche. Segmentation divides the whole market into groups; a niche is one small group a firm chooses to serve.",
+      "topic": "3.1"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What is market segmentation?",
+      "a": "Dividing a market into groups of customers with shared characteristics, so each group can be targeted with a suitable marketing mix.",
+      "tip": "Exam tip: segmenting splits the market; the firm then chooses which segment to target and builds the mix around that group.",
+      "topic": "3.1"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-business-marketing-mix-0264-7081"
+  ]
+ },
+ {
+  "slug": "stakeholders",
+  "term": "Stakeholders",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is a stakeholder?",
+      "a": "Any person or group affected by, or interested in, what a business does.",
+      "tip": "Common mistake: mixing up stakeholder and shareholder. A shareholder owns shares. A stakeholder need not own anything.",
+      "topic": "1.5"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What is a stakeholder?",
+      "a": "An individual or group with an interest in, or affected by, the activities of a business.",
+      "tip": "Common mistake: mixing up stakeholders with shareholders. Shareholders are only one type of stakeholder.",
+      "topic": "1.5"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "franchise",
+  "term": "Franchise",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is a franchise?",
+      "a": "A business (the franchisee) pays to use the name, products and methods of an established business (the franchisor).",
+      "tip": "Common mistake: swapping franchisor and franchisee. The franchisor owns the brand; the franchisee pays to use it, as a local KFC owner does.",
+      "topic": "1.4"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What is a franchise?",
+      "a": "A business that pays to use another firm's brand, products and methods. The franchisor gets fees and royalties. The franchisee gets a proven brand and support.",
+      "tip": "Common mistake: saying the franchisee owns the brand. They pay for the right to use it and must follow the franchisor's rules.",
+      "topic": "1.2"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "limited-liability",
+  "term": "Limited liability",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is limited liability?",
+      "a": "Owners can lose only the amount they invested in the business. Their personal possessions are safe from the business's debts.",
+      "tip": "Common mistake: thinking limited liability stops the business failing. It only limits what the owners lose.",
+      "topic": "1.4"
+     },
+     {
+      "q": "What is unlimited liability?",
+      "a": "The owner is personally responsible for all the debts of the business. Their own savings, car or home may have to be sold to pay.",
+      "tip": "Exam tip: link it to risk taking. Fear of losing their home can stop a sole trader borrowing to expand.",
+      "topic": "1.4"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "just-in-time",
+  "term": "Just in time (JIT)",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is just in time (JIT) inventory control?",
+      "a": "Materials and parts arrive only when needed for production, so very little inventory is held.",
+      "tip": "Exam tip: JIT frees cash, since money is not tied up in inventory sitting in a warehouse.",
+      "topic": "4.1"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What is Just in Time (JIT) inventory management?",
+      "a": "Receiving materials only when they are needed in production, so inventory is kept as low as possible.",
+      "tip": "Common mistake: saying JIT means no inventory at all. It means inventory kept as low as possible, delivered just as it is needed.",
+      "topic": "4.2"
+     }
+    ]
+   },
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is just in time (JIT) inventory management?",
+      "a": "Materials are ordered to arrive just when they are needed for production, so very little inventory is held. Finished goods are made to order.",
+      "tip": "Common mistake: thinking JIT means holding no inventory at all. It means holding as little as possible, with deliveries timed to need.",
+      "topic": "2.1"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "sole-trader",
+  "term": "Sole trader",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is a sole trader?",
+      "a": "A business owned and run by one person, who keeps all the profit and is personally responsible for all debts.",
+      "tip": "Common mistake: thinking a sole trader works alone. One person owns it, but they can employ many staff.",
+      "topic": "1.4"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What are the main features of a sole trader?",
+      "a": "One owner, easy to set up, full control of decisions and profit, but unlimited liability and limited sources of finance.",
+      "tip": "Exam tip: link unlimited liability to risk. The owner's house and savings can go to pay business debts, so they may avoid bold expansion.",
+      "topic": "1.2"
+     }
+    ]
+   },
+   {
+    "deck": "0452",
+    "cards": [
+     {
+      "q": "What is a sole trader?",
+      "a": "A business owned and run by one person, who keeps the profits and is personally responsible for all the debts.",
+      "tip": "Common mistake: saying a sole trader works alone. One owner can still employ many staff.",
+      "topic": "5.1"
+     }
+    ]
+   },
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is a sole trader?",
+      "a": "A business owned and run by one person. The owner keeps the profit, is personally responsible for all the debts, and the business and owner are the same in law.",
+      "tip": "Common mistake: \"sole\" does not mean the trader works alone. A sole trader can still employ staff.",
+      "topic": "1.1"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "gearing-ratio",
+  "term": "Gearing ratio",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What is the gearing ratio and what does it measure?",
+      "a": "Non current liabilities ÷ capital employed × 100. It shows how much of long term finance comes from borrowing.",
+      "tip": "Common mistake: dividing by equity. Divide by capital employed, which includes the non current liabilities themselves.",
+      "topic": "10.2"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "contribution",
+  "term": "Contribution",
+  "group": "Business",
+  "levels": [
+   {
+    "deck": "0264",
+    "cards": [
+     {
+      "q": "What is contribution per unit?",
+      "a": "Selling price per unit minus variable cost per unit.",
+      "tip": "Exam tip: contribution first pays off fixed costs. Once they are covered, each unit's contribution becomes profit.",
+      "topic": "4.4"
+     }
+    ]
+   },
+   {
+    "deck": "9609",
+    "cards": [
+     {
+      "q": "What is contribution costing?",
+      "a": "Looking at each product's contribution, which is its selling price minus its variable costs, without sharing out fixed costs.",
+      "tip": "Exam tip: a product with positive contribution helps pay fixed costs, so dropping it can lower the firm's overall profit.",
+      "topic": "5.4"
+     },
+     {
+      "q": "What is the difference between contribution and profit?",
+      "a": "Contribution is revenue minus variable costs. Profit is contribution minus fixed costs.",
+      "tip": "Common mistake: treating contribution as profit. It must first cover fixed costs.",
+      "topic": "5.4"
+     }
+    ]
+   },
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is contribution?",
+      "a": "Selling price minus variable cost, per unit or in total. It is the amount each sale adds towards fixed costs and then profit.",
+      "tip": "Common mistake: confusing contribution with profit. Fixed costs must be covered first.",
+      "topic": "2.2"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-business-break-even-analysis-0264-7081",
+   "as-level-accounting-9706-marginal-costing-break-even"
+  ]
+ },
+ {
+  "slug": "goodwill",
+  "term": "Goodwill",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is goodwill?",
+      "a": "The amount a business is worth above the fair value of its net identifiable assets, from things such as reputation, customers and location. It is an intangible asset.",
+      "tip": "Common mistake: calling goodwill the price paid for the business. It is only the part of the price above the fair value of the net assets.",
+      "topic": "3.1"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "a-level-accounting-9706-partnership-changes-goodwill"
+  ]
+ },
+ {
+  "slug": "imprest-system",
+  "term": "Imprest system",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "0452",
+    "cards": [
+     {
+      "q": "What is the imprest system for petty cash?",
+      "a": "A fixed float is set. The petty cashier spends from it, and at each period end the amount spent is reimbursed so the float returns to its original level.",
+      "tip": "Exam tip: the top up always equals what was spent. If the cash left plus the amount spent does not equal the float, money is missing.",
+      "topic": "2.3"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "net-book-value",
+  "term": "Net book value",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "0452",
+    "cards": [
+     {
+      "q": "What is net book value?",
+      "a": "Cost of a non current asset minus accumulated depreciation to date.",
+      "tip": "Common mistake: treating net book value as what the asset would sell for. It is only cost not yet charged, so a sale usually gives a profit or loss.",
+      "topic": "4.2"
+     }
+    ]
+   },
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is net book value?",
+      "a": "Cost of a non current asset minus its accumulated depreciation. It is the figure shown in the statement of financial position and is not the market value.",
+      "tip": "Common mistake: calling net book value what the asset would sell for. It is only the part of cost not yet written off.",
+      "topic": "1.3"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-accounting-depreciation-and-disposal-0452-7707"
+  ]
+ },
+ {
+  "slug": "net-realisable-value",
+  "term": "Net realisable value",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "0452",
+    "cards": [
+     {
+      "q": "What is net realisable value?",
+      "a": "The expected selling price minus any costs needed to make the item ready for sale, such as repairs, and to sell it.",
+      "tip": "Common mistake: taking the selling costs off cost instead of off the selling price. Net realisable value starts from what the item will sell for.",
+      "topic": "4.5"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-accounting-inventory-valuation-0452-7707"
+  ]
+ },
+ {
+  "slug": "intangible-assets",
+  "term": "Intangible assets",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "0452",
+    "cards": [
+     {
+      "q": "What is an intangible asset?",
+      "a": "A non current asset without physical form that has value, such as goodwill, patents and trademarks.",
+      "tip": "Common mistake: listing staff skill or a good location as an intangible asset. Only items with a money value, such as a patent the business bought, are recorded.",
+      "topic": "5.1"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "credit-note-and-debit-note",
+  "term": "Credit note and debit note",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "0452",
+    "cards": [
+     {
+      "q": "What is a credit note and when is it issued?",
+      "a": "A document from seller to buyer cutting the amount owed, for returned, faulty or wrongly charged goods. The seller records it as a sales return.",
+      "tip": "Exam tip: the name tells you the entry. The seller credits the customer's account with it, so the customer owes less.",
+      "topic": "2.2"
+     },
+     {
+      "q": "What is a debit note?",
+      "a": "A document that raises the amount owed. A seller sends one when an invoice undercharged the customer. Some buyers also send one when returning goods, to ask the seller for a credit note.",
+      "tip": "Common mistake: swapping the two notes. A credit note reduces what the customer owes, and it is always the seller who issues it.",
+      "topic": "2.2"
+     },
+     {
+      "q": "What is an invoice and what does it show?",
+      "a": "A document a seller sends to a buyer for goods or services on credit. It shows items, quantities, prices, discounts and the amount due.",
+      "tip": "Exam tip: an invoice goes with a credit sale. A cash sale gets a receipt instead, because nothing is left owing.",
+      "topic": "2.2"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-accounting-books-of-prime-entry-0452-7707"
+  ]
+ },
+ {
+  "slug": "direct-and-indirect-costs",
+  "term": "Direct and indirect costs",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "0452",
+    "cards": [
+     {
+      "q": "What is a direct cost?",
+      "a": "A cost that can be traced to a particular product, such as the wood used in a chair or the wages of the person who makes it.",
+      "tip": "Exam tip: test it by asking whether you can say how much of the cost went into one chair. If you can, it is direct.",
+      "topic": "5.4"
+     },
+     {
+      "q": "What is an indirect cost?",
+      "a": "A cost that cannot be traced to one particular product, such as factory rent, power and a supervisor's wages.",
+      "tip": "Common mistake: calling all factory costs direct because they happen in the factory. Factory rent is indirect; it is shared across all products.",
+      "topic": "5.4"
+     }
+    ]
+   },
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is a direct cost?",
+      "a": "A cost that can be traced to a particular cost unit, such as the materials in a chair or the wages of the person who makes it.",
+      "tip": "Exam tip: ask whether the cost can be measured for one unit, such as kilograms of wood per chair. If it can, it is direct.",
+      "topic": "2.1"
+     },
+     {
+      "q": "What is an indirect cost?",
+      "a": "A cost that cannot be traced to one product, such as factory rent, supervisors' salaries or machine insurance. It is called overhead and is shared across products.",
+      "tip": "Common mistake: assuming direct means variable. Direct labour paid a fixed salary is direct but not variable.",
+      "topic": "2.1"
+     }
+    ]
+   }
+  ],
+  "articles": []
+ },
+ {
+  "slug": "fixed-and-variable-costs",
+  "term": "Fixed and variable costs",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is a fixed cost?",
+      "a": "A cost that stays the same in total when output changes within the relevant range, such as rent or insurance. The cost per unit falls as output rises.",
+      "tip": "Common mistake: saying fixed cost per unit is fixed. Only the total is fixed.",
+      "topic": "2.1"
+     },
+     {
+      "q": "What is a variable cost?",
+      "a": "A cost that changes in total in proportion to output, such as raw materials. The cost per unit stays the same.",
+      "tip": "Common mistake: saying variable cost per unit rises with output. The total rises; the cost per unit stays the same.",
+      "topic": "2.1"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "as-level-accounting-9706-marginal-costing-break-even"
+  ]
+ },
+ {
+  "slug": "mark-up-and-margin",
+  "term": "Mark up and margin",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "0452",
+    "cards": [
+     {
+      "q": "What is the difference between mark up and margin?",
+      "a": "Mark up is gross profit as a percentage of cost of sales. Margin is gross profit as a percentage of sales.",
+      "tip": "Common mistake: using sales as the base for mark up. Mark up is always on cost.",
+      "topic": "5.6"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "igcse-o-level-accounting-incomplete-records"
+  ]
+ },
+ {
+  "slug": "bonus-issue-and-rights-issue",
+  "term": "Bonus issue and rights issue",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is a bonus issue?",
+      "a": "Free shares given to existing shareholders in proportion to their holding, paid for by turning reserves into share capital. No cash comes in.",
+      "tip": "Common mistake: treating a bonus issue as new money. It only moves amounts within equity.",
+      "topic": "1.5"
+     },
+     {
+      "q": "What is a rights issue?",
+      "a": "Existing shareholders are offered new shares, usually at a price below the market price, in proportion to their holding. The company receives cash.",
+      "tip": "Exam tip: quick case. With 100,000 shares, a 1 for 4 rights issue at $1.20 brings in 25,000 new shares and $30,000 cash.",
+      "topic": "1.5"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "a-level-accounting-9706-limited-company-accounts"
+  ]
+ },
+ {
+  "slug": "time-value-of-money",
+  "term": "Time value of money",
+  "group": "Accounting",
+  "levels": [
+   {
+    "deck": "9706",
+    "cards": [
+     {
+      "q": "What is the time value of money?",
+      "a": "Money received sooner is worth more than the same sum received later, because it can be invested or spent and later amounts are less certain. Discounting reflects this.",
+      "tip": "Exam tip: quick case. $1,000 invested at 10% grows to $1,100 in a year, so $1,100 due in a year is worth $1,000 today.",
+      "topic": "4.4"
+     },
+     {
+      "q": "What is net present value (NPV)?",
+      "a": "The sum of future net cash flows discounted to today's value, minus the initial investment. A positive NPV means the project earns more than the required rate of return.",
+      "tip": "Exam tip: the discount rate is usually the cost of finance. A higher rate gives a lower NPV for the same cash flows.",
+      "topic": "4.4"
+     },
+     {
+      "q": "What is the payback period?",
+      "a": "The time a project takes to earn back the money invested from its net cash inflows.",
+      "tip": "Exam tip: payback ignores cash after payback. A project that pays back in 2 years then earns nothing can beat one that earns for 10.",
+      "topic": "4.4"
+     }
+    ]
+   }
+  ],
+  "articles": [
+   "a-level-business-9609-investment-appraisal"
+  ]
+ }
+]
