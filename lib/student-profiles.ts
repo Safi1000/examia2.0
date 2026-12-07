@@ -35,7 +35,7 @@ export function useStudentProfiles(): Record<string, Profile> {
  * (every fifth student has gone quiet for over a week, every seventh never
  * started) and the recordings each student opened in the last week.
  */
-function demoProfiles(db: Database): Record<string, Profile> {
+export function demoProfiles(db: Database): Record<string, Profile> {
   const nowMs = Date.now();
   const today = pkDate(nowMs);
   const monday = mondayOf(today);
@@ -77,6 +77,8 @@ function demoProfiles(db: Database): Record<string, Profile> {
       watched,
       // Sample minutes for the preview: most have some, a few only opened it.
       watchSec: Object.fromEntries(watched.flatMap((k, n) => ((i + n) % 4 === 0 ? [] : [[k, 240 + ((i * 7 + n * 13) % 36) * 60]]))),
+      // Sample quick check scores on a few notes.
+      noteQuiz: Object.fromEntries(db.notes.slice(0, 6).flatMap((n, k) => ((i + k) % 3 === 0 ? [] : [[n.id, { s: 2 + ((i + k) % 4), n: 5, at: nowMs - ((i + k) % 9) * 864e5 }]]))),
     };
   });
   return out;

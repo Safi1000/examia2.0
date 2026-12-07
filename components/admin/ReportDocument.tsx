@@ -307,9 +307,9 @@ function Syllabus({ data }: { data: ReportData }) {
   if (!rows.length) return null;
   return (
     <View style={{ width: COL }}>
-      <Text style={s.h2}>Syllabus covered so far</Text>
+      <Text style={s.h2}>{rows.some((r) => r.read !== null) ? "Syllabus and notes" : "Syllabus covered so far"}</Text>
       {rows.slice(0, 4).map((r) => (
-        <View key={r.label} style={{ marginBottom: 7 }}>
+        <View key={r.label} style={{ marginBottom: r.read !== null ? 5 : 7 }}>
           <View style={[s.row, { alignItems: "flex-end", justifyContent: "space-between" }]}>
             <Text style={{ fontSize: 8.6, fontWeight: 600, color: INK, maxWidth: COL - 92 }}>
               {r.label}
@@ -324,6 +324,12 @@ function Syllabus({ data }: { data: ReportData }) {
           <View style={{ height: 4, backgroundColor: LINE, borderRadius: 2, marginTop: 3.5 }}>
             <View style={{ height: 4, width: `${Math.max(r.covered ? 2 : 0, (r.covered / r.total) * 100)}%`, backgroundColor: GOLD, borderRadius: 2 }} />
           </View>
+          {r.read !== null && r.covered > 0 ? (
+            <Text style={{ fontSize: 7.2, color: MUTED, marginTop: 2.5 }}>
+              {`Read ${r.read} of ${r.covered} ${r.covered === 1 ? "note" : "notes"}`}
+              {r.quiz !== null ? <Text style={{ color: r.quiz >= 60 ? GOOD : MUTED, fontWeight: 600 }}>{`, quick checks ${r.quiz}%`}</Text> : null}
+            </Text>
+          ) : null}
         </View>
       ))}
     </View>

@@ -63,6 +63,8 @@ export interface Profile {
   watched?: string[];
   /** Seconds each recording was open on screen inside the portal, by slot key. */
   watchSec?: Record<string, number>;
+  /** Quick check after a note: the latest score per note id (lib/note-quiz.ts). */
+  noteQuiz?: Record<string, { s: number; n: number; at: number; tries?: number }>;
 }
 
 /** Portal avatars (public/avatars/*.webp), cut from Hamza's illustrated set. */

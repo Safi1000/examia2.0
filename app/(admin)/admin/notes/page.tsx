@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/lib/auth-context";
 import { isTa, useIsStaff } from "@/lib/staff";
+import { ReadersButton, ReadersModal, ReadingSummary, useNotesReading } from "@/components/admin/NotesReading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { useToast } from "@/components/toast";
@@ -249,6 +250,9 @@ export default function NotesPage() {
   }
 
   const activeBook = opts.find((o) => o.key === bookKey) ?? opts[0];
+  // Who read each note, and who's reading lately (owner only: the reading counts are Hamza's).
+  const reading = useNotesReading(db);
+  const [readersOf, setReadersOf] = useState<Note | null>(null);
   const hiddenCount = db.notes.filter((n) => isHidden(n.fileType)).length;
   // A note no batch has been given isn't showing to anyone, hidden or not.
   const unsharedCount = db.notes.filter((n) => !isHidden(n.fileType) && !assignmentsOf(n.id, db.noteAssignments).length).length;
@@ -269,6 +273,8 @@ export default function NotesPage() {
   }
 
   const actions = (n: Note) => (
+    <div className="flex flex-wrap items-center gap-1">
+    {!staff && <ReadersButton rows={reading.rowsFor(n.id)} ready={reading.ready} onOpen={() => setReadersOf(n)} />}
     <NoteActions
       note={n}
       searchable={searchable ? (n.fileType.includes("pdf") ? searchable.has(n.id) : null) : null}
@@ -277,6 +283,7 @@ export default function NotesPage() {
       onHide={(h) => void setNoteHidden(n, h)}
       onDelete={() => setDeletingId(n.id)}
     />
+    </div>
   );
 
   return (
@@ -292,6 +299,9 @@ export default function NotesPage() {
           </span>
         }
       />
+
+      {!staff && <ReadingSummary lately={reading.lately} ready={reading.ready} error={reading.error} nowMs={reading.nowMs} />}
+      <ReadersModal note={readersOf} rows={readersOf ? reading.rowsFor(readersOf.id) : []} ready={reading.ready} nowMs={reading.nowMs} onClose={() => setReadersOf(null)} />
 
       {!staff && unsearchable.length > 0 && (
         <Card className="mb-5 flex flex-wrap items-center gap-3 p-4">

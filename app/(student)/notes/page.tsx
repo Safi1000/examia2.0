@@ -17,6 +17,7 @@ import type { Note, Student } from "@/types";
 import { shelvesFor, type Shelf } from "@/lib/note-shelves";
 import { DEMO } from "@/lib/demo";
 import { LEVEL_SHORT, readPositions, type NotePos } from "@/lib/notes-library";
+import { quizPatch, quizSlotFor } from "@/lib/note-quiz";
 import { loadPdfJs, pdfPagesText, searchInsideNotes, type NoteHit } from "@/lib/notes-client";
 
 const NEW_MS = 7 * 864e5;
@@ -41,7 +42,7 @@ type Opened = {
 function StudentNotes() {
   const db = useDatabase();
   const store = useStore();
-  const { session } = useAuth();
+  const { session, profile, updateProfile } = useAuth();
   const studentId = session?.studentId;
   const username = (studentId ? studentById(db, studentId)?.username : null) ?? "A student";
 
@@ -132,6 +133,9 @@ function StudentNotes() {
   }
 
   const shown = viewing ?? (linked ? { id: linked.id, title: linked.title, page: openPage } : null);
+  // A chapter note gets the quick check (Hamza's own cards for that chapter).
+  const slot = shown ? quizSlotFor(db, student, shown.id) : null;
+  const last = shown ? profile.noteQuiz?.[shown.id] : undefined;
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-6 sm:pt-8">
@@ -143,6 +147,8 @@ function StudentNotes() {
           title={shown.title}
           page={shown.page}
           highlight={shown.highlight}
+          quiz={slot ? { ...slot, last } : undefined}
+          onQuiz={(right, of) => updateProfile(quizPatch(shown.id, right, of))}
           onClose={() => {
             setViewing(null);
             setClosedLinked(openId);

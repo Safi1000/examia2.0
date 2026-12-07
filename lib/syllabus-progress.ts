@@ -24,6 +24,8 @@ export interface ChapterProgress {
   /** When its note went up (the earliest one). */
   outAt?: string;
   noteId?: string;
+  /** Every note out on this chapter (its own, or a whole-unit note), for "read it". */
+  noteIds?: string[];
 }
 
 export interface BookProgress {
@@ -65,7 +67,8 @@ export function syllabusProgress(db: Pick<Database, "classes" | "subjects" | "no
         return u.chapters.map(([num, name]) => {
           const own = firstOut(num);
           const n = own && whole ? (own.createdAt < whole.createdAt ? own : whole) : (own ?? whole);
-          return { num, name, unit: u.name, out: !!n, outAt: n?.createdAt, noteId: n?.id };
+          const ids = [...(s.byChapter.get(num) ?? []), ...(s.byChapter.get(`U${u.num}`) ?? [])].filter((x) => Date.parse(x.createdAt) <= untilMs).map((x) => x.id);
+          return { num, name, unit: u.name, out: !!n, outAt: n?.createdAt, noteId: n?.id, noteIds: ids };
         });
       });
       const out = chapters.filter((c) => c.out);

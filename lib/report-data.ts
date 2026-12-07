@@ -29,6 +29,14 @@ import { syllabusProgress, topicalFor, type TopicalIndex } from "@/lib/syllabus-
 import { deckCards, drillsFor } from "@/lib/report-practice";
 import { SITE_URL } from "@/lib/seo";
 import { LEVEL_SHORT, bookFor, matchChapter, subjectOfName, type NoteSubject } from "@/lib/notes-library";
+import { readState, type NoteQuiz } from "@/lib/note-quiz";
+import type { NoteActivity } from "@/lib/activity";
+
+/** What the student read: pages and time per note (the activity tracker) and quick check scores. */
+export interface ReportReading {
+  notes: Record<string, NoteActivity>;
+  quiz: Record<string, NoteQuiz>;
+}
 
 export interface ReportResult {
   title: string;
@@ -102,7 +110,17 @@ export interface ReportData {
   /** AS-only student: the grade scale tops out at A. */
   asOnly: boolean;
   /** How far through the syllabus each subject is, from the notes released by the end of the month. */
-  syllabus: Array<{ label: string; covered: number; total: number; added: number; latest: string | null }>;
+  syllabus: Array<{
+    label: string;
+    covered: number;
+    total: number;
+    added: number;
+    latest: string | null;
+    /** Chapters out whose notes the student has read (null: reading not known). */
+    read: number | null;
+    /** Quick checks done this month on this subject's notes, average percent (null: none). */
+    quiz: number | null;
+  }>;
 }
 
 // Months and days are Pakistan's: a test handed in at 2 am on the 1st belongs to that month, not the last.
@@ -127,7 +145,7 @@ export function monthLabel(month: string): string {
   return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
-export function reportData(db: Database, studentId: string, month: string, teacherNote = "", topical: TopicalIndex | null = null): ReportData | null {
+export function reportData(db: Database, studentId: string, month: string, teacherNote = "", topical: TopicalIndex | null = null, reading: ReportReading | null = null): ReportData | null {
   const student = studentById(db, studentId);
   if (!student) return null;
   if (!month) month = monthOf(new Date().toISOString());
@@ -267,6 +285,13 @@ export function reportData(db: Database, studentId: string, month: string, teach
     total: b.total,
     added: b.covered - (before.get(b.key) ?? 0),
     latest: b.latest?.name ?? null,
+    read: reading ? b.chapters.filter((c) => c.out && (c.noteIds ?? []).some((id) => readState(reading.notes[id], reading.quiz[id]) === "read")).length : null,
+    quiz: (() => {
+      if (!reading) return null;
+      const ids = new Set(b.chapters.flatMap((c) => c.noteIds ?? []));
+      const done = [...ids].map((id) => reading.quiz[id]).filter((q): q is NoteQuiz => !!q && q.at >= monthStart && q.at <= monthEnd);
+      return done.length ? Math.round((done.reduce((n, q) => n + q.s / Math.max(1, q.n), 0) / done.length) * 100) : null;
+    })(),
   }));
 
 

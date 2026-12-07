@@ -10,6 +10,7 @@ import { PdfView } from "@/components/PdfView";
 import { useBackToClose } from "@/components/student/useBackToClose";
 import { DEMO } from "@/lib/demo";
 import { savePosition } from "@/lib/notes-library";
+import { QuickCheck } from "@/components/student/QuickCheck";
 import { fetchNoteBytes, loadPdfJs } from "@/lib/notes-client";
 import { setActivityNote, setActivityNotePage } from "@/lib/activity-tracker";
 
@@ -158,6 +159,8 @@ export function NoteViewer({
   onClose,
   page,
   highlight,
+  quiz,
+  onQuiz,
 }: {
   noteId: string;
   title: string;
@@ -166,6 +169,10 @@ export function NoteViewer({
   page?: number;
   /** Words to mark (from a search). */
   highlight?: string[];
+  /** The quick check for this note (a student's chapter note), and their last score. */
+  quiz?: { book: string; slot: string; last?: { s: number; n: number } };
+  /** A quick check finished: right answers, out of how many. */
+  onQuiz?: (right: number, of: number) => void;
 }) {
   // `token` is the sign-in the reader sends with the file request: a student's PDF link only opens with it.
   const [state, setState] = useState<(Ticket & { data?: ArrayBuffer }) | null>(null);
@@ -175,9 +182,13 @@ export function NoteViewer({
   // PDFs open in our own reader (zoom works everywhere); the browser's viewer is the fallback.
   const [pdfFailed, setPdfFailed] = useState(false);
   const onPdfFail = useCallback(() => setPdfFailed(true), []);
+  // The quick check is offered once they reach the last page.
+  const [atEnd, setAtEnd] = useState(false);
+  const [checking, setChecking] = useState(false);
   // Remember the page, so Notes can offer "Continue reading" next time.
   const onPage = useCallback(
     (p: number, total: number) => {
+      if (total > 0 && p >= total) setAtEnd(true);
       savePosition(noteId, p, total);
       setActivityNotePage(noteId, p, total);
     },
@@ -426,7 +437,22 @@ export function NoteViewer({
         ) : (
           <iframe src={state.url} title={title} className="h-full w-full rounded-field border border-hairline bg-surface" />
         )}
+        {checking && quiz && (
+          <QuickCheck book={quiz.book} slot={quiz.slot} onDone={(r, n) => onQuiz?.(r, n)} onClose={() => setChecking(false)} />
+        )}
       </div>
+      {/* At the end of the note (or straight away for a file with no pages): the quick check. */}
+      {quiz && state && !error && !checking && (atEnd || !(isPdf && !pdfFailed)) && (
+        <div className="flex shrink-0 animate-fade-up items-center gap-3 border-t border-hairline bg-surface px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-8">
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold text-ink">{quiz.last ? "Quick check again?" : "Finished? Quick check"}</span>
+            <span className="block text-sm text-ink-3">{quiz.last ? `Last time ${quiz.last.s} of ${quiz.last.n}. Five new questions.` : "Five questions on this chapter, about two minutes."}</span>
+          </span>
+          <button type="button" onClick={() => setChecking(true)} className={buttonClasses({ size: "sm", className: "shrink-0" })}>
+            {quiz.last ? "Try again" : "Start"}
+          </button>
+        </div>
+      )}
     </div>,
     document.body,
   );

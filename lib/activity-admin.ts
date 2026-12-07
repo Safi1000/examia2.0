@@ -49,7 +49,7 @@ export function useActivity(from: string, db: Database, studentId?: string): Act
 }
 
 /** Preview only: believable sample activity, the same every load. */
-function demoActivity(db: Database, from: string, only?: string): Record<string, StudentActivity> {
+export function demoActivity(db: Database, from: string, only?: string): Record<string, StudentActivity> {
   const today = pkDate(Date.now());
   const out: Record<string, StudentActivity> = {};
   const noteIds = db.notes.map((n) => n.id);
