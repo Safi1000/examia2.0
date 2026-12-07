@@ -8,15 +8,45 @@
  *   2. a catch-up window: "Open all recordings to students for 48 hours", which
  *      covers every recording from classes on or before the day it was pressed;
  *   3. its own "Open for 48 hours" from the Recordings page.
- * "Close now" on one recording beats all three until it is opened again.
+ *   4. a catch-up for ONE student ("Give past recordings" on the Recordings
+ *      page): every recording of that student's levels up to that day.
+ * "Close now" on one recording beats all of these until it is opened again.
+ * A student whose recordings are switched off (students.off) sees none at all,
+ * in any window: the portal hides them (in-person students, mostly).
  *
  * The state lives in one private JSON file (Storage bucket "teacher",
  * recordings.json), written only by app/api/recordings with the server key.
  * No database change.
  */
 
-/** How long "Open all recordings" and "Open for 48 hours" keep a recording open. */
+/** How long "Open for 48 hours" on one recording keeps it open, and the catch-up's first choice. */
 export const CATCH_UP_HOURS = 48;
+/** The lengths Hamza can pick for a catch-up (everyone, or one student). */
+export const CATCH_UP_CHOICES = [
+  { hours: 24, label: "1 day" },
+  { hours: 48, label: "2 days" },
+  { hours: 72, label: "3 days" },
+  { hours: 168, label: "1 week" },
+  { hours: 336, label: "2 weeks" },
+] as const;
+export const catchUpLabel = (hours: number) => CATCH_UP_CHOICES.find((c) => c.hours === hours)?.label ?? `${hours} hours`;
+export const okHours = (h: unknown): h is number => CATCH_UP_CHOICES.some((c) => c.hours === h);
+
+/** One student's own catch-up: like the catch-up, for their levels only. */
+export interface StudentRun {
+  startedAt: number;
+  endsAt: number;
+  upTo: string;
+  /** Every recording it covers (slot keys), so the 15-minute job keeps them open. */
+  keys: string[];
+  todo: Array<{ k: string; f: string }>;
+  failed: Record<string, { f: string; why: string }>;
+}
+export interface StudentAccess {
+  /** Recordings switched off for this student. */
+  off?: boolean;
+  run?: StudentRun | null;
+}
 /** Hamza is reminded to give older recordings new links after this many days. */
 export const REFRESH_EVERY_DAYS = 30;
 
@@ -48,9 +78,24 @@ export interface AccessFile {
   shared: Record<string, { f: string; tries?: number }>;
   /** When older recordings last got new links. */
   refreshedAt: number | null;
+  /** Per student (by student id): recordings off, or their own catch-up. */
+  students: Record<string, StudentAccess>;
 }
 
-export const emptyAccess = (): AccessFile => ({ v: 1, catchUp: null, lastCatchUp: null, overrides: {}, shared: {}, refreshedAt: null });
+export const emptyAccess = (): AccessFile => ({ v: 1, catchUp: null, lastCatchUp: null, overrides: {}, shared: {}, refreshedAt: null, students: {} });
+
+function cleanRun(v: unknown): StudentRun | null {
+  const r = v as Partial<StudentRun> | null;
+  if (!r || typeof r !== "object" || typeof r.endsAt !== "number" || typeof r.upTo !== "string") return null;
+  return {
+    startedAt: typeof r.startedAt === "number" ? r.startedAt : 0,
+    endsAt: r.endsAt,
+    upTo: r.upTo,
+    keys: Array.isArray(r.keys) ? r.keys.filter((k) => typeof k === "string") : [],
+    todo: Array.isArray(r.todo) ? r.todo.filter((t) => t && typeof t.k === "string" && typeof t.f === "string") : [],
+    failed: r.failed && typeof r.failed === "object" ? r.failed : {},
+  };
+}
 
 /** A tidy copy of whatever was stored, so a bad file can never break a page. */
 export function cleanAccess(v: unknown): AccessFile {
@@ -72,6 +117,15 @@ export function cleanAccess(v: unknown): AccessFile {
   if (x.overrides && typeof x.overrides === "object") for (const [k, n] of Object.entries(x.overrides)) if (typeof n === "number") out.overrides[k] = n;
   if (x.shared && typeof x.shared === "object") for (const [k, s] of Object.entries(x.shared)) if (s && typeof s.f === "string") out.shared[k] = { f: s.f, ...(s.tries ? { tries: num(s.tries) } : {}) };
   out.refreshedAt = typeof x.refreshedAt === "number" ? x.refreshedAt : null;
+  if (x.students && typeof x.students === "object")
+    for (const [id, v] of Object.entries(x.students)) {
+      if (!v || typeof v !== "object") continue;
+      const one: StudentAccess = {};
+      if (v.off === true) one.off = true;
+      const run = cleanRun(v.run);
+      if (run) one.run = run;
+      if (one.off || one.run) out.students[id] = one;
+    }
   return out;
 }
 
@@ -83,9 +137,30 @@ export interface AccessView {
   overrides: Record<string, number>;
   /** In the catch-up, but Google would not open it: never shown as open. */
   hidden: string[];
+  /** Students only: their own catch-up, if one is running. */
+  own?: { until: number; upTo: string; hidden: string[] } | null;
+  /** Students only: Hamza switched their recordings off. */
+  off?: boolean;
 }
 
 export const noAccess: AccessView = { catchUpUntil: null, upTo: null, overrides: {}, hidden: [] };
+
+/** One student's part, added to the shared view (the student route, and the teacher's preview). */
+export function studentView(a: AccessFile, studentId: string, now: number): Pick<AccessView, "own" | "off"> {
+  const s = a.students[studentId];
+  const run = s?.run && s.run.endsAt > now ? s.run : null;
+  return {
+    off: !!s?.off,
+    own: run ? { until: run.endsAt, upTo: run.upTo, hidden: [...Object.keys(run.failed), ...run.todo.map((t) => t.k)] } : null,
+  };
+}
+
+/** Until when any student's own catch-up keeps this recording open (0 = none). For the server's closing job. */
+export function studentHold(a: AccessFile, key: string, now: number): number {
+  let until = 0;
+  for (const s of Object.values(a.students)) if (s.run && s.run.endsAt > now && s.run.keys.includes(key)) until = Math.max(until, s.run.endsAt);
+  return until;
+}
 
 export function viewOf(a: AccessFile, now: number): AccessView {
   const running = a.catchUp && a.catchUp.endsAt > now ? a.catchUp : null;
@@ -102,11 +177,13 @@ export function viewOf(a: AccessFile, now: number): AccessView {
  * `normalClose` is its own 48 hours (0 if unknown or long past).
  */
 export function openUntil(key: string, date: string, normalClose: number, v: AccessView, now: number): number {
-  const own = v.overrides[key];
-  if (own === 0) return 0; // closed by hand
+  if (v.off) return 0; // this student's recordings are switched off
+  const one = v.overrides[key];
+  if (one === 0) return 0; // closed by hand
   let until = normalClose > now ? normalClose : 0;
-  if (own && own > now) until = Math.max(until, own);
+  if (one && one > now) until = Math.max(until, one);
   if (v.catchUpUntil && v.catchUpUntil > now && v.upTo && date <= v.upTo && !v.hidden.includes(key)) until = Math.max(until, v.catchUpUntil);
+  if (v.own && v.own.until > now && date <= v.own.upTo && !v.own.hidden.includes(key)) until = Math.max(until, v.own.until);
   return until;
 }
 

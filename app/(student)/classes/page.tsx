@@ -13,7 +13,7 @@ import { anythingOpen, useRecordingRows, useStudentAccess, type RecordingRow } f
 import { openUntil } from "@/lib/recording-access";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RecordingPlayer } from "@/components/student/RecordingPlayer";
-import { driveFileId, watchPatch } from "@/lib/watch";
+import { driveFileId, playsBetterInDrive, watchPatch } from "@/lib/watch";
 import { cn } from "@/lib/cn";
 import { subjectsAtLevel } from "@/lib/levels";
 import { PageHeader, SectionTitle } from "@/components/student/PortalKit";
@@ -58,7 +58,8 @@ export default function ClassesPage() {
   const watch = (e: React.MouseEvent, key: string, url: string, title: string, sub: string) => {
     updateProfile(watchPatch(key, 0));
     const fileId = driveFileId(url);
-    if (!fileId || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    // iPhone and iPad: the link opens Google Drive itself (see playsBetterInDrive).
+    if (!fileId || e.metaKey || e.ctrlKey || e.shiftKey || playsBetterInDrive()) return;
     e.preventDefault();
     setPlaying({ key, fileId, url, title, sub });
   };
@@ -94,7 +95,7 @@ export default function ClassesPage() {
   if (!slots.length) for (let i = 0; i < 7 && !isClassDay(day); i++) day = addDays(day, 1);
 
   // Hamza can open older recordings for a while (a catch-up window, or one recording).
-  const access = useStudentAccess();
+  const access = useStudentAccess(session?.studentId ?? null);
   const olderOpen = !!student && anythingOpen(access, nowMs);
   const { rows: olderRows } = useRecordingRows(olderOpen);
 
@@ -102,7 +103,7 @@ export default function ClassesPage() {
   // the last few days' classes (each open 48 hours after it ends) and older
   // classes Hamza has opened (a catch-up window, or one recording).
   const recordings = (() => {
-    if (!student) return [];
+    if (!student || access.off) return [];
     // Each of my classes, and when it ended (its recording closes 48 hours later).
     const ended = new Map<string, number>();
     for (let d = from; d <= today; d = addDays(d, 1))
@@ -157,8 +158,10 @@ export default function ClassesPage() {
     if (!r?.url) return;
     updateProfile(watchPatch(want, 0));
     const fileId = driveFileId(r.url);
+    // iPhone and iPad: straight to Google Drive, which plays the whole class.
+    if (fileId && playsBetterInDrive()) window.location.assign(r.url);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (fileId) setPlaying({ key: want, fileId, url: r.url, title: r.subject, sub: dayName(r.date) });
+    else if (fileId) setPlaying({ key: want, fileId, url: r.url, title: r.subject, sub: dayName(r.date) });
     else window.open(r.url, "_blank", "noopener,noreferrer");
   }, [recordings, updateProfile]);
 
@@ -225,6 +228,12 @@ export default function ClassesPage() {
         )}
       </section>
 
+      {access.off ? (
+        <section>
+          <SectionTitle>Recordings</SectionTitle>
+          <p className="surface-quiet rounded-card p-5 text-base text-ink-2 sm:p-6">Recordings aren&apos;t switched on for you. If you need one, message me and I&apos;ll open it.</p>
+        </section>
+      ) : (
       <RecordingList
         items={recordings}
         recentCount={recentCount}
@@ -234,6 +243,7 @@ export default function ClassesPage() {
         watched={watched}
         onWatch={watch}
       />
+      )}
       {playing && <RecordingPlayer fileId={playing.fileId} url={playing.url} title={playing.title} sub={playing.sub} onTime={addTime} onClose={closePlayer} />}
       </div>
     </div>

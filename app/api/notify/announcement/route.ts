@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { notifyAnnouncement, pushReady } from "@/lib/push-server";
+import { notifyAnnouncement, notifyChosen, pushReady } from "@/lib/push-server";
 
 /** Hamza chose to send a notice to phones too (quiet rules apply). Admin only. */
 export const runtime = "nodejs";
@@ -19,9 +19,15 @@ export async function POST(req: NextRequest) {
   if (meta?.role !== "admin" || meta.staff === "ta") {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
-  const { id, cohortId, text } = ((await req.json().catch(() => null)) ?? {}) as { id?: string; cohortId?: string | null; text?: string };
+  const { id, cohortId, text, studentIds } = ((await req.json().catch(() => null)) ?? {}) as { id?: string; cohortId?: string | null; text?: string; studentIds?: unknown };
   if (typeof id !== "string" || !/^[\w-]{1,64}$/.test(id) || typeof text !== "string" || !text.trim()) return NextResponse.json({ error: "bad request" }, { status: 400 });
   try {
+    // Chosen students (or online only, in person only): just their phones.
+    if (Array.isArray(studentIds)) {
+      const ids = studentIds.filter((x): x is string => typeof x === "string" && /^[\w-]{1,64}$/.test(x)).slice(0, 2000);
+      const { sent, quiet } = await notifyChosen(id, ids, text.trim().slice(0, 2000));
+      return NextResponse.json({ sent, quiet: !!quiet });
+    }
     // Only the first lines reach a phone anyway; the rest is never needed here.
     const { sent, held } = await notifyAnnouncement(id, typeof cohortId === "string" ? cohortId : null, text.trim().slice(0, 2000));
     return NextResponse.json({ sent, held: !!held });

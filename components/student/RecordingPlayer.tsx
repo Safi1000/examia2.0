@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 
@@ -25,6 +25,8 @@ export function RecordingPlayer({
   onClose: () => void;
 }) {
   const pending = useRef(0);
+  // "Reload" gives Drive's player a fresh start when it stalls.
+  const [round, setRound] = useState(0);
   const send = useRef(onTime);
   useEffect(() => {
     send.current = onTime;
@@ -72,17 +74,28 @@ export function RecordingPlayer({
           <span className="block truncate text-base font-semibold text-ink">{title}</span>
           <span className="block truncate text-sm text-ink-3">{sub}</span>
         </span>
-        <button
-          type="button"
-          autoFocus
-          onClick={onClose}
-          className={buttonClasses({ variant: "secondary", size: "sm", className: "shrink-0" })}
-        >
-          <Icon.Close className="h-4 w-4" /> Close
-        </button>
+        <span className="flex shrink-0 items-center gap-2">
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClasses({ variant: "secondary", size: "sm", className: "max-sm:hidden" })}
+          >
+            <Icon.NewTab className="h-4 w-4" /> Open in Google Drive
+          </a>
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            className={buttonClasses({ variant: "secondary", size: "sm" })}
+          >
+            <Icon.Close className="h-4 w-4" /> Close
+          </button>
+        </span>
       </div>
       <div className="relative min-h-0 flex-1">
         <iframe
+          key={round}
           src={`https://drive.google.com/file/d/${fileId}/preview`}
           title={`${title} recording`}
           allow="autoplay; fullscreen; picture-in-picture"
@@ -93,10 +106,15 @@ export function RecordingPlayer({
         <div className="absolute right-0 top-0 h-14 w-14" aria-hidden />
       </div>
       <p className="bg-bg px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-center text-sm text-ink-3 sm:px-6">
-        Not playing?{" "}
-        <a href={url} target="_blank" rel="noreferrer" className="font-semibold text-ink-2 underline">
-          Open it in Google Drive
+        Stopped or not playing?{" "}
+        <button type="button" onClick={() => setRound((n) => n + 1)} className="min-h-11 font-semibold text-ink-2 underline">
+          Reload
+        </button>{" "}
+        or{" "}
+        <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-ink-2 underline">
+          watch it in Google Drive
         </a>
+        , where the whole class plays.
       </p>
     </div>
   );

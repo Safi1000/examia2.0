@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { serviceClient } from "@/lib/push-server";
 import { readAccess } from "@/lib/recordings-server";
-import { noAccess, splitKey, viewOf } from "@/lib/recording-access";
+import { noAccess, splitKey, studentView, viewOf } from "@/lib/recording-access";
 
 /**
  * GET (a signed-in, current student): whether a catch-up window is open and
@@ -52,14 +52,19 @@ export async function GET(req: NextRequest) {
   const mine = new Set(levels);
 
   try {
-    const v = viewOf(await readAccess(sb), Date.now());
+    const now = Date.now();
+    const a = await readAccess(sb);
+    const v = viewOf(a, now);
     const keep = (k: string) => mine.has(splitKey(k).classId);
+    const me = studentView(a, st.id as string, now);
     return NextResponse.json(
       {
         catchUpUntil: v.catchUpUntil,
         upTo: v.upTo,
         overrides: Object.fromEntries(Object.entries(v.overrides).filter(([k]) => keep(k))),
         hidden: v.hidden.filter(keep),
+        own: me.own ? { ...me.own, hidden: me.own.hidden.filter(keep) } : null,
+        off: me.off,
       },
       { headers: noStore },
     );

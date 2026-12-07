@@ -6,7 +6,7 @@ import { DEMO } from "@/lib/demo";
 import { useDatabase } from "@/lib/data/store";
 import type { Database } from "@/lib/data/seed";
 import { addDays, levelOf, pkDate, slotKey, subjectOf } from "@/lib/timetable";
-import { CATCH_UP_HOURS, cleanAccess, noAccess, splitKey, viewOf, type AccessFile, type AccessView } from "@/lib/recording-access";
+import { CATCH_UP_HOURS, cleanAccess, noAccess, splitKey, studentView, viewOf, type AccessFile, type AccessView } from "@/lib/recording-access";
 
 /**
  * The browser side of recordings beyond the last few days: every recording so
@@ -136,7 +136,14 @@ export interface TeacherAccess {
   shared: string[];
   stuck: string[];
   refreshedAt: number | null;
+  /** Per student: recordings switched off, and their own catch-up. */
+  students: Record<string, StudentState>;
 }
+export interface StudentState {
+  off: boolean;
+  run: { endsAt: number; total: number; waiting: number; failed: number } | null;
+}
+export type ActBody = { key?: string; keys?: string[]; hours?: number; studentId?: string; on?: boolean };
 export type TeacherResult = TeacherAccess & {
   closing?: number;
   closed?: boolean;
@@ -168,11 +175,17 @@ function teacherOf(a: AccessFile, nowMs: number): TeacherAccess {
     shared: Object.keys(a.shared),
     stuck: [],
     refreshedAt: a.refreshedAt,
+    students: Object.fromEntries(
+      Object.entries(a.students).map(([id, s]) => {
+        const r = s.run && s.run.endsAt > nowMs ? s.run : null;
+        return [id, { off: !!s.off, run: r ? { endsAt: r.endsAt, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
+      }),
+    ),
   };
 }
 
 /** The demo's pretend server: same answers, nothing leaves the browser. */
-function demoAct(action: string, body: { key?: string; keys?: string[] }, total: number): TeacherResult {
+function demoAct(action: string, body: ActBody, total: number): TeacherResult {
   const now = Date.now();
   const a = demoAccess(now);
   if (a.catchUp && a.catchUp.endsAt <= now) {
@@ -181,7 +194,7 @@ function demoAct(action: string, body: { key?: string; keys?: string[] }, total:
   }
   const extra: Partial<TeacherResult> = {};
   if (action === "catchup-start" && !a.catchUp) {
-    a.catchUp = { startedAt: now, endsAt: now + CATCH_UP_HOURS * 3_600_000, upTo: pkDate(now), total, todo: [], failed: {} };
+    a.catchUp = { startedAt: now, endsAt: now + (body.hours ?? CATCH_UP_HOURS) * 3_600_000, upTo: pkDate(now), total, todo: [], failed: {} };
     for (const [k, v] of Object.entries(a.overrides)) if (v === 0) delete a.overrides[k];
   }
   if (action === "catchup-close" && a.catchUp) {
@@ -193,6 +206,23 @@ function demoAct(action: string, body: { key?: string; keys?: string[] }, total:
   if (action === "close" && body.key) {
     a.overrides[body.key] = 0;
     extra.closed = true;
+  }
+  const sid = body.studentId;
+  if (sid && action === "student-set") {
+    const s = a.students[sid] ?? {};
+    if (body.on) delete s.off;
+    else {
+      s.off = true;
+      delete s.run;
+    }
+    if (s.off || s.run) a.students[sid] = s;
+    else delete a.students[sid];
+  }
+  if (sid && action === "student-open") a.students[sid] = { run: { startedAt: now, endsAt: now + (body.hours ?? CATCH_UP_HOURS) * 3_600_000, upTo: pkDate(now), keys: Array.from({ length: total }, (_, i) => `demo-${i}`), todo: [], failed: {} } };
+  if (sid && action === "student-close" && a.students[sid]) {
+    delete a.students[sid].run;
+    if (!a.students[sid].off) delete a.students[sid];
+    extra.closing = 0;
   }
   if (action === "delete") extra.binned = true;
   if (action === "folder") extra.folderUrl = "https://drive.google.com/drive/my-drive";
@@ -231,7 +261,7 @@ export function useTeacherAccess() {
   }, [load]);
 
   /** One button press. `total` is only used by the demo. */
-  const act = useCallback(async (action: string, body: { key?: string; keys?: string[] } = {}, total = 0): Promise<TeacherResult> => {
+  const act = useCallback(async (action: string, body: ActBody = {}, total = 0): Promise<TeacherResult> => {
     if (DEMO) {
       const r = demoAct(action, body, total);
       setState(r);
@@ -255,16 +285,18 @@ export function useTeacherAccess() {
   return { state, error, reload: load, act };
 }
 
-const emptyTeacher: TeacherAccess = { ready: false, view: noAccess, catchUp: null, lastCatchUp: null, shared: [], stuck: [], refreshedAt: null };
+const emptyTeacher: TeacherAccess = { ready: false, view: noAccess, catchUp: null, lastCatchUp: null, shared: [], stuck: [], refreshedAt: null, students: {} };
 
 // ---- Student: is a window open for me? ------------------------------------------
 
 /** The student's own part of the open and closed state (refreshed every few minutes). */
-export function useStudentAccess(): AccessView {
+export function useStudentAccess(studentId?: string | null): AccessView {
   const [view, setView] = useState<AccessView>(noAccess);
   const load = useCallback(async () => {
     if (DEMO) {
-      setView(viewOf(demoAccess(Date.now()), Date.now()));
+      const now = Date.now();
+      const a = demoAccess(now);
+      setView({ ...viewOf(a, now), ...(studentId ? studentView(a, studentId, now) : {}) });
       return;
     }
     try {
@@ -274,9 +306,9 @@ export function useStudentAccess(): AccessView {
         return;
       }
       const j = (await res.json()) as AccessView;
-      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [] });
+      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off });
     } catch {}
-  }, []);
+  }, [studentId]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
@@ -293,6 +325,6 @@ export function useStudentAccess(): AccessView {
 
 /** True when any window or single opening could show this student an older recording. */
 export const anythingOpen = (v: AccessView, nowMs: number) =>
-  (!!v.catchUpUntil && v.catchUpUntil > nowMs) || Object.values(v.overrides).some((t) => t > nowMs);
+  !v.off && ((!!v.catchUpUntil && v.catchUpUntil > nowMs) || (!!v.own && v.own.until > nowMs) || Object.values(v.overrides).some((t) => t > nowMs));
 
 export { splitKey };

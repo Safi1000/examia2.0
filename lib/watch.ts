@@ -34,3 +34,14 @@ export function watchLabel(sec: number | undefined) {
   if (m < 60) return `${m} min`;
   return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
 }
+
+/**
+ * iPhone and iPad (iPadOS says it is a Mac, so touch is checked too). Safari
+ * there blocks the cookies Google Drive's embedded player needs, so a long
+ * class stops after a few minutes inside the portal: these open the
+ * recording in Google Drive itself (its app, if installed), which plays it all.
+ */
+export function playsBetterInDrive(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}

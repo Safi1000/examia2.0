@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { LEVEL_LABEL, RECORDING_HOURS, addDays, at, levelOf, pkDate, setSchedule, slotsOn, subjectOf } from "@/lib/timetable";
 import { loadSchedule } from "@/lib/schedule-server";
 import { RECORDINGS_ROOT, closeLinkSharing, copyIntoAccount, copyRecording, driveFreeBytes, fileIdOf, fileInto, moveToReplaced, openLinkSharing, ownedFolderIds, ownedVideos, trashFile } from "@/lib/google";
-import { CATCH_UP_HOURS, cleanAccess, emptyAccess, openUntil, splitKey, viewOf, type AccessFile } from "@/lib/recording-access";
+import { CATCH_UP_HOURS, cleanAccess, emptyAccess, openUntil, splitKey, studentHold, viewOf, type AccessFile, type StudentRun } from "@/lib/recording-access";
 
 /**
  * Server side of the Recordings page (see lib/recording-access.ts for the
@@ -130,7 +130,7 @@ const short = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice
  * Start "Open all recordings to students for 48 hours". Safe to press twice: a
  * window that is already running is kept as it is (same end time).
  */
-export async function startCatchUp(sb: Sb, now: number) {
+export async function startCatchUp(sb: Sb, now: number, hours = CATCH_UP_HOURS) {
   const rows = await recordingRows(sb);
   return mutateAccess(sb, (a) => {
     if (a.catchUp && a.catchUp.endsAt > now) return;
@@ -142,7 +142,7 @@ export async function startCatchUp(sb: Sb, now: number) {
     const failed: Record<string, { f: string; why: string }> = {};
     // A pasted link that isn't a Drive file can't be opened from here.
     for (const r of rows) if (!fileIdOf(r.url)) failed[r.key] = { f: "", why: "Not a Google Drive file link" };
-    a.catchUp = { startedAt: now, endsAt: now + CATCH_UP_HOURS * 3_600_000, upTo: pkDate(now), total: rows.length, todo, failed };
+    a.catchUp = { startedAt: now, endsAt: now + hours * 3_600_000, upTo: pkDate(now), total: rows.length, todo, failed };
     // "Open all" means all: recordings closed by hand earlier are included again.
     for (const [k, v] of Object.entries(a.overrides)) if (v === 0) delete a.overrides[k];
   });
@@ -286,9 +286,12 @@ export async function sweepAccess(sb: Sb, token: string, now: number, budgetMs =
   const start = Date.now();
   let a = await readAccess(sb);
   // Nothing open from this page and nothing to tidy: the usual case, no extra work.
-  if (!a.catchUp && !Object.keys(a.shared).length && !Object.values(a.overrides).some((v) => v > 0)) return { access: a, closed: 0, stuck: 0, left: 0 };
+  const runs = Object.entries(a.students).filter(([, s]) => s.run);
+  if (!a.catchUp && !runs.length && !Object.keys(a.shared).length && !Object.values(a.overrides).some((v) => v > 0)) return { access: a, closed: 0, stuck: 0, left: 0 };
   // A running catch-up the page didn't finish opening: carry on here.
   if (a.catchUp && a.catchUp.endsAt > now && a.catchUp.todo.length) a = await continueCatchUp(sb, token, now, budgetMs / 2, 8);
+  // The same for one student's catch-up.
+  for (const [id, s] of runs) if (s.run && s.run.endsAt > now && s.run.todo.length && Date.now() - start < budgetMs / 2) a = await continueStudent(sb, token, id, now, budgetMs / 4, 8);
 
   const normal = await normalCloser(sb, now);
   const view = viewOf(a, now);
@@ -297,6 +300,8 @@ export async function sweepAccess(sb: Sb, token: string, now: number, budgetMs =
   for (const [k, s] of Object.entries(a.shared)) {
     if (Date.now() - start > budgetMs) break;
     if (openUntil(k, splitKey(k).date, normal(k), view, now) > now) continue;
+    // One student's own catch-up still needs it (unless it was closed by hand).
+    if (a.overrides[k] !== 0 && studentHold(a, k, now) > now) continue;
     // Still in its own 48 hours: those are the normal automation's to close.
     if (a.overrides[k] !== 0 && normal(k) > now) {
       closed.push(k); // just stop tracking it here
@@ -318,8 +323,14 @@ export async function sweepAccess(sb: Sb, token: string, now: number, budgetMs =
       x.catchUp = null;
     }
     for (const [k, v] of Object.entries(x.overrides)) if (v > 0 && v <= now) delete x.overrides[k];
+    // Finished student catch-ups go; a student kept only for "off" stays.
+    for (const [id, st] of Object.entries(x.students)) {
+      if (st.run && st.run.endsAt <= now) delete st.run;
+      if (!st.off && !st.run) delete x.students[id];
+    }
   });
-  return { access: after, closed: closed.length, stuck: stuck.length, left: Object.keys(after.shared).filter((k) => openUntil(k, splitKey(k).date, normal(k), viewOf(after, now), now) <= now).length };
+  const stillHeld = (k: string) => openUntil(k, splitKey(k).date, normal(k), viewOf(after, now), now) > now || (after.overrides[k] !== 0 && studentHold(after, k, now) > now);
+  return { access: after, closed: closed.length, stuck: stuck.length, left: Object.keys(after.shared).filter((k) => !stillHeld(k)).length };
 }
 
 /**
@@ -329,7 +340,115 @@ export async function sweepAccess(sb: Sb, token: string, now: number, budgetMs =
  */
 export function heldOpen(a: AccessFile | null, key: string, date: string, now: number) {
   if (!a) return false;
+  if (a.overrides[key] !== 0 && studentHold(a, key, now) > now) return true;
   return openUntil(key, date, 0, viewOf(a, now), now) > now;
+}
+
+// ---- One student ------------------------------------------------------------------
+
+/** A student's levels: their own, or their cohort's when none are set (the database's student_in_level rule). */
+export async function studentLevels(sb: Sb, studentId: string): Promise<{ levels: Set<string>; cohortId: string | null } | null> {
+  const { data: st } = await sb.from("students").select("id,cohort_id").eq("id", studentId).maybeSingle();
+  if (!st?.id) return null;
+  const { data: own } = await sb.from("student_classes").select("class_id").eq("student_id", st.id);
+  let levels = (own ?? []).map((r) => r.class_id as string);
+  if (!levels.length && st.cohort_id) {
+    const { data: cc } = await sb.from("cohort_classes").select("class_id").eq("cohort_id", st.cohort_id);
+    levels = (cc ?? []).map((r) => r.class_id as string);
+  }
+  return { levels: new Set(levels), cohortId: (st.cohort_id as string | null) ?? null };
+}
+
+/** Recordings on or off for one student. Off also ends their own catch-up. */
+export function setStudentOff(sb: Sb, studentId: string, off: boolean) {
+  return mutateAccess(sb, (a) => {
+    const s = a.students[studentId] ?? {};
+    if (off) {
+      s.off = true;
+      if (s.run) s.run.endsAt = Math.min(s.run.endsAt, Date.now());
+    } else delete s.off;
+    if (s.off || s.run) a.students[studentId] = s;
+    else delete a.students[studentId];
+  });
+}
+
+/**
+ * "Give past recordings" to one student: every recording of their levels so
+ * far, open to them for `hours`. Pressing again restarts it with the new length.
+ */
+export async function startStudent(sb: Sb, studentId: string, now: number, hours: number) {
+  const who = await studentLevels(sb, studentId);
+  if (!who) throw new Error("This student isn't in the portal any more.");
+  if (!who.levels.size) throw new Error("This student has no level yet. Add their level and subjects on Students first.");
+  const rows = (await recordingRows(sb)).filter((r) => who.levels.has(r.classId));
+  if (!rows.length) throw new Error("There are no recordings for this student's level yet.");
+  return mutateAccess(sb, (a) => {
+    const failed: StudentRun["failed"] = {};
+    for (const r of rows) if (!fileIdOf(r.url)) failed[r.key] = { f: "", why: "Not a Google Drive file link" };
+    const run: StudentRun = {
+      startedAt: now,
+      endsAt: now + hours * 3_600_000,
+      upTo: pkDate(now),
+      keys: rows.map((r) => r.key),
+      // Already open to everyone right now: nothing to do in Drive, but still recorded in keys.
+      todo: rows.flatMap((r) => {
+        const f = fileIdOf(r.url);
+        return f && !a.shared[r.key] ? [{ k: r.key, f }] : [];
+      }),
+      failed,
+    };
+    a.students[studentId] = { ...(a.students[studentId] ?? {}), run };
+    delete a.students[studentId].off;
+  });
+}
+
+/** Open the next batch of one student's catch-up in Drive. */
+export async function continueStudent(sb: Sb, token: string, studentId: string, now: number, budgetMs = BUDGET_MS, batch = BATCH) {
+  const start = Date.now();
+  const a = await readAccess(sb);
+  const run = a.students[studentId]?.run;
+  if (!run || run.endsAt <= now || !run.todo.length) return a;
+  const done: string[] = [];
+  const failed: StudentRun["failed"] = {};
+  for (const t of run.todo.slice(0, batch)) {
+    if (Date.now() - start > budgetMs) break;
+    try {
+      await openLinkSharing(token, t.f);
+      done.push(t.k);
+    } catch (e) {
+      failed[t.k] = { f: t.f, why: short(e) };
+    }
+  }
+  const fileOf = new Map(run.todo.map((t) => [t.k, t.f]));
+  return mutateAccess(sb, (x) => {
+    const r = x.students[studentId]?.run;
+    if (!r || r.startedAt !== run.startedAt) return;
+    const handled = new Set([...done, ...Object.keys(failed)]);
+    r.todo = r.todo.filter((t) => !handled.has(t.k));
+    Object.assign(r.failed, failed);
+    for (const k of done) x.shared[k] = { f: fileOf.get(k)! };
+  });
+}
+
+/** "Try again" on one student's catch-up. */
+export function retryStudent(sb: Sb, studentId: string, now: number) {
+  return mutateAccess(sb, (a) => {
+    const r = a.students[studentId]?.run;
+    if (!r || r.endsAt <= now) return;
+    for (const [k, v] of Object.entries(r.failed)) {
+      if (!v.f) continue;
+      r.todo.push({ k, f: v.f });
+      delete r.failed[k];
+    }
+  });
+}
+
+/** End one student's catch-up now (the sharing closes in the sweep that follows). */
+export function endStudent(sb: Sb, studentId: string, now: number) {
+  return mutateAccess(sb, (a) => {
+    const r = a.students[studentId]?.run;
+    if (r && r.endsAt > now) r.endsAt = now;
+  });
 }
 
 // ---- New links ------------------------------------------------------------------

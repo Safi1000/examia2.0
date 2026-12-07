@@ -34,6 +34,7 @@ import { studentSubjects } from "@/components/student/Welcome";
 import { displayName } from "@/lib/display-name";
 import { cn } from "@/lib/cn";
 import { DEMO } from "@/lib/demo";
+import { useStudentAccess } from "@/lib/recordings";
 import { FocusOnThis } from "@/components/student/FocusOnThis";
 import { IslandHeader } from "@/components/student/IslandHeader";
 import { overallTarget } from "@/components/student/targets";
@@ -77,6 +78,8 @@ export default function DashboardPage() {
   // for a class recording still open from a class they weren't in. Read once, not polled.
   const todayPk = pkDate(nowMs);
   const { links: recLinks, joins: myJoins } = useClassLinks(addDays(todayPk, -3), todayPk, true, false);
+  // Hamza can switch a student's recordings off (in-person students, mostly): then Home never offers one.
+  const recAccess = useStudentAccess(session?.studentId ?? null);
 
   const due = useMemo(() => (student ? dueFor(db, student, nowMs) : null), [db, student, nowMs]);
   const tests = { open: due?.openTests ?? [], next: due?.nextTest ?? null };
@@ -142,6 +145,7 @@ export default function DashboardPage() {
       const key = slotKey(sl);
       const closes = sl.endMs + RECORDING_HOURS * 3_600_000;
       return (
+        !recAccess.off &&
         sl.endMs <= nowMs &&
         closes > nowMs &&
         sl.startMs >= joinedMs(student) &&

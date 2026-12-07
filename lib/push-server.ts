@@ -319,6 +319,26 @@ export async function notifyAnnouncement(id: string, cohortId: string | null, te
   return { sent: await deliver(sb, announcementItems(who, id, cohortId, text)) };
 }
 
+/**
+ * A message Hamza sent to chosen students (or online only, or in person only):
+ * one short notification to just those phones. At night it doesn't buzz
+ * (they still see it in the portal's notifications).
+ */
+export async function notifyChosen(ref: string, studentIds: string[], text: string): Promise<{ sent: number; quiet?: boolean }> {
+  if (!pushReady() || !studentIds.length) return { sent: 0 };
+  if (isQuietHours()) return { sent: 0, quiet: true };
+  const sb = serviceClient();
+  const want = new Set(studentIds);
+  const who = (await reachableStudents(sb)).filter((s) => want.has(s.id));
+  const body = text.length > 140 ? `${text.slice(0, 137).trimEnd()}…` : text;
+  return {
+    sent: await deliver(
+      sb,
+      who.map((s) => ({ studentId: s.id, kind: "news" as const, refs: [`msg:${ref}`], title: "A note from Hamza", body, url: "/notifications", tag: `msg-${ref}`, priority: -2 })),
+    ),
+  };
+}
+
 function announcementItems(who: Reach[], id: string, cohortId: string | null, text: string): Item[] {
   const body = text.length > 140 ? `${text.slice(0, 137).trimEnd()}…` : text;
   return who

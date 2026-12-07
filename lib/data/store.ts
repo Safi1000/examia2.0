@@ -3258,6 +3258,52 @@ class Store {
       return null;
     }
   }
+  /**
+   * A message to chosen students only (a list Hamza ticked, or online only, or
+   * in person only): it lands in each one's notifications, as a note from
+   * Hamza, and optionally on their phones. Not a pinned notice on Home.
+   * Returns phones reached, "night" (didn't buzz), or null (couldn't go out).
+   */
+  async messageStudents(studentIds: string[], text: string, toPhones = false): Promise<number | "night" | null> {
+    const ids = [...new Set(studentIds)];
+    if (!ids.length) return null;
+    const ref = genId();
+    this.note(`msg:${text.slice(0, 40)}`, `sent a message to ${ids.length} ${ids.length === 1 ? "student" : "students"}: "${text.slice(0, 80)}"`);
+    const createdAt = new Date().toISOString();
+    const rows = ids.map((studentId) => ({ id: genId(), studentId }));
+    this.commit((d) => {
+      d.activities.unshift(
+        ...rows.map((r) => ({ id: r.id, type: "announcement_posted" as const, title: "A note from Hamza", description: text, studentId: r.studentId, link: "/notifications", audience: "student" as const, readBy: [], clearedBy: [], createdAt })),
+      );
+    });
+    if (DEMO) return toPhones ? 0 : null;
+    const { error } = await supabase()
+      .from("activities")
+      .insert(rows.map((r) => ({ id: r.id, type: "announcement_posted", title: "A note from Hamza", description: text, student_id: r.studentId, link: "/notifications", audience: "student", created_at: createdAt })));
+    if (error) {
+      const gone = new Set(rows.map((r) => r.id));
+      this.commit((d) => {
+        d.activities = d.activities.filter((a) => !gone.has(a.id));
+      });
+      throw new Error("Couldn't send the message. Try again.");
+    }
+    if (!toPhones) return null;
+    try {
+      const { data } = await supabase().auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return null;
+      const res = await fetch("/api/notify/announcement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id: ref, text, studentIds: ids }),
+      });
+      if (!res.ok) return null;
+      const out = (await res.json()) as { sent?: number; quiet?: boolean };
+      return out.quiet ? "night" : (out.sent ?? 0);
+    } catch {
+      return null;
+    }
+  }
   updateAnnouncement(id: string, patch: Partial<Pick<Announcement, "body" | "pinned" | "cohortId">>) {
     this.note(`annedit:${id}`, "edited an announcement");
     this.commit((d) => {

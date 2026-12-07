@@ -16,14 +16,17 @@ import { panelTitle } from "@/components/admin/surface";
 import { driveFileId, watchLabel } from "@/lib/watch";
 import { LEVEL_LABEL, RECORDING_HOURS, addDays, levelOf, pkDate, slotsOn, useSchedule, type LevelKey } from "@/lib/classes";
 import { useRecordingRows, useTeacherAccess, type RecordingRow, type TeacherResult } from "@/lib/recordings";
-import { CATCH_UP_HOURS, REFRESH_EVERY_DAYS, noAccess, openUntil, pkWhen, pkWhenLong } from "@/lib/recording-access";
+import { CATCH_UP_HOURS, REFRESH_EVERY_DAYS, catchUpLabel, noAccess, openUntil, pkWhen, pkWhenLong } from "@/lib/recording-access";
+import { DurationPicker, StudentRecordings } from "@/components/admin/StudentRecordings";
+import { inPersonIds } from "@/lib/in-person";
 import { BulkBar, ConfirmBulk, RowCheck, SelectAll, copyText, outcome, type BulkAction } from "@/components/admin/BulkBar";
 import { useSelection } from "@/lib/use-selection";
 
 /**
  * Hamza's Recordings page: every class recording so far, whether students can
  * open it right now, and the controls that open and close them (one at a
- * time, or all at once for a 48 hour catch-up), plus new links for older ones.
+ * time, all at once for a catch-up of 1 day to 2 weeks, or for one student),
+ * plus new links for older ones.
  */
 
 const LEVEL_ORDER: LevelKey[] = ["O", "AS", "A2"];
@@ -113,6 +116,8 @@ export default function RecordingsPage() {
   const busyRef = useRef(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
+  /** How long a catch-up for everyone lasts (Hamza picks: 1 day to 2 weeks). */
+  const [allHours, setAllHours] = useState<number>(CATCH_UP_HOURS);
   const [refreshAsk, setRefreshAsk] = useState<{ title: string; keys: string[] } | null>(null);
 
   /** Press a batch button until the server says nothing is left (or it stops moving). */
@@ -150,7 +155,7 @@ export default function RecordingsPage() {
 
   async function startAll() {
     setConfirmAll(false);
-    const r = await run("all", () => act("catchup-start", {}, rows.length), keepOpening);
+    const r = await run("all", () => act("catchup-start", { hours: allHours }, rows.length), keepOpening);
     if (r && !r.error && r.catchUp) {
       const failed = r.catchUp.failed.length;
       toast(
@@ -339,6 +344,8 @@ export default function RecordingsPage() {
   const daysSinceRefresh = state?.refreshedAt ? Math.floor((nowMs - state.refreshedAt) / 86_400_000) : null;
   const olderThan30 = rows.filter((r) => r.date <= addDays(today, -REFRESH_EVERY_DAYS) && r.until <= nowMs).map((r) => r.key);
   const endsIfStarted = nowMs + CATCH_UP_HOURS * 3_600_000;
+  const allEnds = nowMs + allHours * 3_600_000;
+  const inPerson = inPersonIds(db);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 *:max-w-4xl">
@@ -442,8 +449,12 @@ export default function RecordingsPage() {
           <div className="space-y-3">
             <h2 className={panelTitle}>Let students catch up</h2>
             <p className="max-w-[65ch] text-base text-ink-2">
-              Opens every past recording to current students for {CATCH_UP_HOURS} hours, each student only their own level and subjects. It closes by itself.
+              Opens every past recording to current students, each student only their own level and subjects. It closes by itself.
             </p>
+            <div>
+              <p className="mb-2 text-sm font-semibold text-ink-2">For how long</p>
+              <DurationPicker hours={allHours} onChange={setAllHours} />
+            </div>
             {state?.lastCatchUp && (
               <p className="text-sm text-ink-3">
                 Last catch-up: {dayLabel(pkDate(state.lastCatchUp.startedAt))} to {pkWhen(state.lastCatchUp.endsAt)}{state.lastCatchUp.opened ? `, ${plural(state.lastCatchUp.opened, "recording")} opened` : ""}.
@@ -451,11 +462,14 @@ export default function RecordingsPage() {
             )}
             {progress && busy && <p className="text-sm text-ink-2" role="status">{progress}</p>}
             <Button className="h-auto min-h-11 py-2.5 text-center" onClick={() => setConfirmAll(true)} loading={busy === "all"} disabled={!!busy || !rows.length || !state?.ready}>
-              Open all recordings to students for {CATCH_UP_HOURS} hours
+              Open all recordings for {catchUpLabel(allHours)}
             </Button>
           </div>
         )}
       </Card>
+
+      {/* ---- One student at a time ---- */}
+      <StudentRecordings students={counted} inPerson={inPerson} states={state?.students ?? {}} nowMs={nowMs} ready={!!state?.ready} act={act} />
 
       {/* ---- At a glance ---- */}
       <div className="mt-4 space-y-1 px-1 text-sm text-ink-2" aria-live="polite">
@@ -620,19 +634,19 @@ export default function RecordingsPage() {
       <Modal
         open={confirmAll}
         onClose={() => setConfirmAll(false)}
-        title={`Open all recordings for ${CATCH_UP_HOURS} hours?`}
+        title={`Open all recordings for ${catchUpLabel(allHours)}?`}
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmAll(false)}>Cancel</Button>
-            <Button onClick={() => void startAll()}>Open for {CATCH_UP_HOURS} hours</Button>
+            <Button onClick={() => void startAll()}>Open for {catchUpLabel(allHours)}</Button>
           </>
         }
       >
         <div className="space-y-3 text-sm text-ink-2">
           <p>
-            Every current student will be able to open every past recording for their own level and subjects until <span className="font-semibold text-ink">{pkWhenLong(endsIfStarted)}</span> (Pakistan time). Then it closes by itself.
+            Every current student will be able to open every past recording for their own level and subjects until <span className="font-semibold text-ink">{pkWhenLong(allEnds)}</span> (Pakistan time). Then it closes by itself.
           </p>
-          <p>Past students and removed students won&apos;t see them. You can close it sooner with &quot;Close now&quot;.</p>
+          <p>Past students, removed students and anyone whose recordings are switched off won&apos;t see them. You can close it sooner with &quot;Close now&quot;.</p>
           <p>Opening {plural(rows.length, "recording")} in Google Drive can take a minute or two. Keep this page open until it says done.</p>
         </div>
       </Modal>
