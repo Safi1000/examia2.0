@@ -4,6 +4,7 @@
  *
  *   node scripts/upload-notes.mjs                 show the plan (changes nothing)
  *   node scripts/upload-notes.mjs --publish       upload everything new in the plan
+ *   add --hidden to file notes hidden from students (no notice); show them later from the console
  *   node scripts/upload-notes.mjs --publish --replace "A2/Economics/Efficiency.pdf"
  *                                                 also replace the note already on that chapter
  *   add file or folder names after the flags to limit it to those
@@ -33,6 +34,7 @@ const SUBJECTS = ["Accounting", "Business", "Economics"];
 const args = process.argv.slice(2);
 const publish = args.includes("--publish");
 const replace = args.includes("--replace");
+const hiddenUpload = args.includes("--hidden"); // file it hidden from students, no notice
 const only = args.filter((a) => !a.startsWith("--"));
 
 function findKey() {
@@ -156,7 +158,7 @@ let ok = 0;
 for (const r of todo) {
   try {
     const fileUrl = await toStorage(r.path, r.fileName, plan.data.cloud, plan.data.preset);
-    const res = await api(key, { action: "publish", level: r.level, subject: r.subject, title: r.title, fileName: r.fileName, fileUrl, replace: replace && r.status !== "NEW" });
+    const res = await api(key, { action: "publish", level: r.level, subject: r.subject, title: r.title, fileName: r.fileName, fileUrl, replace: replace && r.status !== "NEW", hidden: hiddenUpload });
     if (!res.ok) throw new Error(res.data.error ?? `status ${res.status}`);
     state[r.rel] = { noteId: res.data.noteId, sha: r.hash, at: new Date().toISOString(), title: res.data.title };
     writeFileSync(STATE, JSON.stringify(state, null, 2));

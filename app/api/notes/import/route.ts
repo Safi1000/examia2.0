@@ -134,6 +134,8 @@ export async function POST(req: NextRequest) {
       const rawTitle = typeof body.title === "string" ? body.title.trim().slice(0, 200) : "";
       const fileName = typeof body.fileName === "string" ? body.fileName.slice(0, 200) : "note.pdf";
       const fileUrl = typeof body.fileUrl === "string" ? body.fileUrl : "";
+      // hidden: filed but kept from students (no notice); show it later from the console.
+      const keepHidden = body.hidden === true;
       if (!level || !subject || !rawTitle) return NextResponse.json({ error: "Needs a level, a subject and a title." }, { status: 400, headers: noStore });
       // Only a file in the site's own storage, never a link to somewhere else.
       if (!CLOUDINARY_CLOUD || !fileUrl.startsWith(`https://res.cloudinary.com/${CLOUDINARY_CLOUD}/`)) return NextResponse.json({ error: "That file isn't in the site's storage." }, { status: 400, headers: noStore });
@@ -145,7 +147,7 @@ export async function POST(req: NextRequest) {
       if (body.replace !== true && p.there.length) return NextResponse.json({ error: "That chapter already has a note.", there: p.there }, { status: 409, headers: noStore });
 
       const id = randomUUID();
-      const ins = await sb.from("notes").insert({ id, title: p.title, file_url: fileUrl, file_type: "application/pdf", file_name: fileName, created_at: new Date().toISOString() });
+      const ins = await sb.from("notes").insert({ id, title: p.title, file_url: fileUrl, file_type: keepHidden ? setHidden("application/pdf", true) : "application/pdf", file_name: fileName, created_at: new Date().toISOString() });
       if (ins.error) throw new Error(ins.error.message);
       const links = await sb.from("note_assignments").insert(p.where.links.map((l) => ({ note_id: id, cohort_id: l.cohortId, class_id: l.classId, subject_id: l.subjectId })));
       if (links.error) {
@@ -154,7 +156,7 @@ export async function POST(req: NextRequest) {
         throw new Error(links.error.message);
       }
       // The same "New notes" notice the console's upload window gives: one per group it goes to. A failure here never undoes the filed note.
-      try {
+      if (!keepHidden) try {
         await sb.from("activities").insert(
           p.where.links.map((l) => ({
             type: "notes_assigned",
@@ -173,7 +175,7 @@ export async function POST(req: NextRequest) {
       }
       // The older note on this chapter is hidden from students, not deleted: it can come back from the console.
       let hidden = 0;
-      if (body.replace === true) {
+      if (body.replace === true && !keepHidden) {
         for (const old of p.there) {
           const { data } = await sb.from("notes").select("file_type").eq("id", old.id).maybeSingle();
           const upd = await sb.from("notes").update({ file_type: setHidden(((data as Row | null)?.file_type as string) ?? "application/pdf", true) }).eq("id", old.id);
