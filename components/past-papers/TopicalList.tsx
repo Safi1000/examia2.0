@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { TopicalQuestion, Seg } from "@/lib/topical";
 import { cn } from "@/lib/cn";
+import { canFallBack, paperImgSrc } from "@/lib/paper-files";
 import { recordAnswers, unrecord, useNight, useProgress } from "./progress";
 import { NightToggle } from "./Bits";
 
@@ -47,14 +48,14 @@ export function Crop({ seg, night, alt }: { seg: Seg; night: boolean; alt: strin
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={tries ? `${seg.img}?retry=${tries}` : seg.img}
+        src={paperImgSrc(seg.img, tries)}
         alt={alt}
         loading="lazy"
         decoding="async"
         width={1100}
         height={Math.round(1100 * seg.r)}
         onLoad={() => setReady(true)}
-        onError={() => setFailed(true)}
+        onError={() => (canFallBack(seg.img, tries) ? setTries(1) : setFailed(true))}
         ref={(el) => {
           if (el?.complete && el.naturalWidth && !ready) setReady(true);
         }}

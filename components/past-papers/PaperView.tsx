@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "@/lib/landing";
 import { cn } from "@/lib/cn";
+import { canFallBack, paperImgSrc } from "@/lib/paper-files";
 import { MarkPanel, type MarkLost, type MarkQuestion } from "./MarkPanel";
 import { addRecent, markDone, recordAnswers, unmarkDone, useNight, useProgress } from "./progress";
 import { ShareScore } from "./Bits";
@@ -196,7 +197,7 @@ function PageImg({ src, n, doc, night }: { src: string; n: number; doc: ViewDoc;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={tries ? `${src}?retry=${tries}` : src}
+      src={paperImgSrc(src, tries)}
       alt={`${doc.label}, page ${n} of ${doc.pages}`}
       width={1100}
       height={Math.round(1100 * ratio)}
@@ -204,7 +205,7 @@ function PageImg({ src, n, doc, night }: { src: string; n: number; doc: ViewDoc;
       loading={n === 1 ? "eager" : "lazy"}
       fetchPriority={n === 1 ? "high" : "auto"}
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => (canFallBack(src, tries) ? setTries(1) : setFailed(true))}
       className={cn("h-auto w-full rounded-[4px] bg-white shadow-[0_12px_32px_-16px_rgba(0,0,0,0.8)]", night && "invert hue-rotate-180")}
     />
   );

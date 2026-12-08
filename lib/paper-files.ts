@@ -1,0 +1,31 @@
+/**
+ * Past paper page pictures, straight from storage.
+ *
+ * Every page picture also answers at this site's own address
+ * (/papers/img/..., a rewrite in next.config.ts), but each one fetched that way
+ * passes through Vercel and counts against its monthly transfer limit, and the
+ * stored copies there are emptied on every push. So the screens that only SHOW
+ * a page ask Cloudflare R2 directly, which has no such limit.
+ *
+ * If the direct address fails (a network that blocks it), the same picture is
+ * asked for again at this site's own address, so nobody is left without a page.
+ *
+ * Not for code that reads the picture's pixels (the whiteboard's paper picker,
+ * the test PDF maker): storage sends no cross-origin permission, so those keep
+ * the site's own address.
+ */
+const PAPER_FILES = (process.env.NEXT_PUBLIC_PAPER_FILES_ORIGIN || "https://pub-68aedf85fa834c318cbe7828a6d29c25.r2.dev").replace(/\/$/, "");
+
+const SITE_PREFIX = "/papers/img/";
+
+/** "/papers/img/9708_s23_qp_12/1.jpg" as the direct storage address. Anything else is returned untouched. */
+export const directPaperImg = (url: string) => (url.startsWith(SITE_PREFIX) ? `${PAPER_FILES}${url.slice("/papers".length)}` : url);
+
+/**
+ * The address to load for a page picture. First try (0) goes direct; any later
+ * try uses this site's own address, marked so the browser really asks again.
+ */
+export const paperImgSrc = (url: string, tries: number) => (tries === 0 ? directPaperImg(url) : `${url}?retry=${tries}`);
+
+/** True when a failed first try should quietly fall back before showing "didn't load". */
+export const canFallBack = (url: string, tries: number) => tries === 0 && url.startsWith(SITE_PREFIX);

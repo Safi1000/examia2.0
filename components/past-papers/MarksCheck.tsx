@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Crop } from "@/components/past-papers/TopicalList";
+import { directPaperImg } from "@/lib/paper-files";
 import { recordAnswers } from "@/components/past-papers/progress";
 import { cn } from "@/lib/cn";
 import { track } from "@/lib/landing";
@@ -90,7 +91,7 @@ export function MarksCheck() {
       const qs = data.questions ?? [];
       if (!res.ok || qs.length === 0) throw new Error("empty");
       // Fetch every picture now, so the next question is already there.
-      for (const q of qs) new Image().src = q.segs[0].img;
+      for (const q of qs) new Image().src = directPaperImg(q.segs[0].img);
       setQuestions(qs);
       setStage({ at: "ask", i: 0 });
       track("marks_check_start", { check: choice.key });

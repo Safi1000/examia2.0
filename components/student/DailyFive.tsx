@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { BookProgress } from "@/lib/syllabus-progress";
 import type { DailyQuestion } from "@/app/api/daily-five/route";
 import { Crop } from "@/components/past-papers/TopicalList";
+import { directPaperImg } from "@/lib/paper-files";
 import { recordAnswers } from "@/components/past-papers/progress";
 import { useBackToClose } from "@/components/student/useBackToClose";
 import { useFocusTrap } from "@/components/student/useFocusTrap";
@@ -260,7 +261,7 @@ function Sheet({
 
   // Fetch every question image now, so the next one is already there.
   useEffect(() => {
-    for (const qq of questions) new Image().src = qq.segs[0].img;
+    for (const qq of questions) new Image().src = directPaperImg(qq.segs[0].img);
   }, [questions]);
 
   useEffect(() => {

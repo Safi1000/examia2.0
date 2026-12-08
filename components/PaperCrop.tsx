@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isPaperImage, parseCrop, type Crop } from "@/lib/paper-builder";
+import { canFallBack, paperImgSrc } from "@/lib/paper-files";
 
 /**
  * One past paper question cut out of its page image (see cropUrl in
@@ -24,7 +25,9 @@ export function PaperCrop({
   onLoad?: (el: Element) => void;
 }) {
   const [attempt, setAttempt] = useState(0);
-  const src = attempt ? `${crop.src}?retry=${attempt}` : crop.src;
+  // First try goes straight to storage; a failed first try quietly uses this site's own address.
+  const src = paperImgSrc(crop.src, attempt);
+  const fallBack = canFallBack(crop.src, attempt);
   const [state, setState] = useState<{ src: string; status: "loading" | "ready" | "failed" }>({ src, status: "loading" });
   const status = state.src === src ? state.status : "loading";
   const svgRef = useRef<SVGSVGElement>(null);
@@ -41,12 +44,12 @@ export function PaperCrop({
     const im = new Image();
     im.decoding = "async";
     im.onload = () => live && setState({ src, status: "ready" });
-    im.onerror = () => live && setState({ src, status: "failed" });
+    im.onerror = () => live && (fallBack ? setAttempt(1) : setState({ src, status: "failed" }));
     im.src = src;
     return () => {
       live = false;
     };
-  }, [src]);
+  }, [src, fallBack]);
 
   const w = crop.r - crop.l;
   const h = (crop.b - crop.t) * crop.ratio;
