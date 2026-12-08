@@ -1,0 +1,293 @@
+export const meta = {
+  title: "Investment appraisal for A Level Accounting 9706: payback, ARR, NPV and IRR as Paper 4 tests them",
+  description:
+    "9706 investment appraisal: payback, ARR, NPV and IRR step by step, how Paper 4 marks them, examiner report mistakes, a worked example and practice.",
+  subject: "Accounting",
+  level: "A2 Level",
+  code: "A Level 9706",
+  type: "Topic",
+  seoTitle: "9706 Investment Appraisal: Payback, ARR, NPV and IRR",
+  date: "2026-12-09",
+};
+
+Investment appraisal is section 4.4 of the A Level Accounting 9706 syllabus, tested on Paper 4. You must be able to calculate payback, accounting rate of return (ARR), net present value (NPV) and internal rate of return (IRR), then use them to advise. In all ten Paper 4 questions from 2023 to 2026, you build yearly net cash flows from a source and answer an Advise part.
+
+## Which investment appraisal methods does the 9706 syllabus list?
+
+Section 4.4.1 of the 9706 syllabus for 2026 to 2028 lists exactly four techniques. In my words, you must be able to:
+
+- work out the future net cash inflows and outflows a project creates
+- apply payback, ARR, NPV and IRR
+- give the advantages and disadvantages of each technique
+- make a recommendation backed by figures
+- weigh up non-financial factors
+
+The syllabus prints the ARR formula for you: average profit divided by average investment, times 100. It also adds two notes. Questions on discounted payback will not be set, and questions with a residual value at the end of a project will not be set. So in every 9706 question the asset is worth nothing at the end, which keeps ARR simple.
+
+The section's introduction also asks you to know the difference between accounting profit and cash flow. This matters more than any formula. Payback, NPV and IRR use cash flows. ARR uses profit, which is cash flow after depreciation.
+
+| Method | What it tells you | Uses cash or profit? |
+|---|---|---|
+| Payback | How long until the cash coming in repays the cost | Cash |
+| ARR | Average yearly profit as a percentage of the average amount invested | Profit |
+| NPV | Today's value of all future cash flows, less the cost | Cash, discounted |
+| IRR | The discount rate at which NPV would be zero | Cash, discounted |
+
+If you study Business as well, my [9609 investment appraisal article](/blog/a-level-business-9609-investment-appraisal) covers that syllabus. This one follows the 9706 syllabus and the Paper 4 schemes, which build cash flows from detailed cost data, so treat the two separately.
+
+## How do you calculate NPV in A Level Accounting?
+
+NPV, net present value, is the total of every year's net cash flow after discounting, minus the cost paid today. A positive NPV means the project earns more than the cost of capital. The cost of capital is the return the business needs to cover what its money costs.
+
+How I teach it, in five steps:
+
+1. Build each year's net cash flow: cash in less cash out. Leave out depreciation, because it is not a cash payment.
+2. Put the cost of the asset in Year 0 as a negative figure.
+3. Multiply each year's net cash flow by that year's discount factor. Year 0 has a factor of 1.
+4. Add the present values, keeping negatives negative.
+5. Write the NPV with its sign, and say what it means.
+
+You never calculate a discount factor yourself. In all ten Paper 4 investment appraisal questions from 2023 to 2026, the factors are printed, either in the insert or on the question paper.
+
+When the cash flow is the same every year, you can add the factors and multiply once. The November 2024 Paper 42 scheme accepts both ways for four equal yearly flows at 12%: add the four factors to get 3.038, then multiply. The June 2025 Paper 42 scheme does the same for three equal years at 10%, using 2.486.
+
+Step 1 often carries the most marks. In November 2023 Paper 43, the two cash flow statements were worth 9 marks and the two NPVs 4. A source rarely gives you net cash flows. It gives you units, prices, variable costs and fixed costs, and fixed costs may include depreciation. In the November 2023 Paper 43 question, the scheme took the depreciation out of the given fixed overheads before using them as a cash outflow.
+
+## How do you calculate IRR, payback and ARR?
+
+**IRR** is the discount rate that makes NPV zero. The papers give you factors at two rates, usually the cost of capital and one higher rate. You work out NPV at both, then estimate the rate between them where NPV would be zero. Every IRR scheme I opened uses this layout:
+
+IRR = lower rate + [NPV at lower rate ÷ (NPV at lower rate + NPV at higher rate, ignoring its minus sign)] × (higher rate minus lower rate)
+
+The higher rate should give a negative NPV. If it does, you are adding two positive numbers on the bottom of the fraction. Some questions ask for IRR to two decimal places, so round only at the end.
+
+The decision rule comes from the November 2024 Paper 41 scheme: an IRR above the cost of capital means a positive NPV, so the project can be accepted. When two projects compete and both clear the cost of capital, the higher IRR is preferred on that measure.
+
+**Payback** is the time taken for cash inflows to repay the cost. Add the yearly net cash flows until they cover the cost. For the part year, divide what is still owed by the next year's cash flow, then multiply by 12 for months. The June 2026 Papers 41 and 43 question asked for the answer in years and months.
+
+**ARR** follows the syllabus formula, and the June 2023 Papers 41 and 43 scheme gives a mark for each of four lines:
+
+1. Total profit = total net cash inflows over the life, minus the cost of the asset.
+2. Average profit = total profit ÷ number of years.
+3. Average investment = cost ÷ 2. This works because there is never a residual value.
+4. ARR = average profit ÷ average investment × 100.
+
+Subtracting the cost in line 1 is how depreciation gets in. Over the whole life, total depreciation equals the cost when the asset ends at zero.
+
+## What are the advantages and disadvantages of each method?
+
+Theory parts appear beside the calculations: two disadvantages of ARR in June 2023, two advantages and two disadvantages of ARR in June 2025, two advantages of NPV in November 2023, three disadvantages of NPV in June 2026. Here is my summary of the points I teach.
+
+| Method | Strengths | Weaknesses |
+|---|---|---|
+| Payback | Quick to work out; favours early cash, which is less uncertain | Ignores cash after payback; ignores the time value of money |
+| ARR | Uses the whole life; a percentage is easy to compare with other returns | Uses profit, which depends on depreciation choices; ignores timing and the time value of money |
+| NPV | Discounts every cash flow; gives an answer in dollars of value added | Harder to calculate; depends on estimates and a cost of capital that may change |
+| IRR | Discounts every cash flow; gives a rate to compare with the cost of capital | Needs two NPVs; the interpolation is only an estimate |
+
+**The time value of money** means a dollar today is worth more than a dollar next year, because today's dollar can be invested or used. Only NPV and IRR allow for it.
+
+**Non-financial factors** are things the figures leave out. The March 2024 Paper 42 scheme explains why: the techniques rest on money values, and these factors cannot be given a money value. My own examples: whether the new machine is safe for workers, noise for neighbours, whether a supplier is reliable, and whether the project fits the owner's long term plans. My advice for an Advise answer: tie each factor to the business in the source rather than giving a general list.
+
+## How often is investment appraisal tested on Paper 4?
+
+Paper 4, Cost and Management Accounting, is 1 hour for 50 marks, with two structured questions. It is 20% of the A Level.
+
+I checked all 25 Paper 4 question papers on disk from March 2023 to June 2026. The site's topic tags give section 4.4 thirteen times, counting whole questions. That is ten different questions, because three June questions appear on both Papers 41 and 43. It came up in seven of the eleven sessions. March 2023, June 2024, March 2025 and March 2026 had none. You can see every tagged question on the [9706 past papers by topic](/past-papers/a-level-accounting-9706/topics) page.
+
+| Session and paper | What you calculated | Other parts |
+|---|---|---|
+| June 2023 Papers 41 and 43, Q1 | NPV, payback, ARR | Advise; two ARR disadvantages |
+| June 2023 Paper 42, Q1 | Net cash flows, ARR, NPV, change in NPV | Advise |
+| November 2023 Paper 43, Q2 | Net cash flows, NPV for two models, change in NPV | Two NPV advantages; advise |
+| March 2024 Paper 42, Q1 | Net cash flows, IRR | Non-financial factors; whether to stop early; advise on other techniques |
+| November 2024 Paper 41, Q2 | NPV, IRR, ARR | Explain IRR; advise |
+| November 2024 Paper 42, Q2 | NPV, IRR, ARR, NPV with lower sales | Advise |
+| June 2025 Papers 41 and 43, Q1 | Net cash flows, NPV | Advise; ARR advantages and disadvantages |
+| June 2025 Paper 42, Q1 | Net cash flows, NPV for two options | Meaning of payback; discuss payback; advise; name another method |
+| November 2025 Paper 41, Q1 | NPV and IRR for two machines | Advise; ARR in a follow up |
+| June 2026 Papers 41 and 43, Q2 | Net cash inflows, payback, NPV | Three NPV disadvantages; advise |
+
+NPV leads. Nine questions ask for it directly, and March 2024 needs NPV at two rates to reach the IRR. ARR is calculated in five questions, IRR in four and payback in two.
+
+## How is it marked?
+
+The schemes mark figures line by line. Here is what I found in the schemes for these ten questions.
+
+- **Own figure (OF) marks.** Most discounting and answer marks are labelled OF. If your cash flows are wrong but you apply the correct factors to them, those marks can still be earned. The June 2023 Paper 42 report confirms that candidates who erred in part (a) still got full credit for the NPV.
+- **Signs count.** The June 2023 Paper 41 scheme guidance says figure marks depend on the correct sign or direction. A negative NPV written as positive loses the mark.
+- **Row and column marks.** Where a scheme gives one mark for a whole row, such as sales for Years 1 to 3 in November 2025 Paper 41, every figure in the row must be right.
+- **Advise parts.** Nine of the ten Advise parts are worth 7 marks, and 1 of the 7 is always for a decision supported by a comment. In eight of them the other 6 are for comments. March 2024 Paper 42 1(f) was worth 6. Some schemes also cap each side, for example 3 per machine in November 2024 Paper 41.
+- **Calculations inside the advice.** When the question says to support your answer with calculations, the scheme splits the marks. June 2026 Papers 41 and 43 2(d) allowed up to 2 for calculations, up to 4 for comments and 1 for the decision. The Discuss part 2(b) in November 2024 Paper 42 split its 6 marks into up to 3 for calculations and up to 3 for comments.
+
+The schemes credit more than a statement that NPV is positive. Their comments include the size of the outlay and how it is financed, the risk shown by payback, and how reliable the estimates are. Points tied to the source matter too, such as training or the quality of a supplier.
+
+## Where are marks lost?
+
+These rows come from the 9706 examiner reports on disk for these questions: June 2023 and November 2023. The other five sessions that tested this topic, March 2024 to June 2026, have no report on disk. The March 2025 and March 2026 reports are on disk, but those papers had no investment appraisal question.
+
+| Session and part | What went wrong | What to do |
+|---|---|---|
+| June 2023 Papers 41 and 43, 1(a)(i) NPV | The most common error: spreading the dig's proceeds evenly over four years instead of following the timing the source gave | Put each inflow in the year the source says it arrives |
+| June 2023 Papers 41 and 43, 1(a)(iii) ARR | Among the most common errors: leaving the payment to the farmer out of average profit | Include every cost of the project in total profit |
+| June 2023 Papers 41 and 43, 1(a)(iii) ARR | Also among the most common: dividing by the total investment, not the average | Halve the cost to get the average investment |
+| June 2023 Papers 41 and 43, 1(b) Advise | Many made one evaluation point for each method and few went on to other factors, so few earned more than 4 of the 7 marks | Add risks and non-financial points from the source |
+| June 2023 Paper 42, 1(a)(i) cash flows | A very common error: missing the income from the extra eighty houses in Years 3 and 4 | Tick off every income line in the source, year by year |
+| June 2023 Paper 42, 1(b) NPV | A few wrote a negative NPV as positive, or the reverse | Keep brackets for negatives through to the final line |
+| June 2023 Paper 42, 1(c) change in NPV | Some found the new NPV but did not work out the change and state whether it rose or fell, losing two marks | Give the difference and the word increase or decrease |
+| November 2023 Paper 43, 2(a) cash flows | Two slips named: leaving the IM3 improvement cost out when working out the depreciation to remove, and forgetting the capacity limit on Year 2 sales | Remove depreciation on the full cost; check sales against capacity |
+
+<Tip title="Write the sign in words too">
+After a negative NPV, write "negative NPV, so on these figures the project should be rejected". The bracket shows the sign, and the words show you understand it.
+</Tip>
+
+Five of the eight rows are slips in the figures: a missed or mistimed cash flow, a missed cost, a wrong depreciation or capacity figure, and the wrong average investment. That is where a careful method pays off.
+
+<BookingBox />
+
+## How do you answer a "Read Source" question in Paper 4?
+
+All ten questions open by sending you to a source in the insert, where the project details sit. In eight of the ten, Additional information boxes on the question paper add new facts as you go; June 2023 Papers 41 and 43 and June 2026 Papers 41 and 43 had none. My method:
+
+1. **Read the whole source once.** Mark the cost, the life of the project, the cost of capital and the year each cash flow happens.
+2. **Find the items that are not cash.** Circle depreciation inside fixed costs. Take it out for cash flows; it comes back through the cost in ARR.
+3. **Build one cash flow table.** Use it for payback, NPV and IRR. Show each year, and a total when asked.
+4. **Discount with the printed factors.** Copy them carefully from the table for the right rate; a slip here costs marks for no reason.
+5. **Watch each Additional information box.** Later parts often change one figure, such as lower sales or an extra cost, and ask for the new NPV or the change.
+6. **Advise with a clear decision.** Use your figures, then add risks and non-financial factors from the source.
+
+You can check your payback answers with my [investment appraisal calculator](/tools/investment-appraisal-calculator). It also gives ARR to one decimal place and NPV, but it discounts at the exact rate, so its NPV can differ slightly from an answer that uses the printed three decimal factors. Section 4.3 budgeting questions use the same source layout; my [9706 Paper 4 budgeting article](/blog/a-level-accounting-9706-budgeting-paper-4) covers those.
+
+## Worked example: NPV, IRR, payback and ARR for one machine
+
+Here is a full question in Paper 4 style. The figures are my own.
+
+Indus Lamps Limited is considering buying a machine for $155 000. It will be used for four years and will have no value at the end. Each lamp sells for $25 and has variable costs of $15. Expected sales are 8 000 lamps in Year 1, 10 000 in Year 2, 9 000 in Year 3 and 6 000 in Year 4. Fixed costs are $68 750 a year, which includes depreciation of the machine of $38 750 a year. Staff have not used this type of machine before, and spare parts come from one overseas supplier. The cost of capital is 10%.
+
+Discount factors:
+
+| Year | 10% | 16% |
+|---|---|---|
+| 1 | 0.909 | 0.862 |
+| 2 | 0.826 | 0.743 |
+| 3 | 0.751 | 0.641 |
+| 4 | 0.683 | 0.552 |
+
+Calculate (a) the net cash flow for each year, (b) the payback period, (c) the ARR to two decimal places, (d) the NPV, (e) the IRR to two decimal places, and (f) advise the directors.
+
+**(a) Net cash flows.** Contribution is $25 minus $15, which is $10 a lamp. Cash fixed costs are $68 750 minus $38 750 of depreciation, which is $30 000.
+
+| Year | Contribution $ | Cash fixed costs $ | Net cash flow $ |
+|---|---|---|---|
+| 0 | | | (155 000) |
+| 1 | 80 000 | (30 000) | 50 000 |
+| 2 | 100 000 | (30 000) | 70 000 |
+| 3 | 90 000 | (30 000) | 60 000 |
+| 4 | 60 000 | (30 000) | 30 000 |
+
+Total net cash inflows for Years 1 to 4 are $210 000.
+
+**(b) Payback.** After Year 1, $105 000 is still to be recovered. After Year 2, $35 000 is still owed. Year 3 brings in $60 000, so the part year is $35 000 ÷ $60 000 × 12 = 7 months. Payback is 2 years and 7 months.
+
+**(c) ARR.** Total profit is $210 000 minus $155 000, which is $55 000. Average profit is $55 000 ÷ 4 = $13 750. Average investment is $155 000 ÷ 2 = $77 500. ARR is $13 750 ÷ $77 500 × 100 = 17.74%.
+
+Check: yearly profit is the net cash flow less $38 750 of depreciation. That gives $11 250, $31 250, $21 250 and a loss of $8 750, which also total $55 000.
+
+**(d) NPV at 10%.**
+
+| Year | Net cash flow $ | Factor | Present value $ |
+|---|---|---|---|
+| 0 | (155 000) | 1.000 | (155 000) |
+| 1 | 50 000 | 0.909 | 45 450 |
+| 2 | 70 000 | 0.826 | 57 820 |
+| 3 | 60 000 | 0.751 | 45 060 |
+| 4 | 30 000 | 0.683 | 20 490 |
+
+The present values of the inflows add to $168 820. NPV is $168 820 minus $155 000, which is **$13 820**.
+
+**(e) IRR.** At 16%, the present values are $43 100, $52 010, $38 460 and $16 560, a total of $150 130. NPV at 16% is $150 130 minus $155 000, which is ($4 870).
+
+IRR = 10% + [$13 820 ÷ ($13 820 + $4 870)] × (16% minus 10%)
+= 10% + (13 820 ÷ 18 690) × 6%
+= 10% + 4.44%
+= **14.44%**
+
+**(f) Advise.** A strong answer makes a decision and supports it from both sides:
+
+- The NPV of $13 820 is positive, so the machine adds value at a 10% cost of capital.
+- The IRR of 14.44% is above 10%, but the NPV is small next to the cost. If sales were 6% lower every year, contribution would fall by 6% and the NPV would turn negative.
+- Payback of 2 years and 7 months leaves only 17 months of the machine's life after that, and Year 4 shows an accounting loss.
+- The forecast of 10 000 lamps in Year 2 is an estimate; the directors should ask how reliable it is.
+- Non-financial points: staff will need training on the new machine, and relying on one overseas supplier for spare parts is a risk.
+- Decision: buy the machine, because both discounted methods are favourable, but review the sales forecast first.
+
+## Practice questions
+
+The marks and model answers below are my own suggestions, not Cambridge's.
+
+### Practice question 1
+
+Ravi Traders plans to buy packing equipment for $90 000. It will last three years with no value at the end. Net cash inflows are expected to be $30 000 in Year 1, $45 000 in Year 2 and $36 000 in Year 3.
+
+(a) Calculate the payback period in years and months. [2]
+(b) Calculate the ARR to two decimal places. [4]
+
+**Answer.** (a) After Year 2, $75 000 has been recovered, so $15 000 is still owed. $15 000 ÷ $36 000 × 12 = 5 months. Payback is 2 years and 5 months.
+
+(b) Total profit = $111 000 minus $90 000 = $21 000. Average profit = $21 000 ÷ 3 = $7 000. Average investment = $90 000 ÷ 2 = $45 000. ARR = $7 000 ÷ $45 000 × 100 = 15.56%.
+
+### Practice question 2
+
+Bright Bakes Limited can buy an oven for $200 000. It expects net cash inflows of $70 000 a year for four years. The cost of capital is 12%. Discount factors at 12% are 0.893, 0.797, 0.712 and 0.636 for Years 1 to 4.
+
+(a) Calculate the NPV. [3]
+(b) The sales manager now expects yearly net cash inflows of $62 000 instead. Calculate the change in NPV, stating whether it is an increase or a decrease. [3]
+
+**Answer.** (a) The factors add to 3.038. $70 000 × 3.038 = $212 660. NPV = $212 660 minus $200 000 = $12 660.
+
+(b) $62 000 × 3.038 = $188 356. New NPV = $188 356 minus $200 000 = ($11 644). Change = $12 660 + $11 644 = $24 304, a decrease. Check: the fall of $8 000 a year × 3.038 = $24 304. The NPV is now negative, so the oven no longer adds value.
+
+### Practice question 3
+
+Zara Print Limited is considering a project costing $110 000. Net cash inflows are $50 000 in Year 1, $50 000 in Year 2 and $40 000 in Year 3. Its cost of capital is 12%.
+
+| Year | 10% | 18% |
+|---|---|---|
+| 1 | 0.909 | 0.847 |
+| 2 | 0.826 | 0.718 |
+| 3 | 0.751 | 0.609 |
+
+(a) Calculate the IRR to two decimal places. [5]
+(b) State whether the project should be accepted on this measure, and give one non-financial factor the directors should consider. [2]
+
+**Answer.** (a) At 10%: $45 450 + $41 300 + $30 040 = $116 790, so NPV = $6 790. At 18%: $42 350 + $35 900 + $24 360 = $102 610, so NPV = ($7 390). IRR = 10% + [$6 790 ÷ ($6 790 + $7 390)] × 8% = 10% + 3.83% = 13.83%.
+
+(b) Accept, because 13.83% is above the 12% cost of capital. One non-financial factor: whether staff have the skills to run the new printing work, or will need training.
+
+## FAQ
+
+### Is IRR in the 9706 syllabus?
+
+Yes. Section 4.4.1 lists payback, ARR, NPV and IRR. IRR was calculated in four Paper 4 questions from 2023 to 2026: March 2024 Paper 42, November 2024 Papers 41 and 42, and November 2025 Paper 41.
+
+### Do I need to calculate discount factors?
+
+No. In every 9706 Paper 4 investment appraisal question from 2023 to 2026, the factors are printed in the insert or on the question paper. Your job is to multiply each year's cash flow by the right factor.
+
+### Is discounted payback tested in 9706?
+
+No. The syllabus says questions on discounted payback will not be set. Payback in 9706 uses undiscounted cash flows.
+
+### How do I find the average investment for ARR?
+
+Divide the cost of the asset by 2. The syllabus says questions with a residual value will not be set, so the asset always ends at zero. The June 2023 Papers 41 and 43 report names using the total investment as one of the most common errors.
+
+### Should depreciation be included in NPV?
+
+No. Depreciation is not a cash payment, so take it out of any fixed costs before you build cash flows for payback, NPV and IRR. It is only counted in ARR, through total profit.
+
+### Which method is best for the Advise part?
+
+NPV is the strongest single figure, because it discounts every cash flow, but use all the figures you have worked out. Then add risk, financing and non-financial points from the source. For how evaluation marks lift your overall grade, see my article on [A\* marks in 9706, 9708 and 9609](/blog/a-level-a-star-marks-9706-9708-9609), the [9706 grade thresholds](/grade-thresholds/a-level-accounting-9706) and the full [9706 syllabus checklist](/syllabus/a-level-accounting-9706).
+
+Sources: [Cambridge International AS & A Level Accounting 9706 syllabus for 2026, 2027 and 2028](https://www.cambridgeinternational.org/Images/697417-2026-2028-syllabus.pdf); 9706 examiner reports for June 2023 and November 2023; 9706 Paper 4 question papers and mark schemes for June 2023 Papers 41, 42 and 43; November 2023 Paper 43; March 2024 Paper 42; November 2024 Papers 41 and 42; June 2025 Papers 41, 42 and 43; November 2025 Paper 41; June 2026 Papers 41 and 43; 9706 Paper 4 inserts for June 2023 Paper 41, November 2023 Paper 43, November 2024 Papers 41 and 42, November 2025 Paper 41 and June 2026 Paper 41.
