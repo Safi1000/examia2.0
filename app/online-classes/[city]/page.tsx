@@ -11,9 +11,10 @@ import { CITY_PAGES, cityPage } from "@/lib/city-pages";
 import { GULF_CITY_PAGES, GULF_SOURCES, GULF_ZONES, gulfCityPage, localDay, type GulfCityPage } from "@/lib/gulf-pages";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
 import { DEFAULT_SCHEDULE, LEVEL_LABEL, span, type LevelKey } from "@/lib/timetable";
-import { VIDEO_REVIEWS } from "@/lib/reviews";
 import { COUNTRY_PAGES } from "@/lib/country-pages";
-import { VideoReviewCard } from "@/components/landing/Sections";
+import { CityReviews } from "@/components/landing/CityReviews";
+import { CitySchools } from "@/components/landing/CitySchools";
+import { CITY_SUBJECT_PAGES } from "@/lib/city-subject-pages";
 
 /** Every other city and country page, so each one is reachable from its siblings. */
 function OtherPlaces({ current }: { current: string }) {
@@ -21,6 +22,7 @@ function OtherPlaces({ current }: { current: string }) {
     ...CITY_PAGES.map((c) => ({ href: `/online-classes/${c.slug}`, name: c.city })),
     ...GULF_CITY_PAGES.map((c) => ({ href: `/online-classes/${c.slug}`, name: c.city })),
     ...COUNTRY_PAGES.map((c) => ({ href: `/online-classes/${c.slug}`, name: c.country })),
+    { href: "/online-classes/pakistan", name: "all of Pakistan" },
   ].filter((x) => x.href !== `/online-classes/${current}`);
   return (
     <nav aria-labelledby="other-places-h" className="mt-12">
@@ -39,24 +41,6 @@ function OtherPlaces({ current }: { current: string }) {
         .
       </p>
     </nav>
-  );
-}
-
-/** Two video reviews (the homepage's), one O Level and one A Level, shown by the trial box. */
-function CityReviews() {
-  const pick = (levels: string[]) => VIDEO_REVIEWS.find((r) => r.kind === "video" && r.src && levels.includes(r.meta));
-  const videos = [pick(["O Level", "IGCSE"]), pick(["A Level", "AS Level", "A2 Level"])].filter((r) => !!r);
-  if (!videos.length) return null;
-  return (
-    <Section title="What my students say">
-      <ul className="grid grid-cols-2 gap-4 sm:max-w-[560px]">
-        {videos.map((r) => (
-          <li key={r.src} className="flex">
-            <VideoReviewCard r={r} tile="aspect-[9/16]" />
-          </li>
-        ))}
-      </ul>
-    </Section>
   );
 }
 
@@ -97,6 +81,7 @@ export default async function CityClassesPage({ params }: Props) {
   if (gulf) return <GulfCity c={gulf} />;
   const c = cityPage(slug);
   if (!c) notFound();
+  const subjects = CITY_SUBJECT_PAGES.filter((p) => p.city.slug === c.slug);
   const faq = [
     ...c.faq,
     {
@@ -132,6 +117,22 @@ export default async function CityClassesPage({ params }: Props) {
             <p className="text-lg leading-relaxed text-body">{l.body}</p>
           </Section>
         ))}
+
+        <CitySchools c={c} />
+
+        {subjects.length > 0 && (
+          <Section title="Pick your subject">
+            <ul className="space-y-3 text-lg leading-relaxed text-body">
+              {subjects.map((p) => (
+                <li key={p.path}>
+                  <Link href={p.path} className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">
+                    O Level and A Level {p.subject.subject} in {c.city}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         <Section title="Everything else">
           <p className="text-lg leading-relaxed text-body">

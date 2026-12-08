@@ -1,5 +1,6 @@
 /**
- * Online class pages for students in Pakistan's three biggest Cambridge cities.
+ * Online class pages for students in Pakistan's cities: the three biggest
+ * Cambridge cities written by hand, then eight more (onlineCity, December 2026).
  * Google treats near-identical city pages as doorway pages, so each one only
  * exists for what genuinely differs for that city (how students there search
  * and study, private-candidate paperwork at that British Council office),
@@ -16,6 +17,50 @@ export interface CityPage {
   intro: string;
   local: Array<{ title: string; body: string }>;
   faq: Array<{ q: string; a: string }>;
+  /** What Cambridge's school finder showed for the city on SCHOOLS_CHECKED (one row per place on a shared page). */
+  schools: Array<{ place: string; centres: number; privateOk: number }>;
+}
+
+/** Cambridge's public school finder, the source of every `schools` count below. */
+export const SCHOOL_FINDER = "https://www.cambridgeinternational.org/why-choose-us/find-a-cambridge-school/";
+/** The day the counts were read. They change, so the page always shows this date. */
+export const SCHOOLS_CHECKED = "9 December 2026";
+
+/**
+ * A city with no page of its own until December 2026. Only three things are
+ * true and different here: the city, what the school finder shows for it, and
+ * that the British Council's listed offices are elsewhere. Nothing else is claimed.
+ */
+function onlineCity(slug: string, city: string, centres: number, privateOk: number): CityPage {
+  return {
+    slug,
+    city,
+    seoTitle: `O and A Level Accounting, Business, Economics Teacher in ${city}`,
+    heading: `Online O Level and A Level Accounting, Business and Economics classes for ${city} students`,
+    description: `Online O Level, IGCSE and A Level Accounting, Business and Economics classes for ${city} students: live, recorded, weekly marked tests. Free trial lesson.`,
+    intro: `Live online Accounting, Business and Economics classes you join from home in ${city}, in the evening after school, with a test I mark myself every week.`,
+    local: [
+      {
+        title: `Study from home in ${city}`,
+        body: "Classes are live on Google Meet in the evening, Pakistan time, with cameras on, so you can stop me and ask anything. Every class is recorded and the recording stays open for 48 hours.",
+      },
+      {
+        title: `Private candidates in ${city}`,
+        body: "Private entries in Pakistan go through the British Council, which lists its offices in Islamabad, Karachi and Lahore. My private candidate guide explains registration, the deadlines and the documents step by step.",
+      },
+    ],
+    faq: [
+      {
+        q: `Do you have an academy in ${city}?`,
+        a: `No. For ${city} students every class is live online, and each lesson is recorded. I teach in person only in Rawalpindi and Islamabad.`,
+      },
+      {
+        q: "Who is this for?",
+        a: `${city} students sitting Cambridge O Level, IGCSE, AS or A2 in Accounting, Business or Economics, at school or as a private candidate.`,
+      },
+    ],
+    schools: [{ place: city, centres, privateOk }],
+  };
 }
 
 export const CITY_PAGES: CityPage[] = [
@@ -52,6 +97,7 @@ export const CITY_PAGES: CityPage[] = [
         a: "Karachi students sitting Cambridge O Level, IGCSE, AS or A2 in Accounting, Business or Economics, at school or as a private candidate.",
       },
     ],
+    schools: [{ place: "Karachi", centres: 116, privateOk: 22 }],
   },
   {
     slug: "lahore",
@@ -86,6 +132,7 @@ export const CITY_PAGES: CityPage[] = [
         a: "Yes. The classes focus on exam technique and past paper practice, so they work alongside what your school covers.",
       },
     ],
+    schools: [{ place: "Lahore", centres: 97, privateOk: 26 }],
   },
   {
     slug: "islamabad-rawalpindi",
@@ -120,7 +167,19 @@ export const CITY_PAGES: CityPage[] = [
         a: "Students in Islamabad and Rawalpindi sitting Cambridge O Level, IGCSE, AS or A2 in Accounting, Business or Economics, at school or as a private candidate.",
       },
     ],
+    schools: [
+      { place: "Islamabad", centres: 59, privateOk: 10 },
+      { place: "Rawalpindi", centres: 21, privateOk: 0 },
+    ],
   },
+  onlineCity("faisalabad", "Faisalabad", 17, 4),
+  onlineCity("multan", "Multan", 9, 3),
+  onlineCity("peshawar", "Peshawar", 13, 5),
+  onlineCity("sialkot", "Sialkot", 4, 0),
+  onlineCity("gujranwala", "Gujranwala", 9, 3),
+  onlineCity("hyderabad", "Hyderabad", 3, 1),
+  onlineCity("quetta", "Quetta", 5, 1),
+  onlineCity("abbottabad", "Abbottabad", 4, 0),
 ];
 
 export const cityPage = (slug: string) => CITY_PAGES.find((c) => c.slug === slug) ?? null;

@@ -76,6 +76,26 @@ export function sourceOf(search: string, referrer: string, ownHost: string, inAp
   return "";
 }
 
+/**
+ * Pakistan city pages by slug, so the message names the city. Written out here
+ * (not read from lib/city-pages.ts) to keep the page copy out of every visitor's
+ * download; add a line when a city page is added there.
+ */
+const CITY_LABELS: Record<string, string> = {
+  karachi: "Karachi",
+  lahore: "Lahore",
+  "islamabad-rawalpindi": "Islamabad and Rawalpindi",
+  faisalabad: "Faisalabad",
+  multan: "Multan",
+  peshawar: "Peshawar",
+  sialkot: "Sialkot",
+  gujranwala: "Gujranwala",
+  hyderabad: "Hyderabad",
+  quetta: "Quetta",
+  abbottabad: "Abbottabad",
+};
+const SUBJECT_LABELS: Record<string, string> = { accounting: "Accounting", business: "Business", economics: "Economics" };
+
 /** The kind of page the visit started on, as it reads inside a sentence. */
 const PAGES: Array<[string, string]> = [
   ["/past-papers", "your past papers"],
@@ -93,7 +113,21 @@ const PAGES: Array<[string, string]> = [
   ["/about", "your about page"],
 ];
 
+/** A Pakistan city page, or a subject page inside one: "your Lahore Economics page". */
+function cityPageOf(pathname: string): string {
+  const m = /^\/online-classes\/([a-z-]+)(?:\/([a-z-]+))?\/?$/.exec(pathname);
+  if (!m) return "";
+  if (m[1] === "pakistan") return "your Pakistan classes page";
+  const city = CITY_LABELS[m[1]];
+  if (!city) return "";
+  const subject = m[2] ? SUBJECT_LABELS[m[2]] : "";
+  if (m[2] && !subject) return "";
+  return subject ? `your ${city} ${subject} page` : `your ${city} page`;
+}
+
 export function pageOf(pathname: string): string {
+  const city = cityPageOf(pathname);
+  if (city) return city;
   for (const [prefix, label] of PAGES) if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return label;
   return "";
 }

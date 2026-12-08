@@ -3,6 +3,7 @@ import { FORMULA_SHEETS } from "@/lib/formula-sheets";
 import { KEY_TERMS, KEY_TERMS_UPDATED } from "@/lib/key-terms";
 import type { MetadataRoute } from "next";
 import { allArticles } from "@/lib/blog";
+import { CITY_SUBJECT_PAGES } from "@/lib/city-subject-pages";
 import { CITY_PAGES } from "@/lib/city-pages";
 import { COUNTRY_PAGES } from "@/lib/country-pages";
 import { SYLLABI } from "@/lib/syllabus";
@@ -93,6 +94,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...SYLLABI.map((s) => ({ url: absolute(`/syllabus/${s.slug}`), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...["/syllabus/edexcel", ...EDEXCEL.map((q) => `/syllabus/edexcel/${q.slug}`)].map((path) => ({ url: absolute(path), lastModified: "2026-11-24", changeFrequency: "monthly" as const, priority: 0.6 })),
     ...COUNTRY_PAGES.map((c) => ({ url: absolute(`/online-classes/${c.slug}`), changeFrequency: "monthly" as const, priority: 0.6 })),
+    { url: absolute("/online-classes/pakistan"), changeFrequency: "monthly" as const, priority: 0.6 },
+    ...CITY_SUBJECT_PAGES.map((p) => ({ url: absolute(p.path), changeFrequency: "monthly" as const, priority: 0.6 })),
     ...[...CITY_PAGES, ...GULF_CITY_PAGES].map((c) => ({
       url: absolute(`/online-classes/${c.slug}`),
       changeFrequency: "monthly" as const,
