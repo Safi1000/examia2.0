@@ -42,10 +42,12 @@ function ChatIcon({ className }: { active?: boolean; className?: string }) {
 }
 
 const ROWS: DirRow[] = [
+  // Classes and Recordings lead the list (Dec 2026: students could not find them).
+  { id: "classes", title: "Classes", detail: "Your timetable and live classes", href: "/classes", Icon: NavIcon.Classes, words: ["class", "timetable", "live", "meet", "zoom", "lesson", "lessons", "schedule", "join"] },
+  { id: "recordings", title: "Recordings", detail: "Watch a class again", href: "/recordings", Icon: NavIcon.Recordings, words: ["recording", "recordings", "recorded", "video", "videos", "watch", "replay", "missed", "class", "lesson", "lecture", "catch up"] },
   { id: "papers", title: "Past papers", detail: "Every paper with answers", href: "/past-papers", Icon: NavIcon.Tasks, words: ["paper", "pdf", "past", "pastpaper", "pp", "question paper", "ms", "cambridge", "written"] },
   { id: "practice", title: "Practice", detail: "Past paper questions by topic", href: "/past-papers/topics", Icon: NavIcon.Today, words: ["mcq", "questions", "quiz", "revise", "drill", "topical", "topic", "mistakes"] },
   { id: "progress", title: "Progress", detail: "Marks, grades and attendance", href: "/progress", Icon: NavIcon.Progress, words: ["marks", "mark", "grade", "grades", "report", "score", "scores", "result", "results", "how am i doing", "attendance", "medal", "medals", "badge"] },
-  { id: "classes", title: "Classes", detail: "Your timetable and recordings", href: "/classes", Icon: NavIcon.Classes, words: ["class", "timetable", "live", "meet", "zoom", "lesson", "lessons", "recording", "recordings", "schedule", "join"] },
   { id: "notifications", title: "Notifications", detail: "New tests, notes and results", href: "/notifications", Icon: NavIcon.Megaphone, words: ["bell", "alerts", "alert", "inbox", "updates", "notice", "notices", "announcement", "news"] },
   { id: "settings", title: "Settings", detail: "Account, avatar and reminders", href: "/settings", Icon: NavIcon.Settings, words: ["setting", "account", "password", "avatar", "picture", "photo", "face", "dp", "profile", "reminders", "target", "targets", "privacy"] },
   { id: "help", title: "Help and contact", detail: "Message Hamza on WhatsApp", external: true, Icon: ChatIcon, words: ["help", "contact", "whatsapp", "message", "support", "problem", "call", "hamza"] },

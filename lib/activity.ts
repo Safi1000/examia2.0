@@ -67,7 +67,7 @@ export function areaOf(pathname: string): Area {
   if (p.startsWith("/notes")) return "notes";
   if (p.startsWith("/test") || p.startsWith("/results")) return "tests";
   if (p.startsWith("/assignments")) return "homework";
-  if (p.startsWith("/classes")) return "classes";
+  if (p.startsWith("/classes") || p.startsWith("/recordings")) return "classes";
   if (p.startsWith("/plan") || p.startsWith("/progress")) return "plan";
   if (p.startsWith("/dashboard")) return "home";
   return "other";

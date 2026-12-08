@@ -106,6 +106,14 @@ export const NavIcon = {
       <Accent><circle cx="9.5" cy="12" r="2.2" strokeWidth="0" /></Accent>
     </Svg>
   ),
+  /** Recordings: a screen with a play mark (gold when active), as the teacher's menu draws it. */
+  Recordings: ({ active, className }: P) => (
+    <Svg active={active} className={className}>
+      <rect x="3.5" y="7" width="17" height="12.5" rx="2.5" />
+      <path d="M6.5 4.5h11" />
+      <Accent><path d="M10.5 10.6v5.3l4.4-2.65z" strokeWidth="1" /></Accent>
+    </Svg>
+  ),
   Today: ({ active, className }: P) => (
     <Svg active={active} className={className}>
       <path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" />

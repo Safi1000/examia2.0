@@ -212,11 +212,11 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
     },
     { href: "/groundwork", label: "Focus", Icon: NavIcon.Groundwork, centre: true, lights: (p) => p.startsWith("/groundwork") },
     { href: "/notes", label: "Notes", Icon: NavIcon.Notes, lights: (p) => p.startsWith("/notes") },
-    { href: "/more", label: "More", Icon: NavIcon.More, lights: (p) => p === "/more" || p.startsWith("/progress") || p.startsWith("/settings") || p.startsWith("/notifications") || p.startsWith("/classes") || p === "/plan" },
+    { href: "/more", label: "More", Icon: NavIcon.More, lights: (p) => p === "/more" || p.startsWith("/progress") || p.startsWith("/settings") || p.startsWith("/notifications") || p.startsWith("/classes") || p.startsWith("/recordings") || p === "/plan" },
   ];
   const name = displayName(student.username);
   // Phones in the browser: pages opened from More (or Study) get a way back. The app draws its own back.
-  const back = /^\/(progress|settings|notifications|classes|plan)(\/|$)/.test(pathname)
+  const back = /^\/(progress|settings|notifications|classes|recordings|plan)(\/|$)/.test(pathname)
     ? { href: "/more", label: "More" }
     : /^\/(results\/|tests$|assignments$)/.test(pathname)
       ? { href: "/study", label: "Study" }

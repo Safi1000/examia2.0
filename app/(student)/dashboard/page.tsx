@@ -34,7 +34,9 @@ import { studentSubjects } from "@/components/student/Welcome";
 import { displayName } from "@/lib/display-name";
 import { cn } from "@/lib/cn";
 import { DEMO } from "@/lib/demo";
-import { useStudentAccess } from "@/lib/recordings";
+import { anythingOpen, useRecordingRows, useStudentAccess } from "@/lib/recordings";
+import { openRecordings, pendingRecordings } from "@/components/student/ClassesView";
+import { NavIcon } from "@/components/nav/NavIcons";
 import { FocusOnThis } from "@/components/student/FocusOnThis";
 import { IslandHeader } from "@/components/student/IslandHeader";
 import { overallTarget } from "@/components/student/targets";
@@ -80,6 +82,8 @@ export default function DashboardPage() {
   const { links: recLinks, joins: myJoins } = useClassLinks(addDays(todayPk, -3), todayPk, true, false);
   // Hamza can switch a student's recordings off (in-person students, mostly): then Home never offers one.
   const recAccess = useStudentAccess(session?.studentId ?? null);
+  // Older recordings Hamza has opened for them (a catch-up), for the count on the Recordings row.
+  const { rows: recOlder } = useRecordingRows(!!student && anythingOpen(recAccess, nowMs));
 
   const due = useMemo(() => (student ? dueFor(db, student, nowMs) : null), [db, student, nowMs]);
   const tests = { open: due?.openTests ?? [], next: due?.nextTest ?? null };
@@ -136,6 +140,19 @@ export default function DashboardPage() {
   // Class recordings still open (2 days after class) from a class they didn't join and haven't
   // opened: one row each, with Watch opening the player on Classes straight away.
   const watched = new Set(profile.watched ?? []);
+  // The Recordings row under the hero: always there, saying what is waiting (Dec 2026: students could not find recordings).
+  const recOpen = openRecordings(db, student, recLinks, recAccess, recOlder, nowMs);
+  // The count is the last few days' classes only: a catch-up Hamza opened can hold months of them.
+  const recLeft = recOpen.filter((r) => r.endMs > 0 && !watched.has(r.key)).length;
+  const recLine = recLeft
+    ? `${recLeft} to watch`
+    : pendingRecordings(db, student, recLinks, nowMs).length
+      ? "Today\u2019s is on its way"
+      : recOpen.some((r) => r.endMs === 0)
+        ? "Past classes are open for you"
+        : recOpen.length
+        ? "All watched"
+        : "Each one shows up after class";
   const joinedKeys = new Set(myJoins.filter((j) => j.studentId === student.id).map((j) => slotKey(j)));
   const presentDays = new Set(db.attendanceDays.filter((a) => a.studentId === student.id && a.status !== "absent").map((a) => `${a.classId ?? ""}|${a.date}`));
   const recLink = new Map(recLinks.filter((l) => l.recordingUrl).map((l) => [slotKey(l), l]));
@@ -217,6 +234,16 @@ export default function DashboardPage() {
             )}
           </HomeHero>
           <ClassNow db={db} student={student} nowMs={nowMs} nextOnPhone={false} />
+          {!recAccess.off && (
+            <Link href="/recordings" className="surface surface-link flex min-h-14 items-center gap-3.5 rounded-card px-5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-6">
+              <NavIcon.Recordings className="h-5 w-5 shrink-0 text-ink-2" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold text-ink">Recordings</span>
+                <span className="block text-sm text-ink-3 tabular-nums">{recLine}</span>
+              </span>
+              <Icon.ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+            </Link>
+          )}
         </div>
 
         {todo.length > 0 && (
