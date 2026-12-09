@@ -2,6 +2,7 @@ import { allArticles } from "@/lib/blog";
 import { FAQS, LANDING } from "@/lib/landing";
 import { PAPERS } from "@/lib/mcq-papers";
 import { absolute } from "@/lib/seo";
+import { ASKED_QUESTIONS, askedPath } from "@/lib/asked-questions";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjects";
 
 /**
@@ -59,6 +60,10 @@ ${articles.map((a) => `- [${a.title}](${absolute(`/blog/${a.slug}`)}): ${a.descr
 ## Common questions
 
 ${FAQS.map((f) => `- ${f.q} ${f.a}`).join("\n")}
+
+Each question below has its own page with the full answer:
+
+${ASKED_QUESTIONS.map((q) => `- [${q.question}](${absolute(askedPath(q.slug))}): ${q.description}`).join("\n")}
 
 ## Optional
 

@@ -11,6 +11,7 @@ const LINKS: Array<{ label: string; href: string; external?: boolean }> = [
   { label: "Past papers", href: "/past-papers" },
   { label: "Free tools", href: "/tools" },
   { label: "About", href: "/about" },
+  { label: "Questions", href: "/questions" },
   { label: "@hamzateaches", href: LANDING.instagram, external: true },
 ];
 

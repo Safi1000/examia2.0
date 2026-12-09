@@ -1,6 +1,7 @@
 import { DIAGRAM_SETS } from "@/lib/econ-diagrams";
 import { FORMULA_SHEETS } from "@/lib/formula-sheets";
 import { KEY_TERMS, KEY_TERMS_UPDATED } from "@/lib/key-terms";
+import { ASKED_QUESTIONS, ASKED_UPDATED, askedPath } from "@/lib/asked-questions";
 import type { MetadataRoute } from "next";
 import { allArticles } from "@/lib/blog";
 import { CITY_SUBJECT_PAGES } from "@/lib/city-subject-pages";
@@ -101,6 +102,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),
+    // Questions families ask before joining: one page per question (lib/asked-questions.ts).
+    { url: absolute("/questions"), lastModified: ASKED_UPDATED, changeFrequency: "monthly" as const, priority: 0.7 },
+    ...ASKED_QUESTIONS.map((q) => ({ url: absolute(askedPath(q.slug)), lastModified: ASKED_UPDATED, changeFrequency: "monthly" as const, priority: 0.7 })),
     // Key terms: one page per term, from my own flashcard decks (lib/key-terms.ts).
     { url: absolute("/key-terms"), lastModified: KEY_TERMS_UPDATED, changeFrequency: "monthly" as const, priority: 0.7 },
     ...KEY_TERMS.map((t) => ({ url: absolute(`/key-terms/${t.slug}`), lastModified: KEY_TERMS_UPDATED, changeFrequency: "monthly" as const, priority: 0.6 })),

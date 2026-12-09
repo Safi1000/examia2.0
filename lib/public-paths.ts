@@ -3,7 +3,7 @@
  * hydration gate and render in the server HTML, which is what search engines
  * and link previews read. Keep in sync with app/sitemap.ts.
  */
-const PUBLIC_PREFIXES = ["/about", "/blog", "/guides", "/past-papers", "/tools", "/privacy", "/terms", "/board-lab", "/grade-thresholds", "/online-classes", "/private-candidates", "/syllabus", "/tuition", "/search", "/farewell", "/losing-marks", "/key-terms"];
+const PUBLIC_PREFIXES = ["/about", "/blog", "/guides", "/past-papers", "/tools", "/privacy", "/terms", "/board-lab", "/grade-thresholds", "/online-classes", "/private-candidates", "/syllabus", "/tuition", "/search", "/farewell", "/losing-marks", "/key-terms", "/questions"];
 export function isPublicPath(pathname: string | null): boolean {
   if (!pathname) return false;
   if (pathname === "/") return true;
