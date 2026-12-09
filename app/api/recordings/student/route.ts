@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { serviceClient } from "@/lib/push-server";
-import { readAccess } from "@/lib/recordings-server";
+import { isInPerson, readAccess } from "@/lib/recordings-server";
 import { noAccess, splitKey, studentView, viewOf } from "@/lib/recording-access";
 
 /**
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
     const a = await readAccess(sb);
     const v = viewOf(a, now);
     const keep = (k: string) => mine.has(splitKey(k).classId);
-    const me = studentView(a, st.id as string, now);
+    const me = studentView(a, st.id as string, now, await isInPerson(sb, st.id as string));
     return NextResponse.json(
       {
         catchUpUntil: v.catchUpUntil,
@@ -65,6 +65,7 @@ export async function GET(req: NextRequest) {
         hidden: v.hidden.filter(keep),
         own: me.own ? { ...me.own, hidden: me.own.hidden.filter(keep) } : null,
         off: me.off,
+        live: me.live,
       },
       { headers: noStore },
     );

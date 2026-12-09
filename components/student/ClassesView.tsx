@@ -8,7 +8,7 @@ import { ClassNow } from "@/components/student/ClassNow";
 import { Badge, Icon, Skeleton } from "@/components/ui";
 import type { Student } from "@/types";
 import type { Database } from "@/lib/data/seed";
-import { useSchedule, LEVEL_LABEL, levelName, RECORDING_HOURS, getSchedule, addDays, isClassDay, levelOf, pkDate, slotKey, slotsForStudent, slotsOn, span, spanHere, useClassLinks } from "@/lib/classes";
+import { useSchedule, LEVEL_LABEL, levelName, RECORDING_HOURS, getSchedule, addDays, isClassDay, levelOf, pkDate, slotKey, slotsForStudent, slotsOn, span, useClassLinks } from "@/lib/classes";
 import { anythingOpen, useRecordingRows, useStudentAccess, type RecordingRow } from "@/lib/recordings";
 import { openUntil } from "@/lib/recording-access";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,7 +18,7 @@ import { driveFileId, playsBetterInDrive, watchPatch } from "@/lib/watch";
 import { cn } from "@/lib/cn";
 import { subjectsAtLevel } from "@/lib/levels";
 import { PageHeader, SectionTitle } from "@/components/student/PortalKit";
-import { chipClass } from "@/components/ui/Segmented";
+import { segmentGroup, segmentItem } from "@/components/ui/Segmented";
 import { buttonClasses } from "@/components/ui/Button";
 import { formatRelative } from "@/lib/time";
 
@@ -76,6 +76,7 @@ export function ClassesView({ only }: { only?: "recordings" }) {
   // Check for fresh links only around class time, not every 20 s all day.
   const nearClass = !!student && slotsForStudent(db, student, today).some((s) => nowMs >= s.startMs - 20 * 60_000 && nowMs < s.endMs);
   const { links, ready } = useClassLinks(from, today, false, nearClass);
+  const severalLevels = !!student && new Set((student.classIds.length ? student.classIds : (db.cohorts.find((c) => c.id === student.cohortId)?.classIds ?? []))).size > 1;
   const schedule = useSchedule(); // re-render when the timetable loads or changes
 
   // The timetable is the same every class day, so show one (the next) day's slots.
@@ -104,8 +105,6 @@ export function ClassesView({ only }: { only?: "recordings" }) {
   const { rows: olderRows } = useRecordingRows(olderOpen);
 
   const recordings = openRecordings(db, student, links, access, olderRows, nowMs);
-  // Of these, the ones from the last few days: always shown, never behind "Show all".
-  const recentCount = recordings.filter((r) => r.endMs > 0).length;
 
   // Home's "Watch" on a class recording opens here with ?watch=<class key>: open that
   // recording's player straight away (once), as if Watch had been tapped on this page.
@@ -145,14 +144,15 @@ export function ClassesView({ only }: { only?: "recordings" }) {
         )}
       </PageHeader>
 
-      <ClassNow db={db} student={student} nowMs={nowMs} />
+      {/* Live classes off for this student (taught in person): the timetable only, no Join and no link. */}
+      {access.live !== false && <ClassNow db={db} student={student} nowMs={nowMs} canJoin={access.live === true} />}
 
       <section>
         <SectionTitle action={<span className="font-semibold text-ink-2">{day === today ? "Today" : dayName(day)}</span>}>Your timetable</SectionTitle>
         {slots.length ? (
-          <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+          <ul>
             {slots.map((s) => (
-              <li key={slotKey(s)} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+              <li key={slotKey(s)} className="flex min-h-12 items-center justify-between gap-4 py-2">
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className={cn("text-base font-semibold", s.cancelled ? "text-ink-3 line-through" : "text-ink")}>{s.subject}</span>
@@ -164,10 +164,12 @@ export function ClassesView({ only }: { only?: "recordings" }) {
                       <Badge className="px-2 text-xs">Moved</Badge>
                     ) : null}
                   </span>
-                  <span className="mt-0.5 block text-sm text-ink-3">
-                    {levelName(s)}
-                    {s.joint && !s.cancelled ? ", joint class" : ""}
-                  </span>
+                  {(severalLevels || (s.joint && !s.cancelled)) && (
+                    <span className="block text-sm text-ink-3">
+                      {severalLevels ? levelName(s) : ""}
+                      {s.joint && !s.cancelled ? (severalLevels ? ", joint class" : "Joint class") : ""}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 text-right">
                   <span className={cn("block text-sm tabular-nums", s.cancelled ? "text-ink-3 line-through" : "text-ink-2")}>{span(s.start, s.end)}</span>
@@ -182,7 +184,7 @@ export function ClassesView({ only }: { only?: "recordings" }) {
             ))}
           </ul>
         ) : (
-          <p className="surface-quiet rounded-card p-5 text-base text-ink-2 sm:p-6">Your timetable shows here once I add your level and subjects.</p>
+          <p className="text-base text-ink-2">Your timetable shows here once I add your level and subjects.</p>
         )}
       </section>
       </>
@@ -191,12 +193,11 @@ export function ClassesView({ only }: { only?: "recordings" }) {
       {access.off ? (
         <section>
           {!only && <SectionTitle>Recordings</SectionTitle>}
-          <p className="surface-quiet rounded-card p-5 text-base text-ink-2 sm:p-6">Recordings aren&apos;t switched on for you. If you need one, message me and I&apos;ll open it.</p>
+          <p className="text-base text-ink-2">Recordings aren&apos;t switched on for you. If you need one, message me and I&apos;ll open it.</p>
         </section>
       ) : (
       <RecordingList
         items={recordings}
-        recentCount={recentCount}
         pending={pending}
         ready={ready}
         nowMs={nowMs}
@@ -219,11 +220,8 @@ export function ClassesView({ only }: { only?: "recordings" }) {
 
 type RecordingItem = RecordingRow & { closesAt: number; subject: string; level: string; endMs: number };
 type PendingSlot = ReturnType<typeof slotsForStudent>[number];
-/** Recordings shown before "Show all": enough to catch up on the latest week, short enough for a phone. */
-const FIRST = 6;
 /** Under this long left, an unwatched recording says when it closes, in red. */
 const SOON_MS = 6 * 3_600_000;
-const monthName = (ymd: string) => new Date(`${ymd}T12:00:00+05:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
 /**
  * Every recording this student can open now, newest first, from two sources:
@@ -290,16 +288,21 @@ export function pendingRecordings(db: Database, student: Student, links: ClassLi
 type ClassLinks = ReturnType<typeof useClassLinks>["links"];
 type Access = ReturnType<typeof useStudentAccess>;
 
+/** "Business Studies" is "Business" on a switch, so three subjects fit a phone. */
+const shortSubject = (s: string) => s.replace(/ Studies$/, "");
+/** Monday of the week a date falls in, as YYYY-MM-DD. */
+const weekStart = (ymd: string) => addDays(ymd, -((new Date(`${ymd}T12:00:00+05:00`).getUTCDay() + 6) % 7));
+const longDay = (ymd: string) => new Date(`${ymd}T12:00:00+05:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
+
 /**
- * Every recording the student can open now, in one list, newest first. Each
- * row names its class and date and says until when it is open. Classes that
- * ended a moment ago with no recording yet sit on top. A long list (a catch-up
- * window) gets a subject filter and shows the latest few until asked for the
- * rest; the last few days' recordings always show.
+ * Every recording the student can open now, grouped by day, newest first.
+ * The closing rule is said once, above the list. The newest class not yet
+ * watched carries the one gold Watch; watched ones get a quiet tick. The
+ * latest two class days show; anything older folds away by week, then month,
+ * and opens when tapped. No boxes: space does the separating.
  */
 function RecordingList({
   items,
-  recentCount,
   pending,
   ready,
   nowMs,
@@ -310,7 +313,6 @@ function RecordingList({
   /** The Recordings page: no "Recordings" heading above the list (the page title is that). */
   page?: boolean;
   items: RecordingItem[];
-  recentCount: number;
   pending: PendingSlot[];
   ready: boolean | null;
   nowMs: number;
@@ -318,128 +320,172 @@ function RecordingList({
   onWatch: (e: React.MouseEvent, key: string, url: string, title: string, sub: string) => void;
 }) {
   const [subject, setSubject] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
-  const long = items.length > FIRST;
-  const subjects = long ? [...new Set(items.map((i) => i.subject))].sort() : [];
+  const [openFolds, setOpenFolds] = useState<Set<string>>(new Set());
+  const subjects = [...new Set(items.map((i) => i.subject))].sort();
   const chosen = subject && subjects.includes(subject) ? subject : null;
   const list = items.filter((i) => !chosen || i.subject === chosen);
-  const visible = all ? list : list.slice(0, Math.max(FIRST, chosen ? 0 : recentCount));
   const twoLevels = new Set(items.map((i) => i.classId)).size > 1;
-  // Month names only when the list runs across more than one month.
-  const months: Array<{ name: string; rows: RecordingItem[] }> = [];
-  for (const r of visible) {
-    const name = monthName(r.date);
-    if (months[months.length - 1]?.name !== name) months.push({ name, rows: [] });
-    months[months.length - 1].rows.push(r);
+  const today = pkDate(nowMs);
+
+  // Days, newest first.
+  const days: Array<{ date: string; rows: RecordingItem[] }> = [];
+  for (const r of list) {
+    if (days[days.length - 1]?.date !== r.date) days.push({ date: r.date, rows: [] });
+    days[days.length - 1].rows.push(r);
   }
-  // A catch-up window Hamza opened: say until when.
-  const catchUpEnds = Math.max(0, ...items.filter((i) => i.endMs === 0).map((i) => i.closesAt));
-  const sub = catchUpEnds
-    ? `Each recording stays open for 2 days after class. Past classes are open for you to catch up until ${closesLabel(catchUpEnds)}.`
-    : "Each recording stays open for 2 days after class, then it closes.";
-  const pick = (s: string | null) => {
-    setSubject(s);
-    setAll(false);
+  // The latest two class days stay open; the rest fold by week, then by month.
+  const SHOWN = 2;
+  const shown = days.slice(0, SHOWN);
+  const folds: Array<{ name: string; count: number; days: typeof days }> = [];
+  const thisWeek = weekStart(today);
+  const lastWeek = addDays(thisWeek, -7);
+  const foldName = (d: string) => {
+    if (d >= thisWeek) return "Earlier this week";
+    if (d >= lastWeek) return "Last week";
+    if (d.slice(0, 7) === today.slice(0, 7)) return "Earlier this month";
+    return new Date(`${d}T12:00:00+05:00`).toLocaleDateString("en-GB", d.slice(0, 4) === today.slice(0, 4) ? { month: "long" } : { month: "long", year: "numeric" });
   };
+  for (const d of days.slice(SHOWN)) {
+    const name = foldName(d.date);
+    if (folds[folds.length - 1]?.name !== name) folds.push({ name, count: 0, days: [] });
+    const f = folds[folds.length - 1];
+    f.days.push(d);
+    f.count += d.rows.length;
+  }
+  const dayLabel = (d: string) => (d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : longDay(d));
+  // The one gold button: the newest recording not watched yet.
+  const nextUp = list.find((r) => !watched.has(r.key))?.key;
+
+  // A catch-up window Hamza opened: say until when, once.
+  const catchUpEnds = Math.max(0, ...items.filter((i) => i.endMs === 0).map((i) => i.closesAt));
+  const sub = catchUpEnds ? `Past classes are open until ${closesLabel(catchUpEnds)}` : "Each recording stays open for 2 days after class";
+
+  const row = (r: RecordingItem) => {
+    const seen = watched.has(r.key);
+    const soon = !seen && r.closesAt - nowMs < SOON_MS;
+    return (
+      <li key={r.key}>
+        <a
+          href={r.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => onWatch(e, r.key, r.url, r.subject, dayName(r.date))}
+          className="row-link -mx-3 flex min-h-12 items-center justify-between gap-4 rounded-tile px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          <span className="min-w-0">
+            <span className="block text-base font-semibold text-ink">{r.subject}</span>
+            {(twoLevels && r.level) || soon ? (
+              <span className="block text-sm text-ink-3 tabular-nums">
+                {twoLevels && r.level ? r.level : ""}
+                {twoLevels && r.level && soon ? ", " : ""}
+                {soon && <span className="font-semibold text-error">closes {formatRelative(new Date(r.closesAt).toISOString(), nowMs)}</span>}
+              </span>
+            ) : null}
+          </span>
+          {seen ? (
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-ink-3">
+              <Icon.Check className="h-4 w-4" /> Watched
+            </span>
+          ) : r.key === nextUp ? (
+            <span className={buttonClasses({ size: "sm" })}>Watch</span>
+          ) : (
+            <Icon.ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+          )}
+        </a>
+      </li>
+    );
+  };
+  const dayBlock = (d: { date: string; rows: RecordingItem[] }, first?: boolean) => (
+    <div key={d.date}>
+      <p className="label-quiet mb-1 text-ink-3">{dayLabel(d.date)}</p>
+      <ul>
+        {first &&
+          d.date === today &&
+          pending.map((p) => (
+            <li key={slotKey(p)} className="flex min-h-12 items-center justify-between gap-4 py-2">
+              <span className="text-base font-semibold text-ink-2">{p.subject}</span>
+              <span className="text-sm text-ink-3">On its way</span>
+            </li>
+          ))}
+        {d.rows.map(row)}
+      </ul>
+    </div>
+  );
+  // Classes that just ended with nothing recorded yet today: they still get a "Today" group.
+  const pendingAlone = pending.length > 0 && shown[0]?.date !== today;
+
   return (
     <section>
-      {/* On the Recordings page the page title already says it: only the line about how long they stay. */}
-      {page ? (
-        <p className="mb-4 text-sm text-ink-3">{sub}</p>
-      ) : (
-        <SectionTitle count={long ? items.length : undefined} sub={sub}>
-          Recordings
-        </SectionTitle>
-      )}
-      <div className="space-y-3">
-        {pending.length > 0 && (
-          <ul className="space-y-3">
-            {pending.map((p) => (
-              <li key={slotKey(p)} className="surface-quiet flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-card px-5 py-4 sm:px-6">
-                <span className="min-w-0">
-                  <span className="block text-base font-semibold text-ink">{p.subject}</span>
-                  <span className="mt-0.5 block text-sm text-ink-3 tabular-nums">Today, {spanHere(p.date, p.start, p.end)}</span>
-                </span>
-                <span className="text-sm text-ink-3">Recording on its way, usually within an hour</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {subjects.length > 1 && (
-          // Chips wrap to a second line on phones instead of running off the edge.
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Subject">
-            <button type="button" className={chipClass(!chosen)} aria-pressed={!chosen} onClick={() => pick(null)}>
-              All
+      {page ? <p className="text-sm text-ink-3">{sub}</p> : <SectionTitle sub={sub}>Recordings</SectionTitle>}
+      {subjects.length > 1 && (
+        <div className={cn(segmentGroup, "mt-5 flex w-full")} role="group" aria-label="Subject">
+          <button type="button" className={cn(segmentItem(!chosen), "flex-auto !px-1.5")} aria-pressed={!chosen} onClick={() => setSubject(null)}>
+            All
+          </button>
+          {subjects.map((s) => (
+            <button key={s} type="button" className={cn(segmentItem(chosen === s), "flex-auto !px-1.5")} aria-pressed={chosen === s} onClick={() => setSubject(s)}>
+              {shortSubject(s)}
             </button>
-            {subjects.map((s) => (
-              <button key={s} type="button" className={chipClass(chosen === s)} aria-pressed={chosen === s} onClick={() => pick(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
-        {items.length ? (
-          <div className="space-y-5">
-            {months.map((m) => (
-              <div key={m.name}>
-                {months.length > 1 && <p className="label-quiet mb-2 text-ink-3">{m.name}</p>}
-                <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
-                  {m.rows.map((r) => {
-                    const seen = watched.has(r.key);
-                    const soon = !seen && r.closesAt - nowMs < SOON_MS;
-                    return (
-                      <li key={r.key}>
-                        <a
-                          href={r.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => onWatch(e, r.key, r.url, r.subject, dayName(r.date))}
-                          className="row-link flex min-h-14 items-center justify-between gap-4 px-5 py-3.5 sm:px-6"
-                        >
-                          <span className="min-w-0">
-                            <span className="block text-base font-semibold text-ink">{r.subject}</span>
-                            <span className="mt-0.5 block text-sm text-ink-3 tabular-nums">
-                              {dayName(r.date)}
-                              {twoLevels && r.level ? `, ${r.level}` : ""}, open until {closesLabel(r.closesAt)}
-                            </span>
-                          </span>
-                          {seen ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-success">
-                              <Icon.Check className="h-4 w-4" /> Watched
-                            </span>
-                          ) : (
-                            <span className="flex shrink-0 flex-col items-end">
-                              <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink">
-                                Watch <Icon.ChevronRight className="h-4 w-4" />
-                              </span>
-                              {soon && (
-                                <span className="text-sm font-semibold text-error tabular-nums">Closes {formatRelative(new Date(r.closesAt).toISOString(), nowMs)}</span>
-                              )}
-                            </span>
-                          )}
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-            {!all && list.length > visible.length && (
-              <button type="button" onClick={() => setAll(true)} className={buttonClasses({ variant: "secondary", fullWidth: true })}>
-                Show all {list.length}
-              </button>
-            )}
-          </div>
-        ) : pending.length ? null : ready === null ? (
-          // Still fetching: a placeholder, not "No recordings" for a moment and then a list.
-          <Skeleton className="h-[76px] w-full rounded-card" />
-        ) : ready === false ? (
-          <p className="surface-quiet rounded-card p-5 text-base text-ink-2 sm:p-6">Couldn&apos;t load your recordings. Check your internet, then open this page again.</p>
-        ) : (
-          // One quiet line, not a big empty box: the timetable above is what matters today.
-          <p className="text-base text-ink-2">Each class recording appears here after class.</p>
-        )}
-      </div>
+          ))}
+        </div>
+      )}
+      {items.length || pending.length ? (
+        <div className="mt-7 space-y-7">
+          {pendingAlone && (
+            <div>
+              <p className="label-quiet mb-1 text-ink-3">Today</p>
+              <ul>
+                {pending.map((p) => (
+                  <li key={slotKey(p)} className="flex min-h-12 items-center justify-between gap-4 py-2">
+                    <span className="text-base font-semibold text-ink-2">{p.subject}</span>
+                    <span className="text-sm text-ink-3">On its way</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {shown.map((d, i) => dayBlock(d, i === 0))}
+          {folds.length > 0 && (
+            <div>
+              <p className="label-quiet mb-1 text-ink-3">Earlier</p>
+              {folds.map((f) => {
+                const open = openFolds.has(f.name);
+                return (
+                  <div key={f.name}>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() =>
+                        setOpenFolds((prev) => {
+                          const next = new Set(prev);
+                          if (open) next.delete(f.name);
+                          else next.add(f.name);
+                          return next;
+                        })
+                      }
+                      className="row-link -mx-3 flex min-h-12 w-[calc(100%+1.5rem)] items-center justify-between gap-4 rounded-tile px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    >
+                      <span className="text-base font-medium text-ink-2">
+                        {f.name}
+                        <span className="ml-2 text-sm font-normal text-ink-3 tabular-nums">{f.count}</span>
+                      </span>
+                      <Icon.ChevronRight className={cn("h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200", open ? "-rotate-90" : "rotate-90")} />
+                    </button>
+                    {open && <div className="space-y-6 pb-4 pl-3 pt-3">{f.days.map((d) => dayBlock(d))}</div>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : ready === null ? (
+        // Still fetching: a placeholder, not "No recordings" for a moment and then a list.
+        <Skeleton className="mt-6 h-12 w-full rounded-tile" />
+      ) : ready === false ? (
+        <p className="mt-6 text-base text-ink-2">Couldn&apos;t load your recordings. Check your internet, then open this page again.</p>
+      ) : (
+        <p className="mt-6 text-base text-ink-2">Each class recording appears here after class.</p>
+      )}
     </section>
   );
 }

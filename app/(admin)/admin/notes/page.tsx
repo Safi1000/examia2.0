@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { useToast } from "@/components/toast";
 import { PageHeader } from "@/components/admin/PageHeader";
+import { RowMenu } from "@/components/admin/RowMenu";
 import { Card, Button, Input, Select, Modal, EmptyState, Icon, Badge, Spinner, chipClass, filterField, segmentGroup, segmentItem } from "@/components/ui";
 import type { Note, NoteAssignment } from "@/types";
 import { NoteViewer } from "@/components/NoteViewer";
@@ -250,13 +251,19 @@ export default function NotesPage() {
   }
 
   const activeBook = opts.find((o) => o.key === bookKey) ?? opts[0];
+  const bookLevels = [...new Set(opts.flatMap((o) => (o.book ? [o.book.level] : [])))];
+  const bookSubjects = [...new Set(opts.flatMap((o) => (o.book && o.book.level === activeBook?.book?.level ? [o.book.subject] : [])))];
+  // The same subject at the new level, else that level's first.
+  const pickBook = (level: string, subject: string) => {
+    const hit = opts.find((o) => o.book?.level === level && o.book.subject === subject) ?? opts.find((o) => o.book?.level === level);
+    if (hit) setBookKey(hit.key);
+  };
   // Who read each note, and who's reading lately (owner only: the reading counts are Hamza's).
   const reading = useNotesReading(db);
   const [readersOf, setReadersOf] = useState<Note | null>(null);
   const hiddenCount = db.notes.filter((n) => isHidden(n.fileType)).length;
   // A note no batch has been given isn't showing to anyone, hidden or not.
   const unsharedCount = db.notes.filter((n) => !isHidden(n.fileType) && !assignmentsOf(n.id, db.noteAssignments).length).length;
-  const showingCount = db.notes.length - hiddenCount - unsharedCount;
   const q = query.trim().toLowerCase();
 
   async function setNoteHidden(n: Note, hidden: boolean) {
@@ -290,7 +297,7 @@ export default function NotesPage() {
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
       <PageHeader
         title="Notes"
-        subtitle={`${showingCount} showing to students${unsharedCount ? ` · ${unsharedCount} not given to a cohort yet` : ""}${hiddenCount ? ` · ${hiddenCount} hidden` : ""}`}
+        subtitle={[unsharedCount ? `${unsharedCount} not given to a cohort yet` : "", hiddenCount ? `${hiddenCount} hidden` : ""].filter(Boolean).join(", ") || undefined}
         actions={
           <span data-owner className="contents">
             <Button onClick={() => setUpload({})}>
@@ -304,9 +311,8 @@ export default function NotesPage() {
       <ReadersModal note={readersOf} rows={readersOf ? reading.rowsFor(readersOf.id) : []} ready={reading.ready} nowMs={reading.nowMs} onClose={() => setReadersOf(null)} />
 
       {!staff && unsearchable.length > 0 && (
-        <Card className="mb-5 flex flex-wrap items-center gap-3 p-4">
-          <Icon.Search className="h-5 w-5 shrink-0 text-ink-3" />
-          <p className="min-w-0 flex-1 text-sm text-ink-2">
+        <div className="mb-2 flex flex-wrap items-center gap-3">
+          <p className="min-w-0 text-sm text-ink-2">
             {indexing
               ? `Reading note ${Math.min(indexing.done + 1, indexing.total)} of ${indexing.total}… keep this page open.`
               : `${unsearchable.length} older PDF${unsearchable.length === 1 ? " isn't" : "s aren't"} searchable yet. Students can't find words inside ${unsearchable.length === 1 ? "it" : "them"}.`}
@@ -314,34 +320,47 @@ export default function NotesPage() {
           <Button size="sm" variant="secondary" onClick={() => void makeSearchable()} loading={!!indexing} disabled={!!indexing}>
             Make them searchable
           </Button>
-        </Card>
+        </div>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="View" className={segmentGroup}>
-          {(["chapters", "all"] as const).map((v) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={view === v}
-              onClick={() => setView(v)}
-              className={segmentItem(view === v)}
-            >
-              {v === "chapters" ? "By chapter" : "All notes"}
-            </button>
-          ))}
-        </div>
-        <label className="relative min-w-0 basis-full sm:max-w-xs sm:flex-1 sm:basis-auto">
+      <div className="mb-6 mt-8 flex flex-wrap items-center gap-3">
+        {/* Level, then subject: the same two pickers as Recordings. */}
+        {view === "chapters" && !q && activeBook?.book && (
+          <>
+            <div role="group" aria-label="Level" className={cn(segmentGroup, "max-w-full flex-wrap")}>
+              {bookLevels.map((l) => (
+                <button key={l} type="button" aria-pressed={activeBook.book!.level === l} onClick={() => pickBook(l, activeBook.book!.subject)} className={segmentItem(activeBook.book!.level === l)}>
+                  {LEVEL_SHORT[l]}
+                </button>
+              ))}
+            </div>
+            <div role="group" aria-label="Subject" className={cn(segmentGroup, "max-w-full flex-wrap")}>
+              {bookSubjects.map((sj) => (
+                <button key={sj} type="button" aria-pressed={activeBook.book!.subject === sj} onClick={() => pickBook(activeBook.book!.level, sj)} className={segmentItem(activeBook.book!.subject === sj)}>
+                  {sj}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <label className="relative ml-auto min-w-0 basis-full sm:max-w-60 sm:flex-1 sm:basis-auto">
           <Icon.Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find a note by name"
+            placeholder="Find a note"
             aria-label="Find a note by name"
             className={cn(filterField, "w-full pl-9")}
           />
         </label>
+        <button
+          type="button"
+          onClick={() => setView(view === "chapters" ? "all" : "chapters")}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-ink-2 underline decoration-ink-3/60 underline-offset-4 transition-colors hover:text-ink"
+        >
+          {view === "chapters" ? "All notes" : "By chapter"}
+        </button>
       </div>
 
       {db.notes.length === 0 && !opts.length ? (
@@ -353,15 +372,7 @@ export default function NotesPage() {
         />
       ) : view === "chapters" && !q && activeBook?.book ? (
         <>
-          {/* Wider screens: the level and subject chips wrap, so none is hidden past the edge. Phones: one row that swipes, faded at the edge. */}
-          <div className="mb-4 flex gap-2 max-sm:-mx-5 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-1 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] max-sm:[scrollbar-width:none] sm:flex-wrap max-sm:[&::-webkit-scrollbar]:hidden">
-            {opts.map((o) => (
-              <Chip key={o.key} on={o.key === activeBook.key} onClick={() => setBookKey(o.key)}>
-                {o.label}
-              </Chip>
-            ))}
-          </div>
-          <BookView db={db} opt={activeBook} actions={actions} onUpload={(slot) => setUpload({ book: activeBook.key, slot })} />
+          <BookView key={activeBook.key} db={db} opt={activeBook} actions={actions} onUpload={(slot) => setUpload({ book: activeBook.key, slot })} onRead={(n) => setViewing({ id: n.id, title: n.title })} />
         </>
       ) : (
         <AllNotes db={db} store={store} opts={opts} q={q} actions={actions} />
@@ -431,51 +442,33 @@ function NoteActions({
   onHide: (hidden: boolean) => void;
   onDelete: () => void;
 }) {
+  const staff = useIsStaff();
   const hidden = isHidden(note.fileType);
-  const btn = "inline-flex h-10 items-center rounded-full px-3 text-sm font-semibold text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink max-md:h-11 max-md:px-2.5";
+  // One three-dot menu instead of a row of buttons. Staff read notes only.
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex items-center gap-1">
       {hidden && <Badge tone="warning">Hidden</Badge>}
       {searchable === false && <span className="px-1 text-xs text-ink-3">Not searchable</span>}
-      {/* A real link: a click reads it here; Cmd, Ctrl or Shift-click, a middle click, or the
-          right-click menu opens it in its own tab, so several notes can be open side by side. */}
-      <a
-        href={`/admin/notes?note=${encodeURIComponent(note.id)}`}
-        className={btn}
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-          e.preventDefault();
-          onRead();
-        }}
-      >
-        Read
-      </a>
-      <a
-        href={`/admin/notes?note=${encodeURIComponent(note.id)}`}
-        target="_blank"
-        rel="noopener"
-        title="Open in a new tab"
-        aria-label={`Open ${note.title} in a new tab`}
-        // A new tab means little on a phone; leaving it out keeps the row on one line.
-        className="flex h-10 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink max-md:hidden"
-      >
-        <Icon.NewTab className="h-4 w-4" />
-      </a>
-      <button type="button" data-owner className={btn} onClick={onAssign}>
-        Who gets it
-      </button>
-      <button type="button" data-owner className={btn} onClick={() => onHide(!hidden)}>
-        {hidden ? "Show" : "Hide"}
-      </button>
-      <button type="button" data-owner onClick={onDelete} className="flex h-10 w-10 items-center justify-center rounded-full text-ink-3 transition-colors max-md:h-11 max-md:w-11 hover:bg-error-soft hover:text-error" aria-label={`Delete ${note.title}`}>
-        <Icon.Trash className="h-4 w-4" />
-      </button>
+      <RowMenu
+        label={`More for ${note.title}`}
+        items={[
+          { label: "Read", onSelect: onRead },
+          { label: "Open in a new tab", onSelect: () => void window.open(`/admin/notes?note=${encodeURIComponent(note.id)}`, "_blank", "noopener") },
+          ...(staff
+            ? []
+            : [
+                { label: "Who gets it", onSelect: onAssign },
+                { label: hidden ? "Show to students" : "Hide", onSelect: () => onHide(!hidden) },
+                { label: "Delete", danger: true, onSelect: onDelete },
+              ]),
+        ]}
+      />
     </div>
   );
 }
 
 /** One book, unit by unit: what's uploaded on each chapter and what's still to come. */
-function BookView({ db, opt, actions, onUpload }: { db: Db; opt: BookOpt; actions: (n: Note) => React.ReactNode; onUpload: (slot: string) => void }) {
+function BookView({ db, opt, actions, onUpload, onRead }: { db: Db; opt: BookOpt; actions: (n: Note) => React.ReactNode; onUpload: (slot: string) => void; onRead: (n: Note) => void }) {
   const staff = useIsStaff();
   const book = opt.book!;
   const bySlot = new Map<string, Note[]>();
@@ -489,48 +482,57 @@ function BookView({ db, opt, actions, onUpload }: { db: Db; opt: BookOpt; action
   const all = book.units.flatMap((u) => u.chapters.map(([c]) => ({ u: u.num, c })));
   const done = all.filter(({ u, c }) => bySlot.has(c) || bySlot.has(`U${u}`)).length;
 
+  const [showEmpty, setShowEmpty] = useState(false);
+  const day = (n: Note) => new Date(n.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const row = (n: Note, label: string, sub?: string) => (
-    <div key={n.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-5", isHidden(n.fileType) && "opacity-60")}>
-      <span className="w-10 shrink-0 text-sm font-semibold tabular-nums text-ink-2">{label}</span>
-      <span className="min-w-0 flex-1 basis-[calc(100%-3.25rem)] sm:basis-0">
+    <div key={n.id} className={cn("flex items-center gap-3 rounded-tile px-3 py-1.5 transition-colors duration-150 hover:bg-white/[0.03] max-md:flex-wrap max-md:gap-y-0", isHidden(n.fileType) && "opacity-60")}>
+      <span className="w-11 shrink-0 text-sm tabular-nums text-ink-3">{label}</span>
+      {/* The row itself reads the note; a Cmd, Ctrl or middle click opens it in its own tab. */}
+      <a
+        href={`/admin/notes?note=${encodeURIComponent(n.id)}`}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          onRead(n);
+        }}
+        className="min-w-0 flex-1 max-md:basis-[calc(100%-3.5rem)] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      >
         <span className="block text-base font-semibold text-ink">{n.title}</span>
         <span className="block text-sm text-ink-3">
-          {sub ? `${sub} · ` : ""}
-          {n.fileName} · {new Date(n.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+          {sub ? `${sub}, uploaded ` : "Uploaded "}
+          {day(n)}
         </span>
-      </span>
-      <span className="ml-[3.25rem] sm:ml-0">{actions(n)}</span>
+      </a>
+      {/* Phones: who read it and the menu sit on their own line under the title, so the title keeps its width. */}
+      <div className="max-md:w-full max-md:pl-[2.875rem]">{actions(n)}</div>
     </div>
   );
+  const left = all.length - done;
+  // Only units with something uploaded show; the empty chapters fold into one line at the end.
+  const unitHas = (u: (typeof book.units)[number]) => bySlot.has(`U${u.num}`) || u.chapters.some(([c]) => bySlot.has(c));
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm text-ink-2">
-          <span className="font-semibold text-ink">
-            {done} of {all.length}
-          </span>{" "}
-          chapters uploaded for {opt.label}
-        </p>
-      </div>
-      {book.units.map((u) => {
-        const unitNotes = bySlot.get(`U${u.num}`) ?? [];
-        return (
-          <Card key={u.num} className="overflow-hidden p-0">
-            <div className="border-b border-hairline px-4 py-4 sm:px-5">
-              <span className="block text-sm text-ink-3">Unit {u.num}</span>
-              <span className="block text-lg font-semibold leading-snug text-ink">{u.name}</span>
-            </div>
-            <div className="divide-y divide-hairline">
+    <div className="space-y-8">
+      {done === 0 && more.length === 0 && !showEmpty && <p className="text-base text-ink-2">Nothing uploaded for {opt.label} yet.</p>}
+      {book.units
+        .filter((u) => showEmpty || unitHas(u))
+        .map((u) => {
+          const unitNotes = bySlot.get(`U${u.num}`) ?? [];
+          return (
+            <section key={u.num}>
+              <h2 className="label-quiet mb-1 px-3 text-ink-3">
+                Unit {u.num}, {u.name}
+              </h2>
               {unitNotes.map((n) => row(n, "Unit", "The whole unit"))}
               {u.chapters.map(([c, name]) => {
                 const list = bySlot.get(c);
                 if (list) return list.map((n) => row(n, c));
+                if (!showEmpty) return null;
                 // Staff read notes: an empty chapter is a plain row, with nothing to tap.
                 if (staff)
                   return (
-                    <div key={c} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 sm:px-5">
-                      <span className="w-10 shrink-0 text-sm tabular-nums text-ink-3">{c}</span>
+                    <div key={c} className="flex min-h-11 w-full items-center gap-3 px-3 py-1.5">
+                      <span className="w-11 shrink-0 text-sm tabular-nums text-ink-3">{c}</span>
                       <span className="min-w-0 flex-1 text-base text-ink-3">{name}</span>
                     </div>
                   );
@@ -541,26 +543,33 @@ function BookView({ db, opt, actions, onUpload }: { db: Db; opt: BookOpt; action
                     type="button"
                     onClick={() => onUpload(c)}
                     aria-label={`Upload ${c} ${name}`}
-                    className="group flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.018] active:bg-surface-2 sm:px-5"
+                    className="group flex min-h-11 w-full items-center gap-3 rounded-tile px-3 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.03]"
                   >
-                    <span className="w-10 shrink-0 text-sm tabular-nums text-ink-3">{c}</span>
+                    <span className="w-11 shrink-0 text-sm tabular-nums text-ink-3">{c}</span>
                     <span className="min-w-0 flex-1 text-base text-ink-3">
                       {name}
-                      {unitNotes.length ? " · in the unit notes" : ""}
+                      {unitNotes.length ? ", in the unit notes" : ""}
                     </span>
-                    <Icon.Plus className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-hover:text-ink" />
+                    <Icon.Plus className="mr-3 h-4 w-4 shrink-0 text-ink-3 transition-colors group-hover:text-ink" />
                   </button>
                 );
               })}
-            </div>
-          </Card>
-        );
-      })}
+            </section>
+          );
+        })}
       {more.length > 0 && (
-        <Card className="overflow-hidden p-0">
-          <p className="border-b border-hairline px-4 py-4 text-lg font-semibold text-ink sm:px-5">More notes (not on a chapter)</p>
-          <div className="divide-y divide-hairline">{more.map((n) => row(n, ""))}</div>
-        </Card>
+        <section>
+          <h2 className="label-quiet mb-1 px-3 text-ink-3">Extras, not on a chapter</h2>
+          {more.map((n) => row(n, ""))}
+        </section>
+      )}
+      {left > 0 && (
+        <p className="px-3 text-sm text-ink-3">
+          {left} of {all.length} chapters still to upload
+          <button type="button" aria-expanded={showEmpty} onClick={() => setShowEmpty((v) => !v)} className="ml-3 inline-flex min-h-11 items-center font-semibold text-ink-2 underline decoration-ink-3/60 underline-offset-4 hover:text-ink">
+            {showEmpty ? "Hide them" : "Show them"}
+          </button>
+        </p>
       )}
     </div>
   );

@@ -9,14 +9,14 @@ import { EmptyState, Icon, Spinner } from "@/components/ui";
 import { useNow } from "@/hooks/useNow";
 import { NoteViewer, preloadNote } from "@/components/NoteViewer";
 import { cn } from "@/lib/cn";
-import { EmptyArt, PageHeader, ProgressRing, SectionTitle } from "@/components/student/PortalKit";
+import { EmptyArt, PageHeader, ProgressRing } from "@/components/student/PortalKit";
 import { buttonClasses } from "@/components/ui/Button";
 import { chipClass, segmentGroup, segmentItem } from "@/components/ui/Segmented";
 import { SegmentGlide } from "@/components/ui/SegmentGlide";
 import type { Note, Student } from "@/types";
 import { shelvesFor, type Shelf } from "@/lib/note-shelves";
 import { DEMO } from "@/lib/demo";
-import { LEVEL_SHORT, readPositions, type NotePos } from "@/lib/notes-library";
+import { readPositions, type NotePos } from "@/lib/notes-library";
 import { quizPatch, quizSlotFor } from "@/lib/note-quiz";
 import { loadPdfJs, pdfPagesText, searchInsideNotes, type NoteHit } from "@/lib/notes-client";
 
@@ -220,6 +220,11 @@ function Library({ db, student, positions, onOpen, want }: { db: Db; student: St
     .filter(([id, p]) => readable.has(id) && p.page > 1 && p.page < p.pages && nowMs - p.at < 45 * 864e5)
     .sort((a, b) => b[1].at - a[1].at)[0];
 
+  // The newest note on the open subject that they haven't opened yet (new for a week).
+  const newest = [...readable.values()]
+    .filter((r) => (r.shelf === active || r.shelf === general) && !positions[r.note.id] && nowMs - new Date(r.note.createdAt).getTime() < NEW_MS)
+    .sort((a, b) => (a.note.createdAt < b.note.createdAt ? 1 : -1))[0];
+
   if (!shelves.length) {
     return (
       <>
@@ -247,7 +252,7 @@ function Library({ db, student, positions, onOpen, want }: { db: Db; student: St
                   type="button"
                   onClick={() => onOpen({ id: r.note.id, title: r.note.title, page: p.page })}
                   aria-label={`Carry on reading ${r.chapter ? r.chapter.name : r.note.title}, page ${p.page} of ${p.pages}`}
-                  className="surface surface-link mb-10 flex w-full items-center gap-4 rounded-card p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-6"
+                  className="surface surface-link mb-9 flex w-full items-center gap-4 rounded-card p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink-3">Carry on reading</span>
@@ -299,12 +304,35 @@ function Library({ db, student, positions, onOpen, want }: { db: Db; student: St
               </div>
             ))}
 
-          <ShelfView shelf={active} positions={positions} nowMs={nowMs} onOpen={onOpen} />
-          {general && general !== active && general.more.length > 0 && (
-            <div className="mt-10">
-              <ShelfView shelf={{ ...general, label: "For everyone" }} positions={positions} nowMs={nowMs} onOpen={onOpen} />
-            </div>
+          {/* Nothing half read: the newest note they haven't opened leads instead, with the one gold button. */}
+          {!resume && newest && (
+            <button
+              type="button"
+              onClick={() => onOpen({ id: newest.note.id, title: newest.note.title })}
+              aria-label={`Read the new note, ${newest.chapter ? newest.chapter.name : newest.note.title}`}
+              className="surface surface-link mb-9 flex w-full items-center gap-4 rounded-card p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="label-quiet block text-ink-3">New</span>
+                <span className="mt-0.5 block text-base font-semibold leading-snug text-ink">
+                  {newest.chapter && !newest.chapter.num.startsWith("Unit") ? `${newest.chapter.num} ` : ""}
+                  {newest.chapter ? newest.chapter.name : newest.note.title}
+                </span>
+              </span>
+              <span aria-hidden className={buttonClasses({ size: "sm", className: "shrink-0" })}>
+                Read
+              </span>
+            </button>
           )}
+          {/* Other notes for this subject and the notes for everyone: one list at the end. */}
+          <ShelfView
+            key={active.key}
+            shelf={active}
+            extras={general && general !== active ? [...active.more, ...general.more].toSorted((a, b) => (a.createdAt < b.createdAt ? 1 : -1)) : active.more}
+            positions={positions}
+            nowMs={nowMs}
+            onOpen={onOpen}
+          />
         </>
       )}
     </div>
@@ -314,7 +342,7 @@ function Library({ db, student, positions, onOpen, want }: { db: Db; student: St
 function Header({ ready }: { ready: number }) {
   return (
     <div className="mb-6">
-      <PageHeader title="Notes">{ready ? "Every chapter, in the order I teach it." : "Your chapters, in the order I teach them."}</PageHeader>
+      <PageHeader title="Notes">{ready ? null : "Your chapters, in the order I teach them."}</PageHeader>
     </div>
   );
 }
@@ -354,149 +382,103 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
 
 /* ------------------------------------------------------------------------ */
 
-function ShelfView({ shelf, positions, nowMs, onOpen }: { shelf: Shelf; positions: Record<string, NotePos>; nowMs: number; onOpen: (o: Opened) => void }) {
+/** Extras shown before "N more". */
+const EXTRAS_FIRST = 2;
+
+/**
+ * One subject, read like a contents page: each unit is a heading, its ready
+ * chapters are plain rows under it, and the ones still to come fold into one
+ * quiet line. Everything that isn't a chapter (the subject's other notes and
+ * the notes for everyone) is one short "Extras" list at the end. No boxes.
+ */
+function ShelfView({ shelf, extras, positions, nowMs, onOpen }: { shelf: Shelf; extras: Note[]; positions: Record<string, NotePos>; nowMs: number; onOpen: (o: Opened) => void }) {
   const book = shelf.book;
-  const total = book ? book.units.reduce((n, u) => n + u.chapters.length, 0) : 0;
   // A chapter is ready when it has its own note, or its whole unit is in one note.
   const covered = (u: { num: string }, c: string) => shelf.byChapter.has(c) || shelf.byChapter.has(`U${u.num}`);
-  const out = book ? book.units.reduce((n, u) => n + u.chapters.filter(([c]) => covered(u, c)).length, 0) : 0;
-  // Units with nothing out yet start folded, so the page stays short.
-  const [openUnits, setOpenUnits] = useState<Record<string, boolean>>({});
-  // Inside a unit with something ready, the chapters still to come fold into one row.
+  // The chapters still to come fold into one line; a unit with nothing out yet starts folded.
   const [openSoon, setOpenSoon] = useState<Record<string, boolean>>({});
+  const [allExtras, setAllExtras] = useState(false);
+  const fresh = (n: Note) => nowMs - new Date(n.createdAt).getTime() < NEW_MS;
+  const foldRow = "row-link -mx-3 flex min-h-12 w-[calc(100%+1.5rem)] items-center gap-3 rounded-tile px-3 py-2 text-left text-sm text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
   return (
-    <div className="space-y-4">
-      {book && (
-        <SectionTitle action={<span className="tabular-nums text-ink-3">{out} of {total} ready</span>}>
-          {LEVEL_SHORT[book.level]} {book.subject}
-        </SectionTitle>
-      )}
-
+    <div className="space-y-9">
       {book?.units.map((u) => {
         const unitNotes = shelf.byChapter.get(`U${u.num}`) ?? [];
-        const ready = u.chapters.filter(([c]) => covered(u, c)).length;
-        const has = ready > 0;
+        const has = u.chapters.some(([c]) => covered(u, c));
         const soon = u.chapters.filter(([c]) => !covered(u, c));
-        const isOpen = openUnits[u.num] ?? has;
+        const showSoon = !!openSoon[u.num];
         return (
-          <section key={u.num} aria-labelledby={`u-${shelf.key}-${u.num}`} className="surface overflow-hidden rounded-card">
-            <h3 id={`u-${shelf.key}-${u.num}`}>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setOpenUnits((m) => ({ ...m, [u.num]: !isOpen }))}
-                className="row-link flex min-h-16 w-full items-center gap-3 px-5 py-4 text-left"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-ink-3">
-                    Unit {u.num}: {!has ? "Coming soon" : ready === u.chapters.length ? "All ready" : `${ready} of ${u.chapters.length} ready`}
-                  </span>
-                  <span className={cn("mt-0.5 block text-lg font-semibold leading-snug", has ? "text-ink" : "text-ink-2")}>{u.name}</span>
-                </span>
-                <Icon.ChevronRight className={cn("h-5 w-5 shrink-0 text-ink-3 transition-transform duration-200 ease-[var(--ease-out)]", isOpen && "rotate-90")} />
-              </button>
+          <section key={u.num} aria-labelledby={`u-${shelf.key}-${u.num}`}>
+            <h3 id={`u-${shelf.key}-${u.num}`} className="mb-1">
+              <span className="label-quiet block text-ink-3">Unit {u.num}</span>
+              <span className={cn("block text-xl font-bold leading-snug tracking-[-0.01em]", has ? "text-ink" : "text-ink-3")}>{u.name}</span>
             </h3>
-            {isOpen && (
-              <ul className="ml-5 divide-y divide-hairline border-t border-hairline">
-                {unitNotes.map((n) => (
+            <ul>
+              {unitNotes.map((n) => (
+                <li key={n.id}>
+                  <NoteRow num="All" title={`The whole unit: ${u.name}`} note={n} pos={positions[n.id]} fresh={fresh(n)} onOpen={() => onOpen({ id: n.id, title: n.title })} />
+                </li>
+              ))}
+              {/* Ready chapters, in teaching order. */}
+              {u.chapters.filter(([c]) => covered(u, c)).map(([num, name]) => {
+                const notes = shelf.byChapter.get(num);
+                if (!notes && unitNotes.length)
+                  return (
+                    <li key={num}>
+                      <button type="button" onClick={() => onOpen({ id: unitNotes[0].id, title: unitNotes[0].title })} className={cn(foldRow, "text-base")}>
+                        <span className="w-11 shrink-0 text-sm tabular-nums text-ink-3">{num}</span>
+                        <span className="min-w-0 flex-1 leading-snug text-ink-2">{name}</span>
+                        <span className="shrink-0 text-sm text-ink-3">In unit notes</span>
+                      </button>
+                    </li>
+                  );
+                if (!notes) return null;
+                return notes.map((n, k) => (
                   <li key={n.id}>
-                    <NoteRow
-                      inset
-                      num="All"
-                      title={`The whole unit: ${u.name}`}
-                      note={n}
-                      pos={positions[n.id]}
-                      fresh={nowMs - new Date(n.createdAt).getTime() < NEW_MS}
-                      onOpen={() => onOpen({ id: n.id, title: n.title })}
-                    />
+                    <NoteRow num={k === 0 ? num : ""} title={k === 0 ? name : n.title} note={n} pos={positions[n.id]} fresh={fresh(n)} onOpen={() => onOpen({ id: n.id, title: n.title })} />
+                  </li>
+                ));
+              })}
+              {soon.length > 0 && (
+                <li>
+                  <button type="button" aria-expanded={showSoon} onClick={() => setOpenSoon((m) => ({ ...m, [u.num]: !m[u.num] }))} className={foldRow}>
+                    <span className={cn("min-w-0 flex-1 tabular-nums", has && "pl-14")}>{has ? `${soon.length} more on the way` : "On the way"}</span>
+                    <Icon.ChevronRight className={cn("h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-out)]", showSoon ? "-rotate-90" : "rotate-90")} />
+                  </button>
+                </li>
+              )}
+              {showSoon &&
+                soon.map(([num, name]) => (
+                  <li key={num} className="flex min-h-11 items-center gap-3 py-1.5 text-ink-3">
+                    <span className="w-11 shrink-0 text-sm tabular-nums">{num}</span>
+                    <span className="min-w-0 flex-1 text-base leading-snug">{name}</span>
                   </li>
                 ))}
-                {/* Ready chapters first, in teaching order; the rest fold into one row below. */}
-                {u.chapters.filter(([c]) => covered(u, c)).map(([num, name]) => {
-                  const notes = shelf.byChapter.get(num);
-                  if (!notes && unitNotes.length)
-                    return (
-                      <li key={num}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpen({
-                              id: unitNotes[0].id,
-                              title: unitNotes[0].title,
-                            })
-                          }
-                          className="row-link -ml-5 flex min-h-12 w-[calc(100%+1.25rem)] items-center gap-3 py-2.5 pl-5 pr-5 text-left focus-visible:bg-surface-2 focus-visible:outline-none"
-                        >
-                          <span className="w-10 shrink-0 text-sm tabular-nums text-ink-3">{num}</span>
-                          <span className="min-w-0 flex-1 text-base leading-snug text-ink-2">{name}</span>
-                          <span className="shrink-0 text-sm text-ink-3">In unit notes</span>
-                        </button>
-                      </li>
-                    );
-                  if (!notes) return null;
-                  return notes.map((n, k) => (
-                    <li key={n.id}>
-                      <NoteRow
-                        inset
-                        num={k === 0 ? num : ""}
-                        title={k === 0 ? name : n.title}
-                        note={n}
-                        pos={positions[n.id]}
-                        fresh={nowMs - new Date(n.createdAt).getTime() < NEW_MS}
-                        onOpen={() => onOpen({ id: n.id, title: n.title })}
-                      />
-                    </li>
-                  ));
-                })}
-                {soon.length > 0 && has && (
-                  <li>
-                    <button
-                      type="button"
-                      aria-expanded={!!openSoon[u.num]}
-                      onClick={() => setOpenSoon((m) => ({ ...m, [u.num]: !m[u.num] }))}
-                      className="row-link -ml-5 flex min-h-12 w-[calc(100%+1.25rem)] items-center gap-3 py-2.5 pl-5 pr-5 text-left text-sm font-semibold text-ink-3 focus-visible:bg-surface-2 focus-visible:outline-none"
-                    >
-                      <span className="min-w-0 flex-1 tabular-nums">{soon.length} more coming soon</span>
-                      <Icon.ChevronRight className={cn("h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-out)]", openSoon[u.num] ? "-rotate-90" : "rotate-90")} />
-                    </button>
-                  </li>
-                )}
-                {/* A unit with nothing ready lists them straight away: its header already says "Coming soon". */}
-                {(!has || openSoon[u.num]) &&
-                  soon.map(([num, name]) => (
-                    // Not out yet: muted grey that still reads easily; the word Soon says it can't open.
-                    <li key={num} className="flex min-h-12 items-center gap-3 py-2.5 pr-5 text-ink-3">
-                      <span className="w-10 shrink-0 text-sm tabular-nums">{num}</span>
-                      <span className="min-w-0 flex-1 text-base leading-snug">{name}</span>
-                      <span className="shrink-0 text-sm">Soon</span>
-                    </li>
-                  ))}
-              </ul>
-            )}
+            </ul>
           </section>
         );
       })}
 
-      {shelf.more.length > 0 && (
+      {extras.length > 0 && (
         <section aria-labelledby={`more-${shelf.key}`}>
-          <h3 id={`more-${shelf.key}`} className="mb-2 text-sm font-semibold text-ink-3">
-            {book ? "More notes" : shelf.label}
+          <h3 id={`more-${shelf.key}`} className="mb-1 text-xl font-bold leading-snug tracking-[-0.01em] text-ink">
+            {book ? "Extras" : shelf.label}
           </h3>
-          <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
-            {shelf.more.map((n) => (
+          <ul>
+            {(allExtras ? extras : extras.slice(0, EXTRAS_FIRST)).map((n) => (
               <li key={n.id}>
-                <NoteRow
-                  num=""
-                  title={n.title}
-                  note={n}
-                  pos={positions[n.id]}
-                  fresh={nowMs - new Date(n.createdAt).getTime() < NEW_MS}
-                  onOpen={() => onOpen({ id: n.id, title: n.title })}
-                  showDate
-                />
+                <NoteRow num="" title={n.title} note={n} pos={positions[n.id]} fresh={fresh(n)} onOpen={() => onOpen({ id: n.id, title: n.title })} showDate />
               </li>
             ))}
+            {!allExtras && extras.length > EXTRAS_FIRST && (
+              <li>
+                <button type="button" onClick={() => setAllExtras(true)} className={cn(foldRow, "text-base font-medium text-ink-2")}>
+                  <span className="min-w-0 flex-1 tabular-nums">{extras.length - EXTRAS_FIRST} more</span>
+                  <Icon.ChevronRight className="h-4 w-4 shrink-0 rotate-90 text-ink-3" />
+                </button>
+              </li>
+            )}
           </ul>
         </section>
       )}
@@ -521,7 +503,6 @@ function NoteRow({
   fresh,
   onOpen,
   showDate,
-  inset,
 }: {
   num: string;
   title: string;
@@ -530,8 +511,6 @@ function NoteRow({
   fresh: boolean;
   onOpen: () => void;
   showDate?: boolean;
-  /** Inside a unit's list, which is already indented. */
-  inset?: boolean;
 }) {
   const k = kind(note.fileType);
   const done = pos && pos.page >= pos.pages;
@@ -552,15 +531,12 @@ function NoteRow({
       onPointerMove={(e) => e.pointerType !== "mouse" && drop()}
       onPointerCancel={drop}
       aria-label={`Read ${title}`}
-      className={cn(
-        "row-link flex min-h-14 w-full items-center gap-3 py-3 pr-5 text-left focus-visible:bg-surface-2 focus-visible:outline-none",
-        inset ? "" : "pl-5",
-      )}
+      className="row-link -mx-3 flex min-h-12 w-[calc(100%+1.5rem)] items-center gap-3 rounded-tile px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand"
     >
-      {num !== "" || !showDate ? <span className="w-10 shrink-0 text-sm font-semibold tabular-nums text-ink-3">{num}</span> : null}
+      {num !== "" || !showDate ? <span className="w-11 shrink-0 text-sm tabular-nums text-ink-3">{num}</span> : null}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-base font-semibold leading-snug text-ink">{title}</span>
-        {(showDate || (fresh && !pos) || k || pos) && (
+        {(showDate || k || (pos && !done)) && (
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-3">
             {showDate && <span>{fmtDate(note.createdAt)}</span>}
             {k && <span>{k}</span>}
@@ -569,17 +545,23 @@ function NoteRow({
                 Page {pos.page} of {pos.pages}
               </span>
             )}
-            {done && (
-              <span className="inline-flex items-center gap-1 text-success">
-                <Icon.Check className="h-4 w-4" /> Read
-              </span>
-            )}
-            {/* New until they open it. */}
-            {fresh && !pos && <span className="rounded-full bg-surface-2 px-2 py-px text-xs font-semibold text-ink">New</span>}
           </span>
         )}
       </span>
-      <Icon.ChevronRight className="h-5 w-5 shrink-0 text-ink-3" />
+      {/* A gold dot until they open it, a quiet tick once read. */}
+      {done ? (
+        <>
+          <Icon.Check className="h-4 w-4 shrink-0 text-ink-3" />
+          <span className="sr-only">Read</span>
+        </>
+      ) : fresh && !pos ? (
+        <>
+          <span aria-hidden className="mr-1 h-2 w-2 shrink-0 rounded-full bg-brand" />
+          <span className="sr-only">New</span>
+        </>
+      ) : (
+        <Icon.ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+      )}
     </button>
   );
 }
@@ -676,7 +658,7 @@ function SearchResults({ q, readable, onOpen, nowMs }: { q: string; readable: Re
       {titleHits.length > 0 && (
         <section>
           <h2 className="mb-3 text-xl font-bold leading-tight tracking-[-0.015em] text-ink">Chapters</h2>
-          <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+          <ul>
             {titleHits.slice(0, 8).map(({ note, chapter, shelf }) => (
               <li key={note.id}>
                 <NoteRow
@@ -706,12 +688,12 @@ function SearchResults({ q, readable, onOpen, nowMs }: { q: string; readable: Re
         ) : (
           <ul className="space-y-3">
             {[...groups].map(([id, hits]) => (
-              <li key={id} className="surface overflow-hidden rounded-card">
-                <p className="border-b border-hairline px-5 py-3.5 text-base font-semibold leading-snug text-ink">
+              <li key={id}>
+                <p className="pt-2 text-base font-semibold leading-snug text-ink">
                   {name(id)}
                   <span className="ml-2 text-sm font-medium text-ink-3">{readable.get(id)?.shelf.label}</span>
                 </p>
-                <ul className="divide-y divide-hairline">
+                <ul>
                   {hits.map((h) => (
                     <li key={h.page}>
                       <button
@@ -724,7 +706,7 @@ function SearchResults({ q, readable, onOpen, nowMs }: { q: string; readable: Re
                             highlight: terms,
                           })
                         }
-                        className="row-link flex w-full gap-3 px-5 py-3.5 text-left focus-visible:bg-surface-2 focus-visible:outline-none"
+                        className="row-link -mx-3 flex w-[calc(100%+1.5rem)] gap-3 rounded-tile px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand"
                       >
                         <span className="w-16 shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-ink-3">Page {h.page}</span>
                         <span className="min-w-0 flex-1 text-base leading-relaxed text-ink-2">

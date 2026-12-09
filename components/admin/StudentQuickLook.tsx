@@ -14,6 +14,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { RowMenu, type RowMenuItem } from "@/components/admin/RowMenu";
 import { copyText } from "@/components/admin/BulkBar";
 import { displayName } from "@/lib/display-name";
+import { AccessSwitches } from "@/components/admin/StudentRecordings";
 import { isInPersonStudent } from "@/lib/in-person";
 import { waDigits } from "@/lib/phone";
 import { cld } from "@/lib/cld";
@@ -248,6 +249,9 @@ function Body({
           {subjects && <p className="text-sm text-ink-3">{subjects}</p>}
           {left?.farewell?.rating && <p className="text-sm text-ink-2">Rated the classes <span className="tabular-nums">{left.farewell.rating} of 5</span></p>}
         </div>
+
+        {/* Live classes and recordings for this one student (a current student, and only Hamza). */}
+        {!staff && !left && <AccessSwitches student={s} inPerson={inPerson} />}
 
         {!staff && (s.phone || s.whatsapp) && (
           <div className="flex flex-wrap gap-2">

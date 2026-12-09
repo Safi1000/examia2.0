@@ -16,13 +16,13 @@ import { useSchedule, JOIN_EARLY_MIN, addDays, clockHere, spanHere, joinClass, p
  * link). The card itself stays a plain surface, so Join is the one gold thing. Tapping Join marks the student present. With back-to-back classes the
  * running class and the next one show together, each with its own button.
  */
-export function ClassNow({ db, student, nowMs, nextOnPhone = true }: { db: Database; student: Student; nowMs: number; /** false: phones hide the quiet "Next class" row (Home lists the next classes there instead). */ nextOnPhone?: boolean }) {
+export function ClassNow({ db, student, nowMs, nextOnPhone = true, canJoin = true }: { db: Database; student: Student; nowMs: number; /** false: live classes are off for this student (taught in person), so only the quiet "Next class" row, never Join. */ canJoin?: boolean; /** false: phones hide the quiet "Next class" row (Home lists the next classes there instead). */ nextOnPhone?: boolean }) {
   const today = pkDate(nowMs);
   useSchedule(); // re-render when the timetable loads or changes
   const slots = slotsForStudent(db, student, today);
   // Only check for a fresh Meet link around class time, not all day.
   const nearClass = slots.some((s) => nowMs >= s.startMs - 20 * 60_000 && nowMs < s.endMs);
-  const { links, ready } = useClassLinks(today, today, false, nearClass);
+  const { links, ready } = useClassLinks(today, today, false, nearClass && canJoin);
   const [joining, setJoining] = useState<string | null>(null);
 
   // Meet often opens in its own app and this page stays put underneath, or the
@@ -51,7 +51,7 @@ export function ClassNow({ db, student, nowMs, nextOnPhone = true }: { db: Datab
   const open = slots.filter((s) => nowMs >= s.startMs - JOIN_EARLY_MIN * 6e4 && nowMs < s.endMs);
   const live = open.filter((s) => nowMs >= s.startMs).pop();
   const upcoming = open.find((s) => nowMs < s.startMs);
-  const current = live ?? upcoming;
+  const current = canJoin ? (live ?? upcoming) : undefined;
   const after = live && upcoming ? upcoming : undefined;
   // Next class today, or else on the next class day (weekends, before term, late evening).
   let next = slots.find((s) => s.startMs > nowMs);

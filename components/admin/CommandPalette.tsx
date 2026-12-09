@@ -20,6 +20,7 @@ type Row = { key: string; group: "Do" | "Go to" | "Students" | "Tests"; label: s
 const ACTIONS: Array<Omit<Row, "key" | "group" | "words">> = [
   { label: "Set homework from past papers", href: "/admin/assignments?set=papers" },
   { label: "Mark attendance", href: "/admin/attendance" },
+  { label: "Switch live classes or recordings for a student", href: "/admin/recordings/students" },
   { label: "Mark papers", href: "/admin/submissions" },
   { label: "Add or import students", href: "/admin/roster" },
   { label: "Post an announcement", href: "/admin/announcements" },
@@ -30,6 +31,7 @@ const PAGES: Array<[string, string]> = [
   ["Today", "/admin/today"],
   ["Classes", "/admin/classes"],
   ["Recordings", "/admin/recordings"],
+  ["Student access", "/admin/recordings/students"],
   ["Whiteboard", "/admin/whiteboard"],
   ["Tests", "/admin/tests"],
   ["Marking", "/admin/submissions"],

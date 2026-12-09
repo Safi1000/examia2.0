@@ -9,6 +9,8 @@ import {
   endStudent,
   retryStudent,
   setStudentOff,
+  setStudentLive,
+  setGroup,
   startStudent,
   deleteOne,
   endCatchUp,
@@ -54,7 +56,7 @@ export const maxDuration = 60;
 const noStore = { "Cache-Control": "private, no-store" };
 const storageReady = () => !!(process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL);
 const isKey = (k: unknown): k is string => typeof k === "string" && /^\d{4}-\d{2}-\d{2}\|[A-Za-z0-9_-]{1,64}\|[A-Za-z0-9_-]{1,64}$/.test(k);
-const ACTIONS = ["catchup-start", "catchup-continue", "catchup-retry", "catchup-close", "sweep", "open", "close", "refresh", "delete", "folder", "move-status", "move", "student-set", "student-open", "student-continue", "student-retry", "student-close"] as const;
+const ACTIONS = ["catchup-start", "catchup-continue", "catchup-retry", "catchup-close", "sweep", "open", "close", "refresh", "delete", "folder", "move-status", "move", "student-set", "student-open", "student-continue", "student-retry", "student-close", "student-live", "group-set"] as const;
 const isId = (v: unknown): v is string => typeof v === "string" && /^[\w-]{1,64}$/.test(v);
 type Action = (typeof ACTIONS)[number];
 
@@ -80,11 +82,12 @@ function summarize(a: AccessFile, now: number) {
     /** Google refused to close these at least once; the 15-minute job keeps trying. */
     stuck: Object.entries(a.shared).filter(([, s]) => (s.tries ?? 0) > 0).map(([k]) => k),
     refreshedAt: a.refreshedAt,
+    group: a.group,
     /** Per student: recordings off, and their own catch-up (never file ids). */
     students: Object.fromEntries(
       Object.entries(a.students).map(([id, s]) => {
         const r = s.run && s.run.endsAt > now ? s.run : null;
-        return [id, { off: !!s.off, run: r ? { endsAt: r.endsAt, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
+        return [id, { off: !!s.off, recOn: !!s.recOn, ...(typeof s.live === "boolean" ? { live: s.live } : {}), run: r ? { endsAt: r.endsAt, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
       }),
     ),
   };
@@ -107,7 +110,7 @@ export async function POST(req: NextRequest) {
   if (!storageReady()) return NextResponse.json({ error: "This isn't set up on the server yet." }, { status: 503, headers: noStore });
   const raw = await req.text().catch(() => "");
   if (raw.length > 20_000) return NextResponse.json({ error: "bad request" }, { status: 413, headers: noStore });
-  let body: { action?: unknown; key?: unknown; keys?: unknown; hours?: unknown; studentId?: unknown; on?: unknown } = {};
+  let body: { action?: unknown; key?: unknown; keys?: unknown; hours?: unknown; studentId?: unknown; on?: unknown; kind?: unknown } = {};
   try {
     body = JSON.parse(raw) as typeof body;
   } catch {}
@@ -118,7 +121,8 @@ export async function POST(req: NextRequest) {
   if (action === "refresh" && !keys.length) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
   if (action.startsWith("student-") && !isId(body.studentId)) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
   if ((action === "student-open" || (action === "catchup-start" && body.hours !== undefined)) && !okHours(body.hours)) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
-  if (action === "student-set" && typeof body.on !== "boolean") return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
+  if (action === "group-set" && (typeof body.on !== "boolean" || (body.kind !== "live" && body.kind !== "rec"))) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
+  if ((action === "student-set" || action === "student-live") && typeof body.on !== "boolean") return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
   const studentId = body.studentId as string;
 
   const sb = serviceClient();
@@ -132,7 +136,7 @@ export async function POST(req: NextRequest) {
   }
   // Starting, retrying and ending a window only change the file; everything else needs Google.
   // Switching a student off or on only changes the file: the portal hides or shows their recordings.
-  const needsGoogle = !["catchup-start", "catchup-retry", "catchup-close", "delete", "student-set", "student-retry", "student-close"].includes(action);
+  const needsGoogle = !["catchup-start", "catchup-retry", "catchup-close", "delete", "student-set", "student-live", "group-set", "student-retry", "student-close"].includes(action);
   if (!token && needsGoogle)
     return NextResponse.json({ error: "Google isn't connected, so recordings can't be opened or closed. Connect it at the bottom of the Classes page." }, { status: 409, headers: noStore });
 
@@ -179,6 +183,10 @@ export async function POST(req: NextRequest) {
       }
       case "student-set":
         return NextResponse.json(summarize(await setStudentOff(sb, studentId, !body.on), now), { headers: noStore });
+      case "student-live":
+        return NextResponse.json(summarize(await setStudentLive(sb, studentId, body.on as boolean), now), { headers: noStore });
+      case "group-set":
+        return NextResponse.json(summarize(await setGroup(sb, body.kind as "live" | "rec", body.on as boolean), now), { headers: noStore });
       case "student-open":
         await startStudent(sb, studentId, now, body.hours as number);
         return NextResponse.json(summarize(await continueStudent(sb, token!, studentId, now), now), { headers: noStore });

@@ -3,8 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Note, Student } from "@/types";
 import type { Database } from "@/lib/data/seed";
-import { Button, Card, Modal } from "@/components/ui";
-import { panelTitle } from "@/components/admin/surface";
+import { Button, Modal } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useNow } from "@/hooks/useNow";
 import { displayName, isTestAccount } from "@/lib/display-name";
@@ -162,50 +161,48 @@ export function ReadersModal({ note, rows, ready, nowMs, onClose }: { note: Note
 
 /** For the whole class: who has read notes in the last 30 days, least first. */
 export function ReadingSummary({ lately, ready, error, nowMs }: { lately: ReturnType<typeof useNotesReading>["lately"]; ready: boolean; error: boolean; nowMs: number }) {
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   if (!lately.length) return null;
   const none = lately.filter((r) => r.read === 0 && r.opened === 0);
-  const shown = all ? lately : lately.slice(0, 8);
+  const readers = lately.length - none.length;
+  // One line; the student by student list opens on "See who".
   return (
-    <Card className="mb-5 p-5 sm:p-6">
-      <h2 className={panelTitle}>Who&apos;s reading</h2>
-      <p className="mt-1 text-base text-ink-2">
+    <div>
+      <p className="flex flex-wrap items-center gap-x-3 text-base text-ink-2">
         {!ready
           ? error
             ? "Couldn't load reading right now. Open this page again in a minute."
             : "Loading…"
           : none.length
-            ? `${none.length} of ${lately.length} students haven't opened a note in the last ${LATELY_DAYS} days.`
-            : `Every student has opened a note in the last ${LATELY_DAYS} days.`}
+            ? `${readers} of ${lately.length} students opened a note in the last ${LATELY_DAYS} days`
+            : `Every student opened a note in the last ${LATELY_DAYS} days`}
+        {ready && (
+          <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline decoration-ink-3/60 underline-offset-4 hover:decoration-ink">
+            {open ? "Hide" : "See who"}
+          </button>
+        )}
       </p>
-      {ready && (
-        <>
-          <ul className="mt-3 divide-y divide-hairline">
-            {shown.map((r) => (
-              <li key={r.st.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5">
-                <span className="min-w-0 truncate text-base font-semibold text-ink">{displayName(r.st.username)}</span>
-                <span className="text-sm tabular-nums text-ink-3">
-                  {r.read || r.opened ? (
-                    <>
-                      <span className="font-semibold text-ink-2">{r.read} read</span>
-                      {r.opened ? `, ${r.opened} opened only` : ""}
-                      {r.sec ? `, ${minutesLabel(r.sec)}` : ""}
-                      {r.quizzes ? `, quick checks ${r.quizAvg}%` : ""}
-                    </>
-                  ) : (
-                    <span className="font-semibold text-warning">Nothing opened{r.last ? `, last read ${ago(r.last, nowMs)}` : ""}</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {lately.length > 8 && (
-            <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 min-h-11 text-sm font-semibold text-ink-2 underline">
-              {all ? "Show fewer" : `Show all ${lately.length}`}
-            </button>
-          )}
-        </>
+      {ready && open && (
+        <ul className="mb-2 max-w-2xl">
+          {lately.map((r) => (
+            <li key={r.st.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-1.5">
+              <span className="min-w-0 truncate text-base font-semibold text-ink">{displayName(r.st.username)}</span>
+              <span className="text-sm tabular-nums text-ink-3">
+                {r.read || r.opened ? (
+                  <>
+                    <span className="font-semibold text-ink-2">{r.read} read</span>
+                    {r.opened ? `, ${r.opened} opened only` : ""}
+                    {r.sec ? `, ${minutesLabel(r.sec)}` : ""}
+                    {r.quizzes ? `, quick checks ${r.quizAvg}%` : ""}
+                  </>
+                ) : (
+                  <span className="font-semibold text-warning">Nothing opened{r.last ? `, last read ${ago(r.last, nowMs)}` : ""}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
-    </Card>
+    </div>
   );
 }

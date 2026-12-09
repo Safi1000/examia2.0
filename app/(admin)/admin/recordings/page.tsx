@@ -10,15 +10,16 @@ import { archivedCohortIds } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
 import { useStudentProfiles } from "@/lib/student-profiles";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button, Card, Icon, Modal, chipClass, filterField } from "@/components/ui";
+import { Button, Card, Icon, Modal, filterField, segmentGroup, segmentItem } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/Button";
+import { RowMenu } from "@/components/admin/RowMenu";
 import { cn } from "@/lib/cn";
 import { panelTitle } from "@/components/admin/surface";
 import { driveFileId, watchLabel } from "@/lib/watch";
 import { LEVEL_LABEL, RECORDING_HOURS, addDays, levelOf, pkDate, slotsOn, useSchedule, type LevelKey } from "@/lib/classes";
 import { useRecordingRows, useTeacherAccess, type RecordingRow, type TeacherResult } from "@/lib/recordings";
 import { CATCH_UP_HOURS, REFRESH_EVERY_DAYS, catchUpLabel, noAccess, openUntil, pkWhen, pkWhenLong } from "@/lib/recording-access";
-import { DurationPicker, StudentRecordings } from "@/components/admin/StudentRecordings";
-import { inPersonIds } from "@/lib/in-person";
+import { DurationPicker } from "@/components/admin/StudentRecordings";
 import { BulkBar, ConfirmBulk, RowCheck, SelectAll, copyText, outcome, type BulkAction } from "@/components/admin/BulkBar";
 import { useSelection } from "@/lib/use-selection";
 
@@ -81,28 +82,27 @@ export default function RecordingsPage() {
   }, [raw, db, today, view, nowMs]);
 
   // ---- Filters ---------------------------------------------------------------
-  const [level, setLevel] = useState<string>("all");
-  const [subject, setSubject] = useState<string>("all");
+  // One class at a time: a level and a subject are always chosen (the first of each to begin with).
+  const [levelPick, setLevel] = useState<string | null>(null);
+  const [subjectPick, setSubject] = useState<string | null>(null);
   const months = useMemo(() => [...new Set(rows.map((r) => r.date.slice(0, 7)))].sort().reverse(), [rows]);
   const [monthPick, setMonthPick] = useState<string | null>(null);
   const month = monthPick ?? months[0] ?? "all";
   const levels = useMemo(() => [...new Set(rows.map((r) => r.levelName))].sort((a, b) => order(rows, a) - order(rows, b)), [rows]);
-  const subjects = useMemo(() => [...new Set(rows.map((r) => r.subject))].sort(), [rows]);
-  const shown = rows.filter((r) => (level === "all" || r.levelName === level) && (subject === "all" || r.subject === subject) && (month === "all" || r.date.startsWith(month)));
-  const groups = useMemo(() => {
-    const out: Array<{ title: string; rows: Row[] }> = [];
-    for (const r of shown.toSorted((a, b) => order(rows, a.levelName) - order(rows, b.levelName) || a.subject.localeCompare(b.subject) || (a.date < b.date ? 1 : -1))) {
-      const title = `${r.levelName} · ${r.subject}`;
-      if (out[out.length - 1]?.title !== title) out.push({ title, rows: [] });
-      out[out.length - 1].rows.push(r);
-    }
-    return out;
-  }, [shown, rows]);
+  const level = levelPick && levels.includes(levelPick) ? levelPick : (levels[0] ?? "");
+  // Only the subjects this level has, so a level never opens on an empty list.
+  const subjects = useMemo(() => [...new Set(rows.filter((r) => r.levelName === level).map((r) => r.subject))].sort(), [rows, level]);
+  const subject = subjectPick && subjects.includes(subjectPick) ? subjectPick : (subjects[0] ?? "");
+  const list = useMemo(
+    () => rows.filter((r) => r.levelName === level && r.subject === subject && (month === "all" || r.date.startsWith(month))).toSorted((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+    [rows, level, subject, month],
+  );
 
-  // Ticked recordings: only ever ones the filters show, in the order they appear.
-  const ids = useMemo(() => groups.flatMap((g) => g.rows.map((r) => r.key)), [groups]);
+  // Ticked recordings: only ever ones the list shows, in the order they appear. Tick boxes show once "Select" is pressed.
+  const ids = useMemo(() => list.map((r) => r.key), [list]);
   const sel = useSelection(ids);
-  const chosen = groups.flatMap((g) => g.rows).filter((r) => sel.isSelected(r.key));
+  const [selecting, setSelecting] = useState(false);
+  const chosen = list.filter((r) => sel.isSelected(r.key));
   const chosenOpen = chosen.filter((r) => r.until > nowMs);
   const chosenClosed = chosen.filter((r) => r.until <= nowMs);
   const [ask, setAsk] = useState<null | "open" | "close" | "refresh">(null);
@@ -345,17 +345,20 @@ export default function RecordingsPage() {
   const olderThan30 = rows.filter((r) => r.date <= addDays(today, -REFRESH_EVERY_DAYS) && r.until <= nowMs).map((r) => r.key);
   const endsIfStarted = nowMs + CATCH_UP_HOURS * 3_600_000;
   const allEnds = nowMs + allHours * 3_600_000;
-  const inPerson = inPersonIds(db);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 *:max-w-4xl">
       <PageHeader
         title="Recordings"
-        subtitle="Every class recording so far. Only you see this page."
         actions={
-          <Button variant="secondary" loading={busy === "folder"} onClick={() => void openFolder()}>
-            <Icon.NewTab className="h-4 w-4" /> Recordings folder
-          </Button>
+          <span className="flex flex-wrap items-center gap-1">
+            <Link href="/admin/recordings/students" className={buttonClasses({ variant: "ghost", size: "sm" })}>
+              Student access
+            </Link>
+            <Button variant="ghost" size="sm" loading={busy === "folder"} onClick={() => void openFolder()}>
+              Recordings folder
+            </Button>
+          </span>
         }
       />
       <Modal
@@ -400,19 +403,42 @@ export default function RecordingsPage() {
         </Card>
       )}
 
-      {/* ---- Catch-up ---- */}
-      <Card className="p-5 sm:p-6">
-        {catchUp ? (
-          <div className="space-y-3">
-            <h2 className={panelTitle}>Catch-up is on until {pkWhen(catchUp.endsAt)}</h2>
-            <p className="max-w-[65ch] text-base text-ink-2">
-              Current students can open every past recording for their own level and subjects. It closes by itself on {pkWhenLong(catchUp.endsAt)}.
-            </p>
-            {catchUp.total > 0 && <p className="text-sm tabular-nums text-ink-3">
+      {/* ---- One status sentence: who can open what right now ---- */}
+      <div className="space-y-2" aria-live="polite">
+        {ready === null ? (
+          <p className="text-base text-ink-3">Loading recordings…</p>
+        ) : ready === false ? (
+          <p className="text-base text-ink-2">Couldn&apos;t load the recordings. Check the internet, then open this page again.</p>
+        ) : !rows.length ? (
+          <p className="text-base text-ink-2">No recordings yet. Each class recording appears here after class.</p>
+        ) : (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-ink-2">
+            <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", openNow.length ? "bg-success" : "bg-ink-3/60")} />
+            <span>
+              {catchUp
+                ? `Every past recording is open to students until ${pkWhenLong(catchUp.endsAt)}`
+                : openNow.length
+                  ? `${plural(openNow.length, "recording")} open to students right now, the other ${closedCount} closed`
+                  : `All ${rows.length} recordings are closed to students`}
+            </span>
+            {catchUp ? (
+              <button type="button" className={quietAction} disabled={!!busy && busy !== "close-all"} onClick={() => void closeAll()}>
+                {busy === "close-all" ? "Closing" : "Close now"}
+              </button>
+            ) : (
+              <button type="button" className={quietAction} disabled={!!busy || !state?.ready} onClick={() => setConfirmAll(true)}>
+                Let students catch up
+              </button>
+            )}
+          </p>
+        )}
+        {catchUp && (catchUp.waiting > 0 || catchUp.failed.length > 0) && (
+          <div className="space-y-2 pl-5">
+            <p className="text-sm tabular-nums text-ink-3">
               {catchUp.total - catchUp.waiting - catchUp.failed.length} of {catchUp.total} opened in Google Drive
               {catchUp.failed.length ? `, ${catchUp.failed.length} failed` : ""}
               {catchUp.waiting ? `, ${catchUp.waiting} still to open` : ""}.
-            </p>}
+            </p>
             {catchUp.failed.length > 0 && (
               <details className="text-sm text-ink-3">
                 <summary className="min-h-11 cursor-pointer content-center font-semibold text-ink-2">Which ones failed</summary>
@@ -428,7 +454,6 @@ export default function RecordingsPage() {
                 </ul>
               </details>
             )}
-            {progress && busy === "all" && <p className="text-sm text-ink-2" role="status">{progress}</p>}
             <div className="flex flex-wrap gap-2">
               {catchUp.waiting > 0 && busy !== "all" && (
                 <Button size="sm" variant="secondary" onClick={() => void continueOpening()} disabled={!!busy}>
@@ -440,105 +465,55 @@ export default function RecordingsPage() {
                   Try the rest again
                 </Button>
               )}
-              <Button size="sm" variant="secondary" loading={busy === "close-all"} disabled={!!busy && busy !== "close-all"} onClick={() => void closeAll()}>
-                Close now
-              </Button>
             </div>
           </div>
-        ) : (
-          <div className="space-y-3">
-            <h2 className={panelTitle}>Let students catch up</h2>
-            <p className="max-w-[65ch] text-base text-ink-2">
-              Opens every past recording to current students, each student only their own level and subjects. It closes by itself.
-            </p>
-            <div>
-              <p className="mb-2 text-sm font-semibold text-ink-2">For how long</p>
-              <DurationPicker hours={allHours} onChange={setAllHours} />
-            </div>
-            {state?.lastCatchUp && (
-              <p className="text-sm text-ink-3">
-                Last catch-up: {dayLabel(pkDate(state.lastCatchUp.startedAt))} to {pkWhen(state.lastCatchUp.endsAt)}{state.lastCatchUp.opened ? `, ${plural(state.lastCatchUp.opened, "recording")} opened` : ""}.
-              </p>
-            )}
-            {progress && busy && <p className="text-sm text-ink-2" role="status">{progress}</p>}
-            <Button className="h-auto min-h-11 py-2.5 text-center" onClick={() => setConfirmAll(true)} loading={busy === "all"} disabled={!!busy || !rows.length || !state?.ready}>
-              Open all recordings for {catchUpLabel(allHours)}
-            </Button>
-          </div>
         )}
-      </Card>
-
-      {/* ---- One student at a time ---- */}
-      <StudentRecordings students={counted} inPerson={inPerson} states={state?.students ?? {}} nowMs={nowMs} ready={!!state?.ready} act={act} />
-
-      {/* ---- At a glance ---- */}
-      <div className="mt-4 space-y-1 px-1 text-sm text-ink-2" aria-live="polite">
-        {ready === null ? (
-          <p className="text-ink-3">Loading recordings…</p>
-        ) : ready === false ? (
-          <p>Couldn&apos;t load the recordings. Check the internet, then open this page again.</p>
-        ) : !rows.length ? (
-          <p>No recordings yet. Each class recording appears here after class.</p>
-        ) : openNow.length === rows.length ? (
-          <p>
-            <span className="font-semibold text-ink">All {rows.length} recordings are open to students right now.</span>
-          </p>
-        ) : openNow.length ? (
-          <p>
-            <span className="font-semibold text-ink">{plural(openNow.length, "recording")} open to students right now.</span> The other {closedCount} {closedCount === 1 ? "is" : "are"} closed: nobody can open {closedCount === 1 ? "it" : "them"}, not even with a saved link.
-          </p>
-        ) : (
-          <p>
-            <span className="font-semibold text-ink">All {rows.length} recordings are closed.</span> Nobody can open them, not even with a saved link.
-          </p>
-        )}
+        {progress && (busy === "all" || busy === "close-all" || busy === "refresh") && <p className="pl-5 text-sm text-ink-2" role="status">{progress}</p>}
         {!!state?.stuck.length && (
-          <p className="text-warning">
+          <p className="pl-5 text-sm text-warning">
             Google wouldn&apos;t close {plural(state.stuck.length, "recording")} yet. The site tries again every 15 minutes.
           </p>
         )}
       </div>
 
-      {/* ---- Filters ---- */}
+      {/* ---- Pick the class: level, subject, month ---- */}
       {rows.length > 0 && (
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <Chips label="Level" value={level} onChange={setLevel} options={levels} />
-          <Chips label="Subject" value={subject} onChange={setSubject} options={subjects} />
-          <select
-            aria-label="Month"
-            value={month}
-            onChange={(e) => setMonthPick(e.target.value)}
-            className={filterField}
-          >
+        <div className="mt-9 flex flex-wrap items-center gap-3">
+          <Pick label="Level" value={level} onChange={setLevel} options={levels} />
+          <Pick label="Subject" value={subject} onChange={setSubject} options={subjects} />
+          <select aria-label="Month" value={month} onChange={(e) => setMonthPick(e.target.value)} className={filterField}>
             {months.map((m) => (
               <option key={m} value={m}>
-                {monthLabel(m)} ({rows.filter((r) => r.date.startsWith(m)).length})
+                {monthLabel(m)}
               </option>
             ))}
-            <option value="all">All months ({rows.length})</option>
+            <option value="all">All months</option>
           </select>
+          {list.length > 0 && (
+            <button
+              type="button"
+              className={cn(quietAction, "ml-auto no-underline")}
+              aria-pressed={selecting}
+              onClick={() => {
+                if (selecting) sel.clear();
+                setSelecting(!selecting);
+              }}
+            >
+              {selecting ? "Done" : "Select"}
+            </button>
+          )}
         </div>
       )}
 
-      {/* ---- The list ---- */}
-      {groups.length > 0 && (
-        <div className="mt-4" role="group" aria-label="Recordings" onKeyDown={sel.listKeyDown}>
-        <SelectAll sel={sel} noun="recording" />
-        <div className="space-y-4">
-          {groups.map((g) => (
-            <Card key={g.title} className="overflow-hidden p-0">
-              <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-5 sm:px-6">
-                <h2 className={panelTitle}>{g.title}</h2>
-                <span className="text-sm tabular-nums text-ink-3">{plural(g.rows.length, "recording")}</span>
-              </div>
-              <ul className="divide-y divide-hairline border-t border-hairline">
-                {g.rows.map((r) => (
-                  <RecordingItem key={r.key} r={r} nowMs={nowMs} busy={busy} opened={openedBy.get(r.key) ?? []} onOne={one} onDelete={setDelAsk} picked={sel.isSelected(r.key)} onPick={sel.toggle} />
-                ))}
-              </ul>
-            </Card>
-          ))}
-        </div>
+      {/* ---- The list: one class, newest first. Click a row to open it; the rest is behind the three dots. ---- */}
+      {list.length > 0 && (
+        <div className="mt-5" role="group" aria-label="Recordings" onKeyDown={sel.listKeyDown}>
+          {selecting && <SelectAll sel={sel} noun="recording" className="px-3" />}
+          <ul>
+            {list.map((r) => (
+              <RecordingItem key={r.key} r={r} nowMs={nowMs} busy={busy} opened={openedBy.get(r.key) ?? []} onOne={one} onDelete={setDelAsk} selecting={selecting} picked={sel.isSelected(r.key)} onPick={sel.toggle} />
+            ))}
+          </ul>
         </div>
       )}
 
@@ -583,13 +558,18 @@ export default function RecordingsPage() {
       >
         <p>Google Drive copies each video (it can take a while; keep this page open). The old files move to &quot;Hamza Teaches recordings / Replaced links&quot; and are never deleted by the site.</p>
       </ConfirmBulk>
-      {rows.length > 0 && !groups.length && <p className="mt-4 px-1 text-sm text-ink-3">No recordings match these filters.</p>}
+      {rows.length > 0 && !list.length && <p className="mt-6 text-base text-ink-3">No {level} {subject} recordings in {month === "all" ? "any month" : monthLabel(month)}.</p>}
 
       {/* ---- New links ---- */}
       {rows.length > 0 && (
-        <Card className="mt-8 p-5 sm:p-6">
-          <h2 className={panelTitle}>New links for older recordings</h2>
-          <p className="mt-1 max-w-[65ch] text-base text-ink-2">
+        <details className="group mt-12">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-ink-3 hover:text-ink-2 [&::-webkit-details-marker]:hidden">
+            <Icon.ChevronRight className="h-4 w-4 transition-transform duration-200 group-open:rotate-90" />
+            New links for older recordings
+            {daysSinceRefresh !== null && daysSinceRefresh >= REFRESH_EVERY_DAYS && <span className="text-warning">due, last done {daysSinceRefresh} days ago</span>}
+          </summary>
+          <div className="pb-2 pl-6 pt-2">
+          <p className="max-w-[65ch] text-base text-ink-2">
             A closed recording can&apos;t be opened by anyone, so a past student&apos;s saved link only matters while recordings are open. New links make every old saved link stop working for good, even during a later catch-up.
           </p>
           <p className="mt-2 text-sm font-semibold text-ink">
@@ -599,7 +579,6 @@ export default function RecordingsPage() {
                 ? `It has been ${daysSinceRefresh} days since the links were refreshed.`
                 : `Links were refreshed ${daysSinceRefresh === 0 ? "today" : `${plural(daysSinceRefresh, "day")} ago`}.`}
           </p>
-          {progress && busy === "refresh" && <p className="mt-2 text-sm text-ink-2" role="status">{progress}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -628,13 +607,14 @@ export default function RecordingsPage() {
           <p className="mt-3 max-w-[65ch] text-sm text-ink-3">
             Recordings open to students right now are left as they are. Nothing is deleted: Google Drive keeps each old file in &quot;Hamza Teaches recordings / Replaced links&quot;. Each new link is a full copy of the video, so delete that folder&apos;s files in Drive when you want the space back.
           </p>
-        </Card>
+          </div>
+        </details>
       )}
 
       <Modal
         open={confirmAll}
         onClose={() => setConfirmAll(false)}
-        title={`Open all recordings for ${catchUpLabel(allHours)}?`}
+        title="Let students catch up?"
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmAll(false)}>Cancel</Button>
@@ -643,6 +623,15 @@ export default function RecordingsPage() {
         }
       >
         <div className="space-y-3 text-sm text-ink-2">
+          <div>
+            <p className="mb-2 font-semibold text-ink">For how long</p>
+            <DurationPicker hours={allHours} onChange={setAllHours} />
+          </div>
+          {state?.lastCatchUp && (
+            <p className="text-ink-3">
+              Last catch up: {dayLabel(pkDate(state.lastCatchUp.startedAt))} to {pkWhen(state.lastCatchUp.endsAt)}{state.lastCatchUp.opened ? `, ${plural(state.lastCatchUp.opened, "recording")} opened` : ""}.
+            </p>
+          )}
           <p>
             Every current student will be able to open every past recording for their own level and subjects until <span className="font-semibold text-ink">{pkWhenLong(allEnds)}</span> (Pakistan time). Then it closes by itself.
           </p>
@@ -678,19 +667,22 @@ function order(rows: Row[], levelName: string) {
   return i < 0 ? 99 : i;
 }
 
-function Chips({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
+/** A two or three way switch: one is always chosen. */
+function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
   if (options.length < 2) return null;
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
-      {["all", ...options].map((o) => (
-        <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)} className={chipClass(value === o)}>
-          {o === "all" ? `All ${label === "Level" ? "levels" : "subjects"}` : o}
+    <div role="group" aria-label={label} className={cn(segmentGroup, "max-w-full flex-wrap")}>
+      {options.map((o) => (
+        <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)} className={segmentItem(value === o)}>
+          {o.replace(/ Studies$/, "")}
         </button>
       ))}
     </div>
   );
 }
 
+/** A plain text action beside a sentence. */
+const quietAction = "inline-flex min-h-11 items-center text-sm font-semibold text-ink underline decoration-ink-3/60 underline-offset-4 transition-colors hover:decoration-ink disabled:opacity-50";
 
 /** A student who opened a recording, and the seconds it was open on their screen (0 = opened before this was counted, or in Drive). */
 type Opened = { st: Student; sec: number };
@@ -702,6 +694,7 @@ function RecordingItem({
   opened,
   onOne,
   onDelete,
+  selecting,
   picked,
   onPick,
 }: {
@@ -711,99 +704,75 @@ function RecordingItem({
   opened: Opened[];
   onOne: (key: string, a: "open" | "close") => void;
   onDelete: (r: Row) => void;
+  selecting: boolean;
   picked: boolean;
   onPick: (key: string, range: boolean) => void;
 }) {
   const { toast } = useToast();
   const [who, setWho] = useState(false);
   const open = r.until > nowMs;
-  const small = "inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-150 pointer-coarse:h-11 pointer-coarse:px-4 disabled:opacity-50";
+  const fileId = driveFileId(r.url);
+  const timed = opened.filter((o) => o.sec > 0);
+  const average = timed.length ? timed.reduce((n, o) => n + o.sec, 0) / timed.length : 0;
+  const working = busy === r.key;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:px-6">
-      <RowCheck id={r.key} checked={picked} onToggle={onPick} label={`Select the ${r.subject} recording from ${dayLabel(r.date)}`} />
-      <span className="min-w-0 flex-1 basis-48">
-        <span className="block text-base font-semibold tabular-nums text-ink">{dayLabel(r.date)}</span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-3">
-          <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", open ? "bg-white/[0.07] text-ink" : "bg-surface-2 text-ink-3")}>
-            {open ? `Open to students until ${pkWhen(r.until)}` : "Closed"}
+    <li className="rounded-tile transition-colors duration-150 hover:bg-white/[0.03]">
+      <div className="flex items-center gap-3 px-3 py-1">
+        {selecting && <RowCheck id={r.key} checked={picked} onToggle={onPick} label={`Select the ${r.subject} recording from ${dayLabel(r.date)}`} />}
+        {/* The row itself opens the recording. */}
+        <a
+          href={r.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open the ${r.subject} recording from ${dayLabel(r.date)}`}
+          className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-0.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          <span className="w-28 shrink-0 text-base font-semibold tabular-nums text-ink">{dayLabel(r.date)}</span>
+          <span className="inline-flex min-w-0 items-center gap-2 text-base text-ink-2">
+            <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", open ? "bg-success" : "bg-ink-3/60")} />
+            {working ? (open ? "Closing" : "Opening") : open ? `Open until ${pkWhen(r.until)}` : "Closed"}
           </span>
-          {opened.length > 0 &&
-            (() => {
-              // How long it was watched, said on the row itself (it used to sit behind a small "Opened by" link).
-              const timed = opened.filter((o) => o.sec > 0);
-              const average = timed.length ? timed.reduce((n, o) => n + o.sec, 0) / timed.length : 0;
-              return (
-                <button
-                  type="button"
-                  className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-border-strong px-2.5 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:px-3.5"
-                  aria-expanded={who}
-                  onClick={() => setWho((w) => !w)}
-                >
-                  {opened.length === 1 ? "1 student watched" : `${opened.length} students watched`}
-                  {average > 0 && <span className="font-normal text-ink-2">· {timed.length === 1 ? watchLabel(average) : `${watchLabel(average)} on average`}</span>}
-                  <Icon.ChevronRight className={cn("h-3.5 w-3.5 text-ink-3 transition-transform duration-150", who && "rotate-90")} />
-                </button>
-              );
-            })()}
-        </span>
-      </span>
-      <span className="flex flex-wrap items-center gap-1">
-        <a href={r.url} target="_blank" rel="noreferrer" className={cn(small, "text-ink-2 hover:bg-surface-2 hover:text-ink")} aria-label={`Open the ${r.subject} recording from ${dayLabel(r.date)}`}>
-          <Icon.NewTab className="h-4 w-4" /> Open
         </a>
-        <button
-          type="button"
-          className={cn(small, "text-ink-2 hover:bg-surface-2 hover:text-ink")}
-          onClick={() => {
-            void navigator.clipboard
-              ?.writeText(r.url)
-              .then(() => toast("Link copied.", "success"))
-              .catch(() => toast("Couldn't copy. Use Open, then copy the address.", "error"));
-          }}
-        >
-          Copy link
-        </button>
-        {driveFileId(r.url) && (
-          <a
-            href={`https://drive.google.com/uc?export=download&id=${driveFileId(r.url)}`}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(small, "text-ink-2 hover:bg-surface-2 hover:text-ink")}
-            aria-label={`Download the ${r.subject} recording from ${dayLabel(r.date)}`}
+        {opened.length > 0 && (
+          <button
+            type="button"
+            className="hidden min-h-11 shrink-0 items-center text-sm text-ink-3 transition-colors hover:text-ink sm:inline-flex"
+            aria-expanded={who}
+            onClick={() => setWho((w) => !w)}
           >
-            <Icon.Download className="h-4 w-4" /> Download
-          </a>
-        )}
-        <button
-          type="button"
-          disabled={!!busy}
-          className={cn(small, "text-ink-3 hover:bg-error-soft hover:text-error")}
-          onClick={() => onDelete(r)}
-          aria-label={`Delete the ${r.subject} recording from ${dayLabel(r.date)}`}
-        >
-          <Icon.Trash className="h-4 w-4" /> Delete
-        </button>
-        {open ? (
-          <button type="button" disabled={!!busy} aria-busy={busy === r.key} className={cn(small, "border border-border-strong text-ink hover:bg-surface-2")} onClick={() => onOne(r.key, "close")}>
-            {busy === r.key ? "Closing" : "Close now"}
-          </button>
-        ) : (
-          <button type="button" disabled={!!busy} aria-busy={busy === r.key} className={cn(small, "border border-border-strong text-ink hover:bg-surface-2")} onClick={() => onOne(r.key, "open")}>
-            {busy === r.key ? "Opening" : `Open for ${CATCH_UP_HOURS} hours`}
+            {opened.length} watched{average > 0 ? `, ${watchLabel(average)}${timed.length > 1 ? " on average" : ""}` : ""}
           </button>
         )}
-      </span>
+        <RowMenu
+          label={`More for ${dayLabel(r.date)}`}
+          items={[
+            ...(opened.length ? [{ label: who ? "Hide who watched" : "Who watched", onSelect: () => setWho((w) => !w) }] : []),
+            {
+              label: "Copy link",
+              onSelect: () => {
+                void navigator.clipboard
+                  ?.writeText(r.url)
+                  .then(() => toast("Link copied.", "success"))
+                  .catch(() => toast("Couldn't copy. Open it, then copy the address.", "error"));
+              },
+            },
+            ...(fileId ? [{ label: "Download", onSelect: () => void window.open(`https://drive.google.com/uc?export=download&id=${fileId}`, "_blank", "noopener,noreferrer") }] : []),
+            open
+              ? { label: "Close now", disabled: !!busy, onSelect: () => onOne(r.key, "close") }
+              : { label: `Open for ${CATCH_UP_HOURS} hours`, disabled: !!busy, onSelect: () => onOne(r.key, "open") },
+            { label: "Delete", danger: true, disabled: !!busy, onSelect: () => onDelete(r) },
+          ]}
+        />
+      </div>
       {who && opened.length > 0 && (
-        <ul className="basis-full space-y-1 rounded-tile bg-surface-2 px-4 py-3 text-sm sm:ml-9">
+        <ul className="space-y-1 px-3 pb-3 pl-[8.5rem] text-sm max-sm:pl-3">
           {opened.map(({ st, sec }) => (
-            <li key={st.id} className="flex items-baseline justify-between gap-3">
+            <li key={st.id} className="flex max-w-md items-baseline justify-between gap-3">
               <Link href={`/admin/roster/${st.id}`} className="min-w-0 truncate font-semibold text-ink-2 hover:text-ink">{displayName(st.username)}</Link>
               <span className={cn("shrink-0 tabular-nums", sec ? "font-semibold text-ink" : "text-ink-3")}>{sec ? watchLabel(sec) : "opened, no time counted"}</span>
             </li>
           ))}
-          <li className="pt-1 text-sm text-ink-3">
-            Minutes are how long the recording was open on their screen in the portal, counted since 17 Nov 2026. &quot;No time counted&quot; means it was opened before then, or in Google Drive.
-          </li>
+          <li className="max-w-md pt-1 text-ink-3">Minutes are how long it was open on their screen in the portal. &quot;No time counted&quot; means it was opened in Google Drive, or before 17 Nov.</li>
         </ul>
       )}
     </li>

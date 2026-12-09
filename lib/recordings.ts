@@ -6,7 +6,8 @@ import { DEMO } from "@/lib/demo";
 import { useDatabase } from "@/lib/data/store";
 import type { Database } from "@/lib/data/seed";
 import { addDays, levelOf, pkDate, slotKey, subjectOf } from "@/lib/timetable";
-import { CATCH_UP_HOURS, cleanAccess, noAccess, splitKey, studentView, viewOf, type AccessFile, type AccessView } from "@/lib/recording-access";
+import { CATCH_UP_HOURS, GROUP_DEFAULT, cleanAccess, noAccess, splitKey, studentView, tidyStudent, viewOf, type AccessFile, type AccessView, type GroupAccess } from "@/lib/recording-access";
+import { inPersonIds } from "@/lib/in-person";
 
 /**
  * The browser side of recordings beyond the last few days: every recording so
@@ -138,12 +139,18 @@ export interface TeacherAccess {
   refreshedAt: number | null;
   /** Per student: recordings switched off, and their own catch-up. */
   students: Record<string, StudentState>;
+  /** The two switches for every in-person student at once. */
+  group: GroupAccess;
 }
 export interface StudentState {
   off: boolean;
+  /** Recordings on by name (beats "off for all in-person students"). */
+  recOn?: boolean;
+  /** Live classes by name; unset = follows the in-person setting. */
+  live?: boolean;
   run: { endsAt: number; total: number; waiting: number; failed: number } | null;
 }
-export type ActBody = { key?: string; keys?: string[]; hours?: number; studentId?: string; on?: boolean };
+export type ActBody = { key?: string; keys?: string[]; hours?: number; studentId?: string; on?: boolean; kind?: "live" | "rec"; inPerson?: string[] };
 export type TeacherResult = TeacherAccess & {
   closing?: number;
   closed?: boolean;
@@ -175,10 +182,11 @@ function teacherOf(a: AccessFile, nowMs: number): TeacherAccess {
     shared: Object.keys(a.shared),
     stuck: [],
     refreshedAt: a.refreshedAt,
+    group: a.group,
     students: Object.fromEntries(
       Object.entries(a.students).map(([id, s]) => {
         const r = s.run && s.run.endsAt > nowMs ? s.run : null;
-        return [id, { off: !!s.off, run: r ? { endsAt: r.endsAt, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
+        return [id, { off: !!s.off, recOn: !!s.recOn, ...(typeof s.live === "boolean" ? { live: s.live } : {}), run: r ? { endsAt: r.endsAt, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
       }),
     ),
   };
@@ -210,18 +218,34 @@ function demoAct(action: string, body: ActBody, total: number): TeacherResult {
   const sid = body.studentId;
   if (sid && action === "student-set") {
     const s = a.students[sid] ?? {};
-    if (body.on) delete s.off;
-    else {
+    if (body.on) {
+      delete s.off;
+      s.recOn = true;
+    } else {
       s.off = true;
+      delete s.recOn;
       delete s.run;
     }
-    if (s.off || s.run) a.students[sid] = s;
-    else delete a.students[sid];
+    tidyStudent(a, sid, s);
   }
-  if (sid && action === "student-open") a.students[sid] = { run: { startedAt: now, endsAt: now + (body.hours ?? CATCH_UP_HOURS) * 3_600_000, upTo: pkDate(now), keys: Array.from({ length: total }, (_, i) => `demo-${i}`), todo: [], failed: {} } };
+  if (sid && action === "student-live" && typeof body.on === "boolean") tidyStudent(a, sid, { ...(a.students[sid] ?? {}), live: body.on });
+  if (action === "group-set" && body.kind && typeof body.on === "boolean") {
+    a.group = { ...a.group, [body.kind]: body.on };
+    for (const id of body.inPerson ?? []) {
+      const s = a.students[id];
+      if (!s) continue;
+      if (body.kind === "live") delete s.live;
+      else {
+        delete s.off;
+        delete s.recOn;
+      }
+      tidyStudent(a, id, s);
+    }
+  }
+  if (sid && action === "student-open") a.students[sid] = { ...(typeof a.students[sid]?.live === "boolean" ? { live: a.students[sid].live } : {}), recOn: true, run: { startedAt: now, endsAt: now + (body.hours ?? CATCH_UP_HOURS) * 3_600_000, upTo: pkDate(now), keys: Array.from({ length: total }, (_, i) => `demo-${i}`), todo: [], failed: {} } };
   if (sid && action === "student-close" && a.students[sid]) {
     delete a.students[sid].run;
-    if (!a.students[sid].off) delete a.students[sid];
+    tidyStudent(a, sid, a.students[sid]);
     extra.closing = 0;
   }
   if (action === "delete") extra.binned = true;
@@ -285,30 +309,56 @@ export function useTeacherAccess() {
   return { state, error, reload: load, act };
 }
 
-const emptyTeacher: TeacherAccess = { ready: false, view: noAccess, catchUp: null, lastCatchUp: null, shared: [], stuck: [], refreshedAt: null, students: {} };
+const emptyTeacher: TeacherAccess = { ready: false, view: noAccess, catchUp: null, lastCatchUp: null, shared: [], stuck: [], refreshedAt: null, students: {}, group: GROUP_DEFAULT };
 
 // ---- Student: is a window open for me? ------------------------------------------
 
 /** The student's own part of the open and closed state (refreshed every few minutes). */
+/** The last "live classes off" answer, kept on this device so Join never shows for a moment while the fresh answer loads. */
+const LIVE_KEY = "ht_live_off";
+const rememberLive = (studentId: string | null | undefined, live: boolean) => {
+  try {
+    if (!studentId) return;
+    if (live) localStorage.removeItem(LIVE_KEY);
+    else localStorage.setItem(LIVE_KEY, studentId);
+  } catch {}
+};
+
 export function useStudentAccess(studentId?: string | null): AccessView {
   const [view, setView] = useState<AccessView>(noAccess);
+  // Read after the first paint (never during it, so the server and the browser draw the same page).
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (studentId && localStorage.getItem(LIVE_KEY) === studentId) setView((v) => (v === noAccess ? { ...noAccess, live: false } : v));
+    } catch {}
+  }, [studentId]);
+  const db = useDatabase();
+  // Demo only: the sample data's own in-person tags (a real student can't read them; the server decides).
+  const demoInPerson = DEMO && !!studentId && inPersonIds(db).has(studentId);
   const load = useCallback(async () => {
     if (DEMO) {
       const now = Date.now();
       const a = demoAccess(now);
-      setView({ ...viewOf(a, now), ...(studentId ? studentView(a, studentId, now) : {}) });
+      const mine = studentId ? studentView(a, studentId, now, demoInPerson) : {};
+      setView({ ...viewOf(a, now), ...mine });
+      rememberLive(studentId, mine.live !== false);
       return;
     }
     try {
       const res = await fetch("/api/recordings/student", { headers: await authHeader(), cache: "no-store" });
       if (!res.ok) {
-        setView(noAccess);
+        // No answer: keep what we knew about live classes. With nothing known, Join stays (never lock a student out on a blip).
+        setView((v) => ({ ...noAccess, live: v.live ?? true }));
         return;
       }
       const j = (await res.json()) as AccessView;
-      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off });
-    } catch {}
-  }, [studentId]);
+      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false });
+      rememberLive(studentId, j.live !== false);
+    } catch {
+      setView((v) => (v.live === undefined ? { ...v, live: true } : v));
+    }
+  }, [studentId, demoInPerson]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();

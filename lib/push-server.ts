@@ -5,6 +5,8 @@ import { loadSchedule, loadScheduleForSave } from "@/lib/schedule-server";
 import { assignmentCopy, awayCopy, classCopy, newHomeworkCopy, recordingCopy, resultCopy, studyCopy, testOpensCopy } from "@/lib/notify-copy";
 import { cleanLevels, type LevelSubjects } from "@/lib/levels";
 import { isTestAccount } from "@/lib/display-name";
+import { readAccess } from "@/lib/recordings-server";
+import { GROUP_DEFAULT, liveOn } from "@/lib/recording-access";
 
 /**
  * Phone notifications, server side. The rules that keep them quiet:
@@ -641,10 +643,13 @@ async function classItems(sb: SupabaseClient, students: Reach[], now: number, wi
   const cohortSubjects = new Map<string, Set<string>>();
   for (const r of cs ?? []) cohortSubjects.set(r.cohort_id, (cohortSubjects.get(r.cohort_id) ?? new Set()).add(r.subject_id));
 
+  // The live class switches (Student access page). If the file can't be read, the old rule holds: in-person students get none.
+  const access = await readAccess(sb).catch(() => null);
   const items: Item[] = [];
   for (const s of students) {
-    // In-person students sit in the room and never tap Join: no "class has started" for them.
-    if (off.has(s.id) || s.inPerson) continue;
+    // No "class has started" for a student with no Join: in-person students (they sit in
+    // the room) unless Hamza switched live classes on for them, and anyone switched off by name.
+    if (off.has(s.id) || !liveOn(access?.students[s.id], s.inPerson, access?.group ?? GROUP_DEFAULT)) continue;
     // Their own level and subjects, else their cohort's (same rule as the portal).
     const lv = s.classes.size ? s.classes : (cohortClasses.get(s.cohortId ?? "") ?? new Set<string>());
     const sb2 = s.subjects.size ? s.subjects : (cohortSubjects.get(s.cohortId ?? "") ?? new Set<string>());

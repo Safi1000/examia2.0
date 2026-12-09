@@ -45,8 +45,22 @@ export interface StudentRun {
 export interface StudentAccess {
   /** Recordings switched off for this student. */
   off?: boolean;
+  /** Recordings switched on for this student by name: beats "off for all in-person students". */
+  recOn?: boolean;
+  /** Live classes for this student by name (true or false): beats the in-person setting. Unset = follow it. */
+  live?: boolean;
   run?: StudentRun | null;
 }
+/**
+ * The two switches for every in-person (physical) student at once. Live
+ * classes start off: they sit in the room, so they see the timetable with no
+ * Join. A student's own switch (StudentAccess.live, .off, .recOn) wins.
+ */
+export interface GroupAccess {
+  live: boolean;
+  rec: boolean;
+}
+export const GROUP_DEFAULT: GroupAccess = { live: false, rec: true };
 /** Hamza is reminded to give older recordings new links after this many days. */
 export const REFRESH_EVERY_DAYS = 30;
 
@@ -80,9 +94,22 @@ export interface AccessFile {
   refreshedAt: number | null;
   /** Per student (by student id): recordings off, or their own catch-up. */
   students: Record<string, StudentAccess>;
+  /** In-person students as a group. */
+  group: GroupAccess;
 }
 
-export const emptyAccess = (): AccessFile => ({ v: 1, catchUp: null, lastCatchUp: null, overrides: {}, shared: {}, refreshedAt: null, students: {} });
+export const emptyAccess = (): AccessFile => ({ v: 1, catchUp: null, lastCatchUp: null, overrides: {}, shared: {}, refreshedAt: null, students: {}, group: { ...GROUP_DEFAULT } });
+
+type Switches = Pick<StudentAccess, "off" | "recOn" | "live"> | undefined;
+/** May this student join live classes? Their own switch first, then the in-person setting; everyone else yes. */
+export const liveOn = (s: Switches, inPerson: boolean, g: GroupAccess) => (typeof s?.live === "boolean" ? s.live : inPerson ? g.live : true);
+/** Are this student's recordings switched off? Their own switch first, then the in-person setting. */
+export const recOff = (s: Switches, inPerson: boolean, g: GroupAccess) => (s?.off ? true : s?.recOn ? false : inPerson ? !g.rec : false);
+/** Drop a student's entry once it says nothing. */
+export const tidyStudent = (a: AccessFile, id: string, s: StudentAccess) => {
+  if (s.off || s.recOn || typeof s.live === "boolean" || s.run) a.students[id] = s;
+  else delete a.students[id];
+};
 
 function cleanRun(v: unknown): StudentRun | null {
   const r = v as Partial<StudentRun> | null;
@@ -122,10 +149,13 @@ export function cleanAccess(v: unknown): AccessFile {
       if (!v || typeof v !== "object") continue;
       const one: StudentAccess = {};
       if (v.off === true) one.off = true;
+      else if (v.recOn === true) one.recOn = true;
+      if (typeof v.live === "boolean") one.live = v.live;
       const run = cleanRun(v.run);
       if (run) one.run = run;
-      if (one.off || one.run) out.students[id] = one;
+      if (one.off || one.recOn || typeof one.live === "boolean" || one.run) out.students[id] = one;
     }
+  if (x.group && typeof x.group === "object") out.group = { live: x.group.live === true, rec: x.group.rec !== false };
   return out;
 }
 
@@ -141,16 +171,19 @@ export interface AccessView {
   own?: { until: number; upTo: string; hidden: string[] } | null;
   /** Students only: Hamza switched their recordings off. */
   off?: boolean;
+  /** Students only: false when live classes are off for them (timetable, no Join). */
+  live?: boolean;
 }
 
 export const noAccess: AccessView = { catchUpUntil: null, upTo: null, overrides: {}, hidden: [] };
 
 /** One student's part, added to the shared view (the student route, and the teacher's preview). */
-export function studentView(a: AccessFile, studentId: string, now: number): Pick<AccessView, "own" | "off"> {
+export function studentView(a: AccessFile, studentId: string, now: number, inPerson = false): Pick<AccessView, "own" | "off" | "live"> {
   const s = a.students[studentId];
   const run = s?.run && s.run.endsAt > now ? s.run : null;
   return {
-    off: !!s?.off,
+    off: recOff(s, inPerson, a.group),
+    live: liveOn(s, inPerson, a.group),
     own: run ? { until: run.endsAt, upTo: run.upTo, hidden: [...Object.keys(run.failed), ...run.todo.map((t) => t.k)] } : null,
   };
 }

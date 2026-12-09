@@ -199,7 +199,8 @@ export default function DashboardPage() {
   const toDoCount = todo.filter((x) => !x.quiet).length;
   // A class about to start or running shows its gold Join button on the class
   // card: then that is the one gold action on Home, and everything else stays outlined.
-  const classOn = slotsForStudent(db, student, pkDate(nowMs)).some((sl) => nowMs >= sl.startMs - JOIN_EARLY_MIN * 60_000 && nowMs < sl.endMs);
+  // Only a student who can join has a class to drop everything for.
+  const classOn = recAccess.live === true && slotsForStudent(db, student, pkDate(nowMs)).some((sl) => nowMs >= sl.startMs - JOIN_EARLY_MIN * 60_000 && nowMs < sl.endMs);
   // On exam eve the hero's "Ten minute last look" is the gold one; with nothing due,
   // the hero's next step is. Otherwise one gold button on the list: the most urgent item.
   const caughtUp = todo.length === 0;
@@ -233,7 +234,7 @@ export default function DashboardPage() {
               </>
             )}
           </HomeHero>
-          <ClassNow db={db} student={student} nowMs={nowMs} nextOnPhone={false} />
+          <ClassNow db={db} student={student} nowMs={nowMs} nextOnPhone={false} canJoin={recAccess.live === true} />
           {!recAccess.off && (
             <Link href="/recordings" className="surface surface-link flex min-h-14 items-center gap-3.5 rounded-card px-5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-6">
               <NavIcon.Recordings className="h-5 w-5 shrink-0 text-ink-2" />

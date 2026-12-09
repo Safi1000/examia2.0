@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { LEVEL_LABEL, RECORDING_HOURS, addDays, at, levelOf, pkDate, setSchedule, slotsOn, subjectOf } from "@/lib/timetable";
 import { loadSchedule } from "@/lib/schedule-server";
 import { RECORDINGS_ROOT, closeLinkSharing, copyIntoAccount, copyRecording, driveFreeBytes, fileIdOf, fileInto, moveToReplaced, openLinkSharing, ownedFolderIds, ownedVideos, trashFile } from "@/lib/google";
-import { CATCH_UP_HOURS, cleanAccess, emptyAccess, openUntil, splitKey, studentHold, viewOf, type AccessFile, type StudentRun } from "@/lib/recording-access";
+import { CATCH_UP_HOURS, cleanAccess, emptyAccess, openUntil, splitKey, studentHold, tidyStudent, viewOf, type AccessFile, type StudentRun } from "@/lib/recording-access";
 
 /**
  * Server side of the Recordings page (see lib/recording-access.ts for the
@@ -43,6 +43,29 @@ export async function readAccess(sb: Sb): Promise<AccessFile> {
   }
 }
 
+/**
+ * The same read, for a save. A failed download must never be taken for "no
+ * file yet": saving on top of that would wipe every switch, catch-up and
+ * override. So when the download fails we look in the folder: only a folder
+ * that really has no file counts as empty. Anything else stops the save.
+ */
+async function readForSave(sb: Sb): Promise<AccessFile> {
+  await ensureBucket(sb);
+  const { data } = await sb.storage.from(BUCKET).download(FILE);
+  if (data) {
+    const text = await data.text();
+    try {
+      return cleanAccess(JSON.parse(text));
+    } catch {
+      if (!text.trim()) return emptyAccess();
+      throw new Error("Couldn't read the saved settings just now. Nothing was changed. Try again.");
+    }
+  }
+  const { data: files, error } = await sb.storage.from(BUCKET).list("", { search: FILE });
+  if (!error && files && !files.some((f) => f.name === FILE)) return emptyAccess();
+  throw new Error("Couldn't read the saved settings just now. Nothing was changed. Try again.");
+}
+
 /** Saves in this server one at a time, so two quick presses never overwrite each other. */
 let queue: Promise<unknown> = Promise.resolve();
 /**
@@ -52,7 +75,7 @@ let queue: Promise<unknown> = Promise.resolve();
  */
 export function mutateAccess(sb: Sb, change: (a: AccessFile) => void): Promise<AccessFile> {
   const job = async () => {
-    const a = await readAccess(sb);
+    const a = await readForSave(sb);
     change(a);
     // Keep the newest overrides only.
     const keys = Object.keys(a.overrides);
@@ -326,7 +349,7 @@ export async function sweepAccess(sb: Sb, token: string, now: number, budgetMs =
     // Finished student catch-ups go; a student kept only for "off" stays.
     for (const [id, st] of Object.entries(x.students)) {
       if (st.run && st.run.endsAt <= now) delete st.run;
-      if (!st.off && !st.run) delete x.students[id];
+      tidyStudent(x, id, st);
     }
   });
   const stillHeld = (k: string) => openUntil(k, splitKey(k).date, normal(k), viewOf(after, now), now) > now || (after.overrides[k] !== 0 && studentHold(after, k, now) > now);
@@ -365,10 +388,57 @@ export function setStudentOff(sb: Sb, studentId: string, off: boolean) {
     const s = a.students[studentId] ?? {};
     if (off) {
       s.off = true;
+      delete s.recOn;
       if (s.run) s.run.endsAt = Math.min(s.run.endsAt, Date.now());
-    } else delete s.off;
-    if (s.off || s.run) a.students[studentId] = s;
-    else delete a.students[studentId];
+    } else {
+      delete s.off;
+      // By name, so it also beats "recordings off for all in-person students".
+      s.recOn = true;
+    }
+    tidyStudent(a, studentId, s);
+  });
+}
+
+/** Live classes on or off for one student, by name (beats the in-person setting). */
+export function setStudentLive(sb: Sb, studentId: string, on: boolean) {
+  return mutateAccess(sb, (a) => {
+    const s = a.students[studentId] ?? {};
+    s.live = on;
+    tidyStudent(a, studentId, s);
+  });
+}
+
+/** Every in-person (physical) student's id: the "student_in_person" tags. */
+export async function inPersonStudentIds(sb: Sb): Promise<string[]> {
+  const { data } = await sb.from("activities").select("student_id").eq("type", "student_in_person").not("student_id", "is", null);
+  return [...new Set((data ?? []).map((r) => r.student_id as string))];
+}
+export async function isInPerson(sb: Sb, studentId: string): Promise<boolean> {
+  const { data } = await sb.from("activities").select("id").eq("type", "student_in_person").eq("student_id", studentId).limit(1);
+  return !!data?.length;
+}
+
+/**
+ * One of the two big switches: live classes or recordings, for every in-person
+ * student at once. It also clears each in-person student's own switch of that
+ * kind, so one press really does set all of them.
+ */
+export async function setGroup(sb: Sb, kind: "live" | "rec", on: boolean) {
+  const ids = await inPersonStudentIds(sb);
+  return mutateAccess(sb, (a) => {
+    a.group = { ...a.group, [kind]: on };
+    for (const id of ids) {
+      const s = a.students[id];
+      if (!s) continue;
+      if (kind === "live") delete s.live;
+      else {
+        delete s.off;
+        delete s.recOn;
+        // A running "past recordings" for one student is left alone: it is hidden while the
+        // switch is off and comes back if the switch goes on again before it runs out.
+      }
+      tidyStudent(a, id, s);
+    }
   });
 }
 
@@ -397,7 +467,7 @@ export async function startStudent(sb: Sb, studentId: string, now: number, hours
       }),
       failed,
     };
-    a.students[studentId] = { ...(a.students[studentId] ?? {}), run };
+    a.students[studentId] = { ...(a.students[studentId] ?? {}), run, recOn: true };
     delete a.students[studentId].off;
   });
 }
