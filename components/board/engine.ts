@@ -37,6 +37,8 @@ export interface Stroke {
   dotted?: boolean;
   /** For kind "line": an arrowhead at its second end. (An older tab shows a plain line.) */
   arrow?: boolean;
+  /** For kind "line": an arrowhead at its first end too (with `arrow`: a double-ended arrow). */
+  arrow2?: boolean;
   /** When it was finished (ms since 1970), so handwriting written together can be picked up
    * together. Older strokes and older tabs leave it out. */
   at?: number;
@@ -46,8 +48,6 @@ export interface Stroke {
 export type TextStyle = { bold?: boolean; italic?: boolean };
 /** The font for typed text, in its style. */
 export const textFont = (size: number, st: TextStyle = {}) => `${st.italic ? "italic " : ""}${st.bold ? 700 : 500} ${size}px ${boardFont()}`;
-/** The highlighter: brand gold (see THEMES[..].highlight for each board; this is the paper's). */
-export const HIGHLIGHT = "rgba(250, 226, 140, 0.55)";
 
 export interface Camera {
   x: number;
@@ -74,12 +74,6 @@ export const COLORS = [
   { name: "Green", value: "#7FD1A6" },
 ];
 
-export const SIZES = [
-  // A little heavier than before, so writing reads clearly on the tablet, the laptop and a TV.
-  { name: "Regular", value: 5 },
-  { name: "Bold", value: 8 },
-];
-
 // ---------------------------------------------------------------- look (paper or night)
 
 export type ThemeId = "paper" | "night";
@@ -103,10 +97,11 @@ interface Theme {
 }
 export const THEMES: Record<ThemeId, Theme> = {
   paper: {
-    // The brand's paper white: crisp on a TV, no glare.
-    bg: "#FDFDFB",
+    // Warm cream, like good notebook paper (9 Dec, Hamza's pick over the bright paper white, soft
+    // sage and the chalkboard): easier on the eyes on a TV and in Meet. The dark board stays a choice.
+    bg: "#F6F0E2",
     // Faint enough that ink always wins. (The squares are exactly as faint as the old "Faint grid".)
-    print: { rgb: "26,29,32", dots: 0.22, lines: 0.085, grid: 0.055, major: 0.115 },
+    print: { rgb: "92,70,40", dots: 0.26, lines: 0.085, grid: 0.055, major: 0.115 },
     // Deep, even inks that read from the back of a room and on a TV: the brand charcoal, a royal
     // blue, a clear red, a clear green (5 to 1 against the paper, and plainly green beside the
     // charcoal on a TV) and a deep brand gold (plain gold is too light on white).
@@ -114,10 +109,11 @@ export const THEMES: Record<ThemeId, Theme> = {
     // clear red, emerald green; gold only on old boards.)
     // (v3, 20 Nov, Hamza: "softer, premium": soft charcoal, ink navy, brick red, forest green. All
     // at least 5.6 to 1 on the paper.)
-    ink: { "#F3F1EC": "#22262B", "#8FD0F5": "#2F4A8A", "#F07A6A": "#B2402F", "#7FD1A6": "#2F6B4A", "#FBC159": "#A36600" },
+    // (v4, 9 Dec, on the cream: the same four, a touch warmer and deeper. All at least 4.9 to 1 on it.)
+    ink: { "#F3F1EC": "#25272A", "#8FD0F5": "#2B4878", "#F07A6A": "#B4472F", "#7FD1A6": "#2E6A4B", "#FBC159": "#946000" },
     accent: "#B07A12",
     // A soft butter highlighter (v3: the gold read too heavy), laid on with multiply so ink stays crisp.
-    highlight: "rgba(250, 226, 140, 0.55)",
+    highlight: "rgba(247, 208, 110, 0.6)",
     highlightBlend: "multiply",
     ring: { border: "rgba(20,22,24,0.55)", fill: "rgba(20,22,24,0.05)" },
   },
@@ -156,8 +152,6 @@ export const FOLLOW_MAX_Z = 30;
 export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 export const toWorld = (cam: Camera, sx: number, sy: number): [number, number] => [sx / cam.z + cam.x, sy / cam.z + cam.y];
-
-export const visibleView = (cam: Camera, w: number, h: number): View => ({ x: cam.x, y: cam.y, w: w / cam.z, h: h / cam.z });
 
 /** The part of the board shown in a screen's clear area (inside `pad`). */
 export const areaView = (cam: Camera, w: number, h: number, pad: Inset): View => ({
@@ -473,8 +467,36 @@ function distToSeg(px: number, py: number, a: Pt, b: Pt): number {
 }
 
 /** Does a circle (world units) touch this stroke? Used by the eraser. */
+/**
+ * A bent line (kind "line" with three points: its two ends and, between them, the point the curve
+ * passes through at its middle): the control point of its curve. Null for a straight line.
+ */
+export function lineCtrl(s: Stroke): [number, number] | null {
+  if (s.kind !== "line" || s.hl || s.pts.length !== 3) return null;
+  const [a, m, b] = s.pts;
+  return [2 * m[0] - (a[0] + b[0]) / 2, 2 * m[1] - (a[1] + b[1]) / 2];
+}
+/** Points along a line as it is drawn: its two ends, or `n + 1` along the curve when it is bent. */
+export function linePath(s: Stroke, n = 16): [number, number][] {
+  const [a, b] = [s.pts[0], s.pts[s.pts.length - 1]];
+  const c = lineCtrl(s);
+  if (!c) return [[a[0], a[1]], [b[0], b[1]]];
+  const out: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
+  }
+  return out;
+}
+
 export function hitStroke(s: Stroke, x: number, y: number, r: number): boolean {
   const reach = r + s.size;
+  if (s.kind === "line" && s.pts.length === 3 && !s.hl) {
+    const path = linePath(s);
+    for (let i = 1; i < path.length; i++) if (distToSeg(x, y, [path[i - 1][0], path[i - 1][1], 0], [path[i][0], path[i][1], 0]) <= reach) return true;
+    return false;
+  }
   if (s.kind === "ellipse") {
     const { x: bx, y: by, w, h } = box(s);
     const rx = Math.max(0.5, w / 2);
@@ -542,23 +564,32 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
     // Dotted: even dashes that grow with the line's weight, in board units (so they stay evenly
     // spaced at any zoom). With round ends each dash shows 3 widths long with 2 widths between.
     if (s.dotted) ctx.setLineDash([lw * 2, lw * 3]);
+    const [a, b] = [pts[0], pts[pts.length - 1]];
+    // Bent: a smooth curve from end to end through its middle point (an older tab shows it straight).
+    const c = lineCtrl(s);
     ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+    ctx.moveTo(a[0], a[1]);
+    if (c) ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
+    else ctx.lineTo(b[0], b[1]);
     ctx.stroke();
     if (s.dotted) ctx.setLineDash([]);
-    // An arrow: two clean barbs at the second end, in the line's own weight.
-    if (s.arrow) {
-      const [a, b] = [pts[0], pts[pts.length - 1]];
+    // An arrow: two clean barbs at an end, in the line's own weight, pointing the way the line
+    // arrives there (along the curve when it is bent).
+    if (s.arrow || s.arrow2) {
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (len > 0) {
-        const h = Math.min(lw * 4.2, len * 0.5);
-        const at = Math.atan2(a[1] - b[1], a[0] - b[0]);
+      const h = Math.min(lw * 4.2, len * 0.5);
+      const head = (tip: Pt, from: Pt | [number, number]) => {
+        if (!(Math.hypot(tip[0] - from[0], tip[1] - from[1]) > 0)) return;
+        const at = Math.atan2(from[1] - tip[1], from[0] - tip[0]);
         ctx.beginPath();
-        ctx.moveTo(b[0] + Math.cos(at + 0.5) * h, b[1] + Math.sin(at + 0.5) * h);
-        ctx.lineTo(b[0], b[1]);
-        ctx.lineTo(b[0] + Math.cos(at - 0.5) * h, b[1] + Math.sin(at - 0.5) * h);
+        ctx.moveTo(tip[0] + Math.cos(at + 0.5) * h, tip[1] + Math.sin(at + 0.5) * h);
+        ctx.lineTo(tip[0], tip[1]);
+        ctx.lineTo(tip[0] + Math.cos(at - 0.5) * h, tip[1] + Math.sin(at - 0.5) * h);
         ctx.stroke();
+      };
+      if (len > 0) {
+        if (s.arrow) head(b, c ?? a);
+        if (s.arrow2) head(a, c ?? b);
       }
     }
     return;
@@ -630,15 +661,19 @@ export function arrowHeadOn(head: Pt[], a: Pt, b: Pt, z: number): "a" | "b" | nu
   const arm2 = Math.hypot(last[0] - tip[0], last[1] - tip[1]);
   const shaft = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (Math.min(arm1, arm2) * z < 7 || Math.max(arm1, arm2) * z > 90 || shaft * z < 40 || Math.max(arm1, arm2) > shaft * 0.7) return null;
-  // Two fairly straight arms, not a scribble.
+  // Two arms of about the same length. (9 Dec, Hamza: writing a T by hand came out as an arrow. The
+  // bar of a T, an F or a 7 with a small hook where the pen lifts is one long arm and one tiny one:
+  // a real arrowhead is a "V" with two proper arms.)
+  if (Math.min(arm1, arm2) < Math.max(arm1, arm2) * 0.45) return null;
+  // Two fairly straight arms, not a scribble or a rounded cap.
   let path = 0;
   for (let i = 1; i < head.length; i++) path += Math.hypot(head[i][0] - head[i - 1][0], head[i][1] - head[i - 1][1]);
-  if (path > (arm1 + arm2) * 1.4) return null;
-  // Open between 25 and 130 degrees.
+  if (path > (arm1 + arm2) * 1.25) return null;
+  // Open between 25 and 110 degrees (wider is the curved bar of a letter, not an arrowhead).
   const u1 = [(first[0] - tip[0]) / arm1, (first[1] - tip[1]) / arm1];
   const u2 = [(last[0] - tip[0]) / arm2, (last[1] - tip[1]) / arm2];
   const cos = u1[0] * u2[0] + u1[1] * u2[1];
-  if (cos > Math.cos((25 * Math.PI) / 180) || cos < Math.cos((130 * Math.PI) / 180)) return null;
+  if (cos > Math.cos((25 * Math.PI) / 180) || cos < Math.cos((110 * Math.PI) / 180)) return null;
   // On one end of the line, opening back along it.
   const near = Math.max(24 / z, shaft * 0.2);
   const da = Math.hypot(tip[0] - a[0], tip[1] - a[1]);
@@ -665,7 +700,7 @@ export function strokeBox(s: Stroke): View {
     x1 = Math.max(x1, p[0]);
     y1 = Math.max(y1, p[1]);
   }
-  const pad = s.kind === "text" ? 4 : s.size * (s.arrow ? 4.5 : 2) + (s.kind === "form" ? 40 : 0); // room for the nib and a form's labels
+  const pad = s.kind === "text" ? 4 : s.size * (s.arrow || s.arrow2 ? 4.5 : 2) + (s.kind === "form" ? 40 : 0); // room for the nib and a form's labels
   const b = { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
   boxes.set(s, { pts: s.pts, n: s.pts.length, b });
   return b;
@@ -674,7 +709,7 @@ export function strokeBox(s: Stroke): View {
 /** A stroke's box with no room added for the nib: just where its points are. */
 export function rawBox(s: Stroke): View {
   const b = strokeBox(s);
-  const pad = s.kind === "text" ? 4 : s.size * (s.arrow ? 4.5 : 2) + (s.kind === "form" ? 40 : 0);
+  const pad = s.kind === "text" ? 4 : s.size * (s.arrow || s.arrow2 ? 4.5 : 2) + (s.kind === "form" ? 40 : 0);
   return { x: b.x + pad, y: b.y + pad, w: Math.max(0, b.w - pad * 2), h: Math.max(0, b.h - pad * 2) };
 }
 
@@ -781,9 +816,13 @@ export function lassoPick(strokes: Stroke[], images: BoardImage[], poly: Array<[
       }
       ok = k / n >= 0.6;
     } else if (s.kind === "line") {
-      const [p, q] = [s.pts[0], s.pts[s.pts.length - 1]];
+      // Nine points along it (along the curve when it is bent).
+      const path = linePath(s, 8);
+      const [p, q] = [path[0], path[path.length - 1]];
       let k = 0;
-      for (let i = 0; i < 9; i++) if (inside(p[0] + ((q[0] - p[0]) * i) / 8, p[1] + ((q[1] - p[1]) * i) / 8)) k++;
+      if (path.length > 2) {
+        for (const pt of path) if (inside(pt[0], pt[1])) k++;
+      } else for (let i = 0; i < 9; i++) if (inside(p[0] + ((q[0] - p[0]) * i) / 8, p[1] + ((q[1] - p[1]) * i) / 8)) k++;
       ok = k / 9 >= 0.6;
     } else {
       const bx = box(s);
@@ -1373,7 +1412,6 @@ export function holdShape(pts: Pt[], z: number): Tidy | null {
 /** What's printed on the board: nothing, soft dots, fine ruled lines, or squares for graphs. */
 export type Backdrop = "plain" | "dots" | "lines" | "grid";
 export const BACKDROPS: Backdrop[] = ["plain", "dots", "lines", "grid"];
-export const BACKDROP_NAME: Record<Backdrop, string> = { plain: "Plain", dots: "Dots", lines: "Lines", grid: "Squared" };
 let backdrop: Backdrop = "dots";
 export const getBackdrop = () => backdrop;
 export function setBackdrop(b: Backdrop) {

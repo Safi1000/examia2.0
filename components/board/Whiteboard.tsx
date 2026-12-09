@@ -1100,7 +1100,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const [zoom, setZoom] = useState(100);
   // What the toolbar needs to know, mirrored from the refs after each change.
   const [meta, setMeta] = useState({ undo: 0, redo: 0, content: 0 });
-  const [copiedPresent, setCopiedPresent] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const selectedRef = useRef<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -1129,7 +1128,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const selTextRef = useRef<string | null>(null);
   // The selected straight line (the Move tool, a tap or a drag on it): a gold frame and a small bar
   // with Dotted or Solid, Duplicate and a bin.
-  const [selLine, setSelLineState] = useState<{ id: string; dotted: boolean; line: boolean; arrow: boolean } | null>(null);
+  const [selLine, setSelLineState] = useState<{ id: string; dotted: boolean; line: boolean; arrow: boolean; arrow2: boolean } | null>(null);
   const selLineRef = useRef<string | null>(null);
   /** The selected line as it is now (also while it is being dragged, when it is drawn on top). */
   const selLineStroke = (): Stroke | undefined => {
@@ -1190,7 +1189,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     selLineRef.current = line?.id ?? null;
     selectedRef.current = picId;
     setSelTextState((p) => (!text ? null : p && p.id === text.id && p.color === text.color && p.bold === !!text.bold && p.italic === !!text.italic && p.hl === !!text.hl ? p : { id: text.id, color: text.color, bold: !!text.bold, italic: !!text.italic, hl: !!text.hl }));
-    setSelLineState((p) => (!line ? null : p && p.id === line.id && p.dotted === !!line.dotted && p.arrow === !!line.arrow ? p : { id: line.id, dotted: !!line.dotted, line: line.kind === "line", arrow: !!line.arrow }));
+    setSelLineState((p) => (!line ? null : p && p.id === line.id && p.dotted === !!line.dotted && p.arrow === !!line.arrow && p.arrow2 === !!line.arrow2 ? p : { id: line.id, dotted: !!line.dotted, line: line.kind === "line", arrow: !!line.arrow, arrow2: !!line.arrow2 }));
     let ui: SelUI | null = null;
     if (sel) {
       const members = sel.ids.map(strokeById).filter((x): x is Stroke => !!x);
@@ -2952,20 +2951,25 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     strokes.current = strokes.current.map((x) => (x.id === s.id ? after : x));
     commit({ type: "replace", before: [s], after: [after] });
     send({ t: "add", s: packStroke(after) });
-    setSelLineState({ id: after.id, dotted: !!after.dotted, line: true, arrow: !!after.arrow });
+    setSelLineState({ id: after.id, dotted: !!after.dotted, line: true, arrow: !!after.arrow, arrow2: !!after.arrow2 });
     requestDraw();
   };
-  /** Arrow or plain: the selected line gains or loses its arrowhead (one undo step). */
+  /** Arrow: each press steps the selected line on: plain, an arrowhead at its end, one at both ends,
+   * plain again (one undo step each). */
   const toggleSelArrow = () => {
     const s = selLineStroke();
     if (!s || s.kind !== "line" || s.hl || moving.current) return;
     const after: Stroke = { ...s };
-    if (s.arrow) delete after.arrow;
-    else after.arrow = true;
+    if (!s.arrow) after.arrow = true;
+    else if (!s.arrow2) after.arrow2 = true;
+    else {
+      delete after.arrow;
+      delete after.arrow2;
+    }
     strokes.current = strokes.current.map((x) => (x.id === s.id ? after : x));
     commit({ type: "replace", before: [s], after: [after] });
     send({ t: "add", s: packStroke(after) });
-    setSelLineState({ id: after.id, dotted: !!after.dotted, line: true, arrow: !!after.arrow });
+    setSelLineState({ id: after.id, dotted: !!after.dotted, line: true, arrow: !!after.arrow, arrow2: !!after.arrow2 });
     requestDraw();
   };
   /** Enter, or Edit in its bar: the selected words open, caret at the end. */
@@ -3206,7 +3210,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // ---- input
   const pens = useRef({ active: false, lastAt: 0, seen: false });
   const touches = useRef(new Map<number, { x: number; y: number; t: number }>());
-  const pinch = useRef<{ d: number; cx: number; cy: number } | null>(null);
+  // `d0`: how far apart the two fingers were when they landed; `free`: they have since spread or
+  // closed enough to mean a zoom (see the touch move).
+  const pinch = useRef<{ d: number; cx: number; cy: number; d0?: number; free?: boolean } | null>(null);
   const tap2 = useRef<{ at: number; moved: number } | null>(null);
   // One finger tap (no drag): selects the picture under it, or clears the selection.
   const tap1 = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
@@ -3485,7 +3491,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // finger or the mouse, whatever tool is in hand): typed text's side handle sets how wide its lines
   // run (they wrap again), and a line's end handles move one end. (Moving and scaling go through the
   // group drag.)
-  type TextGrip = "w" | "a" | "b";
+  type TextGrip = "w" | "a" | "b" | "m";
   const textDrag = useRef<{ id: number; kind: TextGrip; mv: Mv; w0: number } | null>(null);
   const endTextDrag = (cancelled = false) => {
     const d = textDrag.current;
@@ -3505,6 +3511,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const kind = e.currentTarget.dataset.k as TextGrip;
     const s = kind === "w" ? selStroke() : selLineStroke();
     if (!s || moving.current || grp.current || gesture.current.mode) return;
+    // (A highlighter band does not bend.)
+    if (kind === "m" && s.hl) return;
     e.preventDefault();
     e.stopPropagation();
     try {
@@ -3527,12 +3535,26 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     }
     if (d.kind === "w") showMv(mv, restyled(mv.s, { boxW: Math.max(mv.s.size * 2, d.w0 + dx) }));
     else {
-      // One end of a line moves (straight, level or upright when within 3 degrees of it); the other stays.
       const [p0, p1] = [mv.s.pts[0], mv.s.pts[mv.s.pts.length - 1]];
+      // Bent already: the point its curve passes through.
+      const mid: Pt | null = mv.s.pts.length === 3 && !mv.s.hl ? mv.s.pts[1] : null;
+      if (d.kind === "m") {
+        // The middle handle bends the line: the curve passes through where it is dragged. Brought
+        // back to within a few pixels of the straight line, it is straight again.
+        const from: Pt = mid ?? [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, 0.5];
+        const m: Pt = [from[0] + dx, from[1] + dy, 0.5];
+        const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+        const off = Math.abs((p1[0] - p0[0]) * (m[1] - p0[1]) - (p1[1] - p0[1]) * (m[0] - p0[0])) / L;
+        showMv(mv, { ...mv.s, pts: off * z < 7 ? [p0, p1] : [p0, m, p1] });
+        return;
+      }
+      // One end of a line moves (straight, level or upright when within 3 degrees of it); the other
+      // stays. A bent line keeps its bend: its middle goes half as far as the end.
       const fixed = d.kind === "a" ? p1 : p0;
       const end = d.kind === "a" ? p0 : p1;
-      const moved = snapLine(fixed, [end[0] + dx, end[1] + dy, end[2]], 3, e.pointerType === "mouse" && e.shiftKey ? 15 : 0);
-      showMv(mv, { ...mv.s, pts: d.kind === "a" ? [moved, p1] : [p0, moved] });
+      const moved = mid ? ([end[0] + dx, end[1] + dy, end[2]] as Pt) : snapLine(fixed, [end[0] + dx, end[1] + dy, end[2]], 3, e.pointerType === "mouse" && e.shiftKey ? 15 : 0);
+      const m2: Pt | null = mid ? [mid[0] + (moved[0] - end[0]) / 2, mid[1] + (moved[1] - end[1]) / 2, 0.5] : null;
+      showMv(mv, { ...mv.s, pts: d.kind === "a" ? (m2 ? [moved, m2, p1] : [moved, p1]) : m2 ? [p0, m2, moved] : [p0, moved] });
     }
   };
   const onTextGripUp = (e: React.PointerEvent<HTMLElement>) => {
@@ -4451,7 +4473,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // A lone straight line: two end handles and a soft halo along it instead of a frame.
   const lineEndARef = useRef<HTMLSpanElement>(null);
   const lineEndBRef = useRef<HTMLSpanElement>(null);
-  const haloRef = useRef<SVGLineElement>(null);
+  const lineMidRef = useRef<HTMLSpanElement>(null);
+  const haloRef = useRef<SVGPathElement>(null);
   const frameTick = useRef<() => void>(() => {});
   const placed = useRef({ frame: "", bar: { w: 0, h: 0, key: "" }, typing: { w: 0, h: 0, key: "" } });
   /** A context bar's spot: centred over the frame, its bottom 12 px above it (or its top 12 px below
@@ -4484,20 +4507,24 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       const [bx2, by2] = sp(q);
       const a = lineEndARef.current;
       const b = lineEndBRef.current;
+      const mEl = lineMidRef.current;
       if (a) a.style.transform = `translate(${Math.round(ax) - 22}px, ${Math.round(ay) - 22}px)`;
       if (b) b.style.transform = `translate(${Math.round(bx2) - 22}px, ${Math.round(by2) - 22}px)`;
+      // The middle handle (drag it to bend the line): on the curve's middle. Not on a highlighter
+      // band, nor on a line too short to hold three handles apart.
+      const bent = line.pts.length === 3 && !line.hl;
+      const [mx, my] = bent ? sp(line.pts[1]) : [(ax + bx2) / 2, (ay + by2) / 2];
+      const roomy = Math.hypot(bx2 - ax, by2 - ay) >= 70 || bent;
+      if (mEl) mEl.style.transform = line.hl || !roomy ? "translate(-9999px, 0)" : `translate(${Math.round(mx) - 22}px, ${Math.round(my) - 22}px)`;
       const halo = haloRef.current;
       if (halo) {
-        halo.setAttribute("x1", `${ax}`);
-        halo.setAttribute("y1", `${ay}`);
-        halo.setAttribute("x2", `${bx2}`);
-        halo.setAttribute("y2", `${by2}`);
+        halo.setAttribute("d", bent ? `M${ax} ${ay}Q${2 * mx - (ax + bx2) / 2} ${2 * my - (ay + by2) / 2} ${bx2} ${by2}` : `M${ax} ${ay}L${bx2} ${by2}`);
         halo.setAttribute("stroke-width", `${line.size * 0.95 * t.k * c.z + 8}`);
       }
-      fx = Math.min(ax, bx2);
-      fy = Math.min(ay, by2);
-      fw = Math.abs(bx2 - ax);
-      fh = Math.abs(by2 - ay);
+      fx = Math.min(ax, bx2, bent ? mx : ax);
+      fy = Math.min(ay, by2, bent ? my : ay);
+      fw = Math.max(ax, bx2, bent ? mx : ax) - fx;
+      fh = Math.max(ay, by2, bent ? my : ay) - fy;
     } else {
       const r = selScreenBox();
       if (!r) return;
@@ -4887,12 +4914,22 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         const cy = (p1.y + p2.y) / 2;
         // (Two contacts reported on the very same spot would divide nothing by nothing and blank
         // the board: that frame is skipped.)
+        // Two fingers moving the board only slide it until they clearly spread or close (by 8%, or
+        // 24 px). (9 Dec, Hamza: the laptop still blinked when the board was moved, sometimes. Two
+        // fingers never stay exactly the same distance apart, so every two-finger move also zoomed
+        // by a hair, on every frame: both screens then showed the board stretched (soft) while it
+        // moved and drew it sharp again each time it slid far enough and when it stopped. A
+        // one-finger move never zoomed, which is why it only blinked sometimes.)
+        const d0 = pinch.current.d0 ?? pinch.current.d;
+        const wasFree = !!pinch.current.free;
+        const free = wasFree || (d0 > 0 && (Math.abs(d / d0 - 1) > 0.08 || Math.abs(d - d0) > 24));
         if (d > 0 && pinch.current.d > 0) {
-          let c = zoomAt(cam.current, d / pinch.current.d, cx, cy);
+          // (The frame the zoom unlocks starts from the fingers as they are now: no jump.)
+          let c = wasFree ? zoomAt(cam.current, d / pinch.current.d, cx, cy) : cam.current;
           c = { ...c, x: c.x - ((cx - pinch.current.cx) * PAN_GAIN) / c.z, y: c.y - ((cy - pinch.current.cy) * PAN_GAIN) / c.z };
           cam.current = c;
         }
-        pinch.current = { d, cx, cy };
+        pinch.current = { d, cx, cy, d0, free };
         velocity.current = { vx: 0, vy: 0 };
       }
       refresh();
@@ -5048,7 +5085,18 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const sincePrev = now - lastDrawnAt.current;
     lastDrawnAt.current = now;
     if (s.kind === "ink" && prev && !prev.hl && sincePrev < 4000 && (prev.kind === "line" || prev.kind === "ink")) {
-      const shaft: [Pt, Pt] | null = prev.kind === "line" ? [prev.pts[0], prev.pts[1]] : straightOf(prev.pts, 0.12, 1.3);
+      // The shaft: a ruled line (not a bent one, not one that is an arrow already), or a hand-drawn
+      // stroke that is clearly a line and at least 90 long on screen. (9 Dec, Hamza: the upright of a
+      // handwritten T, an F or a 1 is far shorter than that, so writing is never taken for an arrow.)
+      const drawn = prev.kind === "ink" ? straightOf(prev.pts, 0.12, 1.3) : null;
+      const shaft: [Pt, Pt] | null =
+        prev.kind === "line"
+          ? prev.pts.length === 2 && !prev.arrow && !prev.arrow2
+            ? [prev.pts[0], prev.pts[1]]
+            : null
+          : drawn && Math.hypot(drawn[1][0] - drawn[0][0], drawn[1][1] - drawn[0][1]) * z >= 90
+            ? drawn
+            : null;
       const end = shaft ? arrowHeadOn(s.pts, shaft[0], shaft[1], z) : null;
       if (shaft && end) {
         const [tail, tip] = end === "b" ? shaft : [shaft[1], shaft[0]];
@@ -5851,18 +5899,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     refresh();
   };
 
-  /** The laptop's link: /teach/present (it pairs with this tablet by Hamza's sign-in). */
-  const copyLink = async () => {
-    const url = `${window.location.origin}/teach/present`;
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      window.prompt("Laptop link", url);
-    }
-    setCopiedPresent(true);
-    setTimeout(() => setCopiedPresent(false), 1800);
-  };
-
   const hasContent = meta.content > 0;
   const pageIndex = pageList.findIndex((x) => x.id === page.id);
 
@@ -6269,12 +6305,13 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         {selUI && lineSel && (
           <>
             <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-              <line ref={haloRef} stroke="var(--bd-sel)" strokeOpacity={0.25} strokeLinecap="round" />
+              <path ref={haloRef} fill="none" stroke="var(--bd-sel)" strokeOpacity={0.25} strokeLinecap="round" />
             </svg>
-            {(["a", "b"] as const).map((k) => (
+            {/* The two ends move an end; the middle one (a little smaller) bends the line. */}
+            {(["a", "b", "m"] as const).map((k) => (
               <span
                 key={k}
-                ref={k === "a" ? lineEndARef : lineEndBRef}
+                ref={k === "a" ? lineEndARef : k === "b" ? lineEndBRef : lineMidRef}
                 data-k={k}
                 aria-hidden
                 onPointerDown={onTextGripDown}
@@ -6285,7 +6322,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                 className="absolute left-0 top-0 flex h-11 w-11 cursor-move touch-none items-center justify-center"
                 style={{ transform: "translate(-9999px, 0)" }}
               >
-                <span className={HANDLE_DOT} />
+                <span className={HANDLE_DOT} style={k === "m" ? { scale: "0.72" } : undefined} />
               </span>
             ))}
           </>
@@ -6333,7 +6370,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                 <Btn lead={lead} label={selLine.dotted ? "Make it solid" : "Make it dotted"} tip={selLine.dotted ? "Solid" : "Dotted"} keys="D" onClick={toggleSelLine}>
                   {selLine.dotted ? I.solid : I.dotted}
                 </Btn>
-                <Btn lead={lead} label="Arrow" tip={selLine.arrow ? "Remove the arrowhead" : "Make it an arrow"} pressed={selLine.arrow} onClick={toggleSelArrow} className={selLine.arrow ? ON : QUIET}>
+                <Btn lead={lead} label="Arrow" tip={!selLine.arrow ? "Make it an arrow" : !selLine.arrow2 ? "Arrow at both ends" : "Remove the arrowheads"} pressed={selLine.arrow} onClick={toggleSelArrow} className={selLine.arrow ? ON : QUIET}>
                   {I.arrow}
                 </Btn>
                 <Divider lead={lead} />
