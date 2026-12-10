@@ -271,9 +271,10 @@ export default function TodayPage() {
           <span className="min-w-0">
             <span className="label-quiet block text-ink-3">Next class</span>
             <span className="mt-0.5 block text-base text-ink-2">
-              <span className="font-semibold text-ink">{nextName}</span>
-              <span aria-hidden className="mx-1.5 text-ink-3">·</span>
-              <span className="whitespace-nowrap tabular-nums">{nextLabel}</span>
+              {/* Phones: the class on one line, the day and time under it (never "A2" alone on a line). */}
+              <span className="block whitespace-nowrap font-semibold text-ink sm:inline">{nextName}</span>
+              <span aria-hidden className="mx-1.5 hidden text-ink-3 sm:inline">·</span>
+              <span className="block whitespace-nowrap tabular-nums sm:inline">{nextLabel}</span>
             </span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-ink-3">Classes <Icon.ChevronRight className="h-3.5 w-3.5" aria-hidden /></span>

@@ -172,9 +172,12 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
           Tell parents <span className="tabular-nums text-ink-3">({reminders.length})</span>
         </h2>
         {reportRun.length > 0 && !running && (
-          <Button size="sm" variant="secondary" className="order-last whitespace-nowrap sm:order-none" disabled={busy !== null} onClick={() => void startRun()}>
-            Send monthly reports ({reportRun.length})
-          </Button>
+          // Its own line under the title, so the arrow always sits beside the title (half width on a laptop wrapped it into an empty corner).
+          <div className="order-last w-full">
+            <Button size="sm" variant="secondary" className="whitespace-nowrap" disabled={busy !== null} onClick={() => void startRun()}>
+              Send monthly reports ({reportRun.length})
+            </Button>
+          </div>
         )}
         <button
           type="button"

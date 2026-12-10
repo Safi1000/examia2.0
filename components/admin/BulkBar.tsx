@@ -300,7 +300,7 @@ export function BulkBar({
                       onClick={onAction}
                       disabled={a.disabled}
                       title={a.title}
-                      className="flex min-h-11 w-full items-center px-4 text-left text-sm font-semibold text-error hover:bg-error-soft disabled:opacity-50"
+                      className="flex min-h-11 w-full items-center px-4 text-left text-sm font-semibold text-error hover:bg-white/[0.05] disabled:opacity-50"
                     >
                       {a.label}
                     </button>

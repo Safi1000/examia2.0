@@ -638,7 +638,7 @@ export default function TestEditorPage() {
                         <button onClick={() => { setEditingQ(q); setQModalOpen(true); }} className="flex h-11 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink" aria-label={`Edit question ${i + 1}`}>
                           <Icon.Edit className="h-4 w-4" />
                         </button>
-                        <button onClick={() => setDeleteQId(q.id)} className="flex h-11 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-error-soft hover:text-error" aria-label={`Delete question ${i + 1}`}>
+                        <button onClick={() => setDeleteQId(q.id)} className="flex h-11 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink" aria-label={`Delete question ${i + 1}`}>
                           <Icon.Trash className="h-4 w-4" />
                         </button>
                       </div>

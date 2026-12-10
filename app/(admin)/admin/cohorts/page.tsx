@@ -144,7 +144,7 @@ export default function CohortsPage() {
                     <button
                       type="button"
                       onClick={() => setClearing(c)}
-                      className="flex h-10 items-center rounded-full px-3.5 text-sm font-semibold text-ink-3 transition-colors hover:bg-error-soft hover:text-error focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-md:h-11"
+                      className="flex h-10 items-center rounded-full px-3.5 text-sm font-semibold text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-md:h-11"
                       title="Delete the notes that were only for this cohort"
                     >
                       Delete notes
@@ -165,7 +165,7 @@ export default function CohortsPage() {
                   <button onClick={() => openEdit(c)} className="flex h-10 w-10 items-center justify-center rounded-full text-ink-3 transition-colors max-md:h-11 max-md:w-11 hover:bg-surface-2 hover:text-ink" aria-label={`Edit ${c.name}`}>
                     <Icon.Edit className="h-5 w-5" />
                   </button>
-                  <button onClick={() => { setDeleting(c); setReassignTo(""); }} disabled={db.cohorts.length < 2} className="flex h-10 w-10 items-center justify-center rounded-full text-ink-3 transition-colors max-md:h-11 max-md:w-11 hover:bg-error-soft hover:text-error disabled:opacity-30" aria-label={`Delete ${c.name}`}>
+                  <button onClick={() => { setDeleting(c); setReassignTo(""); }} disabled={db.cohorts.length < 2} className="flex h-10 w-10 items-center justify-center rounded-full text-ink-3 transition-colors max-md:h-11 max-md:w-11 hover:bg-surface-2 hover:text-ink disabled:opacity-30" aria-label={`Delete ${c.name}`}>
                     <Icon.Trash className="h-5 w-5" />
                   </button>
                 </div>

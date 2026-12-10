@@ -9,6 +9,7 @@ import { resolveActivityLink } from "@/lib/notifications";
 import type { Activity, ActivityType } from "@/types";
 import { isTa } from "@/lib/staff";
 import { staffAllowed, type StaffArea } from "@/lib/staff-areas";
+import { DEMO } from "@/lib/demo";
 
 /**
  * Which part of the console each kind of news belongs to. A staff member sees
@@ -57,7 +58,8 @@ export function useNotifications() {
     void supabase()
       .auth.getSession()
       .then(({ data }) => {
-        if (active) setUserId(data.session?.user.id ?? null);
+        // Preview only: a stand-in id, so read and unread can be seen and tried.
+        if (active) setUserId(data.session?.user.id ?? (DEMO ? "demo-user" : null));
       });
     return () => { active = false; };
   }, []);
@@ -72,7 +74,7 @@ export function useNotifications() {
   const since = me ? joinedMs(me) : 0;
   const staff = isTa(session);
   const staffParts = staff ? staffAllowed(session?.staffAccess).join() : "";
-  const activities = useMemo(
+  const rawActivities = useMemo(
     () =>
       db.activities.filter(
         (a) =>
@@ -88,18 +90,25 @@ export function useNotifications() {
     [db.activities, userId, since, me, staff, staffParts],
   );
 
+  // One note sent to many students is written once per student (a cancelled
+  // class to 12 students is 12 rows). Hamza sees every copy, so the same note
+  // written within a few minutes shows once; reading or deleting it acts on all.
+  const { activities, members } = useMemo(() => foldCopies(rawActivities), [rawActivities]);
+  const byId = useMemo(() => new Map(rawActivities.map((a) => [a.id, a])), [rawActivities]);
+  const idsOf = useCallback((ids: string[]) => ids.flatMap((id) => members.get(id) ?? [id]), [members]);
+
   const isUnread = useCallback(
-    (a: Activity) => !!userId && !a.readBy.includes(userId),
-    [userId],
+    (a: Activity) => !!userId && (members.get(a.id) ?? [a.id]).some((id) => !(byId.get(id) ?? a).readBy.includes(userId)),
+    [userId, members, byId],
   );
 
   const unread = useMemo(() => activities.filter(isUnread), [activities, isUnread]);
 
   const markRead = useCallback(
     (ids: string[]) => {
-      if (userId && ids.length) store.markActivitiesRead(ids, userId);
+      if (userId && ids.length) store.markActivitiesRead(idsOf(ids), userId);
     },
-    [store, userId],
+    [store, userId, idsOf],
   );
 
   const markAllRead = useCallback(() => {
@@ -108,9 +117,9 @@ export function useNotifications() {
 
   const clearOne = useCallback(
     (id: string) => {
-      if (userId) store.clearActivities([id], userId);
+      if (userId) store.clearActivities(idsOf([id]), userId);
     },
-    [store, userId],
+    [store, userId, idsOf],
   );
 
   const clearAll = useCallback(() => {
@@ -134,8 +143,12 @@ export function useNotifications() {
     [db, session?.studentId],
   );
 
+  /** Students one folded note went to (1 for an ordinary row). */
+  const copiesOf = useCallback((a: Activity) => members.get(a.id)?.length ?? 1, [members]);
+
   return {
     activities,
+    copiesOf,
     unread,
     unreadCount: unread.length,
     userId,
@@ -146,4 +159,32 @@ export function useNotifications() {
     clearAll,
     resolveLink,
   };
+}
+
+/** Copies of one note: same kind, words and link, each to one student, written within this long of each other. */
+const COPY_WINDOW_MS = 5 * 60_000;
+
+function foldCopies(list: Activity[]): { activities: Activity[]; members: Map<string, string[]> } {
+  const out: Activity[] = [];
+  const members = new Map<string, string[]>();
+  const open = new Map<string, { rep: Activity; lastMs: number }>();
+  for (const a of list) {
+    if (!a.studentId) {
+      out.push(a);
+      continue;
+    }
+    const key = `${a.type}|${a.title}|${a.description ?? ""}|${a.link ?? ""}|${a.testId ?? ""}|${a.noteId ?? ""}|${a.submissionId ?? ""}`;
+    const ms = +new Date(a.createdAt);
+    const g = open.get(key);
+    // The list is newest first, so each copy is a little older than the last one seen.
+    if (g && g.lastMs - ms <= COPY_WINDOW_MS && !a.submissionId) {
+      members.get(g.rep.id)!.push(a.id);
+      g.lastMs = ms;
+      continue;
+    }
+    open.set(key, { rep: a, lastMs: ms });
+    members.set(a.id, [a.id]);
+    out.push(a);
+  }
+  return { activities: out, members };
 }

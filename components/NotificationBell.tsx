@@ -21,7 +21,7 @@ const PREVIEW_COUNT = 10;
 export function NotificationBell() {
   const router = useRouter();
   const { session } = useAuth();
-  const { activities, unreadCount, isUnread, markRead, markAllRead, clearOne, clearAll, resolveLink } =
+  const { activities, copiesOf, unreadCount, isUnread, markRead, markAllRead, clearOne, clearAll, resolveLink } =
     useNotifications();
   const [open, setOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -121,6 +121,7 @@ export function NotificationBell() {
                   key={a.id}
                   activity={a}
                   unread={isUnread(a)}
+                  copies={session?.role === "student" ? 1 : copiesOf(a)}
                   onSelect={onSelect}
                   onClear={clearOne}
                 />
@@ -140,7 +141,7 @@ export function NotificationBell() {
             {activities.length > 0 && (
               <button
                 onClick={() => setConfirmClear(true)}
-                className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-hairline px-4 py-2.5 text-sm font-semibold text-ink-3 transition-colors duration-150 hover:bg-error-soft hover:text-error"
+                className="flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-hairline px-4 py-2.5 text-sm font-semibold text-ink-3 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
               >
                 <Icon.Trash className="h-4 w-4" />
                 Clear all notifications

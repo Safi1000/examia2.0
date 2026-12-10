@@ -258,10 +258,13 @@ export function NotificationItem({
   variant = "compact",
   onSelect,
   onClear,
+  copies = 1,
 }: {
   activity: Activity;
   unread: boolean;
   variant?: "compact" | "full";
+  /** How many students one note went to (copies folded into this row); 1 shows nothing. */
+  copies?: number;
   onSelect: (a: Activity) => void;
   /** Omit to hide the delete affordance entirely. */
   onClear?: (id: string) => void;
@@ -363,6 +366,7 @@ export function NotificationItem({
           title={formatDateTime(activity.createdAt)}
         >
           {relativeTime(activity.createdAt, now)}
+          {copies > 1 && `, sent to ${copies} students`}
         </span>
       </span>
     </>
@@ -403,7 +407,7 @@ export function NotificationItem({
           title="Delete notification"
           className={cn(
             "mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3",
-            "hover:bg-error-soft hover:text-error focus-visible:outline-2 focus-visible:outline-offset-2",
+            "hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2",
             full ? "mt-2" : "mt-1",
             // Always visible on touch, where there is no hover to reveal it: a
             // tablet is as wide as a laptop, so this asks for a mouse, not a width.

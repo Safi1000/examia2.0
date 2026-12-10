@@ -405,8 +405,13 @@ export function createSeed(now: number = Date.now()): Database {
     { id: "bk_10", subject: "Computer Science", topic: "Complexity", type: "mcq", prompt: "Which sort has worst-case O(n²)?", marks: 3, options: ["Merge sort", "Bubble sort", "Heap sort", "Counting sort"], correctIndex: 1 },
   ];
 
+  // Sample bell: one class cancelled for five students (one row each, as the server writes it), and a hand in.
+  const cancelNote = (id: string, studentId: string, at: number): Activity => ({ id, type: "announcement_posted", title: "AS Accounting cancelled today", description: "No class this time. I\u2019ll see you in the next one.", studentId, link: "/classes", audience: "student", readBy: [], clearedBy: [], createdAt: iso(at) });
   return {
-    activities: [],
+    activities: [
+      ...["st_amelia", "st_noah", "st_priya", "st_liam", "st_sara"].map((sid, i) => cancelNote(`ac_cx_${i}`, sid, -20 * 60_000 - i * 1500)),
+      { id: "ac_hw_1", type: "announcement_posted", title: "A note from Hamza", description: "Bring last week's past paper to class.", link: "/dashboard", audience: "student", readBy: ["demo-user"], clearedBy: [], createdAt: iso(-2 * DAY) },
+    ],
     cohorts,
     students,
     tests,

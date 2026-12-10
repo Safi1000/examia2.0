@@ -614,7 +614,7 @@ export default function AdminAssignmentsPage() {
                         <button
                           type="button"
                           onClick={() => setPapers(ppQs.filter((x) => x.id !== q.id))}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-error-soft hover:text-error"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
                           aria-label={`Remove ${q.label}`}
                         >
                           <Icon.Close className="h-4 w-4" />

@@ -599,7 +599,7 @@ function ReviewItem({
             type="button"
             onClick={onRemove}
             disabled={busy}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink-2 transition-colors hover:bg-error-soft hover:text-error disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50"
             aria-label={`Remove question ${index + 1}`}
           >
             <Icon.Trash className="h-4 w-4" /> Remove

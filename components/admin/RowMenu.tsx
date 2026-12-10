@@ -132,7 +132,7 @@ export function RowMenu({ items, label = "More", className }: { items: RowMenuIt
               title={it.title}
               className={cn(
                 "flex min-h-11 w-full items-center px-4 text-left text-sm font-semibold disabled:opacity-50",
-                it.danger ? "text-error hover:bg-error-soft focus-visible:bg-error-soft" : "text-ink-2 hover:bg-white/[0.05] hover:text-ink focus-visible:bg-white/[0.05]",
+                it.danger ? "text-error hover:bg-white/[0.05] focus-visible:bg-white/[0.05]" : "text-ink-2 hover:bg-white/[0.05] hover:text-ink focus-visible:bg-white/[0.05]",
                 "focus-visible:outline-none",
               )}
             >

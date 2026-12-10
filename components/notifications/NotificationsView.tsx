@@ -35,7 +35,7 @@ export function NotificationsView() {
   const router = useRouter();
   const ready = useDataReady();
   const student = useAuth().session?.role === "student";
-  const { activities, unreadCount, isUnread, markRead, markAllRead, clearOne, clearAll, resolveLink } =
+  const { activities, copiesOf, unreadCount, isUnread, markRead, markAllRead, clearOne, clearAll, resolveLink } =
     useNotifications();
 
   const [filter, setFilter] = useState<NotificationCategory>("all");
@@ -199,6 +199,7 @@ export function NotificationsView() {
               key={a.id}
               activity={a}
               unread={isUnread(a)}
+              copies={student ? 1 : copiesOf(a)}
               variant="full"
               onSelect={onSelect}
               onClear={clearOne}

@@ -190,7 +190,7 @@ function NameList({
               type="button"
               aria-label={`Remove ${it.name}`}
               onClick={() => askRemove({ id: it.id, name: it.name })}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-error-soft hover:text-error pointer-coarse:h-11 pointer-coarse:w-11"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-surface-2 hover:text-ink pointer-coarse:h-11 pointer-coarse:w-11"
             >
               <Icon.Trash className="h-4 w-4" />
             </button>
