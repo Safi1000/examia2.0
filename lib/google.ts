@@ -181,11 +181,25 @@ export async function createClassEvent(token: string, title: string, startIso: s
 
 interface MeetSpace {
   name: string;
-  config?: { artifactConfig?: { recordingConfig?: { autoRecordingGeneration?: string } } };
+  config?: {
+    artifactConfig?: {
+      recordingConfig?: { autoRecordingGeneration?: string };
+      transcriptionConfig?: { autoTranscriptionGeneration?: string };
+      smartNotesConfig?: { autoSmartNotesGeneration?: string };
+    };
+  };
+}
+
+/** Turns one Meet artifact on for a room. Throws on a Google error. */
+async function meetArtifactOn(token: string, spaceName: string, config: string, field: string) {
+  await g<MeetSpace>(token, `https://meet.googleapis.com/v2/${spaceName}?updateMask=config.artifactConfig.${config}.${field}`, {
+    method: "PATCH",
+    body: JSON.stringify({ config: { artifactConfig: { [config]: { [field]: "ON" } } } }),
+  });
 }
 
 /**
- * Turns on Meet's "record automatically" for a class link, so recording starts
+ * Turns on Meet's "record automatically" (plus transcript and Gemini notes) for a class link, so recording starts
  * when Hamza joins (no Record button to remember). Hamza must be the meeting's
  * organiser, which he is for every link made here. Safe to call again: a room
  * already set is left alone.
@@ -194,12 +208,16 @@ export async function autoRecord(token: string, meetUrl: string): Promise<"on" |
   const code = meetUrl.match(/meet\.google\.com\/([a-z]+-[a-z]+-[a-z]+)/i)?.[1];
   if (!code) throw new Error("not a Meet link");
   const space = await g<MeetSpace>(token, `https://meet.googleapis.com/v2/spaces/${code}`);
-  if (space.config?.artifactConfig?.recordingConfig?.autoRecordingGeneration === "ON") return "already";
-  await g<MeetSpace>(token, `https://meet.googleapis.com/v2/${space.name}?updateMask=config.artifactConfig.recordingConfig.autoRecordingGeneration`, {
-    method: "PATCH",
-    body: JSON.stringify({ config: { artifactConfig: { recordingConfig: { autoRecordingGeneration: "ON" } } } }),
-  });
-  return "on";
+  const a = space.config?.artifactConfig;
+  const recording = a?.recordingConfig?.autoRecordingGeneration === "ON";
+  if (!recording) await meetArtifactOn(token, space.name, "recordingConfig", "autoRecordingGeneration");
+  // Transcript (for clips) and Gemini notes ride along. Each is tried on its own and never
+  // throws: if the plan or Google refuses one, the recording above still stands.
+  if (a?.transcriptionConfig?.autoTranscriptionGeneration !== "ON")
+    await meetArtifactOn(token, space.name, "transcriptionConfig", "autoTranscriptionGeneration").catch((e) => console.error("[meet] auto transcript", String(e).slice(0, 300)));
+  if (a?.smartNotesConfig?.autoSmartNotesGeneration !== "ON")
+    await meetArtifactOn(token, space.name, "smartNotesConfig", "autoSmartNotesGeneration").catch((e) => console.error("[meet] auto Gemini notes", String(e).slice(0, 300)));
+  return recording ? "already" : "on";
 }
 
 export const getEvent = (token: string, id: string) =>
