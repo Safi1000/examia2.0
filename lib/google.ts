@@ -228,6 +228,16 @@ export async function autoRecord(token: string, meetUrl: string, report: MeetExt
   };
   await extra("transcript", "transcriptionConfig", "autoTranscriptionGeneration", a?.transcriptionConfig?.autoTranscriptionGeneration === "ON");
   await extra("notes", "smartNotesConfig", "autoSmartNotesGeneration", a?.smartNotesConfig?.autoSmartNotesGeneration === "ON");
+  // Read the room back: what Google actually kept, not just what it accepted.
+  try {
+    const after = (await g<MeetSpace>(token, `https://meet.googleapis.com/v2/spaces/${code}`)).config?.artifactConfig;
+    if (report.transcript === "on" && after?.transcriptionConfig?.autoTranscriptionGeneration !== "ON")
+      report.transcript = `accepted, but the room reads ${after?.transcriptionConfig?.autoTranscriptionGeneration ?? "unset"}`;
+    if (report.notes === "on" && after?.smartNotesConfig?.autoSmartNotesGeneration !== "ON")
+      report.notes = `accepted, but the room reads ${after?.smartNotesConfig?.autoSmartNotesGeneration ?? "unset"}`;
+  } catch {
+    /* the read back is only a check */
+  }
   return recording ? "already" : "on";
 }
 
