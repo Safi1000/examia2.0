@@ -288,6 +288,8 @@ export default function ClassesPage() {
       (st) =>
         !joined.has(st.id) &&
         !isTestAccount(st) &&
+        // Paused (on a break, fees due) and left students are never marked absent.
+        !pausedIds.has(st.id) &&
         !db.attendanceDays.some((a) => a.studentId === st.id && a.date === date) &&
         // Joined the portal after that day's classes started: not absent from them.
         canBeSwept(st, date, block.filter((s) => (enrolled.get(slotKey(s)) ?? []).some((x) => x.id === st.id)).map((s) => s.startMs)),

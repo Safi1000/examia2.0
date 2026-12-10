@@ -9,7 +9,7 @@ import { attendancePercent, archivedCohortIds, canBeSwept, countsFor } from "@/l
 import { addDays, slotsForStudent } from "@/lib/timetable";
 import { isInPersonStudent } from "@/lib/in-person";
 import { displayName, isTestAccount } from "@/lib/display-name";
-import { usePausedIds } from "@/lib/paused";
+import { reasonLabel, useAccess } from "@/lib/paused";
 import { useToast } from "@/components/toast";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button, Card, Select, EmptyState, Icon, Modal, filterField, segmentGroup, segmentItem } from "@/components/ui";
@@ -52,20 +52,26 @@ export default function AttendancePage() {
   const [sweepAsk, setSweepAsk] = useState<{ status: AttendanceStatus; ids: string[]; classId: string | null; date: string } | null>(null);
   const [lastSweep, setLastSweep] = useState<{ status: AttendanceStatus; count: number; classId: string | null; date: string; undo: () => void } | null>(null);
 
-  const pausedIds = usePausedIds();
+  // Paused (on a break, fees due) and left (finished or dropped out). A left student is always paused too.
+  const access = useAccess();
+  const pausedIds = access.paused;
+  const leftIds = access.left;
   const students = useMemo(() => {
     const off = archivedCohortIds(db);
     return (
       db.students
         .filter((s) => !off.has(s.cohortId))
+        // Students who finished or dropped out have no register any more.
+        .filter((s) => !leftIds[s.id])
         // In-person students have no register.
         .filter((s) => !isInPersonStudent(db, s))
         .filter((s) => (cohortId ? s.cohortId === cohortId : true))
         // Their own classes, else their cohort's (the same rule the portal uses).
         .filter((s) => (classId ? (s.classIds.length ? s.classIds : (cohortById(db, s.cohortId)?.classIds ?? [])).includes(classId) : true))
-        .sort((a, b) => a.username.localeCompare(b.username))
+        // Paused students go to the bottom, so the register reads as the students who are here.
+        .sort((a, b) => Number(pausedIds.has(a.id)) - Number(pausedIds.has(b.id)) || a.username.localeCompare(b.username))
     );
-  }, [db, cohortId, classId]);
+  }, [db, cohortId, classId, leftIds, pausedIds]);
 
   const month = monthStart(date);
   // Who tapped Join on this day (and when), so the register shows who actually came.
@@ -223,15 +229,19 @@ export default function AttendancePage() {
     const noClass = (s: (typeof students)[number]) => scheduleLoaded && !slotsForStudent(db, s, date).some((sl) => !classId || sl.classId === classId);
     const rows = students.map((s) => {
       const mark = markOf(s.id);
-      return { s, mark, join: firstJoin(s.id), before: !sweepable(s), noClass: noClass(s), counted: !!mark && countsFor(s, date, mark.status) };
+      const paused = pausedIds.has(s.id);
+      return { s, mark, join: firstJoin(s.id), before: !sweepable(s), noClass: noClass(s), paused, counted: !!mark && countsFor(s, date, mark.status) };
     });
-    const dayOff = rows.length > 0 && rows.every((r) => r.noClass);
-    // The test account's own marks stay out of the day's counts too.
-    const count = (st: AttendanceStatus) => rows.filter((r) => r.counted && r.mark?.status === st && !isTestAccount(r.s)).length;
+    // Paused students don't decide whether the day had a class.
+    const here = rows.filter((r) => !r.paused);
+    const dayOff = here.length > 0 && here.every((r) => r.noClass);
+    // The test account's and paused students' marks stay out of the day's counts.
+    const count = (st: AttendanceStatus) => here.filter((r) => r.counted && r.mark?.status === st && !isTestAccount(r.s)).length;
     // Hamza's own test account keeps its row (tap to mark it) but is never
     // counted as "not marked" or swept up by "Mark the rest".
-    // Paused students keep their row too, but are never swept up either.
-    const unmarked = rows.filter((r) => !r.mark && !r.before && !r.noClass && !isTestAccount(r.s) && !pausedIds.has(r.s.id));
+    // Paused students keep their row too (at the bottom), but are never swept up either.
+    const unmarked = here.filter((r) => !r.mark && !r.before && !r.noClass && !isTestAccount(r.s));
+    const pausedCount = rows.length - here.length;
     // "8:55 PM", written like every other time in the console.
     const clock = (at: string | number) =>
       new Date(at).toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?(am|pm)\b/i, (_, m: string) => ` ${m.toUpperCase()}`);
@@ -254,6 +264,7 @@ export default function AttendancePage() {
           <span className="font-semibold tabular-nums text-warning">{count("late")} late</span>
           <span className="font-semibold tabular-nums text-error">{count("absent")} absent</span>
           <span className="tabular-nums text-ink-3">{dayOff ? "No class on this day" : `${unmarked.length} not marked`}</span>
+          {pausedCount > 0 && <span className="tabular-nums text-ink-3">{pausedCount} paused, not counted</span>}
           {unmarked.length > 0 && (
             <span className="flex gap-2 max-sm:w-full max-sm:flex-col max-sm:[&>button]:w-full sm:ml-auto sm:flex-wrap">
               <button type="button" onClick={() => markRest("present")} className={buttonClasses({ variant: "secondary", size: "sm" })}>
@@ -276,13 +287,21 @@ export default function AttendancePage() {
           </p>
         )}
         <Card className="divide-y divide-hairline overflow-hidden p-0">
-          {rows.map(({ s, mark, join, before, counted }) => (
-            <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 transition-colors hover:bg-white/[0.02]">
+          {rows.map(({ s, mark, join, before, counted, paused, noClass }) => (
+            <div key={s.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 transition-colors hover:bg-white/[0.02]", paused && "opacity-60")}>
               <span className="min-w-36 flex-1">
                 <span className="block truncate text-base font-semibold text-ink">{displayName(s.username)}</span>
                 <span className="block text-sm tabular-nums text-ink-3">
-                  {join ? `Joined ${clock(join.joinedAt)}` : Number.isFinite(classStart(s)) && nowMs < classStart(s) ? `Class at ${clock(classStart(s))}` : "Didn't tap Join"}
-                  {mark && !counted ? " · added to the portal after this class, so this mark is not counted" : before ? " · added to the portal after this class" : !mark && " · not marked yet"}
+                  {paused
+                    ? `Paused${access.reasons[s.id] ? `, ${reasonLabel(access.reasons[s.id])}` : ""}. Not counted.`
+                    : join
+                      ? `Joined ${clock(join.joinedAt)}`
+                      : noClass && !mark
+                        ? "No class this day"
+                        : Number.isFinite(classStart(s)) && nowMs < classStart(s)
+                          ? `Class at ${clock(classStart(s))}`
+                          : "Didn't tap Join"}
+                  {!paused && (mark && !counted ? ", added to the portal after this class, so this mark is not counted" : before ? ", added to the portal after this class" : !mark && !noClass ? ", not marked yet" : "")}
                 </span>
               </span>
               {/* On a phone the three marks take their own full-width line, so the name is never squeezed. */}
@@ -329,6 +348,9 @@ export default function AttendancePage() {
           return (
             <div key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{displayName(s.username)}</span>
+              {pausedIds.has(s.id) && (
+                <span className="text-sm text-ink-3">paused{access.reasons[s.id] ? `, ${reasonLabel(access.reasons[s.id])}` : ""}</span>
+              )}
               {fromRegister && value != null && (
                 <span className="text-sm text-ink-3">from the register</span>
               )}

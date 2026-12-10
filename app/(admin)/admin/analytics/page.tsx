@@ -6,6 +6,7 @@ import { useDatabase } from "@/lib/data/store";
 import { useAdminFilter } from "@/lib/admin-filter";
 import { attendancePercent, cohortById, eligibleStudents, testsForStudent } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
+import { useAccess } from "@/lib/paused";
 import { inPersonIds } from "@/lib/in-person";
 import { isTa, taMayOpen, useIsStaff } from "@/lib/staff";
 import { useAuth } from "@/lib/auth-context";
@@ -125,6 +126,9 @@ export default function AnalyticsPage() {
 
   const testById = useMemo(() => new Map(db.tests.map((t) => [t.id, t])), [db.tests]);
 
+  // Students who finished or dropped out leave every figure; paused ones (on a break, fees due) leave attendance.
+  const access = useAccess();
+
   const base = useMemo(() => {
     const inPerson = inPersonIds(db);
     const activeCohorts = new Set(db.cohorts.filter((c) => c.active).map((c) => c.id));
@@ -134,6 +138,7 @@ export default function AnalyticsPage() {
       .filter((s) => !isTestAccount(s))
       // In-person students are managed in class: never in these figures (their own page still shows them).
       .filter((s) => !inPerson.has(s.id))
+      .filter((s) => !access.left[s.id])
       .filter((s) => (cohortId ? s.cohortId === cohortId : true));
     const studentIds = new Set(students.map((s) => s.id));
     // Tests for switched-off (archived) cohorts are left out.
@@ -155,7 +160,7 @@ export default function AnalyticsPage() {
     );
     const allMonths = Array.from(new Set(released.map((s) => monthOf(s.submittedAt)).filter(Boolean))).sort();
     return { students, studentIds, relevantTests, setTests, relevantTestIds, released, awaiting, allMonths };
-  }, [db, cohortId]);
+  }, [db, cohortId, access.left]);
 
   // Opens on the latest month; "all" is the All time choice. The menu always
   // shows the month the numbers are for (it used to say All time over November).
@@ -229,6 +234,7 @@ export default function AnalyticsPage() {
     // Attendance for the month in view, averaged over the students who have it
     // recorded — nothing recorded means the card stays hidden rather than 0%.
     const attendanceValues = base.students
+      .filter((st) => !access.paused.has(st.id))
       .map((st) => attendancePercent(db, st.id, `${activeMonth || monthOf(new Date(nowMs).toISOString())}-01`))
       .filter((v): v is number => v != null);
     const attendanceAvg = attendanceValues.length
@@ -258,7 +264,7 @@ export default function AnalyticsPage() {
     }).filter((x) => x.expected > 0);
 
     return { overall, monthly, delta, trendPoints, bars, perTest, improved, slipping, mastery, cohortCompletion, topStudents, strugglingStudents, toMark, attendanceAvg };
-  }, [base, monthSubs, prevMonthSubs, testById, db, activeMonth, nowMs]);
+  }, [base, monthSubs, prevMonthSubs, testById, db, activeMonth, nowMs, access.paused]);
 
   // Needs attention (Hamza only): the same "needs you" ranking as Today (missed
   // tests, absences in a row, homework not handed in, a recent low mark), plus
