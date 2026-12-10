@@ -204,7 +204,10 @@ async function meetArtifactOn(token: string, spaceName: string, config: string, 
  * organiser, which he is for every link made here. Safe to call again: a room
  * already set is left alone.
  */
-export async function autoRecord(token: string, meetUrl: string): Promise<"on" | "already"> {
+/** What Google said to the transcript and Gemini notes: "on", or its refusal. */
+export type MeetExtras = { transcript?: string; notes?: string };
+
+export async function autoRecord(token: string, meetUrl: string, report: MeetExtras = {}): Promise<"on" | "already"> {
   const code = meetUrl.match(/meet\.google\.com\/([a-z]+-[a-z]+-[a-z]+)/i)?.[1];
   if (!code) throw new Error("not a Meet link");
   const space = await g<MeetSpace>(token, `https://meet.googleapis.com/v2/spaces/${code}`);
@@ -213,10 +216,18 @@ export async function autoRecord(token: string, meetUrl: string): Promise<"on" |
   if (!recording) await meetArtifactOn(token, space.name, "recordingConfig", "autoRecordingGeneration");
   // Transcript (for clips) and Gemini notes ride along. Each is tried on its own and never
   // throws: if the plan or Google refuses one, the recording above still stands.
-  if (a?.transcriptionConfig?.autoTranscriptionGeneration !== "ON")
-    await meetArtifactOn(token, space.name, "transcriptionConfig", "autoTranscriptionGeneration").catch((e) => console.error("[meet] auto transcript", String(e).slice(0, 300)));
-  if (a?.smartNotesConfig?.autoSmartNotesGeneration !== "ON")
-    await meetArtifactOn(token, space.name, "smartNotesConfig", "autoSmartNotesGeneration").catch((e) => console.error("[meet] auto Gemini notes", String(e).slice(0, 300)));
+  const extra = async (key: keyof MeetExtras, config: string, field: string, already: boolean) => {
+    if (already) return void (report[key] = "on");
+    try {
+      await meetArtifactOn(token, space.name, config, field);
+      report[key] = "on";
+    } catch (e) {
+      report[key] = String(e).slice(0, 300);
+      console.error(`[meet] auto ${key}`, report[key]);
+    }
+  };
+  await extra("transcript", "transcriptionConfig", "autoTranscriptionGeneration", a?.transcriptionConfig?.autoTranscriptionGeneration === "ON");
+  await extra("notes", "smartNotesConfig", "autoSmartNotesGeneration", a?.smartNotesConfig?.autoSmartNotesGeneration === "ON");
   return recording ? "already" : "on";
 }
 

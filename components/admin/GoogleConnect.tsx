@@ -97,6 +97,11 @@ export function GoogleConnect({ onSynced }: { onSynced: () => void }) {
         else if (j.autoRecording === "reconnect") toast("Test class made, but it can't record by itself yet. Press Reconnect Google once, then make another test class.", "error");
         else if (j.autoRecording === "api-off") toast("Test class made, but Google Meet API is off in Google Cloud. Ask the developer to turn on \"Google Meet REST API\".", "error");
         else toast("Test class made, but recording by itself didn't switch on. Press Record in Meet for this one.", "error");
+        // Transcript and Gemini notes: name any Google refused, with Google's own reason.
+        const ex = (j.extras ?? {}) as { transcript?: string; notes?: string };
+        const no = ([["Transcript", ex.transcript], ["Gemini notes", ex.notes]] as const).filter(([, v]) => v && v !== "on");
+        if (no.length) toast(no.map(([n, v]) => `${n} didn't switch on by itself. Google said: ${v}`).join("\n"), "error");
+        else if (ex.transcript) toast("Transcript and Gemini notes start by themselves too.", "success");
       }
       if (action === "test-check") {
         if (j.recordingUrl) keepTest({ ...test!, recordingUrl: j.recordingUrl });

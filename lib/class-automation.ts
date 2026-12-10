@@ -16,7 +16,7 @@ import {
 import { loadSchedule } from "@/lib/schedule-server";
 import { loadAutomation, saveAutomation } from "@/lib/automation";
 import { heldOpen, readAccess, sweepAccess } from "@/lib/recordings-server";
-import { RECORDINGS_ROOT, accessToken, autoRecord, classEventId, closeLinkSharing, createClassEvent, deleteEvent, fileIdOf, findRecording, getEvent, moveEvent } from "@/lib/google";
+import { RECORDINGS_ROOT, accessToken, autoRecord, classEventId, closeLinkSharing, createClassEvent, type MeetExtras, deleteEvent, fileIdOf, findRecording, getEvent, moveEvent } from "@/lib/google";
 
 // Cancelled classes get no link and no recording.
 const slotsOn: typeof allSlotsOn = (db, date) => allSlotsOn(db, date).filter((s) => !s.cancelled);
@@ -324,9 +324,10 @@ export async function makeTestClass(sb: SupabaseClient) {
   const meetUrl = ev.meetUrl ?? (await getEvent(token, ev.eventId)).hangoutLink ?? null;
   // The same "record by itself" setting real classes get, so this tests it too.
   let autoRecording: "on" | "reconnect" | "api-off" | "failed" = "failed";
+  const extras: MeetExtras = {};
   if (meetUrl) {
     try {
-      await autoRecord(token, meetUrl);
+      await autoRecord(token, meetUrl, extras);
       autoRecording = "on";
     } catch (e) {
       const r = String(e);
@@ -334,7 +335,7 @@ export async function makeTestClass(sb: SupabaseClient) {
       autoRecording = /SERVICE_DISABLED|has not been used|is disabled/i.test(r) ? "api-off" : /403|PERMISSION|insufficient|scope/i.test(r) ? "reconnect" : "failed";
     }
   }
-  return { eventId: ev.eventId, meetUrl, startedAt: new Date(start).toISOString(), autoRecording };
+  return { eventId: ev.eventId, meetUrl, startedAt: new Date(start).toISOString(), autoRecording, extras };
 }
 
 export async function findTestRecording(sb: SupabaseClient, eventId: string, startedAt: string) {
