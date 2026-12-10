@@ -84,6 +84,8 @@ export interface Paper {
   minutes: number | null;
   qp: string;
   ms?: string;
+  /** Page count of the mark scheme (for offline downloads in the app). */
+  msPages?: number;
   insert?: string;
   pages: number;
   ratios: number[] | null;
@@ -144,6 +146,7 @@ function papersOf(s: PastPaperSyllabus, valid: Set<string>): Paper[] {
       minutes: p.minutes,
       qp,
       ...(p.ms ? { ms: fileName(p.code, p.session, "ms", p.pv) } : {}),
+      ...(p.ms && pageCount(fileName(p.code, p.session, "ms", p.pv)) > 0 ? { msPages: pageCount(fileName(p.code, p.session, "ms", p.pv)) } : {}),
       ...(p.insert ? { insert: fileName(p.code, p.session, "in", p.pv) } : {}),
       pages: pageCount(qp),
       ratios: pageRatios(qp),
