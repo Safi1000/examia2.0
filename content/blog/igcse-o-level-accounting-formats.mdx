@@ -1,253 +1,456 @@
 export const meta = {
-  title: "IGCSE and O Level Accounting formats: every layout you need (0452 and 7707)",
+  title: "O Level and IGCSE Accounting formats (7707 and 0452): income statement, SOFP, manufacturing and current accounts",
   description:
-    "Filled-in layouts for the income statement, statement of financial position, partnership, manufacturing and club accounts for IGCSE 0452 and O Level 7707.",
+    "Every O Level 7707 and IGCSE 0452 Accounting format laid out with figures that add up: income statement, SOFP, manufacturing, current accounts and clubs.",
   subject: "Accounting",
   level: "O Level / IGCSE",
   code: "IGCSE 0452 · O Level 7707",
   type: "Topic",
-  seoTitle: "IGCSE Accounting All Formats (0452 and 7707) With Examples",
+  seoTitle: "O Level and IGCSE Accounting Formats: Income Statement, SOFP",
   date: "2026-10-23",
+  updated: "2026-12-10",
 };
 
-In Paper 2, a correct figure in the wrong place often earns nothing. The maths is usually fine. The marks go on a missing heading, a total in the wrong column, or "less" written where it should say "add". Learn the layouts below once, properly, and those marks stop leaking. Every layout here is filled in with figures that add up, so you can check your own version line by line.
+The formats you need for O Level 7707 and IGCSE 0452 Accounting are the income statement (now called the statement of profit or loss), the statement of financial position, the partnership appropriation and current accounts, the manufacturing account, the club income and expenditure account and the limited company statement of changes in equity. Each one is below, filled in with figures that add up.
 
-## Before you start: the names Cambridge uses
+Paper 2 marks the layout as well as the arithmetic. Examiner reports keep listing missing headings, items in the wrong section and short labels. If you want something to print, my [0452 formula sheet](/tools/formula-sheet/igcse-accounting-0452) holds the ratio formulas. I have not made a printable formats sheet, so every layout is here in full.
 
-Cambridge uses international terms, and some names change in the syllabus for exams from 2027. The layouts stay the same. The 2026 syllabus states that "candidates will not lose marks for using different terms", but the safest habit is to use the newest names.
+## Which names does Cambridge use from 2027?
 
-| Syllabus for exams in 2026 | Syllabus for exams from 2027 |
+The 2027 to 2029 syllabus mostly uses newer names for three things. The layouts do not change. The June 2025 and March 2026 mark schemes still use the older names.
+
+| June 2025 and March 2026 mark schemes | Syllabus for 2027 to 2029 |
 |---|---|
 | Income statement | Statement of profit or loss |
 | Provision for depreciation | Accumulated depreciation |
-| Provision for doubtful debts | Allowance for irrecoverable debts |
-| Profit for the year | Profit for the year |
+| Provision for doubtful debts (March 2026: provision for irrecoverable debts) | Allowance for irrecoverable debts |
 
-Older textbooks say "trading and profit and loss account", "net profit", "bad debts" and "long-term liabilities". Those are the same ideas under old names.
+Older textbooks also say "trading and profit and loss account", "net profit", "bad debts" and "returns inwards". Those are the same ideas under old names.
 
 Two rules apply to every format:
 
-- **Heading in three parts**: the business name, the statement name, and the period or date. An income statement is "for the year ended …". A statement of financial position is "at …".
-- **Use the columns properly**: items in the inner columns, subtotals in the outer column. Brackets show a figure being deducted.
+- **A heading in three parts**: the business name, the statement name, and the period or date. A statement of profit or loss is "for the year ended". A statement of financial position is "at" one date.
+- **Two money columns**: items in the inner column, subtotals in the outer one. Brackets show a deduction.
 
-## 1. Income statement (sole trader)
+## What is the income statement format for O Level and IGCSE?
 
-Zara runs a clothing shop. This is her income statement, with the usual adjustments already made.
+Zara runs a clothing shop. Here is her year, with the usual adjustments made.
 
-**Zara: Income statement for the year ended 31 March 2026**
+<Statement
+  title="Zara: Statement of profit or loss (income statement)"
+  sub="for the year ended 31 March 2026"
+  rows={[
+    ["Revenue", "120 000", ""],
+    ["Less Sales returns", "(2 000)", "118 000"],
+    ["Less Cost of sales", "", "", "h"],
+    ["Opening inventory", "9 000", "", "i"],
+    ["Purchases", "70 000", "", "i"],
+    ["Less Purchases returns", "(1 500)", "", "i"],
+    ["Carriage inwards", "1 000", "", "i"],
+    ["", "78 500", "", "si"],
+    ["Less Closing inventory", "(10 500)", "(68 000)", "i"],
+    ["Gross profit", "", "50 000", "s"],
+    ["Add Other income", "", "", "h"],
+    ["Discount received", "600", "", "i"],
+    ["Rent received", "2 400", "3 000", "i"],
+    ["", "", "53 000", "s"],
+    ["Less Expenses", "", "", "h"],
+    ["Wages", "18 000", "", "i"],
+    ["Rent and rates", "6 000", "", "i"],
+    ["Electricity", "2 080", "", "i"],
+    ["Loan interest", "420", "", "i"],
+    ["Carriage outwards", "800", "", "i"],
+    ["Discount allowed", "700", "", "i"],
+    ["Irrecoverable debts", "300", "", "i"],
+    ["Increase in allowance for irrecoverable debts", "200", "", "i"],
+    ["Depreciation: equipment", "2 000", "", "i"],
+    ["Depreciation: motor vehicle", "3 000", "(33 500)", "i"],
+    ["Profit for the year", "", "19 500", "t"],
+  ]}
+/>
 
-| | $ | $ | $ |
+What the examiner checks:
+
+- **Carriage inwards** is part of cost of sales. **Carriage outwards** is an expense.
+- **Closing inventory** comes off cost of sales, then appears again as a current asset.
+- An **increase** in the allowance is an expense. A decrease is added to gross profit as income.
+- A **service business** (a tutor, a cleaner) has no cost of sales and no gross profit. Start with fees, add other income, then take off expenses.
+
+For every adjustment line by line, read my [income statement format guide](/blog/igcse-o-level-accounting-income-statement-format).
+
+## What is the statement of financial position (SOFP) format?
+
+This follows on from Zara's year. Her profit of $19 500 goes into capital. SOFP is only a search shortcut: in the exam, write the full name.
+
+<Statement
+  title="Zara: Statement of financial position"
+  sub="at 31 March 2026"
+  rows={[
+    ["Non-current assets", "", "", "h"],
+    ["Equipment at cost", "20 000", "", "i"],
+    ["Less Accumulated depreciation", "(6 000)", "14 000", "i"],
+    ["Motor vehicle at cost", "15 000", "", "i"],
+    ["Less Accumulated depreciation", "(6 000)", "9 000", "i"],
+    ["", "", "23 000", "s"],
+    ["Current assets", "", "", "h"],
+    ["Inventory", "", "10 500", "i"],
+    ["Trade receivables", "8 000", "", "i"],
+    ["Less Allowance for irrecoverable debts", "(400)", "7 600", "i"],
+    ["Other receivables", "", "500", "i"],
+    ["Bank", "", "3 900", "i"],
+    ["Cash", "", "200", "i"],
+    ["", "", "22 700", "s"],
+    ["Total assets", "", "45 700", "t"],
+    ["Capital", "", "", "h"],
+    ["Opening balance", "30 000", "", "i"],
+    ["Add Profit for the year", "19 500", "", "i"],
+    ["", "49 500", "", "si"],
+    ["Less Drawings", "(15 000)", "34 500", "i"],
+    ["Non-current liabilities", "", "", "h"],
+    ["Bank loan, repayable 2030", "", "6 000", "i"],
+    ["Current liabilities", "", "", "h"],
+    ["Trade payables", "", "4 800", "i"],
+    ["Other payables", "", "400", "i"],
+    ["", "", "5 200", "s"],
+    ["Total capital and liabilities", "", "45 700", "t"],
+  ]}
+/>
+
+You can also set non-current assets out in three columns. If you do, head every column. Examiner reports name missing headings as a common error.
+
+| Non-current assets | Cost $ | Accumulated depreciation $ | Net book value $ |
 |---|---:|---:|---:|
-| Revenue | | | 120 000 |
-| Less returns inwards | | | (2 000) |
-| | | | 118 000 |
-| Less cost of sales | | | |
-| Inventory at 1 April 2025 | | 9 000 | |
-| Purchases | 70 000 | | |
-| Less returns outwards | (1 500) | | |
-| Carriage inwards | 1 000 | 69 500 | |
-| | | 78 500 | |
-| Less inventory at 31 March 2026 | | (10 500) | (68 000) |
-| **Gross profit** | | | **50 000** |
-| Add discount received | | 600 | |
-| Rent received | | 2 400 | 3 000 |
-| | | | 53 000 |
-| Less expenses | | | |
-| Wages | | 18 000 | |
-| Rent and rates | | 6 000 | |
-| Electricity | | 2 500 | |
-| Carriage outwards | | 800 | |
-| Discount allowed | | 700 | |
-| Irrecoverable debts | | 300 | |
-| Increase in provision for doubtful debts | | 200 | |
-| Depreciation: equipment | | 2 000 | |
-| Depreciation: motor vehicle | | 3 000 | (33 500) |
-| **Profit for the year** | | | **19 500** |
-
-### What the examiner checks
-
-- **Carriage inwards** goes in cost of sales. **Carriage outwards** is an expense. These two are easy to swap under pressure.
-- **Closing inventory** comes off the cost of sales. It then appears again as a current asset.
-- **Increase in the provision** is an expense. A decrease would be added to gross profit as income.
-- For a **service business** (a tutor, a cleaner), there is no cost of sales and no gross profit. Start with fees or revenue, add other income, then deduct expenses.
-
-<BookingBox />
-
-## 2. Statement of financial position (sole trader)
-
-This follows on from Zara's income statement above. The profit of $19 500 flows into her capital.
-
-**Zara: Statement of financial position at 31 March 2026**
-
-| | Cost $ | Accumulated depreciation $ | Net book value $ |
-|---|---:|---:|---:|
-| **Non-current assets** | | | |
 | Equipment | 20 000 | 6 000 | 14 000 |
 | Motor vehicle | 15 000 | 6 000 | 9 000 |
 | | 35 000 | 12 000 | 23 000 |
-| **Current assets** | | | |
-| Inventory | | | 10 500 |
-| Trade receivables | | 8 000 | |
-| Less provision for doubtful debts | | (400) | 7 600 |
-| Other receivables (prepaid expenses) | | | 500 |
-| Cash at bank | | | 3 900 |
-| Cash in hand | | | 200 |
-| | | | 22 700 |
-| **Total assets** | | | **45 700** |
-| **Capital and liabilities** | | | |
-| Capital at 1 April 2025 | | | 30 000 |
-| Add profit for the year | | | 19 500 |
-| | | | 49 500 |
-| Less drawings | | | (15 000) |
-| | | | 34 500 |
-| **Non-current liabilities** | | | |
-| Bank loan (repayable 2030) | | | 6 000 |
-| **Current liabilities** | | | |
-| Trade payables | | 4 800 | |
-| Other payables (accrued expenses) | | 400 | 5 200 |
-| **Total capital and liabilities** | | | **45 700** |
 
-### What the examiner checks
+What the examiner checks:
 
 - **Current assets in order of liquidity**: inventory, trade receivables, other receivables, bank, cash.
-- **Prepaid expenses** are other receivables (an asset). **Accrued expenses** are other payables (a liability).
+- **Prepaid expenses** are other receivables. **Accrued expenses** are other payables.
 - A **bank overdraft** is a current liability, never a negative current asset.
-- A loss for the year is **deducted** from capital, in the same place the profit was added.
+- A **loss** for the year is deducted from capital, where the profit would have been added.
 
-## 3. Partnership: appropriation account and current accounts
+My [statement of financial position guide](/blog/igcse-o-level-accounting-statement-of-financial-position-format) works one through from a trial balance.
 
-Ali and Bina share profits and losses in the ratio 3:2. Their agreement gives interest on capital at 5%, a salary of $8 000 to Bina, and interest on drawings. Capitals are Ali $40 000 and Bina $30 000. Profit for the year from the income statement is $42 000.
+Writing these two from a blank page, with every heading in place, is where students get stuck. I teach every format on this page live in my [O Level and IGCSE Accounting classes](/tuition/accounting/o-level-igcse), up to a full set of final accounts from a blank page, Monday to Friday on Google Meet.
 
-**Ali and Bina: Appropriation account for the year ended 30 June 2026**
+<BookingBox />
 
-| | $ | $ |
-|---|---:|---:|
-| Profit for the year | | 42 000 |
-| Add interest on drawings: Ali | 300 | |
-| Bina | 200 | 500 |
-| | | 42 500 |
-| Less interest on capital: Ali | 2 000 | |
-| Bina | 1 500 | |
-| Partner's salary: Bina | 8 000 | (11 500) |
-| Residual profit | | 31 000 |
-| Share of profit: Ali (3/5) | 18 600 | |
-| Bina (2/5) | 12 400 | 31 000 |
+## What is the partnership appropriation account and current account format?
 
-The current accounts are usually asked in columnar ledger form. Debits reduce what the business owes a partner. Credits increase it.
+Ali and Bina share profits and losses in the ratio 3:2. Capitals are Ali $40 000 and Bina $30 000, with 5% interest on capital. Bina gets a salary of $8 000. Interest on drawings is $300 for Ali and $200 for Bina. Profit for the year is $42 000.
 
-**Current accounts**
+<Statement
+  title="Ali and Bina: Appropriation account"
+  sub="for the year ended 30 June 2026"
+  rows={[
+    ["Profit for the year", "", "42 000"],
+    ["Add Interest on drawings", "", "", "h"],
+    ["Ali", "300", "", "i"],
+    ["Bina", "200", "500", "i"],
+    ["", "", "42 500", "s"],
+    ["Less Interest on capital: Ali", "2 000", "", "i"],
+    ["Interest on capital: Bina", "1 500", "", "i"],
+    ["Salary: Bina", "8 000", "(11 500)", "i"],
+    ["Residual profit", "", "31 000", "s"],
+    ["Share of profit", "", "", "h"],
+    ["Ali (3/5)", "18 600", "", "i"],
+    ["Bina (2/5)", "12 400", "31 000", "i"],
+  ]}
+/>
 
-| Dr | Ali $ | Bina $ | Cr | Ali $ | Bina $ |
-|---|---:|---:|---|---:|---:|
-| 1 Jul 2025 Balance b/d | | 600 | 1 Jul 2025 Balance b/d | 1 500 | |
-| 30 Jun 2026 Drawings | 15 000 | 12 000 | 30 Jun 2026 Interest on capital | 2 000 | 1 500 |
-| Interest on drawings | 300 | 200 | Salary | | 8 000 |
-| Balance c/d | 6 800 | 9 100 | Share of profit | 18 600 | 12 400 |
-| | 22 100 | 21 900 | | 22 100 | 21 900 |
-| | | | 1 Jul 2026 Balance b/d | 6 800 | 9 100 |
+Each partner's current account then collects that partner's lines. Credits add to what the business owes the partner. Debits take away from it.
 
-In the statement of financial position, show capital accounts (Ali $40 000, Bina $30 000, total $70 000) and current accounts (Ali $6 800, Bina $9 100, total $15 900) separately. Together they give $85 900.
+<TAccount
+  title="Ali: Current account"
+  dr={[
+    ["2026 Jun 30", "Drawings", "15 000"],
+    ["Jun 30", "Interest on drawings", "300"],
+    ["Jun 30", "Balance c/d", "6 800"],
+  ]}
+  cr={[
+    ["2025 Jul 1", "Balance b/d", "1 500"],
+    ["2026 Jun 30", "Interest on capital", "2 000"],
+    ["Jun 30", "Share of profit", "18 600"],
+  ]}
+  total="22 100"
+  after={{ cr: [["2026 Jul 1", "Balance b/d", "6 800"]] }}
+/>
 
-<Tip>
-Interest on a **partner's loan** is not an appropriation. It is an expense in the income statement, because the loan is a debt of the business. Interest on **capital** goes in the appropriation account. If the question gives a partner's loan, look for its interest in the expenses first.
+<TAccount
+  title="Bina: Current account"
+  dr={[
+    ["2025 Jul 1", "Balance b/d", "600"],
+    ["2026 Jun 30", "Drawings", "12 000"],
+    ["Jun 30", "Interest on drawings", "200"],
+    ["Jun 30", "Balance c/d", "9 100"],
+  ]}
+  cr={[
+    ["2026 Jun 30", "Interest on capital", "1 500"],
+    ["Jun 30", "Salary", "8 000"],
+    ["Jun 30", "Share of profit", "12 400"],
+  ]}
+  total="21 900"
+  after={{ cr: [["2026 Jul 1", "Balance b/d", "9 100"]] }}
+/>
+
+Bina started the year with a debit balance: she had taken out more than she was owed. You may also be asked for both partners side by side in one columnar account. The entries are the same.
+
+In the statement of financial position, capital and current accounts sit apart:
+
+<Statement
+  title="Ali and Bina: Statement of financial position (extract)"
+  sub="at 30 June 2026"
+  rows={[
+    ["Capital accounts", "", "", "h"],
+    ["Ali", "40 000", "", "i"],
+    ["Bina", "30 000", "70 000", "i"],
+    ["Current accounts", "", "", "h"],
+    ["Ali", "6 800", "", "i"],
+    ["Bina", "9 100", "15 900", "i"],
+    ["", "", "85 900", "t"],
+  ]}
+/>
+
+<Tip title="Loan interest is not an appropriation">
+Interest on a **partner's loan** is an expense in the statement of profit or loss, because the loan is a debt of the business. Interest on **capital** goes in the appropriation account.
 </Tip>
 
-## 4. Manufacturing account
+My [partnership accounts worked example](/blog/igcse-accounting-partnership-accounts) adds a partner's loan and a residual loss.
 
-Noor makes furniture. The manufacturing account works out the cost of the goods made in the factory. That figure then replaces "purchases" in the trading section.
+## What is the manufacturing account format for O Level and IGCSE?
 
-**Noor: Manufacturing account for the year ended 30 September 2026**
+Noor makes furniture. The manufacturing account works out the cost of the goods made in the factory. That figure then takes the place of purchases in the trading section.
 
-| | $ | $ |
-|---|---:|---:|
-| Cost of raw materials consumed | | |
-| Inventory of raw materials at 1 October 2025 | 6 000 | |
-| Purchases of raw materials | 52 000 | |
-| Carriage inwards on raw materials | 1 000 | |
-| | 59 000 | |
-| Less inventory of raw materials at 30 September 2026 | (7 000) | 52 000 |
-| Direct wages | | 38 000 |
-| Direct expenses (royalties) | | 2 000 |
-| **Prime cost** | | **92 000** |
-| Factory overheads | | |
-| Indirect wages | 14 000 | |
-| Factory rent | 9 000 | |
-| Factory power | 5 000 | |
-| Depreciation of factory machinery | 6 000 | 34 000 |
-| | | 126 000 |
-| Adjustment for work in progress | | |
-| Work in progress at 1 October 2025 | 4 000 | |
-| Less work in progress at 30 September 2026 | (5 500) | (1 500) |
-| **Cost of production** | | **124 500** |
+<Statement
+  title="Noor: Manufacturing account"
+  sub="for the year ended 30 September 2026"
+  rows={[
+    ["Cost of raw materials consumed", "", "", "h"],
+    ["Opening inventory of raw materials", "6 000", "", "i"],
+    ["Purchases of raw materials", "52 000", "", "i"],
+    ["Carriage inwards on raw materials", "1 000", "", "i"],
+    ["", "59 000", "", "si"],
+    ["Less Closing inventory of raw materials", "(7 000)", "52 000", "i"],
+    ["Direct wages", "", "38 000", "i"],
+    ["Direct expenses (royalties)", "", "2 000", "i"],
+    ["Prime cost", "", "92 000", "s"],
+    ["Add Factory overheads", "", "", "h"],
+    ["Indirect wages", "14 000", "", "i"],
+    ["Factory rent", "9 000", "", "i"],
+    ["Factory power", "5 000", "", "i"],
+    ["Depreciation of factory machinery", "6 000", "34 000", "i"],
+    ["", "", "126 000", "s"],
+    ["Adjustment for work in progress", "", "", "h"],
+    ["Opening work in progress", "4 000", "", "i"],
+    ["Less Closing work in progress", "(5 500)", "(1 500)", "i"],
+    ["Cost of production", "", "124 500", "t"],
+  ]}
+/>
 
-**Noor: Income statement (trading section) for the year ended 30 September 2026**
+<Statement
+  title="Noor: Statement of profit or loss (trading section)"
+  sub="for the year ended 30 September 2026"
+  rows={[
+    ["Revenue", "", "180 000"],
+    ["Less Cost of sales", "", "", "h"],
+    ["Opening inventory of finished goods", "12 000", "", "i"],
+    ["Cost of production", "124 500", "", "i"],
+    ["", "136 500", "", "si"],
+    ["Less Closing inventory of finished goods", "(10 500)", "(126 000)", "i"],
+    ["Gross profit", "", "54 000", "t"],
+  ]}
+/>
 
-| | $ | $ |
-|---|---:|---:|
-| Revenue | | 180 000 |
-| Less cost of sales | | |
-| Inventory of finished goods at 1 October 2025 | 12 000 | |
-| Cost of production | 124 500 | |
-| | 136 500 | |
-| Less inventory of finished goods at 30 September 2026 | (10 500) | (126 000) |
-| **Gross profit** | | **54 000** |
-
-### What the examiner checks
+What the examiner checks:
 
 - **Prime cost** is direct costs only: materials consumed, direct wages, direct expenses.
 - **Three inventories, three places**: raw materials and work in progress in the manufacturing account, finished goods in the trading section.
-- Costs shared between factory and office (rent, insurance) are split. Only the factory share goes here. The office share goes to the income statement expenses.
+- **Shared costs** such as rent and insurance are split. Only the factory share goes here. The office share is an expense in the statement of profit or loss.
 
-## 5. Club: income and expenditure account
+The full method, with a worked question, is in my [manufacturing accounts guide](/blog/igcse-o-level-accounting-manufacturing-accounts).
 
-A club does not make a "profit". It has a **surplus** (income more than expenditure) or a **deficit**. Its capital is called the **accumulated fund**. The income and expenditure account follows the same accruals rules as an income statement, so subscriptions must be adjusted first.
+## What is the income and expenditure account format for a club?
+
+A club has a **surplus** (income more than expenditure) or a **deficit**, never a profit. Its capital is the **accumulated fund**. Subscriptions are adjusted first, just like any income.
 
 Green Valley Cricket Club received $5 600 in subscriptions during the year. At the start, members owed $300 and had paid $200 in advance. At the end, members owed $400 and had paid $500 in advance.
 
-**Subscriptions account**
+<TAccount
+  title="Green Valley Cricket Club: Subscriptions account"
+  dr={[
+    ["2025 Sep 1", "Balance b/d", "300"],
+    ["2026 Aug 31", "Income and expenditure", "5 400"],
+    ["Aug 31", "Balance c/d", "500"],
+  ]}
+  cr={[
+    ["2025 Sep 1", "Balance b/d", "200"],
+    ["2026 Aug 31", "Bank", "5 600"],
+    ["Aug 31", "Balance c/d", "400"],
+  ]}
+  total="6 200"
+  after={{ dr: [["2026 Sep 1", "Balance b/d", "400"]], cr: [["2026 Sep 1", "Balance b/d", "500"]] }}
+/>
 
-| Dr | $ | Cr | $ |
-|---|---:|---|---:|
-| 1 Sep 2025 Balance b/d (owing) | 300 | 1 Sep 2025 Balance b/d (in advance) | 200 |
-| 31 Aug 2026 Income and expenditure | 5 400 | Bank | 5 600 |
-| 31 Aug 2026 Balance c/d (in advance) | 500 | 31 Aug 2026 Balance c/d (owing) | 400 |
-| | 6 200 | | 6 200 |
+The refreshments bar earns revenue, so it gets its own working:
 
-The refreshments bar is an activity that earns revenue, so it gets its own small calculation: sales $4 200, less cost of refreshments ($300 opening inventory + $2 400 purchases less $200 closing inventory = $2 500), gives a profit of $1 700.
+<Sum
+  rows={[
+    ["Refreshment sales", "4 200"],
+    ["Less Cost: 300 opening + 2 400 purchases less 200 closing", "(2 500)"],
+  ]}
+  total={["Profit on refreshments", "$1 700"]}
+/>
 
-**Green Valley Cricket Club: Income and expenditure account for the year ended 31 August 2026**
+<Statement
+  title="Green Valley Cricket Club: Income and expenditure account"
+  sub="for the year ended 31 August 2026"
+  rows={[
+    ["Income", "", "", "h"],
+    ["Subscriptions", "5 400", "", "i"],
+    ["Profit on refreshments", "1 700", "", "i"],
+    ["Donations", "500", "7 600", "i"],
+    ["Less Expenditure", "", "", "h"],
+    ["Groundsman's wages", "3 600", "", "i"],
+    ["Rent of ground", "1 800", "", "i"],
+    ["Electricity", "650", "", "i"],
+    ["Depreciation of equipment", "900", "", "i"],
+    ["Insurance", "350", "(7 300)", "i"],
+    ["Surplus for the year", "", "300", "t"],
+  ]}
+/>
 
-| | $ | $ |
+<Sum
+  rows={[
+    ["Accumulated fund at 1 September 2025", "15 000"],
+    ["Add Surplus for the year", "300"],
+  ]}
+  total={["Accumulated fund at 31 August 2026", "$15 300"]}
+/>
+
+<Pair>
+<Half title="Receipts and payments account">
+A summary of the cash book. Every receipt and payment, capital items included. Ends with a cash or bank balance. No depreciation.
+</Half>
+<Half title="Income and expenditure account">
+The club's version of a statement of profit or loss. Revenue items only, adjusted for accruals and prepayments. Ends with a surplus or deficit. Includes depreciation.
+</Half>
+</Pair>
+
+My [clubs and societies guide](/blog/igcse-o-level-accounting-clubs-and-societies) adds the receipts and payments account and the club's statement of financial position.
+
+## What is the limited company format?
+
+A company uses the same statement of profit or loss as a sole trader, with debenture interest among the expenses. What is new is the statement of changes in equity. Rana Limited has 200 000 ordinary shares of $1 and $50 000 of 6% debentures. Profit for the year was $38 000. It paid a dividend of $0.08 a share ($16 000) and moved $10 000 to the general reserve.
+
+**Rana Limited: Statement of changes in equity for the year ended 30 September 2026**
+
+In the exam this is one table with four money columns side by side: share capital, general reserve, retained earnings, total. Here it is in two halves so it fits a phone screen.
+
+| Details | Share capital $ | General reserve $ |
 |---|---:|---:|
-| **Income** | | |
-| Subscriptions | 5 400 | |
-| Profit on refreshments | 1 700 | |
-| Donations | 500 | 7 600 |
-| **Expenditure** | | |
-| Groundsman's wages | 3 600 | |
-| Rent of ground | 1 800 | |
-| Electricity | 650 | |
-| Depreciation of equipment | 900 | |
-| Insurance | 350 | 7 300 |
-| **Surplus for the year** | | **300** |
+| At 1 October 2025 | 200 000 | 30 000 |
+| Profit for the year | | |
+| Dividends paid | | |
+| Transfer to general reserve | | 10 000 |
+| At 30 September 2026 | 200 000 | 40 000 |
 
-With an accumulated fund of $15 000 at the start, the closing accumulated fund is $15 000 + $300 = $15 300.
+| Details | Retained earnings $ | Total $ |
+|---|---:|---:|
+| At 1 October 2025 | 45 000 | 275 000 |
+| Profit for the year | 38 000 | 38 000 |
+| Dividends paid | (16 000) | (16 000) |
+| Transfer to general reserve | (10 000) | |
+| At 30 September 2026 | 57 000 | 297 000 |
 
-### Receipts and payments account or income and expenditure account?
+The closing row becomes the equity section of the statement of financial position:
 
-| Receipts and payments account | Income and expenditure account |
-|---|---|
-| A summary of the cash book | Like an income statement |
-| Shows all money in and out, including capital items | Revenue items only, adjusted for accruals and prepayments |
-| Ends with a cash or bank balance | Ends with a surplus or deficit |
-| No depreciation | Includes depreciation |
+<Statement
+  title="Rana Limited: Statement of financial position (extract)"
+  sub="at 30 September 2026"
+  rows={[
+    ["Equity", "", "", "h"],
+    ["Ordinary share capital", "200 000", "", "i"],
+    ["General reserve", "40 000", "", "i"],
+    ["Retained earnings", "57 000", "297 000", "i"],
+    ["Non-current liabilities", "", "", "h"],
+    ["6% Debentures (2032)", "", "50 000", "i"],
+  ]}
+/>
 
-## How to practise these
+- **Dividends** are never an expense. They go in the statement of changes in equity.
+- **Debenture interest** ($3 000 here) is an expense. The debentures themselves are a non-current liability.
 
-1. Copy each layout above onto a blank page from memory, with headings and columns.
+My [limited company accounts guide](/blog/igcse-o-level-accounting-limited-company-accounts-0452-7707) covers share capital, preference shares and a full worked example.
+
+## Where do students lose marks on formats?
+
+These come from the examiner reports for 0452 and 7707. Each one is a layout mark, not a maths mark.
+
+<Mistakes>
+<Mistake wrong="Short labels such as GP, C of S or I on C" right="Write cost of sales, gross profit and interest on capital in full, with the partner's name on each line." source="0452 March 2026 Paper 22; 0452 March 2023 Paper 22; 0452 and 7707 June 2021 Paper 21" />
+<Mistake wrong="Carriage outwards or discount received inside cost of sales" right="Only carriage inwards goes in cost of sales. Carriage outwards is an expense; discount received is other income." source="0452 March 2020 Paper 22" />
+<Mistake wrong="Non-current assets in three columns with no headings" right="Head the columns: cost, accumulated depreciation, net book value." source="0452 March 2021 Paper 22; 0452 and 7707 November 2020 Paper 23; 0452 and 7707 June 2023 Paper 21" />
+<Mistake wrong="The allowance for irrecoverable debts listed as a liability" right="Deduct it from trade receivables and show the net figure." source="0452 and 7707 June 2025 Paper 21; 0452 and 7707 November 2020 Paper 23" />
+<Mistake wrong="Bank overdraft as a non-current liability, debentures as a current liability" right="Overdraft under current liabilities, debentures under non-current liabilities." source="0452 and 7707 June 2025 Paper 21" />
+<Mistake wrong="Capital or current account balances inside the appropriation account" right="Start with profit for the year and share it out. Balances belong in the statement of financial position." source="0452 and 7707 June 2025 Paper 22; 0452 and 7707 November 2022 Paper 22" />
+<Mistake wrong="Overheads in the prime cost section, or work in progress among the overheads" right="Prime cost is direct costs only. Work in progress is its own adjustment after the overheads." source="0452 March 2022 Paper 22; 0452 and 7707 June 2025 Paper 21" />
+<Mistake wrong="Subscriptions transferred to the income statement" right="Transfer them to income and expenditure. Money received goes on the credit side as Bank, not receipts and payments." source="0452 and 7707 June 2021 Paper 22; 0452 March 2025 Paper 22" />
+</Mistakes>
+
+## Practice: can you place every line?
+
+**1.** Where does each item go? Carriage inwards, carriage outwards, bank overdraft, interest on a partner's loan, closing work in progress, dividends paid.
+
+<Answer>
+Carriage inwards: cost of sales. Carriage outwards: expenses. Bank overdraft: current liabilities. Interest on a partner's loan: expenses in the statement of profit or loss, not the appropriation account. Closing work in progress: deducted in the manufacturing account after factory overheads, and shown with inventory under current assets. Dividends paid: the retained earnings column of the statement of changes in equity.
+</Answer>
+
+**2.** Asad and Hira share profits equally. Profit for the year is $30 000. Interest on capital is $2 000 for Asad and $1 000 for Hira. Hira's salary is $5 000. Interest on drawings is $400 for Asad. What is each partner's share of the residual profit?
+
+<Answer>
+$30 000 + $400 = $30 400. Less interest on capital $3 000 and salary $5 000 = $22 400 residual profit. Shared equally: **$11 200 each**.
+</Answer>
+
+**3.** Raw materials consumed $30 000, direct wages $20 000, indirect wages $7 000, factory rent $5 000. Work in progress was $3 000 at the start and $2 000 at the end. Find prime cost and cost of production.
+
+<Answer>
+Prime cost: $30 000 + $20 000 = **$50 000**. Add factory overheads of $12 000 to get $62 000. Add opening work in progress of $3 000 and take off closing work in progress of $2 000. Cost of production: **$63 000**.
+</Answer>
+
+## How do I learn the formats?
+
+1. Write each layout from memory on a blank page, headings and columns included.
 2. Check it against this page. Every missing line is a mark you would have lost.
-3. Then do one timed Paper 2 question on that statement, and mark it with the official mark scheme.
+3. Then do one timed Paper 2 question on that statement from the [0452 past papers by topic](/past-papers/igcse-accounting-0452/topics), and mark it with the official mark scheme.
 
-Do this once a week for each format until you can write all five without looking. If one keeps going wrong, send me your attempt and I will show you exactly which line is costing you.
+Repeat once a week for each format until you can write them all without looking.
 
-Sources: [Cambridge IGCSE Accounting 0452 syllabus for 2026](https://www.cambridgeinternational.org/Images/697149-2026-syllabus.pdf), [0452 syllabus for 2027 to 2029](https://www.cambridgeinternational.org/Images/718141-2027-2029-syllabus.pdf), [Cambridge O Level Accounting 7707 syllabus for 2026](https://www.cambridgeinternational.org/Images/697340-2026-syllabus.pdf), [0452 specimen Paper 2 mark scheme for 2027](https://www.cambridgeinternational.org/Images/718799-2027-specimen-paper-2-mark-scheme.pdf), [0452 June 2024 Paper 21 mark scheme](https://www.cambridgeinternational.org/Images/520136-june-2024-mark-scheme-paper-21.pdf).
+## Frequently asked questions
+
+### Is there a PDF of the IGCSE Accounting formats?
+
+I have not made a formats PDF. Every layout is on this page in full. The ratio formulas are on my printable formula sheet, linked at the top.
+
+### Is the income statement the same as the statement of profit or loss?
+
+Yes. The 2027 to 2029 syllabus says statement of profit or loss; the June 2025 and March 2026 mark schemes say income statement. The layout is the same.
+
+### What is the difference between a partner's capital account and current account?
+
+The capital account holds the money the partner put in, which usually stays fixed. The current account collects the year's interest, salary, profit share and drawings.
+
+### Where does carriage inwards go?
+
+In cost of sales, added to purchases. Carriage outwards is an expense.
+
+### Is a bank overdraft a current liability?
+
+Yes. Show it under current liabilities, never as a negative figure in current assets.
+
+### Does a club make a profit?
+
+No. A club has a surplus or a deficit in its income and expenditure account. Only an activity such as a refreshments bar shows its own profit, which is then counted as income.
+
+Sources: [Cambridge IGCSE Accounting 0452 syllabus for 2027 to 2029](https://www.cambridgeinternational.org/Images/718141-2027-2029-syllabus.pdf), [Cambridge O Level Accounting 7707 syllabus for 2027 to 2029](https://www.cambridgeinternational.org/Images/718213-2027-2029-syllabus.pdf), [0452 specimen Paper 2 mark scheme for 2027](https://www.cambridgeinternational.org/Images/718799-2027-specimen-paper-2-mark-scheme.pdf); 0452 mark schemes for June 2025 Papers 21 and 22 and March 2026 Paper 22; 0452 examiner reports for March 2020, November 2020, March 2021, June 2021, March 2022, November 2022, March 2023, June 2023, March 2025, June 2025 and March 2026; 7707 examiner reports for November 2020, June 2021 and June 2023.

@@ -1,0 +1,172 @@
+export const meta = {
+  title: "Diagram kit sample: every visual block an article can use",
+  description:
+    "Not published. A reference page that shows every part of the article diagram kit with real figures from two live articles.",
+  subject: "Economics",
+  level: "O Level / IGCSE",
+  code: "IGCSE 0455 · O Level 2281",
+  type: "Topic",
+  seoTitle: "Diagram kit sample",
+  date: "2026-12-10",
+};
+
+This file starts with an underscore, so it is never published. Copy the parts you need. Figures come from the live demand and supply article and the accruals and prepayments article.
+
+## Cross: the market diagram
+
+<Cross p1="$3" q1="600" caption="The mango market. Equilibrium: $3 a kg, 600 kg a week." />
+
+<Cross shift="down-right" p1="$3" q1="600" p2="$4" q2="800" caption="Incomes rise: demand shifts right." />
+
+<Cross x="Real GDP" y="Price level" down="AD" up="SRAS" shift="up-left" caption="Costs rise: short run aggregate supply shifts left." />
+
+<Cross gap high="$4" low="$2" p1="$3" q1="600" />
+
+<Cross control="max" />
+
+<Cross shift="up-right" marks caption="The four marks: axes, original curves, new curve, both equilibriums." />
+
+## Movement or shift
+
+<MoveVsShift />
+
+<MoveVsShift curve="supply" />
+
+## The four shifts
+
+<FourShifts />
+
+## Draw it step by step
+
+<DrawSteps />
+
+## Production possibility curve
+
+<PPC points="A:in B:on C:out" />
+
+<PPC shift="out" />
+
+## Worked steps
+
+<Steps>
+<Step title="Which curve, which way?">
+Income affects buyers. They want 400 kg more at every price. Demand shifts right, D1 to D2.
+</Step>
+<Step title="What happens at the old price?">
+At $3 buyers want 1,000, sellers offer 600. Shortage of 400 kg.
+</Step>
+<Step title="New equilibrium">
+<Big>$4 and 800 kg</Big>
+</Step>
+</Steps>
+
+## Two ideas side by side
+
+<Pair>
+<Half title="Price too high: surplus">
+At $4 sellers offer 800, buyers want 400. Stock piles up, the price falls to $3.
+</Half>
+<Half title="Price too low: shortage">
+At $2 buyers want 800, sellers offer 400. Buyers compete, the price rises to $3.
+</Half>
+</Pair>
+
+## Wrong and right
+
+<Mistakes>
+<Mistake wrong="Curves the wrong way round" right="Demand slopes down, supply slopes up. Label both." source="0455 June 2023, June 2025; 2281 November 2023" />
+<Mistake wrong="No equilibrium marked" right="Dotted lines to P1, Q1 and P2, Q2, every time." source="0455 June 2025, the most common error" />
+</Mistakes>
+
+## Tap to reveal
+
+**1.** Movement or shift? The price of coffee rises. What happens in the market for tea?
+
+<Answer>
+A shift: coffee is a substitute, so demand for tea increases (shifts right).
+</Answer>
+
+## Accounting: the four adjustments
+
+<Quadrant
+  cols={["Late", "Early"]}
+  rows={["Expense", "Income"]}
+  cells={[
+    { title: "Accrued expense", note: "used, not paid", tag: "Liability" },
+    { title: "Prepaid expense", note: "paid for next year", tag: "Asset", gold: true },
+    { title: "Accrued income", note: "earned, not received", tag: "Asset", gold: true },
+    { title: "Income in advance", note: "received for next year", tag: "Liability" },
+  ]}
+/>
+
+## Accounting: month by month
+
+<MonthStrip
+  months="Jul Aug Sep Oct Nov Dec Jan Feb Mar Apr May Jun"
+  marks="p n n n n n n n n n g g"
+  p="Paid last year"
+  n="Paid this year"
+  g="Not paid yet: accrual"
+/>
+
+<Sum
+  rows={[
+    ["July, paid last year", "750"],
+    ["August to April, paid this year", "6 750"],
+    ["May and June, owed", "1 500"],
+  ]}
+  gold={[3]}
+  total={["Rent for the year", "$9 000"]}
+/>
+
+## Accounting: a ledger account
+
+<TAccount
+  title="Sana: Rent payable account"
+  dr={[
+    ["2025 Jul 1", "Balance b/d", "750"],
+    ["Sep 2", "Bank", "2 250"],
+    ["Dec 1", "Bank", "2 250"],
+    ["2026 Mar 3", "Bank", "2 250"],
+    ["Jun 30", "Balance c/d", "1 500"],
+  ]}
+  cr={[
+    ["2026 Jun 30", "Income statement", "9 000"],
+  ]}
+  total="9 000"
+  after={{ cr: [["2026 Jul 1", "Balance b/d", "1 500"]] }}
+/>
+
+## Accounting: a formula
+
+<Formula name="Current ratio" top="Current assets" bottom="Current liabilities" note="Written as a ratio to 1, for example 2.47 : 1" />
+
+<Formula name="Gross margin" top="Gross profit" bottom="Revenue" times="100" />
+
+## Elasticity
+
+<Elasticity />
+
+<Elasticity kinds="perfectly-inelastic unitary perfectly-elastic" />
+
+<Elasticity curve="supply" />
+
+## Accounting: a statement layout
+
+<Statement
+  title="Sana: Income statement"
+  sub="for the year ended 30 June 2026"
+  rows={[
+    ["Revenue", "", "48 000"],
+    ["Less Cost of sales", "", "", "h"],
+    ["Opening inventory", "3 000", "", "i"],
+    ["Purchases", "29 000", "", "i"],
+    ["", "32 000", "", "si"],
+    ["Less Closing inventory", "4 000", "28 000", "i"],
+    ["Gross profit", "", "20 000", "s"],
+    ["Less Expenses", "", "", "h"],
+    ["Rent", "9 000", "", "i"],
+    ["Wages", "6 500", "15 500", "i"],
+    ["Profit for the year", "", "4 500", "t"],
+  ]}
+/>

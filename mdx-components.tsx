@@ -2,6 +2,9 @@ import type { MDXComponents } from "mdx/types";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import Link from "next/link";
 import { headingId, textOf } from "@/components/blog/headings";
+import { Cross, Elasticity, FourShifts, MoveVsShift, PPC } from "@/components/blog/kit/Diagrams";
+import { DrawSteps } from "@/components/blog/kit/DrawSteps";
+import { Answer, Big, Formula, Half, Mistake, Mistakes, MonthStrip, Pair, Quadrant, Statement, Step, Steps, Sum, TAccount } from "@/components/blog/kit/Blocks";
 
 /**
  * How article text looks. Required by @next/mdx. Article-specific boxes
@@ -43,8 +46,14 @@ const components: MDXComponents = {
     </div>
   ),
   thead: (p) => <thead className="bg-card-raised text-foreground" {...p} />,
-  th: (p) => <th className="whitespace-nowrap border-b border-hairline px-3 py-3 text-sm font-semibold sm:px-4" {...p} />,
-  td: (p) => <td className="border-b border-hairline px-3 py-2.5 text-body sm:px-4" {...p} />,
+  th: (p) => <th className="border-b sm:whitespace-nowrap border-hairline px-3 py-3 text-sm font-semibold sm:px-4" {...p} />,
+  // A cell that is only an amount ("275 000", "(16 000)", "$1 500") never breaks at its space.
+  td: (p) => (
+    <td
+      className={`border-b border-hairline px-3 py-2.5 text-body sm:px-4 ${typeof p.children === "string" && /^[($−-]*[\d][\d\s,.]*[)%]*$/.test(p.children.trim()) ? "whitespace-nowrap" : ""}`}
+      {...p}
+    />
+  ),
   code: (p) => <code className="rounded bg-card-raised px-1.5 py-0.5 text-[0.9em] text-foreground" {...p} />,
   Tip: ({ title = "Exam tip", children }: { title?: string; children: ReactNode }) => (
     <aside className="pc-surface mt-8 rounded-tile p-5">
@@ -52,6 +61,9 @@ const components: MDXComponents = {
       <div className="[&>p:first-child]:mt-2">{children}</div>
     </aside>
   ),
+  // The diagram kit (components/blog/kit). How to use each: content/blog/README.md.
+  Cross, MoveVsShift, FourShifts, PPC, DrawSteps, Elasticity,
+  Mistakes, Mistake, Answer, Steps, Step, Big, Pair, Half, Quadrant, MonthStrip, Sum, TAccount, Formula, Statement,
 };
 
 export function useMDXComponents(): MDXComponents {

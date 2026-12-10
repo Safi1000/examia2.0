@@ -1,133 +1,237 @@
 export const meta = {
-  title: "Price elasticity of demand explained, with worked numbers (IGCSE Economics 0455)",
+  title: "PED formula for IGCSE 0455 and O Level 2281: how to calculate it, with examples",
   description:
-    "PED = % change in quantity demanded ÷ % change in price. Why the answer is negative, what the number means, and worked examples for IGCSE Economics 0455.",
+    "PED formula: % change in quantity demanded ÷ % change in price. How to calculate PED for 0455 and 2281 step by step, why it is negative and what it means.",
   subject: "Economics",
   level: "O Level / IGCSE",
-  code: "IGCSE 0455",
+  code: "IGCSE 0455 · O Level 2281",
   type: "Topic",
-  seoTitle: "PED Formula: Price Elasticity of Demand with Examples (0455)",
+  seoTitle: "PED Formula 0455 and 2281: How to Calculate It, Examples",
   date: "2026-10-24",
+  updated: "2026-12-10",
 };
 
-Price elasticity of demand (PED) measures how much the quantity people buy responds to a change in price. Divide the percentage change in quantity demanded by the percentage change in price. The answer is almost always negative. Ignore the minus sign to read it: more than 1 is price elastic, less than 1 is price inelastic.
+The PED formula is: price elasticity of demand = percentage change in quantity demanded ÷ percentage change in price. Work out each percentage change from the original figure, then divide. The answer is almost always negative. Ignore the minus sign to read it: more than 1 means demand is price elastic, less than 1 means price inelastic.
 
-## How do you calculate PED?
+## What is the PED formula?
 
-Work out the percentage change in quantity demanded, work out the percentage change in price, then divide the first by the second.
+<Formula name="PED" top="% change in quantity demanded" bottom="% change in price" note="Quantity on top, price underneath. The answer is a plain number with no % sign." />
 
-**PED = percentage change in quantity demanded ÷ percentage change in price**
+<Formula name="% change" top="new value − original value" bottom="original value" times="100" />
 
-And each percentage change is:
+Always divide by the original value, the figure before the change. Dividing by the new value gives a different, wrong answer. Write "quantity demanded", not just "demand": examiners treat them as different things.
 
-**percentage change = change ÷ original value × 100**
+PED is syllabus point 2.6 in both the IGCSE 0455 and O Level 2281 syllabuses for 2027 to 2029, and calculating it with the formula is named in 2.6.2. The formula is also on my [0455 formula sheet](/tools/formula-sheet/igcse-economics-0455).
 
-Always divide by the **original** value, the one before the change. Using the new value gives you the right method and the wrong answer. To check your working, use my [elasticity calculator](/tools/elasticity-calculator).
+## How do you calculate PED step by step?
 
-### Worked example: a bus fare
+A bus company raises its fare from $2.00 to $2.50. Passengers a day fall from 1,000 to 900. These figures are my own.
 
-A bus company raises its fare from $2.00 to $2.50. Passengers a day fall from 1,000 to 900.
+<Steps>
+<Step title="Percentage change in price">
+$2.50 − $2.00 = $0.50. Then 0.50 ÷ 2.00 × 100 = +25%.
+</Step>
+<Step title="Percentage change in quantity demanded">
+900 − 1,000 = −100. Then −100 ÷ 1,000 × 100 = −10%.
+</Step>
+<Step title="Divide quantity by price">
+−10 ÷ 25 = −0.4.
 
-1. Change in price: $2.50 − $2.00 = $0.50. Percentage: 0.50 ÷ 2.00 × 100 = **+25%**.
-2. Change in quantity: 900 − 1,000 = −100. Percentage: −100 ÷ 1,000 × 100 = **−10%**.
-3. PED = −10 ÷ 25 = **−0.4**.
+<Big>PED = −0.4</Big>
+</Step>
+<Step title="Say what it means">
+Ignore the sign: 0.4 is less than 1, so demand is price inelastic. Passengers fell by a smaller percentage than the fare rose. People still need to get to work.
+</Step>
+</Steps>
 
-### Worked example: a cinema ticket
+### A second example: elastic demand
 
 A cinema raises its ticket price from $8 to $10. Tickets sold a night fall from 500 to 350.
 
-1. Price: 2 ÷ 8 × 100 = **+25%**.
-2. Quantity: −150 ÷ 500 × 100 = **−30%**.
-3. PED = −30 ÷ 25 = **−1.2**.
+<Sum
+  rows={[
+    ["Price: 2 ÷ 8 × 100", "+25%"],
+    ["Quantity demanded: −150 ÷ 500 × 100", "−30%"],
+  ]}
+  total={["PED = −30 ÷ 25", "−1.2"]}
+/>
 
-Same price rise in percentage terms, very different response. That difference is the whole point of the measure.
+The same 25% price rise, a much bigger response. 1.2 is more than 1, so demand is price elastic: there are other ways to spend an evening.
+
+### How do you work backwards from PED?
+
+Some questions give you PED and one percentage change, and ask for the other. Rearrange the formula:
+
+<Formula name="% change in quantity demanded" top="PED × % change in price" />
+
+If PED for the bus is −0.4 and the fare rises 15%, passengers fall by 0.4 × 15 = 6%. To cut passengers by 8% instead, the fare must rise by 8 ÷ 0.4 = 20%. A March 2023 0455 multiple choice question (Paper 12, Question 8) was this type.
+
+### Is there a PED calculator?
+
+Yes. My free [elasticity calculator](/tools/elasticity-calculator) takes the price and quantity before and after a change. It shows the PED, the working, what the number means and what happened to total revenue. It divides by the original values, the same way as above, so you can check your own working with it. Calculators are allowed in both 0455 and 2281 papers.
 
 ## Why is PED always a negative number?
 
-For almost every good it is, because price and quantity demanded move in opposite directions. When the price rises, quantity falls, so one percentage change is positive and the other is negative. Divide one by the other and the answer is negative.
+Because price and quantity demanded move in opposite directions. When the price rises, people buy less. When it falls, they buy more. So one percentage change is positive and the other is negative, and dividing one by the other always gives a negative answer. That holds for almost every product.
 
-## What does the PED value mean?
+In the 2027 specimen Paper 1 for both 0455 and 2281, all four options for a PED calculation are negative numbers. Not every question shows the sign: a March 2023 0455 question (Paper 12, Question 8) gave a PED of 0.5. The June 2024 Paper 21 mark scheme (0455 and 2281, Question 1(a)) accepted 0.3 with or without the minus sign. Keep the sign in your answer, and drop it only when you decide whether demand is elastic or inelastic.
 
-To decide what type of demand it is, look at the size of the number and ignore the minus sign.
+## What do PED numbers mean?
 
-| PED (ignoring the sign) | Demand is | Meaning |
-|---|---|---|
-| More than 1 | Price elastic | Quantity changes by a bigger percentage than price |
-| Less than 1 | Price inelastic | Quantity changes by a smaller percentage than price |
-| Exactly 1 | Unitary | Quantity changes by the same percentage as price |
-| 0 | Perfectly inelastic | Quantity does not change at all |
-| Infinity | Perfectly elastic | Any price rise and demand falls to zero |
+Ignore the minus sign and look at the size. The syllabus names five types, and asks you to draw demand curves that show them. In the inelastic, unitary and elastic panels the price rises from P1 to P2, and the gold bar shows how far quantity demanded moves.
 
-The bus fare (0.4) is inelastic: people still need to get to work. The cinema ticket (1.2) is elastic: there are other ways to spend an evening.
+<Elasticity kinds="perfectly-inelastic inelastic unitary elastic perfectly-elastic" />
+
+The number itself is a rate. A PED of −0.4 means quantity demanded changes by 0.4% for every 1% change in price. A PED of −1.2 means 1.2% for every 1%. Perfectly inelastic (0) is a vertical curve: quantity does not change at all, so there is no bar. Perfectly elastic (infinity) is a flat curve: at any price above P, quantity demanded falls to zero.
 
 ## How does PED affect total revenue?
 
-Total revenue = price × quantity. PED tells you, before you calculate, which way revenue will move.
+Total revenue is price × quantity. It is the same figure as the amount consumers spend on the product, which is why syllabus point 2.6.4 covers both.
 
-| | Before | After | Change in revenue |
+| Product | Before | After | Total revenue |
 |---|---|---|---|
-| Bus (inelastic) | $2.00 × 1,000 = $2,000 | $2.50 × 900 = $2,250 | Up $250 |
-| Cinema (elastic) | $8 × 500 = $4,000 | $10 × 350 = $3,500 | Down $500 |
+| Bus (PED −0.4) | $2.00 × 1,000 = $2,000 | $2.50 × 900 = $2,250 | Up $250 |
+| Cinema (PED −1.2) | $8 × 500 = $4,000 | $10 × 350 = $3,500 | Down $500 |
 
-The rule:
+<Pair>
+<Half title="Inelastic demand: price and revenue move together">
+Raise the price and total revenue rises. Cut the price and total revenue falls.
+</Half>
+<Half title="Elastic demand: price and revenue move apart">
+Raise the price and total revenue falls. Cut the price and total revenue rises.
+</Half>
+</Pair>
 
-- **Inelastic demand:** a price rise increases total revenue, and a price cut reduces it.
-- **Elastic demand:** a price rise reduces total revenue, and a price cut increases it.
-- **Unitary:** total revenue stays the same.
+With unitary demand (PED of −1), quantity demanded changes by the same percentage as price, so total revenue does not change. In a worked example with large changes it can move slightly, because each percentage is taken from a different original figure.
 
-<Tip>
-In a written answer, do not stop at "demand is inelastic". Say what it means for the firm in the question: "Because demand is inelastic, the 25% fare rise will increase the bus company's revenue, since passengers fall by only 10%." That last clause is what turns a knowledge mark into an analysis mark.
+<Tip title="Finish the chain">
+Do not stop at "demand is inelastic". Say what it means for the firm in the question: "Because demand is inelastic, the 25% fare rise will increase the bus company's revenue, since passengers fall by only 10%." That last clause turns a knowledge mark into an analysis mark.
 </Tip>
+
+Linking the type of demand to revenue is the step that turns a definition into analysis. I teach elasticity in my live [O Level and IGCSE Economics classes](/tuition/economics/o-level-igcse) on Google Meet, with a weekly marked test.
 
 <BookingBox />
 
-## What makes demand elastic or inelastic?
+## What makes demand price elastic or inelastic?
 
-| Demand tends to be more elastic when | Demand tends to be more inelastic when |
-|---|---|
-| There are close substitutes (one brand of cola) | There are few substitutes (petrol, electricity) |
-| It takes a large share of income (a car, a holiday) | It takes a small share of income (salt, matches) |
-| It is a luxury | It is a necessity |
-| Buyers have time to adjust | The change is short term |
-| | It is habit forming (cigarettes) |
+<Pair>
+<Half title="More price elastic when">
 
-Use these as reasons in an explain question. "Demand for petrol is price inelastic because there are few substitutes for drivers in the short term" is a full, developed reason. "Petrol is inelastic" is not.
+- There are close substitutes
+- It takes a large share of income
+- It is a luxury
+- The purchase can be put off
+- It is one brand, not the whole product
+- Buyers have a long time to find alternatives
+
+</Half>
+<Half title="More price inelastic when">
+
+- There are few substitutes
+- It takes a small share of income
+- It is a necessity
+- It is habit forming or addictive
+- Advertising has built brand loyalty
+
+</Half>
+</Pair>
+
+Each of these is credited in the mark schemes I cite below. The November 2022 Paper 23 scheme includes substitutes, share of income, luxury or necessity, addiction, whether the purchase can be postponed, and advertising or brand loyalty. The June 2025 Paper 22 scheme adds time, and that one brand of chocolate is more elastic than chocolate as a whole.
+
+In an explain question, name the factor, then say what it does to PED. "Demand for petrol is price inelastic because drivers have few substitutes in the short run" is a developed reason. "Petrol is a necessity" on its own is not.
+
+These are all about buyers. Spare capacity, stocks and production time belong to price elasticity of supply, not PED.
 
 ## Why does PED matter to firms and governments?
 
-- **To a firm setting prices.** A firm facing inelastic demand can raise its price and earn more. A firm facing elastic demand may do better by cutting it.
-- **To a government choosing what to tax.** Taxes on goods with inelastic demand, such as petrol and cigarettes, raise a lot of revenue because consumption falls only a little. If the aim is to cut consumption, the same inelastic demand means the tax will not cut it by much.
+- **A firm setting its price.** With inelastic demand, a price rise increases revenue. With elastic demand, a price cut may do better.
+- **A government choosing what to tax.** A tax on a product with inelastic demand, such as cigarettes, raises a lot of revenue because consumption falls only a little. If the aim is to cut consumption, the same inelastic demand means the tax will not cut it by much.
 
-That second point is a classic "discuss" question. The two aims pull against each other, and the PED tells you which one the tax is better at.
+The two aims pull against each other, and PED tells you which one the tax is better at. The 2027 specimen Paper 1 (0455 and 2281, Question 7) asks what a government can analyse with PED; the answer is how a tax affects tax revenue.
 
-## Can you answer this practice question?
+## Is PES calculated the same way?
 
-The price of a phone case falls from $20 to $15. Sales rise from 400 to 600 a week. Calculate PED, say whether demand is elastic or inelastic, and say what happened to total revenue.
+Yes, with quantity supplied on top instead of quantity demanded. If price rises 10% and quantity supplied rises 5%, PES = 5 ÷ 10 = 0.5, so supply is price inelastic. My [price elasticity of supply guide](/blog/igcse-o-level-economics-price-elasticity-of-supply-0455-2281) has the full method and the supply curves.
 
-**Answer.** Price: −5 ÷ 20 × 100 = −25%. Quantity: +200 ÷ 400 × 100 = +50%. PED = 50 ÷ −25 = **−2**, so demand is **price elastic**. Revenue rises from $20 × 400 = $8,000 to $15 × 600 = $9,000, up $1,000, as expected when price is cut and demand is elastic.
+YED and XED are not in 0455 or 2281; if you go on to AS Level 9708, my [YED and XED guide](/blog/as-level-economics-9708-yed-xed-income-cross-elasticity) covers them.
 
-If you take Economics on to AS Level 9708, you also need income and cross elasticity. My [YED and XED guide](/blog/as-level-economics-9708-yed-xed-income-cross-elasticity) uses the same method.
+## How are PED questions marked?
+
+These are the forms recent 0455 and 2281 Paper 2 questions on PED have taken, with what each mark scheme rewarded:
+
+| Question form | Session | How the marks were given |
+|---|---|---|
+| Calculate PED from the source data [1] | 0455 and 2281 June 2024 Paper 21, 1(a) | 1 mark for the number; 0.3 accepted with or without the minus sign |
+| Identify two determinants of PED [2] | 0455 and 2281 November 2022 Paper 23, 4(a) | 1 mark for each determinant; no explanation needed |
+| Explain why one product's demand is more price inelastic than another's [4] | 0455 and 2281 June 2022 Paper 22, 3(b) | 2 marks for each comparison, such as necessity against luxury |
+| Explain two causes of an increase in PED [4] | 0455 and 2281 specimen Paper 2 for 2027, 3(b) | 1 for each cause, 1 for explaining it |
+| Analyse how PED can influence a firm's pricing [6] | 0455 and 2281 November 2025 Paper 22, 2(c) | A mark for the definition and for each link: type of demand, what it suggests about the product, the price decision, the effect on revenue |
+| Analyse how a firm could make demand more price inelastic [6] | 0455 and 2281 June 2026 Paper 22, 5(c) | Listing determinants alone capped at 3 marks; nothing for a simple price change effect |
+| Discuss whether demand is (or will become) more price elastic [6 or 8] | 0455 and 2281 November 2020 Paper 22, 4(d); 0455 and 2281 June 2025 Paper 22, 2(d); 0455 March 2026 Paper 22, 1(h) | Reasons on both sides; in the 6 mark March 2026 part, up to 4 marks for each side |
+
+You can tick off each PED point on the [0455 syllabus checklist](/syllabus/igcse-economics-0455) or the [2281 syllabus checklist](/syllabus/o-level-economics-2281).
+
+## Where do students lose marks on PED?
+
+These come from 0455 and 2281 examiner reports. The wording on each card is my summary.
+
+<Mistakes>
+<Mistake wrong="Turning the formula upside down" right="Quantity demanded on top, price underneath. Check it before you divide." source="0455 March 2023 Paper 12, Question 8 (23% chose the answer an upside down formula gives)" />
+<Mistake wrong="Saying demand rises when the price falls" right="Quantity demanded rises: a movement along the curve. Demand itself only shifts when something other than price changes." source="0455 March 2025 Paper 12, Question 7 (45% correct)" />
+<Mistake wrong="Thinking elastic demand means demand increases" right="Elastic and inelastic describe how strongly quantity responds to price, not whether demand goes up or down." source="0455 and 2281 November 2020 Paper 22, 4(d)" />
+<Mistake wrong="Explaining what PED is when asked for its determinants" right="Name the factors: substitutes, share of income, necessity, habit." source="0455 and 2281 November 2022 Paper 23, 4(a); 0455 March 2023 Paper 22, Question 5" />
+<Mistake wrong="Giving supply factors, such as production time, for PED" right="PED factors are about buyers. Capacity and stocks belong to PES." source="0455 and 2281 November 2022 Paper 23, 4(a)" />
+<Mistake wrong="Saying substitutes make demand price inelastic" right="Close substitutes make demand more price elastic: buyers switch when the price rises." source="0455 June 2025 Paper 22, 2(d)" />
+<Mistake wrong="Writing about why demand might rise or fall" right="Write about the factors that make demand more or less responsive to price." source="0455 and 2281 November 2020 Paper 22, 4(d); 0455 June 2025 Paper 22, 2(d); 0455 March 2026 Paper 22, 1(h)" />
+<Mistake wrong="Picking a price cut that raises total revenue as a sign of inelastic demand" right="With inelastic demand, a price cut lowers total revenue. Work out price × quantity before and after." source="0455 and 2281 November 2021 Paper 12, Question 8 (35% correct on each code)" />
+</Mistakes>
+
+## Can you answer these practice questions?
+
+All three are my own. Try each one before you open the answer.
+
+**1.** The price of a phone case falls from $20 to $15. Sales rise from 400 to 600 a week. Calculate PED, state whether demand is elastic or inelastic, and say what happened to total revenue. [4]
+
+<Answer>
+Price: −5 ÷ 20 × 100 = −25%. Quantity demanded: +200 ÷ 400 × 100 = +50% (1). PED = 50 ÷ −25 = **−2** (1), so demand is **price elastic** (1). Total revenue rises from $20 × 400 = $8,000 to $15 × 600 = $9,000, up $1,000 (1), as expected when the price is cut and demand is elastic.
+</Answer>
+
+**2.** A café sells 2,000 cups of tea a week at $2.00. PED for its tea is −0.5. It raises the price by 10%. Calculate the new number of cups sold and the change in total revenue. [3]
+
+<Answer>
+% change in quantity demanded = −0.5 × 10 = −5% (1). New quantity = 2,000 × 0.95 = **1,900 cups** (1). The new price is $2.20, so total revenue goes from $2.00 × 2,000 = $4,000 to $2.20 × 1,900 = $4,180, **up $180** (1). Demand is inelastic, so the price rise raised revenue.
+</Answer>
+
+**3.** Explain two reasons why demand for one brand of cola is likely to be price elastic. [4]
+
+<Answer>
+**Close substitutes.** There are many other brands of cola (1). If this brand raises its price, buyers switch to a rival, so quantity demanded falls by a larger percentage than price (1).
+
+**Not a necessity.** Cola is not essential, so buyers can simply buy less of it or go without (1). This makes them more responsive to a price rise, so demand is more price elastic (1).
+</Answer>
+
+For real past questions, work through the [0455 PED topic page](/past-papers/igcse-economics-0455/topics/2-6-price-elasticity-of-demand-ped), which lists past questions on this topic.
 
 ## FAQ
 
-### Can PED be negative?
+### Can PED be positive?
 
-Yes, and it normally is. The bus fare (−0.4) and the cinema ticket (−1.2) are both negative, because a higher price means people buy less. Ignore the sign when you decide whether demand is elastic or inelastic.
+For almost every product, no. Price and quantity demanded move in opposite directions, so the answer is negative. If your answer comes out positive, check the direction of each change first.
 
 ### Is PED a percentage?
 
-No. PED is one percentage divided by another, so the percentages cancel and the answer is a plain number with no % sign. A PED of −0.4 means quantity demanded changes by 0.4% for every 1% change in price.
+No. PED is one percentage divided by another, so the percentages cancel and the answer is a plain number with no % sign.
 
-### What does a PED less than 1 mean?
+### What does a PED of −0.5 mean?
 
-It means demand is price inelastic: quantity demanded changes by a smaller percentage than price. Ignore the minus sign first, so −0.4 counts as less than 1. A price rise then increases total revenue.
-
-### What does a PED of exactly 1 mean?
-
-Demand is unitary. Quantity changes by the same percentage as price, so total revenue stays the same after a price change.
+Quantity demanded changes by 0.5% for every 1% change in price. Ignoring the sign, 0.5 is less than 1, so demand is price inelastic and a price rise increases total revenue.
 
 ### What is the difference between PED and PES?
 
-PED measures how quantity demanded responds to a price change. Price elasticity of supply (PES) measures how quantity supplied responds, and it is usually positive, because a higher price leads firms to supply more. Both are in the 0455 syllabus, sections 2.6 and 2.7.
+PED measures how quantity demanded responds to a price change. PES measures how quantity supplied responds, and it is usually positive, because a higher price leads firms to supply more. Both are in 0455 and 2281: PED is 2.6 and PES is 2.7.
 
-Sources: [Cambridge IGCSE Economics 0455 syllabus for 2027, 2028 and 2029](https://www.cambridgeinternational.org/Images/718148-2027-2029-syllabus.pdf), [0455 syllabus for 2026](https://www.cambridgeinternational.org/Images/697154-2026-syllabus.pdf).
+### Do I lose a mark if I leave out the minus sign?
+
+Not always. The June 2024 Paper 21 scheme (0455 and 2281) accepted 0.3 without the sign. But the 2027 specimen and the March 2025 0455 Paper 12 both print PED as a negative number, so keep the sign.
+
+Sources: [Cambridge IGCSE Economics 0455 syllabus for 2027, 2028 and 2029](https://www.cambridgeinternational.org/Images/718148-2027-2029-syllabus.pdf), the [O Level Economics 2281 syllabus for 2027, 2028 and 2029](https://www.cambridgeinternational.org/Images/718206-2027-2029-syllabus.pdf) and the [AS and A Level Economics 9708 syllabus for 2026, 2027 and 2028](https://www.cambridgeinternational.org/Images/697423-2026-2028-syllabus.pdf); 0455 and 2281 specimen Paper 1 and Paper 2 for 2027, with the 0455 specimen mark schemes; 0455 Paper 2 question papers and mark schemes (November 2020 Paper 22, June 2022 Paper 22, November 2022 Paper 23, June 2024 Paper 21, June 2025 Paper 22, November 2025 Paper 22, March 2026 Paper 22, June 2026 Paper 22); 2281 Paper 2 question papers (November 2020 Paper 22, June 2022 Paper 22, November 2022 Paper 23, June 2024 Paper 21 with its mark scheme, June 2025 Paper 22, November 2025 Paper 22, June 2026 Paper 22); 0455 Paper 1 question papers March 2023 Paper 12 and March 2025 Paper 12; examiner reports 0455 (November 2020, November 2021, November 2022, March 2023, March 2025, June 2025, March 2026) and 2281 (November 2020, November 2021, November 2022).

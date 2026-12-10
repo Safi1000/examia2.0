@@ -61,3 +61,10 @@
   line-height: 1.65;
   color: var(--color-ink);
 }
+
+/* Article diagram kit (components/blog/kit): the newest layer of the step
+   builder fades in. Reduced motion: it simply appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .kit-in { animation: kit-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+}
+@keyframes kit-in { from { opacity: 0; } to { opacity: 1; } }

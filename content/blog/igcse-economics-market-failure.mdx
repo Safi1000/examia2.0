@@ -1,96 +1,227 @@
 export const meta = {
-  title: "Market failure explained: externalities, merit goods, demerit goods and public goods (IGCSE Economics 0455)",
+  title: "What is market failure? Definition, causes and examples for IGCSE 0455 and O Level 2281",
   description:
-    "Market failure is when a market left alone produces too much, too little or none of a good. External costs, merit, demerit and public goods, with examples.",
+    "Market failure definition: a market left alone makes too much, too little or none of a good. Causes, examples and fixes for IGCSE 0455 and O Level 2281.",
   subject: "Economics",
   level: "O Level / IGCSE",
-  code: "IGCSE 0455",
+  code: "IGCSE 0455 · O Level 2281",
   type: "Topic",
-  seoTitle: "Market Failure: Meaning, Causes and Examples (IGCSE 0455)",
+  seoTitle: "What Is Market Failure? IGCSE 0455 Definition and Examples",
   date: "2026-10-24",
+  updated: "2026-12-10",
 };
 
-A market fails when, left alone, it produces the wrong amount of something: too much of a good that harms people, too little of one that helps them, or none at all of something everyone needs. The 0455 syllabus covers what market failure is, its causes and its consequences, with public goods, merit and demerit goods, and private, external and social costs and benefits as the key terms.
+**Market failure** is when a market left to itself uses resources in the wrong way: it makes too much of some goods, too little of others, or none at all. In IGCSE 0455 and O Level 2281 (syllabus section 2.9) there are six causes: external costs, external benefits, merit goods, demerit goods, public goods and abuse of monopoly power.
 
-Most of it comes down to one idea: the buyer and the seller only count their own costs and benefits, not everyone else's.
+Behind all six is one idea. Buyers and sellers count only their own costs and benefits, not the effect on anyone else.
 
-## Costs and benefits: private, external, social
+## What are the causes of market failure? Six examples
 
-| Term | Who it falls on | Example: a factory making cement |
+| Cause | What the market does | Everyday example |
 |---|---|---|
-| Private cost | The producer or consumer making the decision | Wages, raw materials, electricity |
-| External cost | Third parties, not paid for by the decision maker | Dust that damages the health of people living nearby |
-| Social cost | Everyone | Private cost + external cost |
+| External costs | Makes and sells too much | Smoke from a brick kiln harms families living nearby |
+| External benefits | Makes and sells too little | A child's vaccination also protects classmates |
+| Merit goods | Too little is consumed | Schooling, healthcare, fruit |
+| Demerit goods | Too much is consumed | Cigarettes, chewing tobacco, sugary drinks |
+| Public goods | Provides none at all | Street lighting, national defence |
+| Monopoly power | Restricts supply and charges a higher price | The only electricity supplier in a city |
 
-Benefits work the same way:
+The middle column is what the syllabus calls the consequences of market failure: a misallocation of resources.
 
-**social benefit = private benefit + external benefit**
+## What are private, external and social costs?
 
-A student who stays in education gets a private benefit (higher future earnings). Others gain an external benefit (a more skilled workforce, less unemployment).
+A **private cost** falls on the buyer or seller making the decision. An **external cost** falls on a third party, someone outside the deal who is not paid for it. Add them together and you get the cost to everyone.
 
-### With numbers
+<Formula name="Social cost" top="Private cost + external cost" />
 
-Each tonne of cement costs the factory $50 to make. Each tonne also causes $20 of health and cleaning costs to people nearby.
+<Formula name="Social benefit" top="Private benefit + external benefit" />
 
-- Private cost: **$50** a tonne.
-- External cost: **$20** a tonne.
-- Social cost: $50 + $20 = **$70** a tonne.
+Take a cement factory. Each tonne costs it $50 to make, and its dust causes $20 of health and cleaning costs for people living nearby.
 
-The factory sets its price and output using the $50, because the $20 is not its bill. So cement is cheaper than its true cost to society, and more of it is produced and bought than is best for society. That is market failure: **over-production** because of an external cost.
+<Sum
+  rows={[
+    ["Private cost: wages, materials, power", "$50"],
+    ["External cost: neighbours' health and cleaning", "$20"],
+  ]}
+  gold={[2]}
+  total={["Social cost of one tonne", "$70"]}
+/>
+
+The factory sets its price using the $50, because the $20 is not its bill. So cement sells for less than its true cost to society, and more is made and bought than is best for society. That is market failure through an external cost.
+
+Benefits work the same way. A student who stays in education gains higher future earnings (private benefit). Other people and firms gain from a more skilled workforce (external benefit).
+
+## What are externalities? Four examples
+
+An externality is an external cost or benefit. It can come from making a good or from using it.
+
+<Quadrant
+  cols={["From production", "From consumption"]}
+  rows={["External cost", "External benefit"]}
+  cells={[
+    { title: "Brick kiln smoke", note: "neighbours breathe it, the kiln does not pay", tag: "Too much made" },
+    { title: "Car exhaust in traffic", note: "every driver adds to dirty air for all", tag: "Too much used" },
+    { title: "A firm trains its workers", note: "other firms gain when trained workers move", tag: "Too little made", gold: true },
+    { title: "A vaccination", note: "protects the people around you too", tag: "Too little used", gold: true },
+  ]}
+/>
+
+External costs lead to overconsumption. External benefits lead to underconsumption.
+
+<Tip title="Ask: is it sold?">
+In June 2025 Paper 21 (0455 and 2281), the 0455 examiner report noted a common error: counting timber as an external benefit of rainforests. Timber is cut and sold, so its benefit goes to the buyer and seller. Cleaner air and protection from floods reach third parties for free: those are the external benefits.
+</Tip>
+
+## What is the difference between merit and demerit goods?
+
+<Pair>
+<Half title="Merit good">
+More beneficial than consumers realise, and often benefits others too. Schooling, healthcare, fruit. Left alone, people consume too little.
+</Half>
+<Half title="Demerit good">
+More harmful than consumers realise, and often harms others too. Cigarettes, chewing tobacco, sugary drinks. Left alone, people consume too much.
+</Half>
+</Pair>
+
+The key word is **information**. People choose "wrong" because they do not have full information about the good, or do not act on it. That is why information campaigns appear among the fixes below.
+
+## What is a public good? Non rival and non excludable
+
+A public good has two features. **Non excludable**: once it is provided, nobody can be stopped from using it. **Non rival**: one person using it leaves no less for anyone else. A good needs both.
+
+<Quadrant
+  cols={["Rival", "Non rival"]}
+  rows={["Excludable", "Non excludable"]}
+  cells={[
+    { title: "A plate of biryani", note: "you pay, and once eaten it is gone", tag: "Private good" },
+    { title: "An empty toll road", note: "no toll, no entry", tag: "Not a public good" },
+    { title: "Fish in the open sea", note: "anyone can fish, but each fish caught is gone", tag: "Not a public good" },
+    { title: "Street lighting, defence, sea walls", note: "everyone is covered, using it takes nothing away", tag: "Public good", gold: true },
+  ]}
+/>
+
+Because nobody can be made to pay, people wait for someone else to pay. This is the **free rider** problem. No firm can make a profit, so the market provides none at all, even though everyone values it.
+
+## How does monopoly cause market failure?
+
+A monopoly is a single firm supplying the whole market. The 2027 syllabus adds monopoly to this topic. With no rival to lose customers to, the firm can restrict supply and charge a higher price. Consumers pay more and get less than a competitive market would give them. You do not need a monopoly diagram: section 3.7.2 of both syllabuses says diagrams are not required.
+
+Telling a merit good from a public good, and an external cost from a social cost, is where many of my students get stuck. I teach this topic live in my [O Level and IGCSE Economics classes](/tuition/economics/o-level-igcse) on Google Meet, with a weekly marked test.
 
 <BookingBox />
 
-## Merit goods and demerit goods
+## Do you need a diagram for market failure?
 
-| | Merit good | Demerit good |
-|---|---|---|
-| What it is | A good that benefits the consumer more than they realise, and usually benefits others too | A good that harms the consumer more than they realise, and usually harms others too |
-| Examples | Education, vaccinations, healthcare | Cigarettes, alcohol, sugary drinks |
-| What the market does | Under-provides it: people buy too little | Over-provides it: people buy too much |
-| Why | Consumers underestimate the benefit, and ignore the external benefit | Consumers underestimate the harm, and ignore the external cost |
+Not for market failure itself. Section 2.9 of the 2027 syllabus for both 0455 and 2281 says "demand and supply diagrams relating to market failure are not required". Explain market failure in words.
 
-The word that matters in both is **information**. People make the "wrong" choice because they do not have, or do not act on, full information about the good.
+The fixes are different. Section 2.10.3 asks you to draw and interpret diagrams for **indirect taxes, subsidies, and maximum and minimum prices**. So if a question asks how a tax cuts the consumption of a demerit good, a tax diagram can support your explanation. These are ordinary demand and supply diagrams; my [demand and supply guide](/blog/igcse-o-level-economics-demand-and-supply) shows how to draw one step by step.
 
-## Public goods
+## How can the government correct market failure?
 
-A public good has two features:
+| Problem | What the government can do |
+|---|---|
+| External costs, demerit goods | Indirect tax, regulation or a ban, minimum price, quotas, information campaigns |
+| External benefits, merit goods | Subsidy, direct provision, information campaigns |
+| Public goods | Direct provision, paid for from taxes |
+| Monopoly power | Regulation, maximum price, nationalisation |
 
-- **Non-excludable.** Once it is provided, nobody can be stopped from using it.
-- **Non-rival.** One person using it does not reduce what is left for others.
+Privatisation, also on the syllabus list, moves firms the other way: from the government to the private sector. It can bring lower prices and better quality, but a private monopoly may charge more and ignore external costs.
 
-Street lighting and national defence are the standard examples. Because nobody can be made to pay, people wait for someone else to pay (the **free rider** problem). No private firm can make a profit, so the market provides **none at all**, even though everyone values it. That is the most extreme kind of market failure.
+### Indirect tax on a demerit good
 
-<Tip>
-Check both features before calling something a public good. A crowded motorway is rival (one more car slows everyone down), and a toll road is excludable. Neither is a pure public good, even though both are often provided by governments.
-</Tip>
+<Cross shift="up-left" caption="A tax on sugary drinks raises firms' costs: supply shifts left from S1 to S2. Price rises from P1 to P2 and quantity falls from Q1 to Q2." />
 
-## What governments can do
+The tax pushes the price towards the full social cost, so less is bought. It works poorly when demand is price inelastic, as it often is for addictive goods: the price rises but quantity falls only a little. My [price elasticity of demand guide](/blog/igcse-economics-price-elasticity-of-demand) explains why. A tax also takes a bigger share of the income of poorer households.
 
-| Problem | Policies | How they help |
-|---|---|---|
-| External costs, demerit goods | Indirect tax, regulation, bans, information campaigns | Raise the price or limit the quantity, so less is produced and consumed |
-| External benefits, merit goods | Subsidies, state provision, information campaigns | Lower the price or provide it directly, so more is consumed |
-| Public goods | State provision, paid for by taxation | The government provides what the market will not |
+### Subsidy on a merit good
 
-A tax on cement equal to the $20 external cost would make the producer pay the full $70 social cost. Price would rise and output would fall towards the level that is best for society.
+<Cross shift="up-right" caption="A subsidy on vaccines lowers firms' costs: supply shifts right from S1 to S2. Price falls from P1 to P2 and quantity rises from Q1 to Q2." />
 
-## Building an 8 mark discuss answer
+The subsidy lowers the price, so more is consumed. Against it: it has an opportunity cost (the money could fund schools or hospitals), firms may keep it rather than cut prices, and it may let them stay inefficient.
 
-Take a typical question: *Discuss whether a government should tax sugary drinks.*
+Maximum and minimum price diagrams are in my free [economics diagrams](/tools/economics-diagrams) page, with every other diagram the syllabus asks for.
 
-1. **Why there is a problem.** Sugary drinks are a demerit good. Consumers underestimate the harm to their health, and there are external costs, such as higher spending on public healthcare.
-2. **Why a tax could work.** A tax raises the price, so quantity demanded falls and consumption moves closer to the socially best level. The tax revenue could pay for healthcare or for information campaigns.
-3. **Why it might not.** If demand is price inelastic, consumption falls only a little. The tax takes a bigger share of the income of poorer households. People may switch to untaxed sugary foods.
-4. **A judgement.** Say which side is stronger and what it depends on. "A tax is likely to reduce consumption only a little, because demand for sugary drinks is fairly inelastic, so it works best alongside education campaigns that tackle the information problem directly."
+## How do you answer a market failure Discuss question?
 
-Two developed sides with no decision cannot reach the top level. The full method for discuss questions, with the mark bands, is in my [guide to answering Paper 2 questions](/blog/how-to-answer-igcse-o-level-economics-questions).
+In the 2027 specimen Paper 2 for both codes, part (d) of each Section B question is a Discuss question worth 8 marks, marked in levels. The top level (6 to 8) needs both sides considered and developed; one side may have more depth than the other. Here is a plan for: *Discuss whether a government should tax sugary drinks.*
 
-The link between elasticity and how well a tax works is set out with numbers in my [price elasticity of demand article](/blog/igcse-economics-price-elasticity-of-demand).
+<Steps>
+<Step title="Name the market failure">
+Sugary drinks are a demerit good. Consumers underestimate the harm to their health, and others bear external costs, such as higher spending on public healthcare.
+</Step>
+<Step title="Why the tax could work">
+The tax raises the price, so quantity demanded falls and consumption moves closer to the level best for society. The revenue could pay for healthcare or information campaigns.
+</Step>
+<Step title="Why it might not">
+If demand is price inelastic, consumption falls only a little. The tax hits poorer households hardest. People may switch to untaxed sugary foods.
+</Step>
+<Step title="Say what it depends on">
+<Big>Works best alongside an information campaign</Big>
+Demand is likely to be inelastic, so the tax alone cuts consumption only a little. Tackling the information problem directly helps it work.
+</Step>
+</Steps>
 
-## Quick check
+The full method for every command word is in my [guide to answering Paper 2 questions](/blog/how-to-answer-igcse-o-level-economics-questions).
 
-A power station produces electricity at a private cost of $30 per unit. Its pollution causes an external cost of $12 per unit. What is the social cost, and will the market produce too much or too little electricity?
+## Where do students lose marks on market failure?
 
-**Answer.** Social cost = $30 + $12 = **$42** per unit. The power station prices on the $30 private cost, so electricity is cheaper than its full cost to society, and the market produces **too much**.
+<Mistakes>
+<Mistake wrong="A public good is a good the government provides" right="A public good is non rival and non excludable. Who provides it is not the test." source="0455 March 2026 Paper 22; June 2023 Paper 21 (0455 and 2281)" />
+<Mistake wrong="Education and healthcare are public goods" right="Both are rival and excludable, and firms sell them too. They are merit goods." source="June 2025 Paper 22 (0455 and 2281), 0455 report" />
+<Mistake wrong="A merit good is good for you" right="A merit good is more beneficial than consumers realise. That gap is why too little is consumed." source="June 2025 Paper 22 (0455 and 2281), 0455 report" />
+<Mistake wrong="Market failure is when firms make losses or prices rise" right="Market failure is resources going to the wrong uses. Firms closing can be the market working as it should." source="0455 March 2022 Paper 22; November 2023 Paper 23 (0455 and 2281), 2281 report" />
+<Mistake wrong="Social cost and external cost mean the same, or social cost is pollution" right="External cost falls on third parties. Social cost is private cost plus external cost." source="0455 March 2022 Paper 22; June 2021 Paper 21 (0455 and 2281)" />
+<Mistake wrong="Private benefits go to the private sector, external benefits to the government or other countries" right="Private benefits go to the buyer or seller in the deal. External benefits go to third parties." source="0455 June 2023 Paper 23; 0455 November 2021 Paper 21" />
+<Mistake wrong="The government should tax it" right="Name it: an indirect tax on a demerit good. Then say what it does: the price rises and less is bought." source="November 2023 Paper 23 (0455 and 2281), 2281 report" />
+<Mistake wrong="To cut smoking, subsidise merit goods so people buy those instead" right="Merit goods are not usually an alternative to demerit goods. Tax, regulate or inform about the demerit good itself." source="June 2022 Paper 21 (0455 and 2281)" />
+</Mistakes>
 
-Sources: [Cambridge IGCSE Economics 0455 syllabus for 2026](https://www.cambridgeinternational.org/Images/697154-2026-syllabus.pdf), [0455 syllabus for 2023 to 2025](https://www.cambridgeinternational.org/Images/596945-2023-2025-syllabus.pdf).
+## Practice questions
+
+**1.** A power station makes electricity at a private cost of $30 a unit. Its pollution causes an external cost of $12 a unit. Calculate the social cost of a unit, and say whether the market produces too much or too little electricity. [3]
+
+<Answer>
+Social cost = $30 + $12 = **$42** a unit. The power station prices on its $30 private cost, so electricity sells for less than its full cost to society. The market produces **too much**.
+</Answer>
+
+**2.** A town has a lighthouse and a private school. Explain which one is a public good. [4]
+
+<Answer>
+The lighthouse. Its light guides every ship nearby, and no ship can be stopped from seeing it: non excludable. One more ship using the light leaves no less for the others: non rival. The school is neither: it can refuse pupils who do not pay fees, and each place taken is one fewer for someone else. It is a merit good.
+</Answer>
+
+**3.** Explain two ways a government could reduce the use of plastic bags. [4]
+
+<Answer>
+An indirect tax or charge on each bag raises its price, so quantity demanded falls and shoppers bring their own bags. Regulation, such as a ban on thin bags, cuts supply directly. An information campaign about plastic waste would also earn marks: it changes what people want to buy, so demand falls.
+</Answer>
+
+## Market failure FAQ
+
+### What is market failure in simple words?
+
+A market fails when, left alone, it makes the wrong amount of something: too much of a harmful good, too little of a helpful one, or none of something everyone needs.
+
+### What are examples of market failure?
+
+Pollution from factories and traffic, too little vaccination, too much smoking, no private street lighting, and a monopoly charging high prices. Each matches one of the six causes in the syllabus.
+
+### What is the definition of market failure for IGCSE Economics?
+
+Market failure is when the market mechanism, left to itself, leads to a misallocation of resources. Learn it with the six causes from syllabus 2.9: external costs, external benefits, merit goods, demerit goods, public goods and abuse of monopoly power.
+
+### Is a firm making a loss an example of market failure?
+
+No. Firms that lose money and close may be the market moving resources to better uses. Examiner reports note this mix up.
+
+### Do I need to draw a diagram for market failure in 0455 or 2281?
+
+Not for market failure itself: the 2027 syllabus says those demand and supply diagrams are not required. You do need diagrams for the fixes: indirect taxes, subsidies, and maximum and minimum prices.
+
+### Is education a public good?
+
+No. A school place is rival and excludable, so education is a merit good. Street lighting and national defence are the usual examples of public goods.
+
+You can practise this topic with real questions on the [market failure past paper page](/past-papers/igcse-economics-0455/topics/2-9-market-failure), and tick it off on the [0455 syllabus checklist](/syllabus/igcse-economics-0455).
+
+Sources: [Cambridge IGCSE Economics 0455 syllabus for 2027, 2028 and 2029](https://www.cambridgeinternational.org/Images/718148-2027-2029-syllabus.pdf); [Cambridge O Level Economics 2281 syllabus for 2027, 2028 and 2029](https://www.cambridgeinternational.org/Images/718206-2027-2029-syllabus.pdf); 2027 specimen Paper 2 question papers and mark schemes for 0455 and 2281; question papers for June 2023 Paper 21, June 2025 Papers 21 and 22 and November 2023 Paper 23 (0455 and 2281), and 0455 June 2023 Paper 23 and March 2026 Paper 22; 0455 Principal Examiner Reports for Teachers for June 2021, November 2021, March 2022, June 2022, June 2023, June 2025 and March 2026; 2281 Principal Examiner Reports for Teachers for June 2021, June 2022, June 2023 and November 2023.
