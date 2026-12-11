@@ -312,6 +312,40 @@ async function moveInto(token: string, fileId: string, folderId: string) {
   await g(token, `https://www.googleapis.com/drive/v3/files/${fileId}?${q}`, { method: "PATCH", body: "{}" });
 }
 
+/** The videos Meet attached to a class's Calendar event (one per time recording was started). */
+export const recordingIdsOf = (ev: CalEvent): string[] => [
+  ...new Set((ev.attachments ?? []).filter((a) => a.mimeType?.startsWith("video/") && a.fileId).map((a) => a.fileId as string)),
+];
+
+/**
+ * Which video is the class. Normally there is one. When recording was stopped
+ * and started again there are two or more, and the extra one is a glitch or a
+ * few minutes nobody needs (Hamza, 9 Dec 2026): the real class is the longest,
+ * so the biggest file wins. A video Hamza put in the bin is never picked.
+ */
+export async function bestRecordingId(token: string, ev: CalEvent): Promise<string | null> {
+  const ids = recordingIdsOf(ev);
+  if (ids.length < 2) return ids[0] ?? null;
+  const sized = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const f = await g<{ size?: string; trashed?: boolean }>(token, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=size,trashed`);
+        return { id, size: f.trashed ? -1 : Number(f.size) || 0 };
+      } catch {
+        return { id, size: -1 };
+      }
+    }),
+  );
+  return pickBiggest(sized);
+}
+
+/** The biggest usable file (size -1 = gone or unreadable); the earlier one on a tie. Pure. */
+export function pickBiggest(sized: Array<{ id: string; size: number }>): string | null {
+  let best: { id: string; size: number } | null = null;
+  for (const f of sized) if (f.size >= 0 && (!best || f.size > best.size)) best = f;
+  return best?.id ?? null;
+}
+
 /**
  * The class recording, or null if Meet hasn't saved it yet. When found it is
  * filed into `folder` and, if `share`, opened to "anyone with the link".
@@ -323,8 +357,8 @@ export async function findRecording(
   afterIso: string,
   opts: { share: boolean; folder?: string[]; beforeIso?: string } = { share: true },
 ): Promise<string | null> {
-  // Meet attaches the recording to the Calendar event...
-  let fileId = ev.attachments?.find((a) => a.mimeType?.startsWith("video/"))?.fileId ?? null;
+  // Meet attaches the recording to the Calendar event (two of them when recording was stopped and started again)...
+  let fileId = await bestRecordingId(token, ev);
   // ...and also names the Drive file after the event, so search as a fallback.
   // The same class has the same title every day, so the search must end before
   // the next one: without `beforeIso`, a day with no recording of its own was

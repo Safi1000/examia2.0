@@ -15,9 +15,11 @@ import {
 } from "@/lib/timetable";
 import { loadSchedule } from "@/lib/schedule-server";
 import { loadAutomation, saveAutomation } from "@/lib/automation";
-import { heldOpen, readAccess, sweepAccess } from "@/lib/recordings-server";
-import { RECORDINGS_ROOT, accessToken, autoRecord, classEventId, closeLinkSharing, createClassEvent, type MeetExtras, deleteEvent, fileIdOf, findRecording, getEvent, moveEvent } from "@/lib/google";
+import { heldOpen, mutateAccess, readAccess, sweepAccess } from "@/lib/recordings-server";
+import { RECORDINGS_ROOT, accessToken, autoRecord, classEventId, bestRecordingId, closeLinkSharing, createClassEvent, type MeetExtras, deleteEvent, fileIdOf, findRecording, getEvent, moveEvent, recordingIdsOf } from "@/lib/google";
 
+/** For this long after a class ends, a longer second video replaces the one first saved. */
+const SWAP_HOURS = 12;
 /** A class's recording must be saved within this long after it ends, so the next day's class (same title) is never taken for it. */
 const RECORDING_SEARCH_HOURS = 12;
 
@@ -152,6 +154,14 @@ export async function runClassAutomation(sb: SupabaseClient, now = Date.now(), f
   // timetable), so editing the timetable never strands a recording.
   // Recordings that belong to a Google-made class: a joint class's copy of one is closed (or held open) through that class.
   const ledUrls = new Set(((rows ?? []) as LinkRow[]).filter((r) => r.event_id && r.recording_url).map((r) => r.recording_url));
+  /** Where a class's recording is filed in Drive: level, then subject. */
+  const folderOf = (row: LinkRow) => {
+    const level = db.classes.find((c) => c.id === row.class_id);
+    const subject = db.subjects.find((x) => x.id === row.subject_id);
+    const lvl = level ? levelOf(level) : null;
+    const sub = subject ? subjectOf(subject) : null;
+    return lvl && sub ? [RECORDINGS_ROOT, LEVEL_LABEL[lvl].replace(" / ", " and "), sub] : [RECORDINGS_ROOT, "Other"];
+  };
   for (const row of (rows ?? []) as LinkRow[]) {
     // No Calendar event (a class Google didn't make): only a recording pasted by hand, closed at 48 hours like the rest.
     if (!row.event_id && (!row.recording_url || ledUrls.has(row.recording_url))) continue;
@@ -177,18 +187,40 @@ export async function runClassAutomation(sb: SupabaseClient, now = Date.now(), f
           const id = fileIdOf(row.recording_url);
           if (id) await closeLinkSharing(token, id);
         }
+        // Recording stopped and started again gives the class two videos, and the
+        // first one saved is often the glitch. For a while after class, check
+        // whether a longer one has arrived and hand students that one instead.
+        // Only when the saved link is one of Meet's own videos: a link pasted by
+        // hand, or a copy made by "Refresh links", is never swapped.
+        if (row.event_id && now < endMs + SWAP_HOURS * 3_600_000 && now < closesAt) {
+          ev ??= await getEvent(token, row.event_id);
+          const cur = fileIdOf(row.recording_url);
+          const ids = recordingIdsOf(ev);
+          if (cur && ids.length > 1 && ids.includes(cur)) {
+            const best = await bestRecordingId(token, ev);
+            if (best && best !== cur) {
+              const url = await findRecording(token, ev, title || (ev.summary ?? ""), new Date(startMs - 30 * 60_000).toISOString(), { share: true, folder: folderOf(row), beforeIso: new Date(endMs + RECORDING_SEARCH_HOURS * 3_600_000).toISOString() });
+              if (url && fileIdOf(url) !== cur) {
+                await save({ date: row.on_date, classId: row.class_id, subjectId: row.subject_id }, { recording_url: url });
+                // The glitch stays in Drive for Hamza, but its link stops working for students.
+                await closeLinkSharing(token, cur).catch((e) => console.error("[classes] close replaced", e));
+                // A window opened from the Recordings page now belongs to the new video.
+                const k = key(row.on_date, row.class_id, row.subject_id);
+                const newId = fileIdOf(url);
+                if (access?.shared[k] && newId) await mutateAccess(sb, (a) => { if (a.shared[k]) a.shared[k] = { f: newId }; }).catch(() => {});
+                recordings++;
+              }
+            }
+          }
+        }
         continue;
       }
       if (!row.event_id) continue;
       ev ??= await getEvent(token, row.event_id);
-      const level = db.classes.find((c) => c.id === row.class_id);
-      const subject = db.subjects.find((x) => x.id === row.subject_id);
-      const lvl = level ? levelOf(level) : null;
-      const sub = subject ? subjectOf(subject) : null;
       const url = await findRecording(token, ev, title || (ev.summary ?? ""), new Date(startMs - 30 * 60_000).toISOString(), {
         // Found only after its 48 hours: filed for Hamza, never opened to students.
         share: now < closesAt,
-        folder: lvl && sub ? [RECORDINGS_ROOT, LEVEL_LABEL[lvl].replace(" / ", " and "), sub] : [RECORDINGS_ROOT, "Other"],
+        folder: folderOf(row),
         // Meet saves within an hour or so of the end; the same class the next day is about 24 hours on.
         beforeIso: new Date(endMs + RECORDING_SEARCH_HOURS * 3_600_000).toISOString(),
       });
