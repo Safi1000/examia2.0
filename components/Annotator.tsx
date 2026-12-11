@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Annotation, Annotations } from "@/types";
-import { Button, Icon } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { inkOutlinePath, isPenEraser, snapLine, type Pt } from "@/components/board/engine";
 import { SaveNote } from "@/components/admin/SaveStatus";
@@ -17,10 +17,17 @@ import { SaveNote } from "@/components/admin/SaveStatus";
  * uses the natural size as its viewBox — markup lines up at any display size.
  */
 
-const COLORS = ["#ef4444", "#22c55e", "#3b82f6", "#eab308", "#111827"];
+/** Two inks, like a teacher's pens (Hamza, 9 Dec). Old markings in other colours still draw as they were. */
+const COLORS = ["#ef4444", "#22c55e"];
 /** Spoken names for the pen colours (a screen reader read the codes out). */
-const COLOR_NAMES: Record<string, string> = { "#ef4444": "Red", "#22c55e": "Green", "#3b82f6": "Blue", "#eab308": "Yellow", "#111827": "Black" };
-type Tool = "pen" | "line" | "highlight" | "mark" | "tick" | "cross" | "text" | "erase";
+const COLOR_NAMES: Record<string, string> = { "#ef4444": "Red", "#22c55e": "Green" };
+/** No highlighter and no separate line tool: hold the pen still to straighten a stroke. */
+type Tool = "pen" | "tick" | "cross" | "mark" | "text" | "erase";
+const TOOL_LABEL: Record<Tool, string> = { pen: "Pen", tick: "✓", cross: "✗", mark: "Marks", text: "Type", erase: "Rubber" };
+const TOOL_NAME: Record<Tool, string> = { pen: "Pen", tick: "Tick", cross: "Cross", mark: "Marks", text: "Type a comment", erase: "Rubber" };
+/** One thickness button that steps through three widths, instead of a slider. */
+const SIZES = [1, 1.75, 2.5];
+const SIZE_NAMES = ["thin", "medium", "thick"];
 
 /** Same feel as the whiteboard: hold the pen still to straighten a stroke. */
 const HOLD_MS = 480;
@@ -49,16 +56,17 @@ function rememberPen() {
 }
 /** The last tool, colour, size and stamp value on this device: the pen view opens where you left it. */
 const TOOLS_KEY = "annot_tools";
-const TOOL_LIST: Tool[] = ["pen", "line", "highlight", "mark", "tick", "cross", "text", "erase"];
+const TOOL_LIST: Tool[] = ["pen", "tick", "cross", "mark", "text", "erase"];
 function keptTools(): { tool: Tool; color: string; size: number; markValue: number } {
   const out = { tool: "pen" as Tool, color: COLORS[0], size: 1, markValue: 1 };
   try {
     const k = JSON.parse(localStorage.getItem(TOOLS_KEY) ?? "{}") as Record<string, unknown>;
-    // The eraser is never where a fresh opening starts: a first stroke would rub out instead of mark.
-    if (TOOL_LIST.includes(k.tool as Tool) && k.tool !== "erase") out.tool = k.tool as Tool;
+    // The rubber and Type are never where a fresh opening starts: a first stroke would rub out,
+    // or a first tap open a comment box, instead of mark.
+    if (TOOL_LIST.includes(k.tool as Tool) && k.tool !== "erase" && k.tool !== "text") out.tool = k.tool as Tool;
     if (COLORS.includes(k.color as string)) out.color = k.color as string;
-    if (typeof k.size === "number" && k.size >= 0.5 && k.size <= 3) out.size = k.size;
-    if (typeof k.markValue === "number" && Number.isFinite(k.markValue) && k.markValue >= 0) out.markValue = k.markValue;
+    if (typeof k.size === "number") out.size = SIZES.reduce((a, b) => (Math.abs(b - (k.size as number)) < Math.abs(a - (k.size as number)) ? b : a));
+    if (typeof k.markValue === "number" && Number.isFinite(k.markValue) && k.markValue >= 0) out.markValue = Math.min(99, Math.round(k.markValue));
   } catch {}
   return out;
 }
@@ -66,8 +74,24 @@ type Stroke = Extract<Annotation, { t: "draw" }>;
 
 const nid = () => Math.random().toString(36).slice(2, 10);
 
-/** Share of the card taken by the script; the rest is the marking margin. */
+/**
+ * Older markings were made with a blank strip to the right of each page (16% of
+ * the width) and may have numbers written in it. That strip is gone (Hamza, 11
+ * Dec): a page fills the width. Only a page with old marks out in the strip
+ * keeps it, so nothing already written is cut off.
+ */
 const PAGE_FRACTION = 0.84;
+function usesOldMargin(shapes: Annotation[], w: number) {
+  if (!w) return false;
+  const edge = w * 1.005;
+  return shapes.some((s) => {
+    if (s.t !== "draw") return s.x > edge;
+    for (let i = 0; i < s.pts.length; i += 2) if (s.pts[i] > edge) return true;
+    return false;
+  });
+}
+/** Width of the marking surface in image pixels: the page, plus the old strip only where it is used. */
+const surfaceW = (shapes: Annotation[], w: number) => (usesOldMargin(shapes, w) ? w / PAGE_FRACTION : w);
 
 /** Flat [x, y, x, y, ...] in image pixels → an SVG polyline path. */
 /** True for contacts that should not draw: a resting hand, or any finger once a
@@ -76,6 +100,14 @@ function isPalm(e: React.PointerEvent, penSeen: boolean) {
   if (e.pointerType !== "touch") return false;
   if (penSeen) return true;
   return e.width > 40 || e.height > 40;
+}
+
+function Chevron({ up = false }: { up?: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" className={cn("h-5 w-5", up && "rotate-180")} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 8l5 5 5-5" />
+    </svg>
+  );
 }
 
 function pathFor(pts: number[]) {
@@ -87,13 +119,13 @@ function pathFor(pts: number[]) {
 /**
  * Read-only markup layer.
  *
- * The viewBox spans the page PLUS the marking margin, matching the editor, so a
- * number written beside the work shows up here instead of being cut off.
+ * The viewBox spans the page (plus the old marking strip on pages that used it),
+ * matching the editor.
  */
 export function AnnotationLayer({ shapes, w, h }: { shapes: Annotation[]; w: number; h: number }) {
   if (!shapes.length || !w || !h) return null;
   return (
-    <svg viewBox={`0 0 ${w / PAGE_FRACTION} ${h}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+    <svg viewBox={`0 0 ${surfaceW(shapes, w)} ${h}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
       {shapes.map((s) => (
         <Shape key={s.id} s={s} />
       ))}
@@ -183,7 +215,7 @@ export function AnnotatedImage({
   onClick?: () => void;
 }) {
   const [dim, setDim] = useState({ w: 0, h: 0 });
-  const marked = shapes.length > 0;
+  const marked = usesOldMargin(shapes, dim.w);
   const inner = (
     <span className="relative block">
       <span className="flex">
@@ -195,8 +227,7 @@ export function AnnotatedImage({
           className={className}
           style={marked ? { width: `${PAGE_FRACTION * 100}%` } : undefined}
         />
-        {/* Only reserve the marking margin once there is markup to show in it,
-            so an unmarked page still fills the width it always did. */}
+        {/* The old marking strip, only on a page with old marks written in it. */}
         {marked && (
           <span
             className="shrink-0 border-l border-dashed border-border bg-[#fdfdfb]"
@@ -232,6 +263,7 @@ export function AnnotatorModal({
   onMarksTotal,
   onClose,
   readOnly = false,
+  onReorder,
 }: {
   urls: string[];
   /** Index of the page the grader clicked; it is scrolled into view on open. */
@@ -243,6 +275,8 @@ export function AnnotatorModal({
   onClose: () => void;
   /** A released result: the pages and markings can be looked at, not changed. */
   readOnly?: boolean;
+  /** Put the pages in a new order (markings stay with their page). */
+  onReorder?: (urls: string[]) => void;
 }) {
   // Seeded once per mount — callers key the modal by answer.
   const [byUrl, setByUrl] = useState<Annotations>(initial);
@@ -292,6 +326,8 @@ export function AnnotatorModal({
   const onCloseRef = useRef(onClose);
   // Ctrl or Cmd + Z reads the newest undo through this (the key listener is set once).
   const undoRef = useRef<() => void>(() => {});
+  // Undo held down clears the page on screen (see the Undo button).
+  const undoHold = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean }>({ timer: null, fired: false });
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
@@ -411,6 +447,120 @@ export function AnnotatorModal({
     scrollRef.current?.querySelector(`[data-page="${startAt}"]`)?.scrollIntoView({ block: "start" });
   }
 
+  /** Swap a page with its neighbour; the page stays in view. */
+  function move(i: number, by: -1 | 1) {
+    const j = i + by;
+    if (!onReorder || j < 0 || j >= urls.length) return;
+    const next = [...urls];
+    [next[i], next[j]] = [next[j], next[i]];
+    onReorder(next);
+    setPage(j);
+    settled.current = true;
+    requestAnimationFrame(() => scrollRef.current?.querySelector(`[data-page="${j}"]`)?.scrollIntoView({ block: "nearest" }));
+  }
+
+  // Undo: a tap takes back the last thing done; holding it clears the page on
+  // screen (and Undo brings that back too).
+  const undoDown = () => {
+    undoHold.current.fired = false;
+    if (undoHold.current.timer) clearTimeout(undoHold.current.timer);
+    undoHold.current.timer = setTimeout(() => {
+      undoHold.current.timer = null;
+      if (!currentShapes.length) return;
+      undoHold.current.fired = true;
+      commit(current, []);
+      try {
+        navigator.vibrate?.(15);
+      } catch {}
+    }, 650);
+  };
+  const undoUp = () => {
+    if (undoHold.current.timer) clearTimeout(undoHold.current.timer);
+    undoHold.current.timer = null;
+  };
+
+  const sizeAt = Math.max(0, SIZES.indexOf(size));
+  const railBtn = "flex h-11 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-[background-color,border-color,color] duration-150 sm:h-12 sm:w-full";
+  const tools = (
+    <>
+      {TOOL_LIST.map((t) => (
+        <div key={t} className="contents">
+          <button
+            type="button"
+            onClick={() => setTool(t)}
+            aria-pressed={tool === t}
+            aria-label={TOOL_NAME[t]}
+            className={cn(
+              railBtn,
+              "px-3.5 sm:px-0",
+              t === "tick" || t === "cross" ? "text-lg" : "",
+              tool === t ? "border-white/[0.16] bg-white/[0.09] text-ink" : "border-border bg-transparent text-ink-3 hover:border-border-strong hover:text-ink",
+              t === "tick" && tool !== t && "text-success",
+              t === "cross" && tool !== t && "text-error",
+            )}
+          >
+            {TOOL_LABEL[t]}
+          </button>
+          {/* Marks: up and down beside the tool, no keyboard. Tap the paper to stamp. */}
+          {t === "mark" && tool === "mark" && (
+            <div className="flex shrink-0 items-center gap-1 sm:flex-col-reverse" role="group" aria-label="Marks to stamp">
+              <button type="button" onClick={() => setMarkValue((v) => Math.max(0, v - 1))} disabled={markValue <= 0} aria-label="One mark less" className="flex h-11 w-11 items-center justify-center rounded-full border border-border-strong text-ink-2 transition-colors duration-150 hover:text-ink disabled:opacity-30 sm:w-full">
+                <Chevron />
+              </button>
+              <span className="min-w-8 text-center text-lg font-semibold tabular-nums text-ink" aria-live="polite">{markValue}</span>
+              <button type="button" onClick={() => setMarkValue((v) => Math.min(99, v + 1))} aria-label="One mark more" className="flex h-11 w-11 items-center justify-center rounded-full border border-border-strong text-ink-2 transition-colors duration-150 hover:text-ink sm:w-full">
+                <Chevron up />
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+      <div className="flex shrink-0 items-center gap-2 sm:mt-2 sm:flex-col">
+        {COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setColor(c)}
+            aria-label={`${COLOR_NAMES[c]} ink`}
+            aria-pressed={color === c}
+            className={cn("h-11 w-11 shrink-0 rounded-full border-2 transition-shadow duration-150", color === c ? "border-ink ring-2 ring-ink/60 ring-offset-2 ring-offset-surface" : "border-border")}
+            style={{ background: c }}
+          />
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => setSize(SIZES[(sizeAt + 1) % SIZES.length])}
+        aria-label={`Thickness: ${SIZE_NAMES[sizeAt]}. Tap to change`}
+        title="Thickness"
+        className={cn(railBtn, "w-11 border-border text-ink-2 hover:border-border-strong hover:text-ink")}
+      >
+        <span className="block w-5 rounded-full" style={{ height: 2 + sizeAt * 2.5, background: color }} />
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          // The click that ends a hold is not also an undo (only that one click).
+          if (undoHold.current.fired) {
+            undoHold.current.fired = false;
+            return;
+          }
+          undo();
+        }}
+        onPointerDown={undoDown}
+        onPointerUp={undoUp}
+        onPointerLeave={undoUp}
+        onPointerCancel={undoUp}
+        disabled={!histLen && !currentShapes.length}
+        aria-label={urls.length > 1 ? `Undo. Hold to clear page ${page + 1}` : "Undo. Hold to clear the page"}
+        title="Tap to undo. Hold to clear this page."
+        className={cn(railBtn, "border-border px-3.5 text-ink-2 hover:border-border-strong hover:text-ink disabled:opacity-40 sm:mt-auto sm:px-0")}
+      >
+        Undo
+      </button>
+    </>
+  );
+
   return createPortal(
     /* onContextMenu: a long press on a tablet otherwise pops the browser's
        copy / paste / back callout in the middle of marking. */
@@ -423,126 +573,77 @@ export function AnnotatorModal({
       aria-label="Annotate answer"
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Two rows on a tablet, one on a laptop. Every control keeps its size;
-          on a tablet the row scrolls sideways, and on a phone the tools,
-          colours and size wrap onto more rows so all are in reach without swiping. */}
-      <div className="shrink-0 border-b border-border bg-surface pb-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))] lg:flex lg:items-center lg:gap-3 lg:pl-[max(1rem,env(safe-area-inset-left))] lg:pr-[max(1rem,env(safe-area-inset-right))]">
+      {/* The top bar: pages, saving and Close. On a phone the tools sit here
+          too; on a tablet or laptop they stand in a rail on the left, away from
+          the writing hand. */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface pb-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]">
         {readOnly ? (
           <p className="py-2 text-sm text-ink-2">Look only: this result is already out.</p>
         ) : (
-        <div className="flex flex-wrap items-center gap-2 pb-1 sm:flex-nowrap sm:overflow-x-auto sm:max-lg:pr-6 sm:max-lg:[mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] lg:pb-0">
-          {(["pen", "line", "highlight", "mark", "tick", "cross", "text", "erase"] as Tool[]).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTool(t)}
-              aria-pressed={tool === t}
-              className={cn(
-                "inline-flex h-10 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold capitalize transition-[background-color,border-color,color] duration-150 pointer-coarse:h-11",
-                tool === t ? "border-white/[0.16] bg-white/[0.09] text-ink" : "border-border bg-transparent text-ink-3 hover:border-border-strong hover:text-ink",
-              )}
-            >
-              {t === "tick" ? "✓" : t === "cross" ? "✗" : t}
-            </button>
-          ))}
-          {tool === "mark" && (
-            <label className="flex shrink-0 items-center gap-1.5 text-sm text-ink-2">
-              Marks
-              <input
-                type="number"
-                min={0}
-                step={0.5}
-                value={markValue}
-                // A mark is never below zero, and a cleared box stamps nothing odd.
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  setMarkValue(Number.isFinite(v) ? Math.max(0, v) : 0);
-                }}
-                className="h-10 w-16 rounded-field border border-field bg-surface px-2 text-center font-mono pointer-coarse:h-11 text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                aria-label="Marks to stamp"
-              />
-            </label>
-          )}
-          <span className="mx-0.5 h-6 w-px shrink-0 bg-border" />
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              onClick={() => setColor(c)}
-              aria-label={COLOR_NAMES[c] ?? "Colour"}
-              aria-pressed={color === c}
-              className={cn("h-8 w-8 shrink-0 rounded-full border-2 transition-shadow duration-150 pointer-coarse:h-11 pointer-coarse:w-11", color === c ? "border-ink ring-2 ring-ink/60 ring-offset-2 ring-offset-surface" : "border-border")}
-              style={{ background: c }}
-            />
-          ))}
-          <label className="ml-1 flex shrink-0 items-center gap-2 text-sm text-ink-2">
-            Size
-            <input type="range" min={0.5} max={3} step={0.5} value={size} onChange={(e) => setSize(+e.target.value)} className="w-20" />
-          </label>
-        </div>
+          <div className="order-last flex w-full flex-wrap items-center gap-2 sm:hidden">{tools}</div>
         )}
-
-        <div className="mt-1.5 flex items-center gap-2 lg:ml-auto lg:mt-0">
+        <div className="ml-auto flex items-center gap-2">
           {urls.length > 1 && (
             <div className="flex shrink-0 items-center gap-1.5 text-sm text-ink-2">
-              <button onClick={() => goto(page - 1)} disabled={page === 0} className="h-10 w-10 rounded-full border border-border-strong text-lg transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11" aria-label="Previous page">‹</button>
+              <button onClick={() => goto(page - 1)} disabled={page === 0} className="h-11 w-11 rounded-full border border-border-strong text-lg transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-40" aria-label="Previous page">‹</button>
               <span className="tabular-nums">{page + 1} / {urls.length}</span>
-              <button onClick={() => goto(page + 1)} disabled={page === urls.length - 1} className="h-10 w-10 rounded-full border border-border-strong text-lg transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:w-11" aria-label="Next page">›</button>
+              <button onClick={() => goto(page + 1)} disabled={page === urls.length - 1} className="h-11 w-11 rounded-full border border-border-strong text-lg transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-40" aria-label="Next page">›</button>
             </div>
           )}
-          {!readOnly && (
-            <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={undo}
-                disabled={!histLen}
-              >
-                Undo
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => commit(current, [])}
-                disabled={!currentShapes.length}
-                aria-label={urls.length > 1 ? `Clear page ${page + 1}` : "Clear"}
-              >
-                Clear
-              </Button>
-              {/* What is really happening to the saves, not a fixed "Saved automatically". */}
-              <SaveNote />
-            </>
-          )}
-          <button onClick={onClose} aria-label="Close annotator" className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-surface-2 hover:text-ink pointer-coarse:h-11 pointer-coarse:w-11 lg:ml-0">
+          {/* What is really happening to the saves, not a fixed "Saved automatically". */}
+          {!readOnly && <SaveNote />}
+          <button onClick={onClose} aria-label="Close annotator" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-surface-2 hover:text-ink">
             <Icon.Close className="h-5 w-5" />
           </button>
         </div>
       </div>
 
-      <div ref={scrollRef} data-annot-scroll className="flex-1 overflow-y-auto bg-surface-2/40 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-4 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pt-6">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-          {urls.map((u, i) => (
-            <div key={u} data-page={i} onPointerDown={() => setPage(i)}>
-              {urls.length > 1 && (
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-3">Page {i + 1} of {urls.length}</p>
-              )}
-              <EditablePage
-                url={u}
-                alt={`Page ${i + 1}`}
-                shapes={byUrl[u] ?? []}
-                tool={tool}
-                color={color}
-                size={size}
-                markValue={markValue}
-                scrollIntoViewOnLoad={i === startAt}
-                // The opened page and its neighbours load now; the rest as they come near.
-                eager={Math.abs(i - startAt) <= 1}
-                penInfo={penInfo}
-                onPen={onPen}
-                readOnly={readOnly}
-                onLoaded={() => onPageLoad(i)}
-                onCommit={(shapes) => commit(u, shapes)}
-              />
-            </div>
-          ))}
+      <div className="flex min-h-0 flex-1">
+        {!readOnly && (
+          <div className="hidden w-[5.5rem] shrink-0 flex-col items-stretch gap-2 overflow-y-auto border-r border-border bg-surface px-2 py-3 pl-[max(0.5rem,env(safe-area-inset-left))] sm:flex">
+            {tools}
+          </div>
+        )}
+        <div ref={scrollRef} data-annot-scroll className="flex-1 overflow-y-auto bg-surface-2/40 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-4 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pt-6">
+          <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+            {urls.map((u, i) => (
+              <div key={u} data-page={i} onPointerDown={() => setPage(i)}>
+                {urls.length > 1 && (
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-3">Page {i + 1} of {urls.length}</p>
+                    {/* A student's pages in the wrong order: move this one up or down. Its markings go with it. */}
+                    {onReorder && !readOnly && (
+                      <span className="ml-auto flex items-center gap-1.5">
+                        <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move page ${i + 1} up`} className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-ink-2 transition-colors duration-150 hover:border-border-strong hover:text-ink disabled:opacity-30">
+                          <Chevron up />
+                        </button>
+                        <button type="button" onClick={() => move(i, 1)} disabled={i === urls.length - 1} aria-label={`Move page ${i + 1} down`} className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-ink-2 transition-colors duration-150 hover:border-border-strong hover:text-ink disabled:opacity-30">
+                          <Chevron />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                )}
+                <EditablePage
+                  url={u}
+                  alt={`Page ${i + 1}`}
+                  shapes={byUrl[u] ?? []}
+                  tool={tool}
+                  color={color}
+                  size={size}
+                  markValue={markValue}
+                  scrollIntoViewOnLoad={i === startAt}
+                  // The opened page and its neighbours load now; the rest as they come near.
+                  eager={Math.abs(i - startAt) <= 1}
+                  penInfo={penInfo}
+                  onPen={onPen}
+                  readOnly={readOnly}
+                  onLoaded={() => onPageLoad(i)}
+                  onCommit={(shapes) => commit(u, shapes)}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>,
@@ -607,9 +708,28 @@ function EditablePage({
     liveShapes.current = shapes;
   }, [shapes]);
 
-  // The drawing surface is wider than the page: a blank strip on the right
-  // catches marks written past the edge of the script instead of clipping them.
-  const canvasW = dim.w ? dim.w / PAGE_FRACTION : 0;
+  // The page fills the width. A page with old marks out in the old blank strip
+  // keeps that strip (decided once, when the page loads, so it never jumps).
+  const [oldMargin, setOldMargin] = useState(false);
+  const canvasW = dim.w ? (oldMargin ? dim.w / PAGE_FRACTION : dim.w) : 0;
+  // A comment being typed, where the pen tapped: image point and its place on screen.
+  const [draft, setDraft] = useState<{ x: number; y: number; left: number; top: number; px: number } | null>(null);
+  const draftRef = useRef<HTMLInputElement>(null);
+  const draftOpen = useRef(false);
+  useEffect(() => {
+    draftOpen.current = !!draft;
+    if (draft) draftRef.current?.focus({ preventScroll: true });
+  }, [draft]);
+  /** The typed comment goes on the page (an empty box leaves nothing). */
+  function finishDraft() {
+    const el = draftRef.current;
+    const d = draft;
+    if (!d || !draftOpen.current) return;
+    draftOpen.current = false;
+    setDraft(null);
+    const text = el?.value.trim();
+    if (text) add({ id: nid(), t: "text", color, x: d.x, y: d.y, size: (dim.w / 28) * size, s: text });
+  }
 
   /** Client point → image pixel coordinates (may land in the margin strip). */
   function at(e: React.PointerEvent) {
@@ -638,7 +758,7 @@ function EditablePage({
 
   // Stroke width scales with the image so a pen stroke looks the same on a
   // phone photo and a 4000px scan.
-  const strokeFor = (t: Tool) => (Math.max(dim.w, dim.h) / 260) * size * (t === "highlight" ? 8 : 1);
+  const strokeFor = () => (Math.max(dim.w, dim.h) / 260) * size;
 
   // Pressure per point for the stroke being drawn, and the "hold still to
   // straighten" timer — the same pen feel as the whiteboard.
@@ -721,6 +841,11 @@ function EditablePage({
   function down(e: React.PointerEvent) {
     if (!dim.w) return;
     if (e.pointerType === "pen") onPen(true);
+    // A comment still open: this tap puts it down (and does nothing else).
+    if (draftOpen.current) {
+      finishDraft();
+      return;
+    }
     // Fingers scroll instead of drawing once the pen is in play. The browser
     // can't do it for us: touch-action has to stay `none` or Chrome steals a
     // slow downward pen stroke and scrolls with it instead.
@@ -754,9 +879,11 @@ function EditablePage({
       return;
     }
     if (active === "text") {
-      const s = window.prompt("Comment text");
-      if (!s?.trim()) return;
-      add({ id: nid(), t: "text", color, x: p.x, y: p.y, size: (dim.w / 28) * size, s: s.trim() });
+      // A small box right where the pen tapped, not a pop-up. Enter or a tap away puts it down.
+      if (isPalm(e, penInfo().seen)) return;
+      const r = wrapRef.current!.getBoundingClientRect();
+      const px = ((dim.w / 28) * size * r.width) / canvasW;
+      setDraft({ x: p.x, y: p.y, left: e.clientX - r.left, top: e.clientY - r.top - px, px });
       return;
     }
     if (active === "mark") {
@@ -776,24 +903,18 @@ function EditablePage({
       });
       return;
     }
-    if (active !== "pen" && active !== "highlight" && active !== "line") return;
+    if (active !== "pen") return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {}
     activePointer.current = e.pointerId;
-    straight.current = active === "line";
+    straight.current = false;
     const pressure = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
-    if (active === "pen") {
-      // Pressure ink.
-      pressures.current = [pressure];
-      drawing.current = { id: nid(), t: "draw", color, w: strokeFor("pen"), pts: [p.x, p.y], p: pressures.current };
-      hold.current.path = 0;
-      armHold(e.clientX, e.clientY);
-    } else if (active === "line") {
-      drawing.current = { id: nid(), t: "draw", color, w: strokeFor("pen"), pts: [p.x, p.y, p.x, p.y], line: true };
-    } else {
-      drawing.current = { id: nid(), t: "draw", color, w: strokeFor(active), pts: [p.x, p.y] };
-    }
+    // Pressure ink. Held still at the end, it straightens into a line.
+    pressures.current = [pressure];
+    drawing.current = { id: nid(), t: "draw", color, w: strokeFor(), pts: [p.x, p.y], p: pressures.current };
+    hold.current.path = 0;
+    armHold(e.clientX, e.clientY);
     paintLive();
   }
 
@@ -895,19 +1016,22 @@ function EditablePage({
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           onLoad={(e) => {
+            setOldMargin(usesOldMargin(liveShapes.current, e.currentTarget.naturalWidth));
             setDim({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight });
             if (scrollIntoViewOnLoad) wrapRef.current?.scrollIntoView({ block: "start" });
             onLoaded?.();
           }}
-          className="block select-none"
-          style={{ width: `${PAGE_FRACTION * 100}%` }}
+          className="block w-full select-none"
+          style={oldMargin ? { width: `${PAGE_FRACTION * 100}%` } : undefined}
         />
-        {/* Marking margin: room to write a number or a comment beside the work. */}
-        <div
-          className="shrink-0 border-l border-dashed border-border bg-[#fdfdfb]"
-          style={{ width: `${(1 - PAGE_FRACTION) * 100}%` }}
-          aria-hidden
-        />
+        {/* The old marking strip, only on a page with old marks written in it. */}
+        {oldMargin && (
+          <div
+            className="shrink-0 border-l border-dashed border-border bg-[#fdfdfb]"
+            style={{ width: `${(1 - PAGE_FRACTION) * 100}%` }}
+            aria-hidden
+          />
+        )}
       </div>
       {dim.w === 0 && (
         // A page-shaped space while it loads, so a page arriving late moves the others less.
@@ -934,12 +1058,33 @@ function EditablePage({
             ref={liveRef}
             fill="none"
             stroke={color}
-            strokeWidth={strokeFor(tool === "line" ? "pen" : tool)}
+            strokeWidth={strokeFor()}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeOpacity={tool === "highlight" ? 0.35 : 1}
           />
         </svg>
+      )}
+      {draft && (
+        <input
+          ref={draftRef}
+          type="text"
+          enterKeyHint="done"
+          aria-label="Comment"
+          placeholder="Comment"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              finishDraft();
+            } else if (e.key === "Escape") {
+              e.stopPropagation();
+              draftOpen.current = false;
+              setDraft(null);
+            }
+          }}
+          onBlur={finishDraft}
+          className="absolute z-10 min-w-40 rounded-md border border-border-strong bg-white/90 px-1.5 py-0.5 font-bold shadow-[var(--shadow-sm)] outline-none placeholder:font-normal placeholder:text-black/35"
+          style={{ left: draft.left, top: Math.max(0, draft.top), fontSize: Math.max(16, draft.px), color, lineHeight: 1.2 }}
+        />
       )}
     </div>
   );

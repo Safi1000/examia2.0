@@ -468,7 +468,7 @@ type WriteResult = { error: { message: string } | null };
 /** Marking saves on this device: all in, some on their way, or one that keeps failing. */
 export type SaveState = "saved" | "saving" | "failed";
 /** What one answer's marking save carries: only the newest value of each part. */
-type MarkingPart = { marks?: number | null; feedback?: string; strokes?: Record<string, Annotation[]> };
+type MarkingPart = { marks?: number | null; feedback?: string; strokes?: Record<string, Annotation[]>; order?: string[] };
 /** One answer's marking not yet in the database (see Store.queue). */
 type Outgoing = MarkingPart & {
   sub: string;
@@ -725,6 +725,7 @@ class Store {
     if (part.create) o.create = part.create;
     if (part.marks !== undefined) o.marks = part.marks;
     if (part.feedback !== undefined) o.feedback = part.feedback;
+    if (part.order) o.order = part.order;
     if (stroke) o.strokes = { ...o.strokes, [stroke.url]: stroke.shapes };
     // A fresh change goes now (or straight after the one already on its way).
     if (o.timer) clearTimeout(o.timer);
@@ -735,11 +736,12 @@ class Store {
 
   private async send(o: Outgoing) {
     const key = `${o.sub}|${o.q}`;
-    const part: MarkingPart = { marks: o.marks, feedback: o.feedback, strokes: o.strokes };
+    const part: MarkingPart = { marks: o.marks, feedback: o.feedback, strokes: o.strokes, order: o.order };
     o.marks = undefined;
     o.feedback = undefined;
     o.strokes = undefined;
-    if (part.marks === undefined && part.feedback === undefined && !part.strokes) {
+    o.order = undefined;
+    if (part.marks === undefined && part.feedback === undefined && !part.strokes && !part.order) {
       if (this.outbox.get(key) === o) this.outbox.delete(key);
       this.savesChanged();
       return;
@@ -770,10 +772,11 @@ class Store {
       if (now.marks === undefined) now.marks = part.marks;
       if (now.feedback === undefined) now.feedback = part.feedback;
       if (part.strokes) now.strokes = { ...part.strokes, ...now.strokes };
+      if (!now.order && part.order) now.order = part.order;
       now.tries++;
       if (now.tries === 3) this.calm("A mark hasn't saved yet. It stays on screen and the portal keeps trying.");
     }
-    const more = now.marks !== undefined || now.feedback !== undefined || !!now.strokes;
+    const more = now.marks !== undefined || now.feedback !== undefined || !!now.strokes || !!now.order;
     if (!more) {
       if (this.outbox.get(key) === o) this.outbox.delete(key);
     } else if (ok) {
@@ -793,6 +796,11 @@ class Store {
     const patch: Row = {};
     if (part.marks !== undefined) patch.marks_awarded = part.marks;
     if (part.feedback !== undefined) patch.feedback = part.feedback;
+    // The student's pages in a new order (photo_url stays the first, as everywhere).
+    if (part.order) {
+      patch.photo_urls = part.order;
+      patch.photo_url = part.order[0] ?? null;
+    }
     let merged: Annotations | null = null;
     if (part.strokes) {
       merged = await this.mergeStrokes(o.sub, o.q, part.strokes);
@@ -868,13 +876,18 @@ class Store {
       if (o.marks !== undefined) p.marks = o.marks;
       if (o.feedback !== undefined) p.feedback = o.feedback;
       if (o.strokes) p.strokes = { ...p.strokes, ...o.strokes };
-      if (p.marks === undefined && p.feedback === undefined && !p.strokes) continue;
+      if (o.order) p.order = o.order;
+      if (p.marks === undefined && p.feedback === undefined && !p.strokes && !p.order) continue;
       const i = out.findIndex((a) => a.questionId === o.q);
       if (i < 0 && !o.create) continue;
       const base: Answer = i >= 0 ? out[i] : { questionId: o.q, type: o.create! };
       const next: Answer = { ...base };
       if (p.marks !== undefined) next.marksAwarded = p.marks ?? undefined;
       if (p.feedback !== undefined) next.feedback = p.feedback;
+      if (p.order) {
+        next.photoUrls = p.order;
+        next.photoDataUrl = p.order[0];
+      }
       if (p.strokes) {
         const ann: Annotations = { ...base.annotations, ...p.strokes };
         for (const url of Object.keys(ann)) if (!ann[url].length) delete ann[url];
@@ -2841,6 +2854,24 @@ class Store {
       ans.annotations = next;
     });
     this.queue(submissionId, questionId, {}, { url: imageUrl, shapes });
+  }
+  /**
+   * A photo answer's pages in a new order (the marker fixing a student's
+   * shuffled photos). Only the same pictures, reordered: never adds or drops one.
+   * Markings are kept per picture, so they move with it.
+   */
+  reorderAnswerPhotos(submissionId: string, questionId: string, urls: string[]) {
+    const ans = this.state.submissions.find((s) => s.id === submissionId)?.answers.find((a) => a.questionId === questionId);
+    const was = ans?.photoUrls ?? (ans?.photoDataUrl ? [ans.photoDataUrl] : []);
+    if (!ans || urls.length !== was.length || [...urls].sort().join("\n") !== [...was].sort().join("\n")) return;
+    if (urls.every((u, i) => u === was[i])) return;
+    this.commit((d) => {
+      const a = d.submissions.find((s) => s.id === submissionId)?.answers.find((x) => x.questionId === questionId);
+      if (!a) return;
+      a.photoUrls = urls;
+      a.photoDataUrl = urls[0];
+    });
+    this.queue(submissionId, questionId, { order: urls });
   }
   /**
    * Results show the right answers, so none goes out while the test is still

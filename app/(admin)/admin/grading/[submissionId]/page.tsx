@@ -745,7 +745,7 @@ function GradeCard({
                     disabled={!strokesReady}
                     className="inline-flex min-h-11 items-center font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline disabled:text-ink-3 disabled:no-underline"
                   >
-                    {strokesReady ? "Open to annotate" : "Getting your markings…"}
+                    {strokesReady ? "Open to mark" : "Getting your markings…"}
                   </button>
                 )}
               </div>
@@ -759,6 +759,7 @@ function GradeCard({
                   // score while it is empty or theirs; the field below stays editable.
                   onMarksTotal={locked || lookOnly ? undefined : onStamps}
                   readOnly={lookOnly}
+                  onReorder={lookOnly ? undefined : (next) => store.reorderAnswerPhotos(submissionId, question.id, next)}
                   onClose={() => setAnnotating(null)}
                 />
               )}
