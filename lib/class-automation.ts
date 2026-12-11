@@ -18,6 +18,9 @@ import { loadAutomation, saveAutomation } from "@/lib/automation";
 import { heldOpen, readAccess, sweepAccess } from "@/lib/recordings-server";
 import { RECORDINGS_ROOT, accessToken, autoRecord, classEventId, closeLinkSharing, createClassEvent, type MeetExtras, deleteEvent, fileIdOf, findRecording, getEvent, moveEvent } from "@/lib/google";
 
+/** A class's recording must be saved within this long after it ends, so the next day's class (same title) is never taken for it. */
+const RECORDING_SEARCH_HOURS = 12;
+
 // Cancelled classes get no link and no recording.
 const slotsOn: typeof allSlotsOn = (db, date) => allSlotsOn(db, date).filter((s) => !s.cancelled);
 
@@ -186,6 +189,8 @@ export async function runClassAutomation(sb: SupabaseClient, now = Date.now(), f
         // Found only after its 48 hours: filed for Hamza, never opened to students.
         share: now < closesAt,
         folder: lvl && sub ? [RECORDINGS_ROOT, LEVEL_LABEL[lvl].replace(" / ", " and "), sub] : [RECORDINGS_ROOT, "Other"],
+        // Meet saves within an hour or so of the end; the same class the next day is about 24 hours on.
+        beforeIso: new Date(endMs + RECORDING_SEARCH_HOURS * 3_600_000).toISOString(),
       });
       if (url) {
         await save({ date: row.on_date, classId: row.class_id, subjectId: row.subject_id }, { recording_url: url });

@@ -321,13 +321,17 @@ export async function findRecording(
   ev: CalEvent,
   title: string,
   afterIso: string,
-  opts: { share: boolean; folder?: string[] } = { share: true },
+  opts: { share: boolean; folder?: string[]; beforeIso?: string } = { share: true },
 ): Promise<string | null> {
   // Meet attaches the recording to the Calendar event...
   let fileId = ev.attachments?.find((a) => a.mimeType?.startsWith("video/"))?.fileId ?? null;
   // ...and also names the Drive file after the event, so search as a fallback.
+  // The same class has the same title every day, so the search must end before
+  // the next one: without `beforeIso`, a day with no recording of its own was
+  // handed the next class's video (3 Dec 2026 showed 4 Dec's in every class).
   if (!fileId) {
-    const q = `mimeType contains 'video/' and trashed = false and createdTime > '${afterIso}' and name contains '${title.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+    const until = opts.beforeIso ? ` and createdTime < '${opts.beforeIso}'` : "";
+    const q = `mimeType contains 'video/' and trashed = false and createdTime > '${afterIso}'${until} and name contains '${title.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
     const list = await g<{ files: Array<{ id: string }> }>(
       token,
       `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)&orderBy=createdTime&pageSize=1`,
