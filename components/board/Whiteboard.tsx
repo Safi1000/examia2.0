@@ -1276,8 +1276,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
-  const railTop = Math.max(76, Math.round((vh - 530) / 2));
-  const inksFolded = lead && vh < 606;
+  const railTop = Math.max(76, Math.round((vh - 484) / 2));
+  const inksFolded = lead && vh < 560;
   const [inksOpen, setInksOpen] = useState(false);
   // The page name's button is always a whole, even number of pixels wide (so everything after it
   // sits on whole pixels), worked out once its font has loaded.
@@ -2765,7 +2765,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const t = typingRef.current;
     if (!t) return;
     t[k] = !t[k];
-    lastTextStyle.current = { bold: t.bold, italic: t.italic, hl: t.hl };
+    lastTextStyle.current = { bold: t.bold, italic: t.italic };
     placeTyping();
     send({ t: "live", s: typedStroke(t) });
     textRef.current?.focus({ preventScroll: true });
@@ -5904,7 +5904,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
 
   // The tool in hand, for the sliding gold disc (Insert is not a tool; the Line and Axes tools, from
   // the keyboard, have no button).
-  const toolIndex = tool === "pen" ? (marker ? 1 : 0) : tool === "eraser" ? 2 : tool === "move" ? 3 : tool === "text" ? 4 : -1;
+  const toolIndex = tool === "pen" ? 0 : tool === "eraser" ? 1 : tool === "move" ? 2 : tool === "text" ? 3 : -1;
   const ctl = CTL(lead);
   const step = lead ? 46 : 38; // a control and the 2 px gap after it
   const typedColor = (c: string) => inkOf(c);
@@ -5944,7 +5944,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       </button>
     </>
   );
-  /** Bold, italic, highlight: on the words being typed (`typingNow`), or on the selected words. */
+  /** Bold, italic: on the words being typed (`typingNow`), or on the selected words. */
   const onStyle = (e: React.MouseEvent<HTMLElement>) => {
     if (palmBlocked()) return;
     const k = e.currentTarget.dataset.k as "bold" | "italic" | "hl";
@@ -5959,24 +5959,19 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       <button type="button" aria-label="Italic" aria-pressed={!!st.italic} {...tipOn("Italic", "Ctrl+I")} onPointerDown={palmDown} data-k="italic" data-typing={typingNow ? "1" : undefined} onClick={onStyle} className={`${PRESS} ${ctl} text-[15px] font-medium italic ${st.italic ? ON : QUIET}`}>
         I
       </button>
-      <button type="button" aria-label="Highlight" aria-pressed={!!st.hl} {...tipOn("Highlight", "Ctrl+H")} onPointerDown={palmDown} data-k="hl" data-typing={typingNow ? "1" : undefined} onClick={onStyle} className={`${PRESS} ${ctl} ${st.hl ? `${ON} wb-tool-on` : QUIET}`}>
-        {I.marker}
-      </button>
     </>
   );
   // The rail: the Tools island (with its gold disc) and the Ink island.
-  /** A tool button: the pen (highlighter down), the highlighter (in the pen), or a tool. */
+  /** A tool button. */
   const onToolButton = (e: React.MouseEvent<HTMLElement>) => {
     if (palmBlocked()) return;
     const id = e.currentTarget.dataset.k;
-    if (id === "pen" || id === "marker") {
-      setMarker(id === "marker");
-      pickTool("pen");
-    } else pickTool(id as Tool);
+    // No highlighter on the rail (Hamza, 9 Dec): the pen is always the pen. Old highlighter strokes still draw.
+    if (id === "pen") setMarker(false);
+    pickTool(id as Tool);
   };
   const toolButtons: Array<{ id: string; label: string; tip: string; keys?: string; hint?: string; icon: React.ReactNode }> = [
     { id: "pen", label: "Pen (P). Hold still at the end to snap a line, box or circle; hold still at the start to pick up writing", tip: "Pen", keys: "P", hint: "Hold still at the end to snap a line, box or circle. Hold still at the start to pick up writing or lasso.", icon: I.pen },
-    { id: "marker", label: "Highlighter", tip: "Highlighter", hint: "A gold band for headings and key words. Drawn nearly straight, it straightens.", icon: I.marker },
     { id: "eraser", label: "Eraser (E), or press the pen's side button", tip: "Eraser", keys: "E", hint: "Or press the pen's side button once, just above the screen. Press again to write.", icon: I.eraser },
     { id: "move", label: "Select (V): drag round things to select them, or drag one to move it", tip: "Select", keys: "V", hint: "Drag round things to select them, or drag one to move it. With any tool: tap writing with a finger, or hold the pen still on it.", icon: I.lasso },
     { id: "text", label: "Type (T, or double click the board)", tip: "Type", keys: "T", hint: "Or double click the board. Enter for a new line, Esc or a tap away to finish. Start a line with - for a list.", icon: I.text },
@@ -6129,10 +6124,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
               onTypingInput(el.value);
             }
           }
-          // Ctrl+B bold, Ctrl+I italic, Ctrl+H highlight (Cmd on a Mac).
+          // Ctrl+B bold, Ctrl+I italic (Cmd on a Mac). No highlight (Hamza, 11 Dec); old highlighted words still draw.
           if (e.ctrlKey || e.metaKey) {
             const k = e.key.toLowerCase();
-            const which = k === "b" ? "bold" : k === "i" ? "italic" : k === "h" ? "hl" : null;
+            const which = k === "b" ? "bold" : k === "i" ? "italic" : null;
             if (which) {
               e.preventDefault();
               toggleStyle(which);
@@ -6163,7 +6158,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         }
       />
 
-      {/* While typing: size, bold, italic, highlight and colour, centred just above the words (taps keep the keyboard open). */}
+      {/* While typing: size, bold, italic and colour, centred just above the words (taps keep the keyboard open). */}
       {typing && (
         <div
           ref={typingBarRef}
@@ -6733,7 +6728,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
 
         {/* The inks, folded out beside their chip (a short window). */}
         {inksOpen && inksFolded && (
-          <div data-inks-menu className={`${BAR(lead)} wb-pop fixed z-40`} style={{ left: 72, top: railTop + 282 + 12 }}>
+          <div data-inks-menu className={`${BAR(lead)} wb-pop fixed z-40`} style={{ left: 72, top: railTop + 236 + 12 }}>
             {COLORS.map((c) => (
               <button
                 key={c.value}
