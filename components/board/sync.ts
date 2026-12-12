@@ -56,7 +56,7 @@ export type BoardMsg = (
   // `held` (with `hid`, naming this ask): a fingerprint of every stroke the asker holds, in
   // order; the answer is then a "setr". An older tab ignores both and sends the whole board.
   | { t: "hello"; have?: Have; q?: number; held?: string[]; hid?: string }
-  | { t: "rev"; n: number; last: string; d?: string; d2?: string; p?: BoardPage; v?: View; vg?: number; vb?: 0 | 1 } // heartbeat: item count, newest stroke, a fingerprint (`d2`: one that also knows where each thing is; older tabs ignore it), the page and the view (`vg`/`vb`: the view's gesture key), so the other side can self-check
+  | { t: "rev"; at?: number; n: number; last: string; d?: string; d2?: string; p?: BoardPage; v?: View; vg?: number; vb?: 0 | 1 } // heartbeat: item count, newest stroke, a fingerprint (`d2`: one that also knows where each thing is; older tabs ignore it), the page and the view (`vg`/`vb`: the view's gesture key), so the other side can self-check
 ) & { pg?: string };
 
 /**
@@ -199,6 +199,18 @@ export function viewerRoom(room: string): string {
 export interface BoardLink {
   send: (m: BoardMsg) => void;
   close: () => void;
+  /** Use the Cloudflare relay (true) or only the Supabase link (false). Remembered on this device. */
+  setRelay?: (on: boolean) => void;
+}
+
+/** This device's choice of live link (the switch in the board's paper menu). */
+const RELAY_PREF = "ht-board-relay";
+export function relayChosen(): boolean {
+  try {
+    return localStorage.getItem(RELAY_PREF) !== "off";
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -571,10 +583,34 @@ export function connectBoard(
     for (const k of seen.old) if (k !== presenceKey && !seen.cloud.includes(k)) return false;
     return true;
   };
-  const out = sender((p) => (viaCloud() ? cloud : old)?.send(p), anyUp);
+  // Which way messages go. Off the relay at once when it can't carry them; back onto it only after
+  // it has been fit to for 3 seconds, so the two ways are never taken by turns (12 Dec 2026: messages
+  // taking two ways arrive out of order, and the laptop's view jumped about).
+  let using: "cloud" | "old" = "old";
+  let fitSince = 0;
+  const route = (): Pipe | null => {
+    if (!viaCloud()) {
+      fitSince = 0;
+      if (using === "cloud") {
+        using = "old";
+        count("_to_supabase", "");
+      }
+      return old;
+    }
+    if (using === "cloud") return cloud;
+    const now = Date.now();
+    if (!fitSince) fitSince = now;
+    if (now - fitSince >= 3000 || !old?.up()) {
+      using = "cloud";
+      count("_to_cloudflare", "");
+      return cloud;
+    }
+    return old;
+  };
+  const out = sender((p) => route()?.send(p), anyUp);
   /** Tell the others, on the older link, whether this device has the relay. */
   const tell = () => {
-    if (cloud && old?.up()) old.send({ t: "via", k: presenceKey, c: cloud.up() ? 1 : 0 } as unknown as Raw);
+    if (cloudUrl && old?.up()) old.send({ t: "via", k: presenceKey, c: cloud?.up() ? 1 : 0 } as unknown as Raw);
   };
   const people = () => {
     const keys = new Set([...seen.old, ...seen.cloud]);
@@ -636,13 +672,32 @@ export function connectBoard(
       seen[which] = keys;
       if (which === "old" && prunes) for (const k of offCloud) if (!keys.includes(k)) offCloud.delete(k);
       // Someone new on the older link: they need to know if this device is without the relay.
-      if (fresh && cloud && !cloud.up()) tell();
+      if (fresh && cloudUrl && !cloud?.up()) tell();
       people();
     },
   });
 
   old = url && key ? supabasePipe(url, key, room, role, presenceKey, events("old")) : tabPipe(room, role, events("old"));
-  if (cloudUrl && typeof WebSocket !== "undefined") cloud = cloudPipe(cloudUrl, room, presenceKey, events("cloud"));
+  const startCloud = () => {
+    if (!cloud && cloudUrl && typeof WebSocket !== "undefined") cloud = cloudPipe(cloudUrl, room, presenceKey, events("cloud"));
+  };
+  if (relayChosen()) startCloud();
+  /** The switch in the board: the relay on or off on this device (the other device follows by itself). */
+  const setRelay = (on: boolean) => {
+    try {
+      localStorage.setItem(RELAY_PREF, on ? "on" : "off");
+    } catch {}
+    if (closed) return;
+    if (on) return startCloud();
+    if (!cloud) return;
+    cloud.close();
+    cloud = null;
+    seen.cloud = [];
+    tell();
+    people();
+    // Anything that was on its way over the relay just now is put right, as after any dropped link.
+    meet();
+  };
 
   // Coming back to the tab (laptop woke up): make sure we're still in sync.
   const onVisible = () => {
@@ -654,6 +709,7 @@ export function connectBoard(
 
   return {
     send: out.send,
+    setRelay,
     close: () => {
       closed = true;
       out.close();

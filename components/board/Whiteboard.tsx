@@ -71,7 +71,7 @@ import {
   xformImage,
   xformStroke,
 } from "@/components/board/engine";
-import { boardDigest, connectBoard, imageSig, Ledger, strokeHash, strokeSig, type BoardLink, type BoardMsg, type Have, type HelloWhy } from "@/components/board/sync";
+import { boardDigest, connectBoard, imageSig, Ledger, relayChosen, strokeHash, strokeSig, type BoardLink, type BoardMsg, type Have, type HelloWhy } from "@/components/board/sync";
 import { deleteBoard, loadBoard, loadIndex, saveBoard, saveIndex, type BoardPage } from "@/components/board/storage";
 import { useDatabase } from "@/lib/data/store";
 import { LEVEL_LABEL, classBoardPages, classPageId, liveSlotsOn, pkDate, slotKey } from "@/lib/timetable";
@@ -1863,7 +1863,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           const k = boardMarks();
           const { w, h } = screen.current;
           // The view goes too: a "view" message that got lost is put right within two seconds.
-          send({ t: "rev", n: k.n, last: strokes.current[strokes.current.length - 1]?.id ?? "", d: k.d, d2: k.d2, p: pageRef.current, ...(w && h ? { v: sharedView(w, h), vg: viewKey.current.g, vb: viewKey.current.by } : {}) });
+          send({ t: "rev", at: Math.round((performance.timeOrigin + performance.now()) * 10) / 10, n: k.n, last: strokes.current[strokes.current.length - 1]?.id ?? "", d: k.d, d2: k.d2, p: pageRef.current, ...(w && h ? { v: sharedView(w, h), vg: viewKey.current.g, vb: viewKey.current.by } : {}) });
         }, 2000)
       : undefined;
     return () => {
@@ -2026,6 +2026,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     running: false,
     R: null as View | null,
     lastRecv: 0,
+    newAt: 0,
   });
   const stopFollowing = () => {
     const F = fol.current;
@@ -2059,15 +2060,20 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       F.buf = [];
       F.key = key;
       F.prevAt = 0;
+      F.newAt = 0;
     }
+    // A view older than one already here (it came the slower way): it still takes its place in the
+    // path, but it is not taken as where the tablet is now.
+    const stale = at !== undefined && at < F.newAt;
+    if (at !== undefined && !stale) F.newAt = at;
     // (The laptop: also where pictures added there are placed.)
-    teacherView.current = v;
+    if (!stale) teacherView.current = v;
     if (awayRef.current) {
       awayRef.current = false;
       setAway(false);
     }
     const smp: ViewSample = { at: at ?? recv, cx: v.x + v.w / 2, cy: v.y + v.h / 2, lw: Math.log(Math.max(1e-6, v.w)), asp: v.h / Math.max(1e-6, v.w), end };
-    F.R = v;
+    if (!stale) F.R = v;
     F.lastRecv = recv;
     F.ts = at !== undefined;
     if (F.ts) {
@@ -2585,7 +2591,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
             // (A key naming this device that it doesn't hold: it led before it was reloaded. It
             // follows the tablet's view from here; either hand moving next takes the lead as usual.)
             if (newer > 0) viewKey.current = { g: rk.g, by: rk.by === myBy ? ((1 - myBy) as 0 | 1) : (rk.by as 0 | 1) };
-            pushSample(m.v, undefined, true, `${rk.g}|${rk.by}`);
+            // (With the tablet's own clock, so it takes its proper place among the "view" messages. Without
+            // it, this one was timed by this laptop's clock: it could sit ahead of the tablet's next moves,
+            // and the view went back to it a moment later, then on again: 12 Dec 2026.)
+            pushSample(m.v, m.at, true, `${rk.g}|${rk.by}`);
           }
           const mk = boardMarks();
           // (A tablet that sends `d2` is checked against where things are, too; an older one as before.)
@@ -5702,6 +5711,17 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   }, [pagesOpen]);
   // The paper menu: a tap or click anywhere outside it closes it, and never draws on the board.
   const [paperOpen, setPaperOpen] = useState(false);
+  // The live link this device uses (the Cloudflare relay, or Supabase only): its switch is in the paper menu.
+  const [relayOn, setRelayOn] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setRelayOn(relayChosen()), 0);
+    return () => clearTimeout(t);
+  }, []);
+  const pickRelay = (on: boolean) => {
+    setRelayOn(on);
+    link.current?.setRelay?.(on);
+    flashRef.current(on ? "Live link: Cloudflare." : "Live link: Supabase.");
+  };
   useEffect(() => {
     if (!paperOpen) return;
     const down = (e: PointerEvent) => {
@@ -6696,6 +6716,16 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                   </button>
                   <button type="button" role="menuitemradio" aria-checked={dark} data-v="dark" onClick={onPickTone} className={`${PRESS} h-9 rounded-[10px] text-[13px] font-semibold ${dark ? `${PANEL}` : "text-[color:var(--bd-fg-2)] hover:text-[color:var(--bd-fg)]"}`}>
                     Dark board
+                  </button>
+                </div>
+                {/* The live link: the Cloudflare relay, or Supabase only if the relay misbehaves in a class. */}
+                <p className="mt-2 px-1 text-[11px] font-semibold text-[color:var(--bd-fg-2)]">Live link</p>
+                <div className="mt-1 grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--bd-on)] p-1" role="group" aria-label="Live link">
+                  <button type="button" role="menuitemradio" aria-checked={relayOn} onClick={() => pickRelay(true)} className={`${PRESS} h-9 rounded-[10px] text-[13px] font-semibold ${relayOn ? `${PANEL}` : "text-[color:var(--bd-fg-2)] hover:text-[color:var(--bd-fg)]"}`}>
+                    Cloudflare
+                  </button>
+                  <button type="button" role="menuitemradio" aria-checked={!relayOn} onClick={() => pickRelay(false)} className={`${PRESS} h-9 rounded-[10px] text-[13px] font-semibold ${!relayOn ? `${PANEL}` : "text-[color:var(--bd-fg-2)] hover:text-[color:var(--bd-fg)]"}`}>
+                    Supabase
                   </button>
                 </div>
               </div>
