@@ -24,6 +24,12 @@ export type BoardMsg = (
   | { t: "add"; s: Stroke; q?: number }
   | { t: "del"; ids: string[]; q?: number }
   | { t: "set"; strokes: Stroke[]; images?: BoardImage[]; q?: number } // full board (join, repair)
+  // The full board for a device that said what it holds ("hello" with `held`): each stroke it
+  // already has goes as [where it is in that list, how many in a row] instead of the stroke
+  // itself, so a long class costs a few kilobytes, not megabytes. `hid`: which ask this answers.
+  // The asker puts the whole board back together and takes it as a "set". Older tabs ignore it.
+  | { t: "setr"; strokes: Array<Stroke | [number, number]>; images?: BoardImage[]; q?: number; hid: string }
+  | { t: "ready" } // the tablet has opened a page and read its board: the laptop asks for it now
   | { t: "img"; m: BoardImage; q?: number } // picture added, moved or resized
   | { t: "imgdel"; ids: string[]; q?: number }
   | { t: "clear"; q?: number } // everything off the board
@@ -47,7 +53,9 @@ export type BoardMsg = (
   // Asking for the board. `have`: what the asker already holds, so only the difference comes back
   // (an older tab ignores it and sends the whole board). `q`: the asker's count, so a device opened
   // fresh catches up with it before it answers.
-  | { t: "hello"; have?: Have; q?: number }
+  // `held` (with `hid`, naming this ask): a fingerprint of every stroke the asker holds, in
+  // order; the answer is then a "setr". An older tab ignores both and sends the whole board.
+  | { t: "hello"; have?: Have; q?: number; held?: string[]; hid?: string }
   | { t: "rev"; n: number; last: string; d?: string; d2?: string; p?: BoardPage; v?: View; vg?: number; vb?: 0 | 1 } // heartbeat: item count, newest stroke, a fingerprint (`d2`: one that also knows where each thing is; older tabs ignore it), the page and the view (`vg`/`vb`: the view's gesture key), so the other side can self-check
 ) & { pg?: string };
 
@@ -64,6 +72,26 @@ const fnv = (str: string) => {
 };
 /** One stroke's fingerprint (from its packed copy, which both sides hold): the same things boardDigest looks at. */
 export const strokeSig = (s: Stroke) => fnv(`${s.kind}|${s.pts.length}|${s.text ?? ""}|${s.color}${s.pts.length ? `|${Math.round(s.pts[0][0])}|${Math.round(s.pts[0][1])}` : ""}`);
+/**
+ * A stroke's whole fingerprint (everything about it, from its packed copy): two devices that
+ * agree on it hold the very same stroke. Worked out once per stroke and remembered.
+ */
+const hashes = new WeakMap<Stroke, string>();
+export function strokeHash(s: Stroke): string {
+  let h = hashes.get(s);
+  if (h) return h;
+  const str = JSON.stringify(s);
+  let a = 2166136261;
+  let b = 0x9e3779b9;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = Math.imul(b ^ c, 2246822519) + i;
+  }
+  h = `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+  hashes.set(s, h);
+  return h;
+}
 export const imageSig = (m: BoardImage) => fnv(`${Math.round(m.x)}|${Math.round(m.y)}|${Math.round(m.w)}`);
 
 /**
@@ -182,6 +210,7 @@ const PIECE = 60_000;
 type Piece = { t: "part"; id: string; i: number; n: number; s: string };
 function pieces(m: BoardMsg): Array<BoardMsg | Piece> {
   const text = JSON.stringify(m);
+  count(m.t, text);
   if (text.length <= PIECE) return [m];
   const id = Math.random().toString(36).slice(2, 10);
   const n = Math.ceil(text.length / PIECE);
@@ -228,6 +257,18 @@ const PER_PACE = 2;
  * about 20 pieces a second, with the pen's small messages passing between them, and previews are
  * simply left out while the link is down instead of each becoming its own web request.
  */
+/**
+ * How much this device has sent since the page opened, by kind of message (for checking data use:
+ * `__htBoardSent` in the browser console). Counting only; nothing is sent anywhere.
+ */
+const sent: Record<string, { n: number; bytes: number }> = {};
+function count(t: string, text: string) {
+  const c = (sent[t] ??= { n: 0, bytes: 0 });
+  c.n++;
+  c.bytes += text.length;
+  if (typeof window !== "undefined") (window as unknown as { __htBoardSent?: typeof sent }).__htBoardSent = sent;
+}
+
 function sender(raw: (p: BoardMsg | Piece) => void, ready: () => boolean) {
   let line: Array<{ p: BoardMsg | Piece; set: boolean }> = [];
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -253,8 +294,9 @@ function sender(raw: (p: BoardMsg | Piece) => void, ready: () => boolean) {
         return;
       }
       // A newer full board replaces one still waiting to go.
-      if (m.t === "set") line = line.filter((x) => !x.set);
-      for (const p of ps) line.push({ p, set: m.t === "set" });
+      const whole = m.t === "set" || m.t === "setr";
+      if (whole) line = line.filter((x) => !x.set);
+      for (const p of ps) line.push({ p, set: whole });
       if (!timer) {
         last = Date.now();
         timer = setInterval(feed, PACE_MS);

@@ -71,7 +71,7 @@ import {
   xformImage,
   xformStroke,
 } from "@/components/board/engine";
-import { boardDigest, connectBoard, imageSig, Ledger, strokeSig, type BoardLink, type BoardMsg, type Have, type HelloWhy } from "@/components/board/sync";
+import { boardDigest, connectBoard, imageSig, Ledger, strokeHash, strokeSig, type BoardLink, type BoardMsg, type Have, type HelloWhy } from "@/components/board/sync";
 import { deleteBoard, loadBoard, loadIndex, saveBoard, saveIndex, type BoardPage } from "@/components/board/storage";
 import { useDatabase } from "@/lib/data/store";
 import { LEVEL_LABEL, classBoardPages, classPageId, liveSlotsOn, pkDate, slotKey } from "@/lib/timetable";
@@ -124,7 +124,7 @@ const AUTO_ROOM = false;
 /** Drawing a little ahead of the pen with the tablet's guessed points. Off: it made the ink tip blink. */
 const PREDICT_AHEAD = false;
 /** Messages that change a page's board (tagged with that page). */
-const PAGE_CHANGES = new Set<BoardMsg["t"]>(["add", "del", "img", "imgdel", "clear", "set", "live", "xf"]);
+const PAGE_CHANGES = new Set<BoardMsg["t"]>(["add", "del", "img", "imgdel", "clear", "set", "setr", "live", "xf"]);
 /** Every change says which page it's for (see BoardMsg.pg). */
 function tagPage(m: BoardMsg, pg: string): BoardMsg {
   if (m.t === "batch") return { ...m, ms: m.ms.map((x) => tagPage(x, pg)) };
@@ -952,6 +952,7 @@ function stampMsg(ledger: Ledger, m: BoardMsg): BoardMsg {
       return { ...m, q };
     }
     case "set":
+    case "setr":
       return { ...m, q: ledger.stamp() };
     case "batch":
       return { t: "batch", ms: m.ms.map((x) => stampMsg(ledger, x)) };
@@ -1659,6 +1660,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const liveSeq = useRef({ id: "", k: 0 });
   // Set below (it reads the board): the "hello" for joining, rejoining and coming back to the tab.
   const helloRef = useRef<(why: HelloWhy) => BoardMsg | null>(() => ({ t: "hello" }));
+  // The strokes this device listed in its last ask for the board (see askBoard), to put the answer together from.
+  const heldCopy = useRef<{ hid: string; list: Stroke[] } | null>(null);
   // The last view heard from the other device (the laptop also places new pictures there).
   const teacherView = useRef<View | null>(null);
   // Who leads the view (see "the view, both ways" further down): the key of the gesture that leads,
@@ -2409,10 +2412,57 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     if (again) link.current?.send(again);
     link.current?.send({ t: "hello", q: ledger.now(), have: haveNow(keep) });
   };
+  /**
+   * Asking for the whole board without having it all sent (12 Dec 2026: a full page went whole, a
+   * megabyte or more, on every page opened and every time either device loaded). This device lists
+   * a fingerprint of each stroke it holds, on screen or in its own saved copy of the page, and the
+   * answer carries only the strokes it lacks. Holding nothing: a plain ask, the whole board.
+   */
+  const askBoard = () => {
+    const hid = Math.random().toString(36).slice(2, 10);
+    const go = (list: Stroke[]) => {
+      if (!list.length) {
+        heldCopy.current = null;
+        link.current?.send({ t: "hello", q: ledger.now() });
+        return;
+      }
+      heldCopy.current = { hid, list };
+      link.current?.send({ t: "hello", q: ledger.now(), hid, held: list.map(strokeHash) });
+    };
+    if (strokes.current.length) return go(strokes.current.map(packOnce));
+    void loadBoard(keyFor(pageRef.current.id)).then(
+      (saved) => go((saved?.strokes ?? []).map(packOnce)),
+      () => go([]),
+    );
+  };
+  /** The whole board for a device that listed what it holds: those strokes go by their place in its list. */
+  const compact = (held: string[], hid: string): BoardMsg => {
+    const at = new Map<string, number>();
+    held.forEach((h, i) => at.set(h, i));
+    const out: Array<Stroke | [number, number]> = [];
+    let hit = 0;
+    for (const x of strokes.current) {
+      const s = packOnce(x);
+      const i = at.get(strokeHash(s));
+      if (i === undefined) {
+        out.push(s);
+        continue;
+      }
+      hit++;
+      const last = out[out.length - 1];
+      if (Array.isArray(last) && last[0] + last[1] === i) last[1]++;
+      else out.push([i, 1]);
+    }
+    if (!hit) return fullBoard();
+    return { t: "setr", hid, strokes: out, images: images.current.filter((m) => !m.url.startsWith("blob:")) };
+  };
   useEffect(() => {
     helloRef.current = (why) => {
-      // Joining: the whole board, as always.
-      if (why === "join") return { t: "hello", q: ledger.now() };
+      // Joining: the whole board, as always, but only what this device lacks is sent (see askBoard).
+      if (why === "join") {
+        askBoard();
+        return null;
+      }
       if (!lead) {
         // The laptop, back after a dropped link or on this tab again: the tablet's next heartbeat
         // (within two seconds) says whether anything was missed. Usually nothing was, and nothing
@@ -2429,20 +2479,49 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // Messages from the other device. Every change is checked against the ledger first, so one that
   // arrives late, twice or out of order can never undo something newer.
   useEffect(() => {
-    onRemote.current = (m: BoardMsg) => {
+    onRemote.current = (m0: BoardMsg) => {
+      let m = m0;
       if (!lead) tabletHeardAt.current = Date.now(); // the tablet is on: it picks the page
       // Its number is heard first, even on a change for another page: a tablet opened fresh counts
       // from zero, and until it had heard the laptop's count the laptop refused all it wrote.
       ledger.hear((m as { q?: number }).q);
       // A change meant for another page (sent just as the page changed) is left out.
       if (m.pg && m.pg !== pageRef.current.id) return;
+      if (m.t === "setr") {
+        // The answer to this device's ask (see askBoard): the whole board, put together from the
+        // strokes sent and the ones it listed. From here it is a full board like any other.
+        const H = heldCopy.current;
+        if (!H || H.hid !== m.hid) return; // for an earlier ask: the answer to the newest one follows
+        heldCopy.current = null;
+        const all: Stroke[] = [];
+        let whole = true;
+        for (const x of m.strokes) {
+          if (!Array.isArray(x)) all.push(x);
+          else
+            for (let k = 0; k < x[1]; k++) {
+              const s = H.list[x[0] + k];
+              if (s) all.push(s);
+              else whole = false;
+            }
+        }
+        if (!whole) {
+          // Something in it could not be found here: ask plainly, the whole board comes.
+          link.current?.send({ t: "hello", q: ledger.now() });
+          return;
+        }
+        m = { t: "set", strokes: all, images: m.images, q: m.q, pg: m.pg };
+      }
       switch (m.t) {
+        case "ready":
+          // The tablet opened a page and has its board: ask for it (only what this device lacks comes).
+          if (!lead) askBoard();
+          return;
         case "hello": {
           // The other device asked for the board: answer it on this channel only (page first).
           if (lead) link.current?.send({ t: "page", p: pageRef.current });
           if (lead) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current });
           // It said what it holds: only the difference goes (null: too far apart, the whole board).
-          const part = m.have ? difference(m.have) : null;
+          const part = m.held && m.hid ? compact(m.held, m.hid) : m.have ? difference(m.have) : null;
           if (part !== "same") link.current?.send(tagPage(stampMsg(ledger, part ?? fullBoard()), pageRef.current.id));
           // And the view, from whichever device leads it.
           if (owning() && (lead || peerTwoWay.current)) sendViewNow(true);
@@ -2492,7 +2571,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           // Missed a page change: catch up (the board follows in the reply to "hello").
           if (m.p && m.p.id !== pageRef.current.id) {
             openPageRef.current(m.p, false);
-            link.current?.send({ t: "hello" });
+            askBoard();
             return;
           }
           // A "view" message that got lost: the heartbeat carries the view (and its key), so this screen
@@ -2529,7 +2608,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
             // that: the tablet's whole board, and then less and less often, so two boards that will
             // not agree can never flood the link with full boards (which froze the pen and the view).
             if (R.fails === 0) askDifference();
-            else link.current?.send({ t: "hello", q: ledger.now() });
+            else askBoard();
             R.gate = now + (R.fails === 0 ? 3000 : Math.min(60_000, 8000 * 2 ** (R.fails - 1)));
             R.fails++;
           }
@@ -5585,7 +5664,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         strokes.current = [...saved.strokes, ...strokes.current.filter((x) => !hasS.has(x.id))];
         images.current = [...saved.images, ...images.current.filter((x) => !hasI.has(x.id))];
       }
-      if (lead) send(fullBoard());
+      // (The whole page used to be sent here, every time a page opened. Now the laptop is told the
+      // page is ready and asks for what it lacks: see askBoard.)
+      if (lead) link.current?.send({ t: "ready", pg: p.id });
       // Anything that arrived while it loaded is saved with it.
       if (strokes.current.length || images.current.length) persist();
       requestDraw();
