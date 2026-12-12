@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "@/lib/landing";
 import { cn } from "@/lib/cn";
-import { canFallBack, paperImgSrc } from "@/lib/paper-files";
+import { canFallBack, directPaperPdf, paperImgSrc } from "@/lib/paper-files";
 import { MarkPanel, type MarkLost, type MarkQuestion } from "./MarkPanel";
 import { addRecent, markDone, recordAnswers, unmarkDone, useNight, useProgress } from "./progress";
 import { ShareScore } from "./Bits";
@@ -156,7 +156,7 @@ function Pages({ doc, zoom, night, onPage }: { doc: ViewDoc; zoom: number; night
           <PdfView url={doc.pdf} onFail={() => setPdfFailed(true)} />
         </div>
       );
-    return <iframe src={doc.pdf} title={doc.label} className="h-full min-h-[70dvh] w-full rounded-[8px] bg-white" />;
+    return <iframe src={directPaperPdf(doc.pdf)} title={doc.label} className="h-full min-h-[70dvh] w-full rounded-[8px] bg-white" />;
   }
   return (
     <ol ref={box} className="mx-auto space-y-4" style={{ width: `${zoom * 100}%`, maxWidth: zoom * 860 }} aria-label={doc.label}>
@@ -694,7 +694,7 @@ export function PaperView({
                     <Icon d={I.print} />
                     <Name>Print</Name>
                   </button>
-                  <a href={current.pdf} download className={cn(iconBtn, named, "inline-flex")} aria-label={`Download ${current.label} PDF`} title="Download PDF">
+                  <a href={directPaperPdf(current.pdf)} target="_blank" rel="noopener nofollow" className={cn(iconBtn, named, "inline-flex")} aria-label={`Download ${current.label} PDF`} title="Download PDF">
                     <Icon d={I.download} />
                     <Name>Download</Name>
                   </a>
@@ -795,7 +795,7 @@ export function PaperView({
                   <section>
                     <h3 className="text-xs font-semibold text-faint">Where marks were lost</h3>
                     <p className="mt-1 text-muted-foreground">The examiner report says what students did well and where they dropped marks in this series.</p>
-                    <a href={report} target="_blank" rel="noopener" className="mt-2 inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+                    <a href={directPaperPdf(report)} target="_blank" rel="noopener nofollow" className="mt-2 inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                       Read the examiner report
                     </a>
                   </section>

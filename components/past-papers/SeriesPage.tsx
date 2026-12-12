@@ -25,6 +25,7 @@ import { reportHref, reportPublished } from "@/lib/examiner-reports";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { seriesData, seriesFor } from "@/lib/series";
 import { paperNumberHref } from "@/lib/paper-number";
+import { directPaperPdf } from "@/lib/paper-files";
 
 const time = (m: number) => (m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m >= 120 ? "s" : ""}${m % 60 ? ` ${m % 60} minutes` : ""}`);
 const SHORT: Record<PaperSession["s"], string> = { m: "Feb/March", s: "May/June", w: "Oct/Nov" };
@@ -233,7 +234,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
                 </Link>
               )}
               {gt && (
-                <a href={gt} target="_blank" rel="noopener" className={quiet}>
+                <a href={directPaperPdf(gt)} target="_blank" rel="noopener nofollow" className={quiet}>
                   Cambridge&apos;s threshold document (PDF)
                 </a>
               )}
@@ -259,7 +260,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
                 Every mistake, paper by paper
               </Link>
               {er && (
-                <a href={er} target="_blank" rel="noopener" className={quiet}>
+                <a href={directPaperPdf(er)} target="_blank" rel="noopener nofollow" className={quiet}>
                   Cambridge&apos;s full report (PDF)
                 </a>
               )}
@@ -304,7 +305,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
 
         {!d.report && er && (
           <p className="mt-10 text-base">
-            <a href={er} target="_blank" rel="noopener" className={quiet}>
+            <a href={directPaperPdf(er)} target="_blank" rel="noopener nofollow" className={quiet}>
               {s.code} {label} examiner report (PDF)
             </a>
           </p>

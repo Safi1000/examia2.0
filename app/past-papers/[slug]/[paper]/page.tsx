@@ -42,6 +42,7 @@ import { paperNumberBySlug, paperNumberDescription, paperNumberHref, paperNumber
 import { StagePage } from "@/components/past-papers/StagePage";
 import { STAGES, hasStages, stageBySlug, stageDescription, stageHref, stageName, stageOfPaper, stageTitle } from "@/lib/stage";
 import { hasTopical } from "@/lib/topical";
+import { directPaperPdf } from "@/lib/paper-files";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -238,12 +239,12 @@ export default async function PaperPage({ params }: Props) {
                 {(f.er || f.gt) && (
                   <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
                     {f.er && (
-                      <a href={f.er} target="_blank" rel="noopener" className={quiet}>
+                      <a href={directPaperPdf(f.er)} target="_blank" rel="noopener nofollow" className={quiet}>
                         Examiner report
                       </a>
                     )}
                     {f.gt && (
-                      <a href={f.gt} target="_blank" rel="noopener" className={quiet}>
+                      <a href={directPaperPdf(f.gt)} target="_blank" rel="noopener nofollow" className={quiet}>
                         Full threshold table
                       </a>
                     )}

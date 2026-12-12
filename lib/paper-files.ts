@@ -27,5 +27,13 @@ export const directPaperImg = (url: string) => (url.startsWith(SITE_PREFIX) ? `$
  */
 export const paperImgSrc = (url: string, tries: number) => (tries === 0 ? directPaperImg(url) : `${url}?retry=${tries}`);
 
+/**
+ * A paper PDF ("/papers/pdf/9708_s23_qp_12.pdf") as its direct storage address, for links and
+ * frames that only open the file. Anything else (and null) is returned untouched. Code that reads
+ * the file's bytes (pdf.js) keeps the site's own address: storage sends no cross-origin permission.
+ */
+export const directPaperPdf = <T extends string | null>(url: T): T =>
+  (url && url.startsWith("/papers/pdf/") ? `${PAPER_FILES}${url.slice("/papers".length)}` : url) as T;
+
 /** True when a failed first try should quietly fall back before showing "didn't load". */
 export const canFallBack = (url: string, tries: number) => tries === 0 && url.startsWith(SITE_PREFIX);

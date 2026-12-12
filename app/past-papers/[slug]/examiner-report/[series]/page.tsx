@@ -26,6 +26,7 @@ import {
   reportTitle,
   reportsFor,
 } from "@/lib/examiner-reports";
+import { directPaperPdf } from "@/lib/paper-files";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -262,7 +263,7 @@ export default async function ExaminerReportPage({ params }: Props) {
               <>
                 {" "}
                 Read the{" "}
-                <a href={pdf} target="_blank" rel="noopener" className={link}>
+                <a href={directPaperPdf(pdf)} target="_blank" rel="noopener nofollow" className={link}>
                   full Cambridge report
                 </a>{" "}
                 for the complete detail.

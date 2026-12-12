@@ -63,9 +63,10 @@ export async function POST(req: NextRequest) {
   return NextResponse.json(
     {
       url: signViewUrl(fileUrl as string, (note.file_name as string) ?? "note", owner),
-      // A PDF's bytes come straight from Cloudinary, so they don't use up
-      // Vercel's 10 GB a month. `url` stays as the fallback (and for older app versions).
-      ...(fileType.toLowerCase().includes("pdf") ? { direct: cloudinaryDirectUrl(fileUrl as string) ?? undefined } : {}),
+      // PDFs and pictures come straight from Cloudinary, so they don't use up
+      // Vercel's monthly transfer. `url` stays as the fallback (and for older app versions).
+      // Word and PowerPoint stay on `url`: Microsoft's viewer needs a link it can name the file from.
+      ...(/pdf|^image\//i.test(fileType) ? { direct: cloudinaryDirectUrl(fileUrl as string) ?? undefined } : {}),
       fileType: note.file_type ?? "application/octet-stream",
       fileName: (note.file_name as string) ?? "",
     },

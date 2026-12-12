@@ -433,7 +433,15 @@ export function NoteViewer({
           </div>
         ) : isImage ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={state.url} alt={title} className="max-h-full max-w-full rounded-field" />
+          <img
+            src={state.direct ?? state.url}
+            alt={title}
+            className="max-h-full max-w-full rounded-field"
+            // Straight from storage first; the site's own link if that fails.
+            onError={(e) => {
+              if (state.direct && e.currentTarget.src !== new URL(state.url, location.href).href) e.currentTarget.src = state.url;
+            }}
+          />
         ) : (
           <iframe src={state.url} title={title} className="h-full w-full rounded-field border border-hairline bg-surface" />
         )}

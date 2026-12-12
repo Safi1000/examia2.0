@@ -11,6 +11,7 @@ import {
   type PaperSession,
   type PastPaperSyllabus,
 } from "@/lib/past-papers";
+import { directPaperPdf } from "@/lib/paper-files";
 import { THRESHOLD_PAGES, sessionsOf, type Session } from "@/lib/threshold-pages";
 
 /*
@@ -162,8 +163,8 @@ export function SessionFiles({ s, all, p }: { s: PastPaperSyllabus; all: Paper[]
   const report = EXAMINER_REPORTS.find((r) => r.code === s.code && r.series === k);
   const tp = THRESHOLD_PAGES.find((t) => t.code === s.code && t.syllabuses.some((x) => sessionsOf(x).includes(thresholdSession(p.session))));
   const extras = [
-    report ? { href: reportHref(report), label: "Examiner report", internal: true } : f.er ? { href: f.er, label: "Examiner report (PDF)", internal: false } : null,
-    tp ? { href: `/grade-thresholds/${tp.slug}`, label: "Grade thresholds", internal: true } : f.gt ? { href: f.gt, label: "Grade thresholds (PDF)", internal: false } : null,
+    report ? { href: reportHref(report), label: "Examiner report", internal: true } : f.er ? { href: directPaperPdf(f.er), label: "Examiner report (PDF)", internal: false } : null,
+    tp ? { href: `/grade-thresholds/${tp.slug}`, label: "Grade thresholds", internal: true } : f.gt ? { href: directPaperPdf(f.gt), label: "Grade thresholds (PDF)", internal: false } : null,
   ].filter((x) => !!x);
   const count = papers.reduce((n, o) => n + 1 + (o.ms ? 1 : 0) + (o.insert ? 1 : 0), 0) + extras.length;
   const fileLink =

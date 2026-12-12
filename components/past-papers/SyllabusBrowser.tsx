@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useProgress } from "./progress";
+import { directPaperPdf } from "@/lib/paper-files";
 
 export interface BrowserPaper {
   key: string;
@@ -131,12 +132,12 @@ export function SyllabusBrowser({ series, papers }: { series: BrowserSeries[]; p
               </h2>
               <p className="-ml-3 flex gap-1 text-sm sm:-mr-3 sm:ml-0">
                 {s.er && (
-                  <a href={s.er} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-full px-3 font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground">
+                  <a href={directPaperPdf(s.er)} target="_blank" rel="noopener nofollow" className="inline-flex min-h-11 items-center rounded-full px-3 font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground">
                     Examiner report
                   </a>
                 )}
                 {s.gt && (
-                  <a href={s.gt} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-full px-3 font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground">
+                  <a href={directPaperPdf(s.gt)} target="_blank" rel="noopener nofollow" className="inline-flex min-h-11 items-center rounded-full px-3 font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground">
                     Grade thresholds
                   </a>
                 )}
