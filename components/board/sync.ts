@@ -324,61 +324,60 @@ export interface BoardLinkOptions {
   hello?: (why: HelloWhy) => BoardMsg | null;
 }
 
-export function connectBoard(
-  room: string,
-  role: "teacher" | "viewer",
-  onMsg: (m: BoardMsg) => void,
-  /** viewers watching, and how many OTHER teacher devices (tablet or laptop) are here. */
-  onPeople?: (viewers: number, teachers: number) => void,
-  { askOnJoin = role === "viewer", beforeRejoin, hello = () => ({ t: "hello" }) }: BoardLinkOptions = {},
-): BoardLink {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const receive = assembler(onMsg);
+/** One way for messages to travel between the devices in a room. */
+type Raw = BoardMsg | Piece;
+interface Pipe {
+  send: (p: Raw) => void;
+  up: () => boolean;
+  close: () => void;
+}
+interface PipeEvents {
+  onMsg: (p: Raw) => void;
+  /** It can carry messages now (first time, or back after a drop). */
+  onUp: () => void;
+  /** It was carrying messages and has stopped. */
+  onDown: () => void;
+  /** Who it can see in the room (presence keys, this device included). */
+  onKeys: (keys: string[]) => void;
+}
 
-  if (!url || !key) {
-    // (Local preview: the same pieces and pacing as the live link, over the browser's own channel.)
-    const bc = new BroadcastChannel(`ht-board-${room}`);
-    bc.onmessage = (e) => receive(e.data as BoardMsg | Piece);
-    onPeople?.(0, role === "viewer" ? 1 : 0);
-    let open = true;
-    const out = sender((p) => open && bc.postMessage(p), () => open);
-    if (askOnJoin)
-      setTimeout(() => {
-        const m = hello("join");
-        if (m) out.send(m);
-      }, 0);
-    return {
-      send: out.send,
-      close: () => {
-        open = false;
-        out.close();
-        bc.close();
-      },
-    };
-  }
+/** Local preview (no Supabase keys): the browser's own channel between tabs on one computer. */
+function tabPipe(room: string, role: "teacher" | "viewer", ev: PipeEvents): Pipe {
+  const bc = new BroadcastChannel(`ht-board-${room}`);
+  let open = true;
+  bc.onmessage = (e) => ev.onMsg(e.data as Raw);
+  setTimeout(() => {
+    if (!open) return;
+    ev.onKeys(role === "viewer" ? ["teacher-preview"] : []);
+    ev.onUp();
+  }, 0);
+  return {
+    send: (p) => void (open && bc.postMessage(p)),
+    up: () => open,
+    close: () => {
+      open = false;
+      bc.close();
+    },
+  };
+}
 
+/** Supabase Realtime "broadcast": the link the board has always used. */
+function supabasePipe(url: string, key: string, room: string, role: "teacher" | "viewer", presenceKey: string, ev: PipeEvents): Pipe {
   // The default lets a client send only 10 messages a second, and drawing sends more:
   // the ones over the limit were dropped, and a dropped "remove" left a doubled line.
   const sb = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     realtime: { params: { eventsPerSecond: 100 } },
   });
-  const presenceKey = `${role}-${Math.random().toString(36).slice(2, 8)}`;
   let ch: RealtimeChannel | null = null;
   let closed = false;
   let retry: ReturnType<typeof setTimeout> | null = null;
-  let joinedOnce = false;
   // How long to wait before joining again: longer each time it fails in a row (a link that keeps
   // dropping is not hammered), back to the start once it has held for a while.
   let wait = 1500;
   let steady: ReturnType<typeof setTimeout> | null = null;
   // Channels taken down on purpose: their closing must not start another rejoin.
   const dead = new WeakSet<RealtimeChannel>();
-  const out = sender(
-    (p) => void ch?.send({ type: "broadcast", event: "m", payload: p }),
-    () => ch?.state === "joined",
-  );
 
   // (Re)join the room. If the connection drops (Wi-Fi blip, laptop sleep),
   // join again by itself and catch up, so nothing is missed.
@@ -386,14 +385,8 @@ export function connectBoard(
     if (closed) return;
     const c = sb.channel(`board:${room}`, { config: { broadcast: { self: false }, presence: { key: presenceKey } } });
     ch = c;
-    c.on("broadcast", { event: "m" }, ({ payload }) => receive(payload as BoardMsg | Piece));
-    c.on("presence", { event: "sync" }, () => {
-      const keys = Object.keys(c.presenceState());
-      onPeople?.(
-        keys.filter((k) => k.startsWith("viewer")).length,
-        keys.filter((k) => k.startsWith("teacher") && k !== presenceKey).length,
-      );
-    });
+    c.on("broadcast", { event: "m" }, ({ payload }) => ev.onMsg(payload as Raw));
+    c.on("presence", { event: "sync" }, () => ev.onKeys(Object.keys(c.presenceState())));
     c.subscribe((status) => {
       if (dead.has(c)) return;
       if (status === "SUBSCRIBED") {
@@ -403,19 +396,11 @@ export function connectBoard(
           steady = null;
           wait = 1500;
         }, 20_000);
-        const again = joinedOnce;
-        joinedOnce = true;
-        if (again && beforeRejoin) {
-          const mine = beforeRejoin();
-          if (mine) out.send(mine);
-        }
-        if (askOnJoin) {
-          const m = hello(again ? "rejoin" : "join");
-          if (m) out.send(m);
-        }
+        ev.onUp();
       } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") && !closed) {
         // The link is down: nobody else is here as far as this device can tell.
-        onPeople?.(0, 0);
+        ev.onKeys([]);
+        ev.onDown();
         if (steady) clearTimeout(steady);
         steady = null;
         if (retry) return;
@@ -433,6 +418,231 @@ export function connectBoard(
     });
   };
   join();
+  return {
+    send: (p) => void ch?.send({ type: "broadcast", event: "m", payload: p }),
+    up: () => ch?.state === "joined",
+    close: () => {
+      closed = true;
+      if (retry) clearTimeout(retry);
+      if (steady) clearTimeout(steady);
+      void sb.removeAllChannels();
+    },
+  };
+}
+
+/**
+ * The board's own relay on Cloudflare (see board-relay/): a plain web socket per device, every
+ * message passed to the others in the room. Added 12 Dec 2026 because the board alone used most of
+ * Supabase's monthly data and message allowance. It checks itself with a "ping" every few seconds,
+ * so a connection that has died without saying so is noticed and replaced.
+ */
+function cloudPipe(base: string, room: string, presenceKey: string, ev: PipeEvents): Pipe {
+  let ws: WebSocket | null = null;
+  let open = false;
+  let closed = false;
+  let wait = 1500;
+  let retry: ReturnType<typeof setTimeout> | null = null;
+  let steady: ReturnType<typeof setTimeout> | null = null;
+  let pingAt = 0;
+  let heardAt = 0;
+  const again = () => {
+    if (closed || retry) return;
+    retry = setTimeout(() => {
+      retry = null;
+      connect();
+    }, wait);
+    wait = Math.min(15_000, wait * 2);
+  };
+  const drop = (s: WebSocket) => {
+    if (s !== ws) return;
+    ws = null;
+    const was = open;
+    open = false;
+    if (steady) clearTimeout(steady);
+    steady = null;
+    try {
+      s.close();
+    } catch {}
+    ev.onKeys([]);
+    if (was) ev.onDown();
+    again();
+  };
+  const connect = () => {
+    if (closed) return;
+    let s: WebSocket;
+    try {
+      s = new WebSocket(`${base.replace(/\/+$/, "")}/board/${encodeURIComponent(room)}?k=${encodeURIComponent(presenceKey)}`);
+    } catch {
+      return again();
+    }
+    ws = s;
+    s.onopen = () => {
+      if (s !== ws) return;
+      open = true;
+      heardAt = Date.now();
+      pingAt = 0;
+      steady = setTimeout(() => {
+        steady = null;
+        wait = 1500;
+      }, 20_000);
+      ev.onUp();
+    };
+    s.onmessage = (e) => {
+      if (s !== ws) return;
+      heardAt = Date.now();
+      if (typeof e.data !== "string" || e.data === "pong") return;
+      try {
+        const j = JSON.parse(e.data) as Raw | { __p: string[] };
+        if ("__p" in j) ev.onKeys(Array.isArray(j.__p) ? j.__p : []);
+        else ev.onMsg(j);
+      } catch {}
+    };
+    s.onclose = () => drop(s);
+    s.onerror = () => drop(s);
+  };
+  // Still alive? A "ping" that has had no answer (or anything else) for a few seconds: gone.
+  const beat = setInterval(() => {
+    const s = ws;
+    if (!s || !open) return;
+    if (pingAt > heardAt && Date.now() - pingAt > 4500) return drop(s);
+    if (pingAt > heardAt) return; // still waiting on the last one
+    try {
+      pingAt = Date.now();
+      s.send("ping");
+    } catch {
+      drop(s);
+    }
+  }, 2500);
+  connect();
+  return {
+    send: (p) => {
+      try {
+        ws?.send(JSON.stringify(p));
+      } catch {}
+    },
+    up: () => open && ws?.readyState === 1,
+    close: () => {
+      closed = true;
+      open = false;
+      clearInterval(beat);
+      if (retry) clearTimeout(retry);
+      if (steady) clearTimeout(steady);
+      try {
+        ws?.close();
+      } catch {}
+      ws = null;
+    },
+  };
+}
+
+export function connectBoard(
+  room: string,
+  role: "teacher" | "viewer",
+  onMsg: (m: BoardMsg) => void,
+  /** viewers watching, and how many OTHER teacher devices (tablet or laptop) are here. */
+  onPeople?: (viewers: number, teachers: number) => void,
+  { askOnJoin = role === "viewer", beforeRejoin, hello = () => ({ t: "hello" }) }: BoardLinkOptions = {},
+): BoardLink {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // The board's relay on Cloudflare (board-relay/, deployed 12 Dec 2026). An empty
+  // NEXT_PUBLIC_BOARD_RELAY turns it off: the board then uses the Supabase link alone, as before.
+  const cloudUrl = process.env.NEXT_PUBLIC_BOARD_RELAY ?? "wss://ht-board.hamzateaches.workers.dev";
+  const receive = assembler(onMsg);
+  const presenceKey = `${role}-${Math.random().toString(36).slice(2, 8)}`;
+  let closed = false;
+
+  // Two ways across, when the relay is set up: the Cloudflare relay and the older Supabase link.
+  // Each device listens on both and sends on the relay whenever it is up, on the older link when
+  // it is not. So the two devices always hear each other, whichever one each can reach, and a
+  // relay that is down or missing leaves the board working exactly as it did before.
+  let old: Pipe | null = null;
+  let cloud: Pipe | null = null;
+  const anyUp = () => !!cloud?.up() || !!old?.up();
+  // Who is here: everyone either way can see.
+  const seen = { old: [] as string[], cloud: [] as string[] };
+  // Devices that have said (on the older link) that they have lost the relay.
+  const offCloud = new Set<string>();
+  const prunes = !!(url && key); // (the local preview has no list of who is here to prune against)
+  // The relay carries a message only when everyone on the older link is on the relay too; a device
+  // that can't reach the relay is still heard, because then everything goes the older way.
+  const viaCloud = () => {
+    if (!cloud?.up() || offCloud.size) return false;
+    for (const k of seen.old) if (k !== presenceKey && !seen.cloud.includes(k)) return false;
+    return true;
+  };
+  const out = sender((p) => (viaCloud() ? cloud : old)?.send(p), anyUp);
+  /** Tell the others, on the older link, whether this device has the relay. */
+  const tell = () => {
+    if (cloud && old?.up()) old.send({ t: "via", k: presenceKey, c: cloud.up() ? 1 : 0 } as unknown as Raw);
+  };
+  const people = () => {
+    const keys = new Set([...seen.old, ...seen.cloud]);
+    keys.delete(presenceKey);
+    let viewers = 0;
+    let teachers = 0;
+    for (const k of keys) {
+      if (k.startsWith("viewer")) viewers++;
+      else if (k.startsWith("teacher")) teachers++;
+    }
+    onPeople?.(viewers, teachers);
+  };
+
+  // A way across has come up (or the relay has just died with the older link still up, so what was
+  // on its way may be lost): the first time, join; after that, catch up as after any dropped link.
+  let joined = false;
+  let firstAt = 0;
+  const meet = () => {
+    if (closed || !anyUp()) return;
+    const again = joined;
+    // (The two come up moments apart at the start: that is one joining, not a drop.)
+    if (again && Date.now() - firstAt < 3000) return;
+    joined = true;
+    if (!again) firstAt = Date.now();
+    if (again && beforeRejoin) {
+      const mine = beforeRejoin();
+      if (mine) out.send(mine);
+    }
+    if (askOnJoin) {
+      const m = hello(again ? "rejoin" : "join");
+      if (m) out.send(m);
+    }
+  };
+  const events = (which: "old" | "cloud"): PipeEvents => ({
+    onMsg: (p) => {
+      if (closed) return;
+      const v = p as unknown as { t?: string; k?: string; c?: number };
+      if (v.t === "via") {
+        if (typeof v.k === "string" && v.k !== presenceKey) {
+          if (v.c) offCloud.delete(v.k);
+          else offCloud.add(v.k);
+        }
+        return;
+      }
+      receive(p);
+    },
+    onUp: () => {
+      tell();
+      meet();
+    },
+    onDown: () => {
+      if (which !== "cloud") return;
+      tell();
+      meet();
+    },
+    onKeys: (keys) => {
+      if (closed) return;
+      const fresh = which === "old" && keys.some((k) => !seen.old.includes(k));
+      seen[which] = keys;
+      if (which === "old" && prunes) for (const k of offCloud) if (!keys.includes(k)) offCloud.delete(k);
+      // Someone new on the older link: they need to know if this device is without the relay.
+      if (fresh && cloud && !cloud.up()) tell();
+      people();
+    },
+  });
+
+  old = url && key ? supabasePipe(url, key, room, role, presenceKey, events("old")) : tabPipe(room, role, events("old"));
+  if (cloudUrl && typeof WebSocket !== "undefined") cloud = cloudPipe(cloudUrl, room, presenceKey, events("cloud"));
 
   // Coming back to the tab (laptop woke up): make sure we're still in sync.
   const onVisible = () => {
@@ -446,11 +656,10 @@ export function connectBoard(
     send: out.send,
     close: () => {
       closed = true;
-      if (retry) clearTimeout(retry);
-      if (steady) clearTimeout(steady);
       out.close();
       document.removeEventListener("visibilitychange", onVisible);
-      void sb.removeAllChannels();
+      old?.close();
+      cloud?.close();
     },
   };
 }
