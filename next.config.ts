@@ -78,6 +78,9 @@ const nextConfig: NextConfig = {
   // Starting Points was removed: old links go to the homepage.
   async redirects() {
     return [
+      // 13 Dec 2026: eight city pages were the same text with the city name swapped (Google calls that
+      // doorway pages), so they were folded into the Pakistan page. Karachi, Lahore and Islamabad stay.
+      ...["faisalabad", "multan", "peshawar", "sialkot", "gujranwala", "hyderabad", "quetta", "abbottabad"].map((city) => ({ source: `/online-classes/${city}`, destination: "/online-classes/pakistan", permanent: true })),
       // Practice was folded into Topics.
       { source: "/past-papers/practice", destination: "/past-papers/topics", permanent: true },
       { source: "/past-papers/:slug/practice", destination: "/past-papers/:slug/topics", permanent: true },

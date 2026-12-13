@@ -1,6 +1,8 @@
 /**
  * Online class pages for students in Pakistan's cities: the three biggest
- * Cambridge cities written by hand, then eight more (onlineCity, December 2026).
+ * Cambridge cities, written by hand. Eight more (Faisalabad to Abbottabad) were
+ * removed on 13 Dec 2026 for being the same text with the name swapped; their
+ * addresses send people to /online-classes/pakistan (next.config.ts).
  * Google treats near-identical city pages as doorway pages, so each one only
  * exists for what genuinely differs for that city (how students there search
  * and study, private-candidate paperwork at that British Council office),
@@ -25,43 +27,6 @@ export interface CityPage {
 export const SCHOOL_FINDER = "https://www.cambridgeinternational.org/why-choose-us/find-a-cambridge-school/";
 /** The day the counts were read. They change, so the page always shows this date. */
 export const SCHOOLS_CHECKED = "9 December 2026";
-
-/**
- * A city with no page of its own until December 2026. Only three things are
- * true and different here: the city, what the school finder shows for it, and
- * that the British Council's listed offices are elsewhere. Nothing else is claimed.
- */
-function onlineCity(slug: string, city: string, centres: number, privateOk: number): CityPage {
-  return {
-    slug,
-    city,
-    seoTitle: `O and A Level Accounting, Business, Economics Teacher in ${city}`,
-    heading: `Online O Level and A Level Accounting, Business and Economics classes for ${city} students`,
-    description: `Online O Level, IGCSE and A Level Accounting, Business and Economics classes for ${city} students: live, recorded, weekly marked tests. Free trial lesson.`,
-    intro: `Live online Accounting, Business and Economics classes you join from home in ${city}, in the evening after school, with a test I mark myself every week.`,
-    local: [
-      {
-        title: `Study from home in ${city}`,
-        body: "Classes are live on Google Meet in the evening, Pakistan time, with cameras on, so you can stop me and ask anything. Every class is recorded and the recording stays open for 48 hours.",
-      },
-      {
-        title: `Private candidates in ${city}`,
-        body: "Private entries in Pakistan go through the British Council, which lists its offices in Islamabad, Karachi and Lahore. My private candidate guide explains registration, the deadlines and the documents step by step.",
-      },
-    ],
-    faq: [
-      {
-        q: `Do you have an academy in ${city}?`,
-        a: `No. For ${city} students every class is live online, and each lesson is recorded. I teach in person only in Rawalpindi and Islamabad.`,
-      },
-      {
-        q: "Who is this for?",
-        a: `${city} students sitting Cambridge O Level, IGCSE, AS or A2 in Accounting, Business or Economics, at school or as a private candidate.`,
-      },
-    ],
-    schools: [{ place: city, centres, privateOk }],
-  };
-}
 
 export const CITY_PAGES: CityPage[] = [
   {
@@ -172,14 +137,6 @@ export const CITY_PAGES: CityPage[] = [
       { place: "Rawalpindi", centres: 21, privateOk: 0 },
     ],
   },
-  onlineCity("faisalabad", "Faisalabad", 17, 4),
-  onlineCity("multan", "Multan", 9, 3),
-  onlineCity("peshawar", "Peshawar", 13, 5),
-  onlineCity("sialkot", "Sialkot", 4, 0),
-  onlineCity("gujranwala", "Gujranwala", 9, 3),
-  onlineCity("hyderabad", "Hyderabad", 3, 1),
-  onlineCity("quetta", "Quetta", 5, 1),
-  onlineCity("abbottabad", "Abbottabad", 4, 0),
 ];
 
 export const cityPage = (slug: string) => CITY_PAGES.find((c) => c.slug === slug) ?? null;
