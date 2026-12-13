@@ -8,9 +8,12 @@
  */
 import meta from "@/lib/past-paper-meta.json";
 import tags from "@/lib/past-paper-tags.json";
+import solutions from "@/lib/worked-solutions.json";
 import { allArticles, type Article } from "@/lib/blog";
 import {
   answerKey,
+  cieCode,
+  fileName,
   paperNumbers,
   papersFor,
   sessionKey,
@@ -40,6 +43,20 @@ const MAX = 158;
 const writtenNumbers = (p: Paper) => (M.w?.[p.key] ?? []).map(([n]) => n).sort((a, b) => a - b);
 
 /**
+ * Papers with a full worked solution (lib/worked-solutions.json, every question and every mark).
+ * No PDF site or AI answer in Google's results has one, so the title and the snippet say it.
+ */
+export const hasWorkedSolution = (p: Paper): boolean =>
+  fileName(p.code, p.session, "qp", p.pv).replace("_qp_", "_") in (solutions as Record<string, unknown>);
+
+/** The page title: code first, then what the page holds. */
+export function paperSeoTitle(s: PastPaperSyllabus, p: Paper): string {
+  if (hasWorkedSolution(p)) return `${cieCode(p)} Worked Solutions, Paper and Mark Scheme`;
+  // Code first, then the subject in words, so the result reads clearly in Google.
+  return `${cieCode(p)} ${s.subject} Past Paper${p.ms ? " and Mark Scheme" : ""}`;
+}
+
+/**
  * The meta description for one paper page. Opens with the exact paper, in the
  * words students search ("9706 May/June 2025 Paper 22" and the file style
  * "s25 qp 22, ms 22"), so no two papers share a snippet. Then the paper's own
@@ -58,6 +75,7 @@ export function paperDescription(s: PastPaperSyllabus, p: Paper): string {
   const file = `${sk} qp ${p.pv}${p.ms ? `, ms ${p.pv}` : ""}`;
 
   const facts: string[] = [];
+  if (hasWorkedSolution(p)) facts.push("Every question solved step by step.");
   if (a && t) facts.push(`A grade: ${a[1]} out of ${t.max}.`);
   const shape = [
     p.minutes ? timeText(p.minutes) : "",

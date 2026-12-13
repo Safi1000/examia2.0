@@ -257,9 +257,47 @@ const coversCode = (a: Article, s: PastPaperSyllabus) =>
   [s.code, s.next?.code].filter(Boolean).some((c) => new RegExp(`\\b${c}\\b`).test(a.code));
 
 /**
- * Up to two articles for the same syllabus code whose slug's distinctive words
+ * Articles whose slug does not spell out its subtopic's name, filed by hand under the subtopic
+ * numbers they teach (each checked against the syllabus point lists, 13 Dec 2026). Before this,
+ * 27 of 70 topic articles had no topic page linking to them. The numbers are the same in each
+ * pair of syllabuses (0452 and 7707, 0455 and 2281, 0264 and 7081).
+ */
+const ARTICLE_SUBTOPICS: Record<string, string[]> = {
+  // 9706
+  "a-level-accounting-depreciation-questions": ["1.3"],
+  "as-level-accounting-9706-control-accounts-bank-reconciliation": ["1.4"],
+  "as-level-accounting-9706-correction-of-errors-suspense": ["1.4"],
+  "a-level-accounting-9706-limited-company-accounts": ["1.5"],
+  "as-level-accounting-9706-ratio-analysis": ["1.6"],
+  "as-level-accounting-9706-inventory-fifo-avco": ["2.1"],
+  "as-level-accounting-9706-absorption-costing": ["2.2"],
+  "as-level-accounting-9706-marginal-costing-break-even": ["2.2"],
+  "a-level-accounting-9706-partnership-changes-goodwill": ["3.1"],
+  "a-level-accounting-9706-statement-of-cash-flows": ["3.1"],
+  "a-level-accounting-9706-international-accounting-standards": ["3.2"],
+  "a-level-accounting-9706-standard-costing-variances": ["4.2"],
+  // 9708
+  "as-level-economics-9708-price-controls-taxes-subsidies": ["3.2"],
+  // 0452 and 7707
+  "igcse-o-level-accounting-correction-of-errors-suspense-account": ["3.2"],
+  "igcse-o-level-accounting-accruals-and-prepayments-0452-7707": ["4.3"],
+  "igcse-o-level-accounting-income-statement-format": ["5.1"],
+  "igcse-o-level-accounting-statement-of-financial-position-format": ["5.1"],
+  "igcse-o-level-accounting-ethics-technology-sustainability-0452-7707": ["7.2", "7.3"],
+  // 0264 and 7081 (also shown on the 0450 and 7115 past paper topic pages)
+  "igcse-o-level-business-recruitment-selection-training-0264-7081": ["2.1"],
+  "igcse-o-level-business-motivation-theories-0264-7081": ["2.4"],
+  "igcse-o-level-business-sources-of-finance-0264-7081": ["5.1"],
+  // 0455 and 2281
+  "igcse-o-level-economics-demand-and-supply": ["2.2", "2.3", "2.4"],
+  "igcse-o-level-economics-workers-wages-0455-2281": ["3.3"],
+};
+
+/**
+ * Up to three articles for the same syllabus code: those whose slug's distinctive words
  * all appear in the subtopic name ("Bank reconciliation" →
- * igcse-o-level-accounting-bank-reconciliation). Skips hrefs already on the page.
+ * igcse-o-level-accounting-bank-reconciliation), and those filed under the subtopic by hand
+ * above. Skips hrefs already on the page.
  */
 export function topicArticles(s: PastPaperSyllabus, e: TopicEntry, articles: Article[], skip: string[] = []): Array<{ href: string; label: string }> {
   // Every distinctive word of the article's slug must be in the subtopic name: "price-elasticity-of-demand"
@@ -269,9 +307,9 @@ export function topicArticles(s: PastPaperSyllabus, e: TopicEntry, articles: Art
   return articles
     .filter((a) => coversCode(a, s) && !skip.includes(`/blog/${a.slug}`))
     .map((a) => ({ a, have: [...tokens(a.slug)] }))
-    .filter((x) => x.have.length > 0 && x.have.every((w) => want.has(w)))
+    .filter((x) => (x.have.length > 0 && x.have.every((w) => want.has(w))) || !!ARTICLE_SUBTOPICS[x.a.slug]?.includes(e.sub.num))
     .sort((x, y) => y.have.length - x.have.length)
-    .slice(0, 2)
+    .slice(0, 3)
     .map(({ a }) => ({ href: `/blog/${a.slug}`, label: clean(a.title.replace(/\s*\([^)]*\)\s*$/, "")) }));
 }
 

@@ -31,7 +31,7 @@ import {
   type Paper,
 } from "@/lib/past-papers";
 import { absolute, breadcrumbLd } from "@/lib/seo";
-import { articlesForPaper, articlesForPaperNumber, paperDescription, paperQuestions } from "@/lib/paper-seo";
+import { articlesForPaper, articlesForPaperNumber, paperDescription, paperQuestions, paperSeoTitle } from "@/lib/paper-seo";
 import { reportForPaper } from "@/lib/examiner-reports";
 import { QuestionByQuestion } from "@/components/papers/QuestionByQuestion";
 import { WorkedSolution, solutionFor } from "@/components/papers/WorkedSolution";
@@ -132,8 +132,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const x = await load(params);
   if (!x) return {};
   const { s, p } = x;
-  // Code first, then the subject in words, so the result reads clearly in Google.
-  const title = `${cieCode(p)} ${s.subject} Past Paper${p.ms ? " and Mark Scheme" : ""}`;
+  // Code first; a paper with a worked solution says so (see paperSeoTitle).
+  const title = paperSeoTitle(s, p);
   // Opens with this paper's own facts (A grade mark, length, questions), 140 to 158 characters.
   const description = paperDescription(s, p);
   const url = paperHref(s.slug, p);

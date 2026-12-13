@@ -14,7 +14,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { waTextLink } from "@/lib/landing";
 import { ArticleCta } from "@/components/blog/ArticleCta";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { allArticles, articleSlugs, getArticle } from "@/lib/blog";
+import { allArticles, articleSlugs, getArticle, relatedArticles } from "@/lib/blog";
 import { practiceLinks } from "@/lib/article-practice";
 import { absolute, articleLd, breadcrumbLd, fitTitle } from "@/lib/seo";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
@@ -61,15 +61,8 @@ export default async function ArticlePage({ params }: Props) {
   const tuition = SUBJECT_PAGES.find((p) => p.subject === a.subject);
   const headings = headingsFromSource(fs.readFileSync(path.join(process.cwd(), "content", "blog", `${slug}.mdx`), "utf8"));
 
-  // Closest reads first: articles sharing a syllabus code, then the same level, then the same subject.
-  const codesOf = (s: string): string[] => s.match(/\b\d{4}\b/g) ?? [];
-  const mine = codesOf(a.code);
-  const related = (await allArticles())
-    .filter((o) => o.slug !== slug && o.subject === a.subject)
-    .map((o) => ({ o, score: (codesOf(o.code).some((c) => mine.includes(c)) ? 2 : 0) + (o.level === a.level ? 1 : 0) }))
-    .sort((x, y) => y.score - x.score)
-    .slice(0, 3)
-    .map((x) => x.o);
+  // Three more reads, shared out so every article is linked from others (see relatedArticles).
+  const related = relatedArticles(a, await allArticles());
   // Free resources for this article: its calculator (by topic) and past papers for its codes.
   const toolFor: Array<[RegExp, string, string]> = [
     [/depreciation/, "/tools/depreciation-calculator", "Depreciation calculator"],

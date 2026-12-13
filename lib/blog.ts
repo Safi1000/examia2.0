@@ -70,6 +70,33 @@ export async function allArticles(): Promise<Article[]> {
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
+/**
+ * Three reads for the foot of an article. Articles of one subject and level stand in a ring,
+ * oldest first, and each links to the next three, so every article is linked from three others.
+ * (Before 13 Dec 2026 the newest three of a subject took every link and 80 of 112 articles got none.)
+ * A level with fewer than four articles tops up from the subject's other levels, shared syllabus code first.
+ */
+export function relatedArticles(a: Article, all: Article[]): Article[] {
+  const oldestFirst = (x: Article, y: Article) => (x.date === y.date ? (x.slug < y.slug ? -1 : 1) : x.date < y.date ? -1 : 1);
+  const ring = all.filter((o) => o.subject === a.subject && o.level === a.level).sort(oldestFirst);
+  const at = ring.findIndex((o) => o.slug === a.slug);
+  const picks: Article[] = [];
+  for (let k = 1; k <= 3 && at >= 0; k++) {
+    const o = ring[(at + k) % ring.length];
+    if (o.slug !== a.slug && !picks.includes(o)) picks.push(o);
+  }
+  if (picks.length < 3) {
+    const codesOf = (s: string): string[] => s.match(/\b\d{4}\b/g) ?? [];
+    const mine = codesOf(a.code);
+    const shares = (o: Article) => (codesOf(o.code).some((c) => mine.includes(c)) ? 1 : 0);
+    const others = all
+      .filter((o) => o.subject === a.subject && o.slug !== a.slug && !picks.includes(o))
+      .sort((x, y) => shares(y) - shares(x) || oldestFirst(y, x));
+    picks.push(...others.slice(0, 3 - picks.length));
+  }
+  return picks;
+}
+
 export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
