@@ -5503,8 +5503,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const marks = strokes.current.filter((o) => o.kind === "text" && o.id.startsWith("eqP-") && inAxes(o));
     const z = cam.current.z;
     if (strokes.current.some((o) => o.id.startsWith("eqd-") && o.kind === "line" && Math.hypot(o.pts[0][0] - px, o.pts[0][1] - py) * z < 14)) return;
-    const f = Math.max(8, Math.min(aw, ah) * 0.06, 14) * 0.95;
-    const gap = f * 0.35;
+    // The labels: a little smaller than the axes' 0 (15 Dec, Hamza: P and Q were too big).
+    const f = Math.max(7, Math.min(aw, ah) * 0.045, 11);
+    const gap = f * 0.4;
     const n = marks.length + 1;
     const label = (k: number) => (n === 1 ? "e" : String(k));
     const at = Date.now();
@@ -5567,6 +5568,34 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       }
       const end = curve.pts.reduce((a, b) => (b[0] > a[0] ? b : a));
       added.push(text(`eqL-${curve.id}`, name, end[0] + gap * 1.2, end[1] - f * 0.55, "left", (recoloured.get(curve.id) ?? curve).color));
+      // A shift (the new curve beside an older one of the same kind): a small gold arrow between
+      // them, high up on the diagram, pointing the way it moved.
+      if (curve === c && same.length) {
+        const old = strokes.current.find((o) => o.id === same[same.length - 1].id.slice(4));
+        const level = (o: Stroke, yy: number) => {
+          for (let i = 1; i < o.pts.length; i++) {
+            const [x1, y1] = o.pts[i - 1];
+            const [x2, y2] = o.pts[i];
+            if ((y1 - yy) * (y2 - yy) <= 0 && y1 !== y2) return x1 + ((yy - y1) / (y2 - y1)) * (x2 - x1);
+          }
+          return null;
+        };
+        if (old) {
+          // Try a few heights, highest first, until both curves pass through it.
+          for (const k of [0.78, 0.7, 0.6, 0.5, 0.4]) {
+            const yy = oy - ah * k;
+            const xo = level(old, yy);
+            const xn = level(c, yy);
+            if (xo === null || xn === null || Math.abs(xn - xo) * z < 26) continue;
+            const dir = Math.sign(xn - xo);
+            // Minimal (15 Dec, Hamza): a short, fine arrow in the middle of the gap, not a bar across it.
+            const mid = (xo + xn) / 2;
+            const half = Math.min(Math.abs(xn - xo) * 0.22, 22 / z);
+            added.push({ id: `eqd-${tag}s`, kind: "line", arrow: true, color: GOLD, size: axes.size * 0.42, at, pts: [[mid - dir * half, yy, 0.5], [mid + dir * half, yy, 0.5]] });
+            break;
+          }
+        }
+      }
     }
     const swapped = new Map(renamed.map((r) => [r.id, r]));
     strokes.current = [...strokes.current.map((o) => swapped.get(o.id) ?? o), ...added];

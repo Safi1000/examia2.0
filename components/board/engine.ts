@@ -1211,11 +1211,12 @@ export function shapeParts(s: Stroke): { segs: Seg[]; labels: Label[]; font: num
     segs.push([ox - a * 0.7, y + a * 1.3, ox, y], [ox, y, ox + a * 0.7, y + a * 1.3]);
     segs.push([x + w - a * 1.3, oy - a * 0.7, x + w, oy], [x + w, oy, x + w - a * 1.3, oy + a * 0.7]);
     const f = Math.max(8, Math.min(w, h) * 0.06, 14);
-    labels.push({ text: "0", x: ox - f * 0.75, y: oy + f * 1.05, w: f, align: "center" });
+    labels.push({ text: "0", x: ox - f * 0.55, y: oy + f * 0.85, w: f, align: "center", small: true });
     // Price up the side (beside the arrow) and Quantity along the bottom (under its end), small,
     // as every economics diagram is labelled (15 Dec, Hamza).
-    labels.push({ text: "Price", x: ox + a * 1.6, y: y + f * 0.7, w: f * 4, align: "left" });
-    labels.push({ text: "Quantity", x: x + w, y: oy + f * 1.25, w: f * 6, align: "right" });
+    // Small and quiet (15 Dec, Hamza: they were too big): they name the axes, the diagram leads.
+    labels.push({ text: "Price", x: ox + a * 1.5, y: y + f * 0.45, w: f * 3, align: "left", small: true });
+    labels.push({ text: "Quantity", x: x + w, y: oy + f * 1.15, w: f * 4, align: "right", small: true });
     return { segs, labels, font: f };
   }
   const top = y + font * 1.9; // the ruled line under the headings
