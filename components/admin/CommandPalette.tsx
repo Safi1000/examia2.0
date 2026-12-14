@@ -37,6 +37,7 @@ const PAGES: Array<[string, string]> = [
   ["Marking", "/admin/submissions"],
   ["Homework", "/admin/assignments"],
   ["Notes", "/admin/notes"],
+  ["Past papers and mark schemes", "/admin/papers"],
   ["Roster", "/admin/roster"],
   ["Attendance", "/admin/attendance"],
   ["Announcements", "/admin/announcements"],

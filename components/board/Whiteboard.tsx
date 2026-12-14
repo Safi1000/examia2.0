@@ -17,6 +17,11 @@ import {
   type ThemeId,
   BACKDROPS,
   drawGrid,
+  drawSeason,
+  getSeason,
+  seasonAvailable,
+  seasonEnabled,
+  setSeasonOn,
   forgetImages,
   getBackdrop,
   setBackdrop,
@@ -146,7 +151,7 @@ type Sel = { ids: string[]; imgs: string[]; grow?: { seed: string; level: Grow }
 /** What the selection is, for its frame and bar: one typed text, one ruled line or shape, one
  * picture, only handwriting, or a mix. */
 type SelKind = "text" | "line" | "picture" | "ink" | "mixed";
-type SelUI = { key: string; kind: SelKind; n: number; level?: Grow; color?: string | null; colors: string[] };
+type SelUI = { key: string; kind: SelKind; n: number; pics?: boolean; level?: Grow; color?: string | null; colors: string[] };
 /**
  * A group lifted off the board while it is dragged: drawn once into its own see-through layer,
  * which then only slides and scales (one style change per move), so a big group moves as smoothly
@@ -377,7 +382,10 @@ function withPrediction(s: Stroke | null, ahead: Pt[]): Stroke | null {
 function onlyAdded(before: Stroke[] | null, now: Stroke[]): boolean {
   if (!before || now.length <= before.length) return false;
   if (!before.length) return true;
-  return now[0] === before[0] && now[before.length - 1] === before[before.length - 1];
+  // Every stroke already drawn must be the very same one: a label renamed or a word slid up in the
+  // middle of the board has to be drawn again (15 Dec). Only runs when the strokes changed.
+  for (let i = 0; i < before.length; i++) if (now[i] !== before[i]) return false;
+  return true;
 }
 
 function paint(
@@ -411,7 +419,7 @@ function paint(
     L.movedAt = now;
   }
   const settling = now - L.movedAt < SETTLE_MS;
-  const content = `${w}|${h}|${dpr}|${look.bg}|${getBackdrop()}|${imageVersion}`;
+  const content = `${w}|${h}|${dpr}|${look.bg}|${getBackdrop()}|${getSeason()}|${imageVersion}`;
   const sameContent = L.content === content && L.images === images;
 
   // Where the layer sits for this view: its own view, the margin, and the zoom between them.
@@ -453,6 +461,7 @@ function paint(
     b.fillRect(ox, oy, vw, vh);
     const area: Camera = { x: ox, y: oy, z: L.cam.z };
     drawGrid(b, area, w + 2 * L.m, h + 2 * L.m);
+    drawSeason(b, area, w + 2 * L.m, h + 2 * L.m);
     drawImages(b, images, () => {
       imageVersion++;
       onImage();
@@ -616,6 +625,18 @@ const I = {
       <path d="M3.5 3.5l17 17" />
       <path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.4 4.4 9.4 6-.5.8-1.5 2.2-3 3.5M6.5 7.6C4.6 8.9 3.2 10.8 2.6 12c1 1.6 4.4 6 9.4 6 1.5 0 2.8-.4 4-1" />
       <path d="M9.9 10a3 3 0 0 0 4.2 4.1" />
+    </>,
+  ),
+  layDown: svg(
+    <>
+      <rect x="6.5" y="3" width="11" height="7" rx="1.8" />
+      <rect x="6.5" y="14" width="11" height="7" rx="1.8" />
+    </>,
+  ),
+  layAcross: svg(
+    <>
+      <rect x="3" y="6.5" width="7" height="11" rx="1.8" />
+      <rect x="14" y="6.5" width="7" height="11" rx="1.8" />
     </>,
   ),
   duplicate: svg(
@@ -1201,7 +1222,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       const color = inks.length ? (inks.every((x) => x.color === inks[0].color) ? inks[0].color : null) : undefined;
       // The colours in it, in the swatches' order (for the split colour chip): at most four.
       const colors = COLORS.map((c) => c.value).filter((v) => inks.some((x) => x.color === v));
-      ui = { key: selKey(sel), kind, n: sel.ids.length + sel.imgs.length, level: sel.grow?.level, color, colors };
+      ui = { key: selKey(sel), kind, n: sel.ids.length + sel.imgs.length, pics: !sel.ids.length && sel.imgs.length > 1, level: sel.grow?.level, color, colors };
     }
     setSelUI((p) => (p === ui || (p && ui && p.key === ui.key && p.kind === ui.kind && p.n === ui.n && p.level === ui.level && p.color === ui.color && p.colors.join() === ui.colors.join()) ? p : ui));
   };
@@ -1418,8 +1439,26 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       localStorage.setItem("ht-board-bg", v);
       localStorage.setItem("ht-board-dark", isDark ? "1" : "0");
     } catch {}
-    if (share) link.current?.send({ t: "bg", v, dark: isDark });
+    if (share) link.current?.send({ t: "bg", v, dark: isDark, season: seasonEnabled() });
   };
+  // The seasonal touch (Christmas for now): on by itself in season, switched off here, and the
+  // other device follows. Remembered on this device.
+  const [season, setSeasonState] = useState(true);
+  const applySeason = (on: boolean, share: boolean) => {
+    setSeasonOn(on);
+    setSeasonState(on);
+    requestDraw();
+    try {
+      localStorage.setItem("ht-board-season", on ? "1" : "0");
+    } catch {}
+    if (share) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current, season: on });
+  };
+  const applySeasonRef = useRef(applySeason);
+  // (Set once the writing line-up exists, further down.)
+  const setLineUpRef = useRef<(on: boolean) => void>(() => {});
+  useEffect(() => {
+    applySeasonRef.current = applySeason;
+  });
   useEffect(() => {
     setPaperRef.current = setPaper;
   });
@@ -1744,6 +1783,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         const bg = localStorage.getItem("ht-board-bg") as Backdrop | null;
         const isDark = localStorage.getItem("ht-board-dark") === "1";
         if ((bg && BACKDROPS.includes(bg)) || isDark) setPaperRef.current(bg && BACKDROPS.includes(bg) ? bg : "plain", isDark, false);
+        if (localStorage.getItem("ht-board-season") === "0") applySeasonRef.current(false, false);
+        if (localStorage.getItem("ht-board-lineup") === "0") setLineUpRef.current(false);
         // And the Line tool's style (Solid or Dotted).
         if (localStorage.getItem("ht-board-line-dotted") === "1") {
           lineDottedRef.current = true;
@@ -2525,7 +2566,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         case "hello": {
           // The other device asked for the board: answer it on this channel only (page first).
           if (lead) link.current?.send({ t: "page", p: pageRef.current });
-          if (lead) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current });
+          if (lead) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current, season: seasonEnabled() });
           // It said what it holds: only the difference goes (null: too far apart, the whole board).
           const part = m.held && m.hid ? compact(m.held, m.hid) : m.have ? difference(m.have) : null;
           if (part !== "same") link.current?.send(tagPage(stampMsg(ledger, part ?? fullBoard()), pageRef.current.id));
@@ -2558,6 +2599,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         case "bg":
           // (An older tab that only knows the paper leaves the board light or dark as it is here.)
           if (BACKDROPS.includes(m.v)) setPaper(m.v, m.dark ?? darkRef.current, false);
+          if (typeof m.season === "boolean" && m.season !== seasonEnabled()) applySeasonRef.current(m.season, false);
           return;
         case "page":
           // The other device moved to another page (a class starting, or by hand): follow it.
@@ -3185,7 +3227,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       }
       if (placed.length) {
         commit({ type: "img-add", m: placed });
-        select(placed[0].id);
+        // Several at once arrive selected together (one drag moves them all; layout buttons in the bar).
+        if (placed.length > 1) setSel({ ids: [], imgs: placed.map((m) => m.id) });
+        else select(placed[0].id);
         requestDraw();
       }
       if (online) {
@@ -3255,15 +3299,19 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         let y = 0;
         for (let i = 0; i < urls.length; i++) {
           const sz = sizes[i];
-          const { w, h } = fitIn(sz.status === "fulfilled" ? sz.value : { w: 1000, h: 1414 }, pv, 0.9, Infinity);
-          if (i === 0) ({ x, y } = freeSpot(pv.x + (pv.w - w) / 2, pv.y + pv.h * 0.04));
+          // A whole page fits on the screen (16 Dec, Hamza: PDFs came in far too big), at most 70% of the
+          // width, so there is room beside it to write. Zoom in on a part when a close look is needed.
+          const { w, h } = fitIn(sz.status === "fulfilled" ? sz.value : { w: 1000, h: 1414 }, pv, 0.7, 0.94);
+          if (i === 0) ({ x, y } = freeSpot(pv.x + (pv.w - w) / 2, pv.y + pv.h * 0.03));
           pages.push({ id: newId(), url: urls[i], x, y, w, h });
           y += h + gap;
         }
         images.current = [...images.current, ...pages];
         commit({ type: "img-add", m: pages });
         for (const m of pages) send({ t: "img", m });
-        if (!placed.length) select(pages[0].id);
+        // All the pages arrive selected together, so one drag moves the whole PDF, with the layout
+        // buttons (down or across) in the bar. Tapping away and then a page picks just that page.
+        if (!placed.length) setSel({ ids: [], imgs: pages.map((m) => m.id) });
         requestDraw();
         added += pages.length;
       }
@@ -3536,10 +3584,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   /** The topmost straight ruled line under a screen point (never handwriting), with a forgiving reach for a tap. */
   const lineUnder = (sx: number, sy: number, pt: string) => {
     const [wx, wy] = toWorld(cam.current, sx, sy);
-    const r = (pt === "touch" ? 20 : pt === "pen" ? 10 : 6) / cam.current.z;
+    const r = (pt === "touch" ? 20 : pt === "pen" ? 6 : 5) / cam.current.z;
     // A box, oval, axes or T account is selected the same way, by a tap on its outline. The pen has a
     // shorter reach there: figures are written right beside those lines, and their dots must stay dots.
-    const rShape = pt === "pen" ? r * 0.6 : r;
+    const rShape = pt === "pen" ? r * 0.5 : r;
     const all = strokes.current;
     for (let i = all.length - 1; i >= 0; i--) if (isRuled(all[i]) && hitStroke(all[i], wx, wy, all[i].kind === "line" ? r : rShape)) return all[i];
     return undefined;
@@ -4496,6 +4544,34 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     requestDraw();
   };
   /** In front of everything else (the other device stacks it the same). */
+  /**
+   * Lay the selected pictures (a PDF's pages) out one under another, or side by side, starting from
+   * where the first one is, in their present order top-left to bottom-right, with a small gap.
+   */
+  const layoutSel = (dir: "down" | "across") => {
+    const sel = selRef.current;
+    if (!sel || grp.current || sel.ids.length || sel.imgs.length < 2) return;
+    const want = new Set(sel.imgs);
+    const ib = images.current.filter((m) => want.has(m.id));
+    if (ib.length < 2) return;
+    const order = ib.toSorted((a, b) => (Math.abs(a.y - b.y) > Math.min(a.h, b.h) * 0.5 ? a.y - b.y : a.x - b.x));
+    const gap = 24 / cam.current.z;
+    let x = Math.min(...ib.map((m) => m.x));
+    let y = Math.min(...ib.map((m) => m.y));
+    const moved = new Map<string, BoardImage>();
+    for (const m of order) {
+      moved.set(m.id, { ...m, x, y });
+      if (dir === "down") y += m.h + gap;
+      else x += m.w + gap;
+    }
+    const ia = ib.map((m) => moved.get(m.id)!);
+    images.current = images.current.map((m) => moved.get(m.id) ?? m);
+    commit({ type: "group", sb: [], sa: [], ib, ia });
+    send({ t: "batch", ms: ia.filter((m) => !m.url.startsWith("blob:")).map((m): BoardMsg => ({ t: "img", m })) });
+    syncSel();
+    requestDraw();
+    fitSel();
+  };
   const frontSel = () => {
     const sel = selRef.current;
     if (!sel || grp.current) return;
@@ -5208,6 +5284,19 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         const t = dir === "v" ? tAccountOf(o.ends, ends) : tAccountOf(ends, o.ends);
         // T account size only, so a capital T in a heading stays handwriting.
         if (!t || !other || (t.b[0] - t.a[0]) * z < 150 || (t.b[1] - t.a[1]) * z < 90) continue;
+        // Drawn small (zoomed out), it is opened up to a working size: at least 720 wide and 380 tall
+        // on screen, so each side has room for dates, details and amounts (15 Dec, Hamza). It grows
+        // right and down from where the bar starts, moved back left only if it would run off the screen.
+        const tw = t.b[0] - t.a[0];
+        const th = t.b[1] - t.a[1];
+        const k = Math.min(3, Math.max(1, 720 / (tw * z), 380 / (th * z)));
+        if (k > 1) {
+          let left = t.a[0];
+          const over = left + tw * k - (cam.current.x + (window.innerWidth - 24) / z);
+          if (over > 0) left -= Math.max(0, Math.min(over, left - (cam.current.x + 90 / z)));
+          t.a = [left, t.a[1], 0.5];
+          t.b = [left + tw * k, t.a[1] + th * k, 0.5];
+        }
         swap([other, s], { id: newId(), kind: "form", form: "t", color: other.color, size: Math.max(other.size, s.size), pts: [t.a, t.b] }, "T account");
         return true;
       }
@@ -5245,6 +5334,245 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     // Still counts towards a T, under its new id.
     if (dir) recentLines.current.push({ id: line.id, ends: [line.pts[0], line.pts[1]], dir, at: now });
     return true;
+  };
+
+  /**
+   * Writing that lines up (15 Dec, Hamza): handwriting is gathered into words as it is written.
+   * When a word is done (the pen moves on to the next word, or rests for a moment), the whole
+   * word slides up or down, shape untouched, so its middle sits on the middle of the line it
+   * continues. A word written clearly lower (or higher) starts a new line and is left where it is.
+   * Never: drawings, anything big, the highlighter, writing on pictures or papers, labels on a
+   * diagram. Switched off in the Paper menu. Moves are folded into the strokes themselves, so
+   * undo still takes back each stroke as before.
+   */
+  const [lineUp, setLineUpState] = useState(true);
+  const lineUpRef = useRef(true);
+  const setLineUp = (on: boolean) => {
+    lineUpRef.current = on;
+    setLineUpState(on);
+    try {
+      localStorage.setItem("ht-board-lineup", on ? "1" : "0");
+    } catch {}
+  };
+  const word = useRef<{ ids: string[]; x0: number; x1: number; y0: number; y1: number } | null>(null);
+  const writtenLines = useRef<Array<{ mid: number; x0: number; x1: number; h: number; at: number }>>([]);
+  const wordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const finishWord = () => {
+    if (wordTimer.current) clearTimeout(wordTimer.current);
+    wordTimer.current = null;
+    const wd = word.current;
+    word.current = null;
+    if (!wd) return;
+    const ids = new Set(wd.ids);
+    const mine = strokes.current.filter((o) => ids.has(o.id) && o.kind === "ink");
+    if (!mine.length) return;
+    const ys = mine.flatMap((o) => o.pts.map((p) => p[1])).sort((a, b) => a - b);
+    const mid = ys[Math.floor(ys.length / 2)];
+    const h = Math.max(1, wd.y1 - wd.y0);
+    const now = Date.now();
+    writtenLines.current = writtenLines.current.filter((l) => now - l.at < 10 * 60_000).slice(-20);
+    const line = writtenLines.current.findLast((l) => Math.abs(mid - l.mid) < 0.55 * Math.max(l.h, h) && wd.x0 >= l.x1 - l.h && wd.x0 <= l.x1 + 6 * l.h);
+    if (!line) {
+      writtenLines.current.push({ mid, x0: wd.x0, x1: wd.x1, h, at: now });
+      return;
+    }
+    line.x1 = Math.max(line.x1, wd.x1);
+    line.at = now;
+    const dy = line.mid - mid;
+    if (Math.abs(dy) * cam.current.z < 1.5 || Math.abs(dy) > 0.55 * Math.max(line.h, h)) return;
+    const before = strokes.current.slice();
+    const moved = new Map<string, Stroke>();
+    for (const o of mine) moved.set(o.id, { ...o, pts: o.pts.map((p) => [p[0], p[1] + dy, p[2]] as Pt) });
+    strokes.current = strokes.current.map((o) => moved.get(o.id) ?? o);
+    // Each stroke's own undo step now holds the lined-up version (undo removes it as before).
+    undoStack.current = undoStack.current.map((a) => (a.type === "add" && moved.has(a.s.id) ? { type: "add", s: moved.get(a.s.id)! } : a));
+    applyChange(before, images.current);
+  };
+  useEffect(() => {
+    setLineUpRef.current = setLineUp;
+  });
+  const lineUpStroke = (s: Stroke) => {
+    if (!lineUpRef.current || s.kind !== "ink" || s.hl || !strokes.current.some((o) => o.id === s.id)) return;
+    const z = cam.current.z;
+    const b = strokeBox(s);
+    // Writing only: small strokes. Not on pictures or papers, not on a diagram.
+    const onPicture = images.current.some((m) => b.x < m.x + m.w && b.x + b.w > m.x && b.y < m.y + m.h && b.y + b.h > m.y);
+    // (The axes' own box from its corners: strokeBox adds room for labels, which reached too far.)
+    const onDiagram = strokes.current.some((o) => {
+      if (o.kind !== "form" || o.form !== "axes") return false;
+      const x0 = Math.min(o.pts[0][0], o.pts[1][0]);
+      const x1 = Math.max(o.pts[0][0], o.pts[1][0]);
+      const y0 = Math.min(o.pts[0][1], o.pts[1][1]);
+      const y1 = Math.max(o.pts[0][1], o.pts[1][1]);
+      const aw = x1 - x0;
+      const ah = y1 - y0;
+      return b.x + b.w > x0 - aw * 0.15 && b.x < x1 + aw * 0.05 && b.y + b.h > y0 - ah * 0.08 && b.y < y1 + ah * 0.12;
+    });
+    if (b.h * z > 110 || b.w * z > 420 || onPicture || onDiagram) {
+      finishWord();
+      return;
+    }
+    const wd = word.current;
+    if (wd) {
+      const wh = Math.max(wd.y1 - wd.y0, b.h);
+      const cy = b.y + b.h / 2;
+      const near = b.x <= wd.x1 + 0.35 * wh && b.x + b.w >= wd.x0 - 0.35 * wh && cy >= wd.y0 - 0.6 * wh && cy <= wd.y1 + 0.6 * wh;
+      if (near) {
+        wd.ids.push(s.id);
+        wd.x0 = Math.min(wd.x0, b.x);
+        wd.x1 = Math.max(wd.x1, b.x + b.w);
+        wd.y0 = Math.min(wd.y0, b.y);
+        wd.y1 = Math.max(wd.y1, b.y + b.h);
+      } else {
+        finishWord();
+        word.current = { ids: [s.id], x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h };
+      }
+    } else word.current = { ids: [s.id], x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h };
+    if (wordTimer.current) clearTimeout(wordTimer.current);
+    wordTimer.current = setTimeout(finishWord, 700);
+  };
+
+  /**
+   * Equilibrium, labelled by itself (15 Dec, Hamza): a curve drawn on diagram axes that crosses
+   * another curve sloping the other way (demand and supply, AD and AS) gets dotted lines from the
+   * crossing to both axes, and P and Q on the axes. One equilibrium is Pe and Qe; a second one
+   * (a shift) makes them P1, Q1 and P2, Q2, and so on. Undo takes the labels away in one step.
+   */
+  const markEquilibrium = (c: Stroke | undefined) => {
+    if (!c || c.hl || c.arrow || c.arrow2 || c.dotted || (c.kind !== "ink" && c.kind !== "line") || c.pts.length < 2) return;
+    const cb = strokeBox(c);
+    const axes = strokes.current.findLast((o) => {
+      if (o.kind !== "form" || o.form !== "axes") return false;
+      const ab = { x: Math.min(o.pts[0][0], o.pts[1][0]), y: Math.min(o.pts[0][1], o.pts[1][1]), w: Math.abs(o.pts[1][0] - o.pts[0][0]), h: Math.abs(o.pts[1][1] - o.pts[0][1]) };
+      const mx = ab.w * 0.12;
+      const my = ab.h * 0.12;
+      return cb.x >= ab.x - mx && cb.x + cb.w <= ab.x + ab.w + mx && cb.y >= ab.y - my && cb.y + cb.h <= ab.y + ab.h + my && cb.w >= ab.w * 0.28 && cb.h >= ab.h * 0.2;
+    });
+    if (!axes) return;
+    const [A, B] = axes.pts;
+    const ox = Math.min(A[0], B[0]);
+    const oy = Math.max(A[1], B[1]);
+    const aw = Math.abs(B[0] - A[0]);
+    const ah = Math.abs(B[1] - A[1]);
+    // Which way a curve runs overall: up to the right (+1, supply) or down (-1, demand).
+    const slope = (o: Stroke) => {
+      const l = o.pts[0][0] <= o.pts[o.pts.length - 1][0] ? o.pts[0] : o.pts[o.pts.length - 1];
+      const r = l === o.pts[0] ? o.pts[o.pts.length - 1] : o.pts[0];
+      const dx = r[0] - l[0];
+      const dy = l[1] - r[1]; // up is positive
+      if (Math.abs(dx) < aw * 0.15 || Math.abs(dy) < ah * 0.1) return 0;
+      return dy > 0 ? 1 : -1;
+    };
+    const sc = slope(c);
+    if (!sc) return;
+    const inAxes = (o: Stroke) => {
+      const ob = strokeBox(o);
+      return ob.x >= ox - aw * 0.12 && ob.x + ob.w <= ox + aw * 1.12 && ob.y >= oy - ah * 1.12 && ob.y + ob.h <= oy + ah * 0.12;
+    };
+    const cross = (p: Pt[], q: Pt[]): [number, number] | null => {
+      for (let i = 1; i < p.length; i++)
+        for (let j = 1; j < q.length; j++) {
+          const [x1, y1] = p[i - 1];
+          const [x2, y2] = p[i];
+          const [x3, y3] = q[j - 1];
+          const [x4, y4] = q[j];
+          const d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+          if (Math.abs(d) < 1e-9) continue;
+          const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / d;
+          const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / d;
+          if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return [x1 + t * (x2 - x1), y1 + t * (y2 - y1)];
+        }
+      return null;
+    };
+    let pt: [number, number] | null = null;
+    let partner: Stroke | null = null;
+    for (const o of strokes.current) {
+      if (o.id === c.id || o.hl || o.arrow || o.arrow2 || o.dotted || (o.kind !== "ink" && o.kind !== "line") || o.pts.length < 2) continue;
+      const ob = strokeBox(o);
+      if (ob.w < aw * 0.28 || ob.h < ah * 0.2 || !inAxes(o) || slope(o) !== -sc) continue;
+      pt = cross(c.pts, o.pts);
+      if (pt) {
+        partner = o;
+        break;
+      }
+    }
+    if (!pt || !partner) return;
+    const [px, py] = pt;
+    // Well inside the axes, and not one already labelled here.
+    if (px <= ox + aw * 0.03 || py >= oy - ah * 0.03) return;
+    const marks = strokes.current.filter((o) => o.kind === "text" && o.id.startsWith("eqP-") && inAxes(o));
+    const z = cam.current.z;
+    if (strokes.current.some((o) => o.id.startsWith("eqd-") && o.kind === "line" && Math.hypot(o.pts[0][0] - px, o.pts[0][1] - py) * z < 14)) return;
+    const f = Math.max(8, Math.min(aw, ah) * 0.06, 14) * 0.95;
+    const gap = f * 0.35;
+    const n = marks.length + 1;
+    const label = (k: number) => (n === 1 ? "e" : String(k));
+    const at = Date.now();
+    const text = (id: string, t: string, x: number, y: number, align: "left" | "center" | "right" = "center", color = axes.color): Stroke => {
+      const m = measureText(t, f);
+      const x0 = align === "right" ? x - m.w : align === "left" ? x : x - m.w / 2;
+      return { id, kind: "text", text: t, raw: t, color, size: f, bold: true, at, pts: [[x0, y, 0.5], [x0 + m.w, y + m.h, 0.5]] };
+    };
+    // Colour (15 Dec, Hamza: "more colourful"): demand blue, supply red, the guides gold. Only
+    // curves drawn in the plain black ink are recoloured; one he coloured himself stays as chosen.
+    const BLACK = "#F3F1EC";
+    const DEMAND = "#8FD0F5";
+    const SUPPLY = "#F07A6A";
+    const GOLD = "#FBC159";
+    const tint = (o: Stroke, up: boolean): Stroke => (o.color === BLACK ? { ...o, color: up ? SUPPLY : DEMAND } : o);
+    const before = strokes.current.slice();
+    const changed: Stroke[] = [];
+    const renamed: Stroke[] = [];
+    // A second equilibrium: the first one's Pe and Qe become P1 and Q1.
+    if (n === 2) {
+      for (const o of strokes.current) {
+        if (o.kind !== "text" || !inAxes(o) || !(o.id.startsWith("eqP-") || o.id.startsWith("eqQ-"))) continue;
+        const t = o.text === "Pe" ? "P1" : o.text === "Qe" ? "Q1" : null;
+        if (!t) continue;
+        const isP = o.id.startsWith("eqP-");
+        const mid = (o.pts[0][0] + o.pts[1][0]) / 2;
+        const nt = isP ? text(o.id, t, o.pts[1][0], o.pts[0][1], "right") : text(o.id, t, mid, o.pts[0][1]);
+        changed.push(o);
+        renamed.push(nt);
+      }
+    }
+    const tag = newId();
+    const w = axes.size * 0.65;
+    const added: Stroke[] = [
+      { id: `eqd-${tag}a`, kind: "line", dotted: true, color: GOLD, size: w, at, pts: [[px, py, 0.5], [ox, py, 0.5]] },
+      { id: `eqd-${tag}b`, kind: "line", dotted: true, color: GOLD, size: w, at, pts: [[px, py, 0.5], [px, oy, 0.5]] },
+      // The crossing itself: a small gold dot.
+      { id: `eqd-${tag}c`, kind: "ink", color: GOLD, size: axes.size * 2.2, at, pts: [[px, py, 0.5]] },
+      text(`eqP-${tag}`, `P${label(n)}`, ox - gap, py - f * 0.55, "right"),
+      text(`eqQ-${tag}`, `Q${label(n)}`, px, oy + gap),
+    ];
+    // Each curve is named at its right-hand end: S for supply (up), D for demand (down); a shifted
+    // one makes S1 and S2 (or D1 and D2).
+    const recoloured = new Map<string, Stroke>();
+    for (const [curve, up] of [[c, sc === 1], [partner, sc !== 1]] as Array<[Stroke, boolean]>) {
+      const t = tint(curve, up);
+      if (t !== curve) {
+        changed.push(curve);
+        renamed.push(t);
+        recoloured.set(curve.id, t);
+      }
+      if (strokes.current.some((o) => o.id === `eqL-${curve.id}`)) continue;
+      const letter = up ? "S" : "D";
+      const same = strokes.current.filter((o) => o.kind === "text" && o.id.startsWith("eqL-") && new RegExp(`^${letter}\\d?$`).test(o.text ?? "") && inAxes(o));
+      const name = same.length ? `${letter}${same.length + 1}` : letter;
+      if (same.length === 1 && same[0].text === letter) {
+        const o = same[0];
+        changed.push(o);
+        renamed.push(text(o.id, `${letter}1`, o.pts[0][0], o.pts[0][1], "left", o.color));
+      }
+      const end = curve.pts.reduce((a, b) => (b[0] > a[0] ? b : a));
+      added.push(text(`eqL-${curve.id}`, name, end[0] + gap * 1.2, end[1] - f * 0.55, "left", (recoloured.get(curve.id) ?? curve).color));
+    }
+    const swapped = new Map(renamed.map((r) => [r.id, r]));
+    strokes.current = [...strokes.current.map((o) => swapped.get(o.id) ?? o), ...added];
+    commit({ type: "replace", before: changed, after: [...renamed, ...added] });
+    applyChange(before, images.current);
+    flash("Equilibrium labelled");
   };
 
   /**
@@ -5474,11 +5802,11 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       // (The S Pen's tip wanders a little more than the mouse while it taps.)
       const [ux, uy] = local(e);
       const still = g.click?.pen
-        ? Math.hypot(ux - g.click.x, uy - g.click.y) < 6 && (s.kind === "ink" ? !g.straightened && hold.current.path < 14 : g.mode === "line")
+        ? Math.hypot(ux - g.click.x, uy - g.click.y) < 4 && (s.kind === "ink" ? !g.straightened && hold.current.path < 8 : g.mode === "line")
         : s.kind === "line"
           ? tooShort
           : s.kind === "ink" && hold.current.path < 4;
-      const clicked = !!g.click && !cancelled && performance.now() - g.click.at < 500 && still;
+      const clicked = !!g.click && !cancelled && performance.now() - g.click.at < (g.click.pen ? 330 : 500) && still;
       if (g.click) {
         selectText(clicked ? g.click.text : null);
         // A clean tap on a straight line selects it; a tap on empty board, or a real stroke, lets it go.
@@ -5491,7 +5819,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         commit({ type: "add", s });
         if (e.pointerType === "mouse" && s.kind === "ink" && hold.current.path < 4) clickDots.current = [...clickDots.current.slice(-1), { id: s.id, at: performance.now() }];
         // A stroke that gets tidied (a ruled line, a T account) is sent once, as the tidy version.
-        if (!recognise(s)) send({ t: "add", s: packStroke(s) });
+        const tidied = recognise(s);
+        if (!tidied) send({ t: "add", s: packStroke(s) });
+        markEquilibrium(strokes.current[strokes.current.length - 1]);
+        if (!tidied && g.mode === "draw") lineUpStroke(s);
         watchBottom(s);
         if (s.kind === "form" && s.form === "axes" && toolBeforeA.current) {
           setTool(toolBeforeA.current);
@@ -6510,6 +6841,17 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                     <Divider lead={lead} />
                   </>
                 )}
+                {selUI.pics && (
+                  <>
+                    <Btn lead={lead} label="Lay the pages out one under another" tip="Down" hint="The pages one under another." onClick={() => layoutSel("down")}>
+                      {I.layDown}
+                    </Btn>
+                    <Btn lead={lead} label="Lay the pages out side by side" tip="Across" hint="The pages side by side." onClick={() => layoutSel("across")}>
+                      {I.layAcross}
+                    </Btn>
+                    <Divider lead={lead} />
+                  </>
+                )}
                 {selUI.colors.length > 0 && (
                   <>
                     {colorChip(selUI.colors, "sel")}
@@ -6718,6 +7060,28 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                     Dark board
                   </button>
                 </div>
+                {seasonAvailable() && (
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={season}
+                    onClick={() => applySeason(!season, true)}
+                    className={`${PRESS} mt-2 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
+                  >
+                    Christmas snow
+                    <span className={`text-[12px] ${season ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{season ? "On" : "Off"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={lineUp}
+                  onClick={() => setLineUp(!lineUp)}
+                  className={`${PRESS} mt-1 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
+                >
+                  Line up writing
+                  <span className={`text-[12px] ${lineUp ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{lineUp ? "On" : "Off"}</span>
+                </button>
                 {/* The live link: the Cloudflare relay, or Supabase only if the relay misbehaves in a class. */}
                 <p className="mt-2 px-1 text-[11px] font-semibold text-[color:var(--bd-fg-2)]">Live link</p>
                 <div className="mt-1 grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--bd-on)] p-1" role="group" aria-label="Live link">

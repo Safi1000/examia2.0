@@ -6,7 +6,7 @@
  */
 export const STAFF_AREAS = [
   { key: "marking", label: "Mark tests and release results", pages: ["/admin/submissions", "/admin/grading"] },
-  { key: "homework", label: "Reply to homework", pages: ["/admin/assignments"] },
+  { key: "homework", label: "Homework", hint: "Set homework, edit it and reply to hand-ins. No deleting.", pages: ["/admin/assignments"] },
   { key: "students", label: "Look up students", hint: "Names, marks and attendance. No phone numbers, no changes.", pages: ["/admin/roster"] },
   { key: "notes", label: "Read notes", hint: "Read only. No uploading, hiding or deleting.", pages: ["/admin/notes"] },
   { key: "tests", label: "Tests", hint: "Set, edit, close and release tests. No deleting or messaging students.", pages: ["/admin/tests"] },

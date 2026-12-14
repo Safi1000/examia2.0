@@ -81,8 +81,9 @@ const clock = () => Date.now();
 export default function AdminAssignmentsPage() {
   const db = useDatabase();
   const store = useStore();
-  // Staff reply to homework; setting it is Hamza's.
+  // Staff set, edit and reply to homework; deleting it (and bulk changes) stays Hamza's.
   const staff = useIsStaff();
+  const { session } = useAuth();
   const { toast } = useToast();
   const { cohortId } = useAdminFilter();
   const nowMs = useNow();
@@ -104,11 +105,11 @@ export default function AdminAssignmentsPage() {
     const id = q.get("open");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (id) setOpenId(id);
-    if (q.get("set") === "papers" && !staff) {
+    if (q.get("set") === "papers") {
       setPapersFor({ classId: q.get("class") ?? undefined, subjectId: q.get("subject") ?? undefined });
       setPapersOpen(true);
     }
-  }, [staff]);
+  }, []);
   // With one cohort switched on there is nothing to choose: it is used, and its picker is hidden.
   const activeCohorts = db.cohorts.filter((c) => c.active);
   const soleCohort = activeCohorts.length === 1 ? activeCohorts[0].id : "";
@@ -381,6 +382,7 @@ export default function AdminAssignmentsPage() {
     setEditing(null);
     setForm(null);
     setPpQs(null);
+    staffLog(session, `${editing === "new" ? "set" : "edited"} homework "${form.title.trim()}"`);
     toast("Homework saved.", "success");
   }
 
@@ -408,10 +410,10 @@ export default function AdminAssignmentsPage() {
         title="Homework"
         subtitle={`${assignments.length} posted`}
         actions={
-          <span data-owner className="contents">
+          <>
             <Button variant="secondary" onClick={() => setPapersOpen(true)}><Icon.Layers className="h-4 w-4" /> From past papers</Button>
             <Button onClick={openNew}><Icon.Plus className="h-4 w-4" /> New homework</Button>
-          </span>
+          </>
         }
       />
 
@@ -420,7 +422,7 @@ export default function AdminAssignmentsPage() {
           icon={<Icon.Doc />}
           title="No homework yet"
           message="Post work with a deadline; students hand in photos or a PDF."
-          action={<span data-owner className="contents"><Button onClick={openNew}><Icon.Plus className="h-4 w-4" /> New homework</Button></span>}
+          action={<Button onClick={openNew}><Icon.Plus className="h-4 w-4" /> New homework</Button>}
         />
       ) : (
         <div role="group" aria-label="Homework" onKeyDown={sel.listKeyDown}>
@@ -458,12 +460,13 @@ export default function AdminAssignmentsPage() {
                     <Button variant="secondary" size="sm" onClick={() => setOpenId(a.id)}>
                       Hand-ins ({handedReal.length})
                     </Button>
-                    <span data-owner className="contents">
-                      <Button variant="secondary" size="sm" onClick={() => openEdit(a)}>
-                        <Icon.Edit className="h-4 w-4" /> Edit
-                      </Button>
-                      <RowMenu label={`More for ${a.title}`} items={[{ label: "Copy to another class", onSelect: () => openCopy(a) }, { label: "Delete", danger: true, onSelect: () => setDeleteId(a.id) }]} />
-                    </span>
+                    <Button variant="secondary" size="sm" onClick={() => openEdit(a)}>
+                      <Icon.Edit className="h-4 w-4" /> Edit
+                    </Button>
+                    <RowMenu
+                      label={`More for ${a.title}`}
+                      items={[{ label: "Copy to another class", onSelect: () => openCopy(a) }, ...(staff ? [] : [{ label: "Delete", danger: true, onSelect: () => setDeleteId(a.id) }])]}
+                    />
                   </div>
                 </div>
               </div>
@@ -664,7 +667,7 @@ export default function AdminAssignmentsPage() {
         )}
       </Modal>
 
-      <PastPaperSheet open={papersOpen && !staff} onClose={() => setPapersOpen(false)} mode="homework" defaultCohortId={cohortId ?? null} onBuilt={fromPapers} defaultClassId={papersFor.classId} defaultSubjectId={papersFor.subjectId} />
+      <PastPaperSheet open={papersOpen} onClose={() => setPapersOpen(false)} mode="homework" defaultCohortId={cohortId ?? null} onBuilt={fromPapers} defaultClassId={papersFor.classId} defaultSubjectId={papersFor.subjectId} />
 
       {/* Hand-ins + feedback */}
       <Modal

@@ -128,6 +128,15 @@ export const NavIcon = {
       <Accent><path d="M15.2 17.8l4.6-4.6 1.4 1.4-4.6 4.6-2 .6z" strokeWidth="0" /></Accent>
     </Svg>
   ),
+  // Past papers: a paper with its mark scheme behind it (a gold tick on the scheme).
+  Papers: ({ active, className }: P) => (
+    <Svg active={active} className={className}>
+      <path d="M8 3.5h8.5a1.5 1.5 0 011.5 1.5v11" />
+      <rect x="5" y="6.5" width="10.5" height="14" rx="1.5" />
+      <path d="M7.8 11h5M7.8 14h3.5" />
+      <Accent><path d="M10.5 17.6l1.4 1.3 2.6-2.8" fill="none" /></Accent>
+    </Svg>
+  ),
   Bank: ({ active, className }: P) => (
     <Svg active={active} className={className}>
       <rect x="4" y="9" width="16" height="11" rx="2" />

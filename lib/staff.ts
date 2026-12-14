@@ -27,8 +27,9 @@ export const isTa = (session: Session | null | undefined) => session?.role === "
  */
 export const useIsStaff = () => isTa(useAuth().session);
 
-/** Pages every staff member may open, whatever is switched on. */
-const ALWAYS = ["/admin/notifications"];
+/** Pages every staff member may open, whatever is switched on. Past papers and their
+ *  mark schemes are public on the site anyway, so there is nothing to switch on. */
+const ALWAYS = ["/admin/notifications", "/admin/papers"];
 
 /** May this staff member open this console page (or anything under it)? */
 export function taMayOpen(pathname: string, session?: Session | null) {

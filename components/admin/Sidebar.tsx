@@ -45,6 +45,7 @@ export const GROUPS: Array<{ title: string; fold?: boolean; items: Array<{ href:
       { href: "/admin/submissions", label: "Marking", Icon: NavIcon.Inbox, also: ["/admin/grading"] },
       { href: "/admin/assignments", label: "Homework", Icon: NavIcon.Assignments },
       { href: "/admin/notes", label: "Notes", Icon: NavIcon.Notes },
+      { href: "/admin/papers", label: "Past papers", Icon: NavIcon.Papers },
     ],
   },
   {
