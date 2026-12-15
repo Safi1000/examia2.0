@@ -1498,6 +1498,8 @@ export function drawSeason(ctx: CanvasRenderingContext2D, cam: Camera, w: number
   const night = themeId === "night";
   const flakeInk = night ? "rgba(240,237,232,ALPHA)" : "rgba(92,70,40,ALPHA)";
   const gold = night ? "rgba(251,193,89,ALPHA)" : "rgba(176,122,18,ALPHA)";
+  // Flakes in a soft Christmas red (15 Dec, Hamza: a little festive). Falling dots stay snow coloured.
+  const flakeRed = night ? "rgba(232,112,104,ALPHA)" : "rgba(176,48,44,ALPHA)";
   const i0 = Math.floor(cam.x / TILE) - 1;
   const j0 = Math.floor(cam.y / TILE) - 1;
   const i1 = Math.ceil((cam.x + w / cam.z) / TILE) + 1;
@@ -1507,7 +1509,7 @@ export function drawSeason(ctx: CanvasRenderingContext2D, cam: Camera, w: number
   ctx.lineJoin = "round";
   // Flakes: one or two a tile, of mixed sizes, each turned a little differently, and pale. (15 Dec,
   // Hamza's W4: three a tile at 0.24 sat inside diagrams; the writing must win.)
-  ctx.strokeStyle = flakeInk.replace("ALPHA", String(+(0.13 * fade).toFixed(3)));
+  ctx.strokeStyle = flakeRed.replace("ALPHA", String(+((night ? 0.24 : 0.2) * fade).toFixed(3)));
   ctx.lineWidth = 1.3;
   ctx.beginPath();
   for (let i = i0; i <= i1; i++)

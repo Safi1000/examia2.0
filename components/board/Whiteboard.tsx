@@ -5442,7 +5442,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     } catch {}
   };
   const word = useRef<{ ids: string[]; x0: number; x1: number; y0: number; y1: number } | null>(null);
-  const writtenLines = useRef<Array<{ mid: number; x0: number; x1: number; h: number; at: number }>>([]);
+  const writtenLines = useRef<Array<{ mid: number; x0: number; x1: number; h: number; at: number; dy: number }>>([]);
   const wordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishWord = () => {
     if (wordTimer.current) clearTimeout(wordTimer.current);
@@ -5460,13 +5460,21 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     writtenLines.current = writtenLines.current.filter((l) => now - l.at < 10 * 60_000).slice(-20);
     const line = writtenLines.current.findLast((l) => Math.abs(mid - l.mid) < 0.55 * Math.max(l.h, h) && wd.x0 >= l.x1 - l.h && wd.x0 <= l.x1 + 6 * l.h);
     if (!line) {
-      writtenLines.current.push({ mid, x0: wd.x0, x1: wd.x1, h, at: now });
+      writtenLines.current.push({ mid, x0: wd.x0, x1: wd.x1, h, at: now, dy: 0 });
       return;
     }
+    // 15 Dec fix (Hamza: the h of "hamza" and the d of "good" jumped up). A letter added after a
+    // pause, right against the word before it, is part of that word: it moves exactly as that
+    // word moved, so it stays where the hand put it. A lone narrow piece (one letter, a tall h,
+    // a d) is never centred on the line by itself, since a tall letter centred floats up.
+    const joined = wd.x0 <= line.x1 + 0.5 * line.h;
+    const narrow = wd.x1 - wd.x0 < 1.5 * h;
+    const want = joined ? line.dy : narrow ? 0 : line.mid - mid;
+    const dy = Math.abs(want) * cam.current.z < 1.5 || (!joined && Math.abs(want) > 0.55 * Math.max(line.h, h)) ? 0 : want;
     line.x1 = Math.max(line.x1, wd.x1);
     line.at = now;
-    const dy = line.mid - mid;
-    if (Math.abs(dy) * cam.current.z < 1.5 || Math.abs(dy) > 0.55 * Math.max(line.h, h)) return;
+    if (!joined) line.dy = dy;
+    if (!dy) return;
     const before = strokes.current.slice();
     const moved = new Map<string, Stroke>();
     for (const o of mine) moved.set(o.id, { ...o, pts: o.pts.map((p) => [p[0], p[1] + dy, p[2]] as Pt) });
