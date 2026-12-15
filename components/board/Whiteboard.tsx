@@ -1287,6 +1287,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
 
   const [page, setPage] = useState<BoardPage>(MAIN_PAGE);
   const [pageList, setPageList] = useState<BoardPage[]>([MAIN_PAGE]);
+  // The pages menu (15 Dec, Hamza's W7): the class on now sits at the top, marked, and the list opens
+  // scrolled to the page you are on.
+  const [nowPageId, setNowPageId] = useState<string | null>(null);
+  const pagesListRef = useRef<HTMLUListElement>(null);
   // The Insert menu (a picture or PDF from this device, a past paper, or notes) and the Library.
   const [insertOpen, setInsertOpen] = useState(false);
   const [library, setLibrary] = useState<null | "papers" | "notes">(null);
@@ -2250,25 +2254,42 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     };
   }, [lead, canvasRef]);
 
-  // Laptop: the bars step aside after 3 seconds without the mouse, and come back as soon as it moves.
+  // Laptop: the bars step aside after 2 seconds without the mouse, and come back when it really
+  // moves. (15 Dec, Hamza's W3: in class the bars came up over the board on the shared screen. A
+  // nudged desk or a resting hand on the trackpad no longer wakes them: the mouse must travel 12 px.)
   useEffect(() => {
     if (lead) return;
     let t: ReturnType<typeof setTimeout> | null = null;
-    const wake = () => {
-      setQuiet(false);
+    let rest: { x: number; y: number } | null = null;
+    const sleep = () => {
       if (t) clearTimeout(t);
       t = setTimeout(() => {
+        t = null;
         setQuiet(true);
+        rest = null;
         hideTip(); // a tooltip must not stay floating on the shared screen once the bars have gone
-      }, 3000);
+      }, 2000);
+    };
+    const wake = () => {
+      setQuiet(false);
+      sleep();
+    };
+    const moved = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return wake();
+      if (!rest) rest = { x: e.clientX, y: e.clientY };
+      // Awake: every move keeps them up. Asleep: only a real move wakes them.
+      if (t || Math.hypot(e.clientX - rest.x, e.clientY - rest.y) > 12) {
+        rest = { x: e.clientX, y: e.clientY };
+        wake();
+      }
     };
     wake();
-    window.addEventListener("pointermove", wake);
+    window.addEventListener("pointermove", moved);
     window.addEventListener("pointerdown", wake);
     window.addEventListener("keydown", wake);
     return () => {
       if (t) clearTimeout(t);
-      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("pointermove", moved);
       window.removeEventListener("pointerdown", wake);
       window.removeEventListener("keydown", wake);
     };
@@ -3046,6 +3067,18 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const t = typingRef.current;
     if (!t) return;
     t.text = text;
+    // New words keep to one line until Enter: a line that would run off the right edge slides the
+    // box back in (never past the tools on the left), and it only breaks when a line is wider than
+    // the whole screen. (15 Dec, Hamza's W5: "Price elasticity" typed near the edge broke in two.)
+    if (!t.editing && !t.boxW) {
+      const z = cam.current.z;
+      const right = cam.current.x + (screen.current.w - 24) / z;
+      const rail = lead ? toolbarRef.current?.getBoundingClientRect().right ?? 0 : 0;
+      const left = cam.current.x + (Math.max(24, rail + 16)) / z;
+      const longest = Math.max(0, ...text.split("\n").map((l) => runWidth(l, t.size, t)));
+      if (t.wx + longest > right) t.wx = Math.min(t.wx, Math.max(left, right - longest));
+      t.maxW = Math.max(160 / z, right - t.wx);
+    }
     placeTyping();
     const now = performance.now();
     typedAt.current = now;
@@ -3350,6 +3383,12 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // closed enough to mean a zoom (see the touch move).
   const pinch = useRef<{ d: number; cx: number; cy: number; d0?: number; free?: boolean } | null>(null);
   const tap2 = useRef<{ at: number; moved: number } | null>(null);
+  // The two finger double tap (back to the last spot): when the last two finger tap ended, where
+  // the view was before the last jump or long move, and where this finger move started.
+  const twoTapAt = useRef(0);
+  const lastSpot = useRef<Camera | null>(null);
+  const moveFrom = useRef<Camera | null>(null);
+  const flight = useRef<number | null>(null);
   // One finger tap (no drag): selects the picture under it, or clears the selection.
   const tap1 = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
   const glide = useRef<{ vx: number; vy: number; raf: number } | null>(null);
@@ -3515,6 +3554,53 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const stopGlide = () => {
     if (glide.current) cancelAnimationFrame(glide.current.raf);
     glide.current = null;
+    if (flight.current) cancelAnimationFrame(flight.current);
+    flight.current = null;
+  };
+  /**
+   * A smooth move of the view to `to` (the zoom button, the two finger double tap). The middle of
+   * the screen travels straight and the zoom eases evenly, so it reads as one glide, never a jump.
+   * The laptop follows as it does a hand pan. Any touch or the pen stops it where it is.
+   */
+  const flyTo = (to: Camera, ms = 460) => {
+    stopGlide();
+    const from = cam.current;
+    const { w, h } = screen.current;
+    const fx = from.x + w / 2 / from.z;
+    const fy = from.y + h / 2 / from.z;
+    const tx = to.x + w / 2 / to.z;
+    const ty = to.y + h / 2 / to.z;
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      const e = 1 - (1 - k) ** 3;
+      const z = from.z * (to.z / from.z) ** e;
+      const cx = fx + (tx - fx) * e;
+      const cy = fy + (ty - fy) * e;
+      takeView();
+      cam.current = { x: cx - w / 2 / z, y: cy - h / 2 / z, z };
+      refresh();
+      flight.current = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    flight.current = requestAnimationFrame(step);
+  };
+  /** Remembers where the view was before a jump or a long move, for the two finger double tap. */
+  const keepSpot = (c: Camera) => {
+    lastSpot.current = { ...c };
+  };
+  /** Two finger double tap: back to the last spot, and again to return. */
+  const backToSpot = () => {
+    const to = lastSpot.current;
+    if (!to) return;
+    lastSpot.current = { ...cam.current };
+    flyTo(to);
+  };
+  /** Did the view travel far enough between `a` and `b` to count as going somewhere else? */
+  const wentFar = (a: Camera, b: Camera) => {
+    const { w, h } = screen.current;
+    const dx = (a.x + w / 2 / a.z - (b.x + w / 2 / b.z)) * b.z;
+    const dy = (a.y + h / 2 / a.z - (b.y + h / 2 / b.z)) * b.z;
+    return Math.hypot(dx, dy) > Math.min(w, h) * 0.45 || Math.abs(Math.log(a.z / b.z)) > Math.log(1.5);
   };
   // After a finger flick, the board keeps sliding and eases to a stop.
   const startGlide = (vx: number, vy: number) => {
@@ -4847,6 +4933,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       tap1.current = touches.current.size === 0 && !wasGliding ? { id: e.pointerId, x: sx, y: sy, at: performance.now() } : null;
       if (!fingerDraws || pens.current.seen) {
         touches.current.set(e.pointerId, { x: sx, y: sy, t: performance.now() });
+        if (touches.current.size === 1) moveFrom.current = { ...cam.current };
         velocity.current = { vx: 0, vy: 0 };
         panTrip.current = { dist: 0, at: performance.now() };
         if (touches.current.size === 2) {
@@ -5744,7 +5831,26 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       }
       // (A two-finger tap used to undo. A palm landing after writing looked just like one and
       // undid the last line, so it's gone: undo is the button, or Ctrl+Z.)
-      if (touches.current.size === 0) tap2.current = null;
+      if (touches.current.size === 0) {
+        // Two fingers down and up again quickly without moving: a two finger tap. Two of them in a
+        // row glide back to the last spot. (One alone does nothing: a palm landing after writing
+        // looks like one, which is why the old two finger tap undo went. A palm never taps twice.)
+        const t2 = tap2.current;
+        const now = performance.now();
+        if (!cancelled && t2 && now - t2.at < 280 && t2.moved < 18) {
+          if (now - twoTapAt.current < 450) {
+            twoTapAt.current = 0;
+            backToSpot();
+          } else twoTapAt.current = now;
+        } else {
+          twoTapAt.current = 0;
+          // A finger move that went somewhere else: where it started is the spot to come back to.
+          const from = moveFrom.current;
+          if (from && wentFar(from, cam.current)) keepSpot(from);
+        }
+        moveFrom.current = null;
+        tap2.current = null;
+      }
       const flicked = panTrip.current.dist > 24 && performance.now() - panTrip.current.at < 80;
       if (wasSingle && !cancelled && !tap2.current && flicked) startGlide(velocity.current.vx, velocity.current.vy);
       if (gesture.current.mode === "pan" && gesture.current.id === e.pointerId) gesture.current = { mode: null, id: -1, erased: [], straightened: false };
@@ -6057,6 +6163,12 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // back straight away, empty (see ensureClassPages).
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
+  // The list opens scrolled to the page you are on (its gold dot was out of sight in a long list).
+  useEffect(() => {
+    if (!pagesOpen) return;
+    const t = setTimeout(() => pagesListRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }), 0);
+    return () => clearTimeout(t);
+  }, [pagesOpen]);
   // A tap or click anywhere outside the open page list closes it, and never draws on the board.
   useEffect(() => {
     if (!pagesOpen) return;
@@ -6080,7 +6192,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const pickRelay = (on: boolean) => {
     setRelayOn(on);
     link.current?.setRelay?.(on);
-    flashRef.current(on ? "Live link: Cloudflare." : "Live link: Supabase.");
+    flashRef.current(on ? "Usual link on." : "Backup link on.");
   };
   useEffect(() => {
     if (!paperOpen) return;
@@ -6344,21 +6456,38 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     };
   }, []);
 
+  /** Shows everything on this page (press and hold the zoom button). */
   const fit = () => {
-    takeView();
     const b = boundsOf(strokes.current);
     const all = [...images.current.map((m) => ({ x: m.x, y: m.y, w: m.w, h: m.h })), ...(b ? [b] : [])];
     const { w, h } = screen.current;
-    if (!all.length) cam.current = { x: -60, y: -60, z: 1 };
-    else {
+    let to: Camera = { x: -60, y: -60, z: 1 };
+    if (all.length) {
       const x0 = Math.min(...all.map((r) => r.x));
       const y0 = Math.min(...all.map((r) => r.y));
       const x1 = Math.max(...all.map((r) => r.x + r.w));
       const y1 = Math.max(...all.map((r) => r.y + r.h));
-      cam.current = fitView({ x: x0 - 40, y: y0 - 90, w: x1 - x0 + 80, h: y1 - y0 + 200 }, w, h);
+      to = fitView({ x: x0 - 40, y: y0 - 90, w: x1 - x0 + 80, h: y1 - y0 + 200 }, w, h);
     }
-    refresh();
+    keepSpot(cam.current);
+    flyTo(to);
   };
+  /**
+   * The zoom button's tap: back to writing size (100%) right where you are, so nothing is written
+   * tiny by mistake. At 100% already, a tap shows the whole page instead. (15 Dec, Hamza's W1: in
+   * class the button left the board at 46% and the working came out small for students.)
+   */
+  const zoomHome = () => {
+    const c = cam.current;
+    if (Math.abs(c.z - 1) < 0.02) return fit();
+    const { w, h } = screen.current;
+    const cx = c.x + w / 2 / c.z;
+    const cy = c.y + h / 2 / c.z;
+    keepSpot(c);
+    flyTo({ x: cx - w / 2, y: cy - h / 2, z: 1 });
+  };
+  // Press and hold the zoom button: the whole page (the tap that follows is then ignored).
+  const zoomHold = useRef<{ timer: ReturnType<typeof setTimeout> | null; held: boolean }>({ timer: null, held: false });
 
   const hasContent = meta.content > 0;
   const pageIndex = pageList.findIndex((x) => x.id === page.id);
@@ -6965,7 +7094,16 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
               <button
                 ref={pageNameRef}
                 type="button"
-                onClick={() => setPagesOpen((v) => !v)}
+                onClick={() => {
+                  if (!pagesOpen) {
+                    const now = Date.now();
+                    const slot = liveSlotsOn(db, pkDate(now))
+                      .filter((x) => now >= x.startMs - PAGE_EARLY_S * 1000 && now < x.endMs)
+                      .sort((a, b) => b.startMs - a.startMs)[0];
+                    setNowPageId(slot ? classPageId(slot.classId, slot.subjectId) : null);
+                  }
+                  setPagesOpen((v) => !v);
+                }}
                 aria-expanded={pagesOpen}
                 data-pages-menu
                 aria-haspopup="listbox"
@@ -6983,8 +7121,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
               </Btn>
               {pagesOpen && (
                 <div data-pages-menu className={`${CARD} wb-pop absolute left-0 top-[calc(100%+8px)] z-50 w-72 origin-top-left`}>
-                  <ul role="listbox" aria-label="Pages" className="max-h-[60vh] overflow-y-auto [scrollbar-width:thin]">
-                    {pageList.map((x) => (
+                  <ul ref={pagesListRef} role="listbox" aria-label="Pages" className="max-h-[60vh] overflow-y-auto [scrollbar-width:thin]">
+                    {[...pageList.filter((x) => x.id === nowPageId), ...pageList.filter((x) => x.id !== nowPageId)].map((x) => (
                       <li key={x.id} role="presentation">
                         <button
                           type="button"
@@ -6998,6 +7136,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                         >
                           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${x.id === page.id ? "bg-[#FBC159]" : "bg-transparent"}`} aria-hidden />
                           <span className="truncate">{x.title}</span>
+                          {x.id === nowPageId && <span className="ml-auto shrink-0 pl-2 text-[12px] font-medium text-[color:var(--bd-fg-2)]">On now</span>}
                         </button>
                       </li>
                     ))}
@@ -7010,7 +7149,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                       setPagesOpen(false);
                       setConfirmClear(true);
                     }}
-                    className={`${MENU_ROW(lead)} ${DANGER}`}
+                    className={`${MENU_ROW(lead)} !text-[13px] !font-medium text-[color:var(--bd-fg-2)] hover:bg-[var(--bd-danger-bg)] hover:text-[color:var(--bd-danger)]`}
                   >
                     Clear page
                   </button>
@@ -7021,7 +7160,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                         setPagesOpen(false);
                         setConfirmDelete(true);
                       }}
-                      className={`${MENU_ROW(lead)} ${DANGER}`}
+                      className={`${MENU_ROW(lead)} !text-[13px] !font-medium text-[color:var(--bd-fg-2)] hover:bg-[var(--bd-danger-bg)] hover:text-[color:var(--bd-danger)]`}
                     >
                       Delete page
                     </button>
@@ -7052,9 +7191,36 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
             )}
             <button
               type="button"
-              onClick={fit}
-              aria-label={`Zoom ${zoom}%. Fit the whole board`}
-              {...tipOn("Fit the whole board", undefined, "Shows everything on this page")}
+              onPointerDown={() => {
+                const zh = zoomHold.current;
+                zh.held = false;
+                if (zh.timer) clearTimeout(zh.timer);
+                zh.timer = setTimeout(() => {
+                  zh.timer = null;
+                  zh.held = true;
+                  fit();
+                }, 450);
+              }}
+              onPointerUp={() => {
+                const zh = zoomHold.current;
+                if (zh.timer) clearTimeout(zh.timer);
+                zh.timer = null;
+              }}
+              onPointerCancel={() => {
+                const zh = zoomHold.current;
+                if (zh.timer) clearTimeout(zh.timer);
+                zh.timer = null;
+              }}
+              onClick={() => {
+                if (zoomHold.current.held) {
+                  zoomHold.current.held = false;
+                  return;
+                }
+                zoomHome();
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              aria-label={`Zoom ${zoom}%. Tap for writing size, hold to see the whole page`}
+              {...tipOn("Writing size", undefined, "Tap: back to 100% here. Press and hold: the whole page.")}
               className={`${PRESS} ${QUIET} relative flex w-16 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums ${lead ? "h-11" : `h-9 ${HIT}`}`}
             >
               {zoom}%
@@ -7111,16 +7277,17 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                   Line up writing
                   <span className={`text-[12px] ${lineUp ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{lineUp ? "On" : "Off"}</span>
                 </button>
-                {/* The live link: the Cloudflare relay, or Supabase only if the relay misbehaves in a class. */}
-                <p className="mt-2 px-1 text-[11px] font-semibold text-[color:var(--bd-fg-2)]">Live link</p>
-                <div className="mt-1 grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--bd-on)] p-1" role="group" aria-label="Live link">
-                  <button type="button" role="menuitemradio" aria-checked={relayOn} onClick={() => pickRelay(true)} className={`${PRESS} h-9 rounded-[10px] text-[13px] font-semibold ${relayOn ? `${PANEL}` : "text-[color:var(--bd-fg-2)] hover:text-[color:var(--bd-fg)]"}`}>
-                    Cloudflare
-                  </button>
-                  <button type="button" role="menuitemradio" aria-checked={!relayOn} onClick={() => pickRelay(false)} className={`${PRESS} h-9 rounded-[10px] text-[13px] font-semibold ${!relayOn ? `${PANEL}` : "text-[color:var(--bd-fg-2)] hover:text-[color:var(--bd-fg)]"}`}>
-                    Supabase
-                  </button>
-                </div>
+                {/* The live link: the usual one (the Cloudflare relay), or the backup (Supabase) only if the
+                    relay misbehaves in a class. One plain line, no tech names (15 Dec, Hamza's W6). */}
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={!relayOn}
+                  onClick={() => pickRelay(!relayOn)}
+                  className={`${PRESS} mt-2 flex min-h-9 w-full items-center rounded-[10px] px-2.5 py-1.5 text-left text-[12px] leading-snug text-[color:var(--bd-fg-2)] hover:bg-[var(--bd-on)] hover:text-[color:var(--bd-fg)]`}
+                >
+                  {relayOn ? "Laptop not following? Try the backup link" : "On the backup link. Tap for the usual one"}
+                </button>
               </div>
             )}
           </div>

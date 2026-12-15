@@ -1505,24 +1505,25 @@ export function drawSeason(ctx: CanvasRenderingContext2D, cam: Camera, w: number
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  // Flakes: two or three a tile, of mixed sizes, each turned a little differently.
-  ctx.strokeStyle = flakeInk.replace("ALPHA", String(+(0.24 * fade).toFixed(3)));
-  ctx.lineWidth = 1.6;
+  // Flakes: one or two a tile, of mixed sizes, each turned a little differently, and pale. (15 Dec,
+  // Hamza's W4: three a tile at 0.24 sat inside diagrams; the writing must win.)
+  ctx.strokeStyle = flakeInk.replace("ALPHA", String(+(0.13 * fade).toFixed(3)));
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
   for (let i = i0; i <= i1; i++)
     for (let j = j0; j <= j1; j++)
-      for (let k = 0; k < 3; k++) {
-        if (k === 2 && tileRand(i, j, 9) < 0.5) continue;
+      for (let k = 0; k < 2; k++) {
+        if (k === 1 && tileRand(i, j, 9) < 0.5) continue;
         const r = 7 + tileRand(i, j, k * 3 + 2) * 15;
         snowflake(ctx, (i + tileRand(i, j, k * 3)) * TILE, (j + tileRand(i, j, k * 3 + 1)) * TILE, r, tileRand(i, j, k + 20));
       }
   ctx.stroke();
   // Falling snow: small soft dots between the flakes.
-  ctx.fillStyle = flakeInk.replace("ALPHA", String(+(0.2 * fade).toFixed(3)));
+  ctx.fillStyle = flakeInk.replace("ALPHA", String(+(0.12 * fade).toFixed(3)));
   ctx.beginPath();
   for (let i = i0; i <= i1; i++)
     for (let j = j0; j <= j1; j++)
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < 3; k++) {
         const px = (i + tileRand(i, j, 40 + k)) * TILE;
         const py = (j + tileRand(i, j, 60 + k)) * TILE;
         const r = 1.6 + tileRand(i, j, 80 + k) * 2;
@@ -1531,11 +1532,11 @@ export function drawSeason(ctx: CanvasRenderingContext2D, cam: Camera, w: number
       }
   ctx.fill();
   // Now and then a small gold star.
-  ctx.fillStyle = gold.replace("ALPHA", String(+(0.42 * fade).toFixed(3)));
+  ctx.fillStyle = gold.replace("ALPHA", String(+(0.3 * fade).toFixed(3)));
   ctx.beginPath();
   for (let i = i0; i <= i1; i++)
     for (let j = j0; j <= j1; j++) {
-      if (tileRand(i, j, 99) > 0.3) continue;
+      if (tileRand(i, j, 99) > 0.2) continue;
       star(ctx, (i + tileRand(i, j, 100)) * TILE, (j + tileRand(i, j, 101)) * TILE, 6 + tileRand(i, j, 102) * 5);
     }
   ctx.fill();
