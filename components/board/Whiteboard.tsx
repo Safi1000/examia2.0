@@ -20,6 +20,7 @@ import {
   forgetImages,
   getBackdrop,
   setBackdrop,
+  setInkBoost,
   type Backdrop,
   drawImages,
   drawStroke,
@@ -611,6 +612,13 @@ const I = {
   chevronDown: svg(<path d="M7 10l5 5 5-5" />, 2.2),
   plus: svg(<path d="M12 5.5v13M5.5 12h13" />),
   minus: svg(<path d="M5.5 12h13" />),
+  classWindow: svg(
+    <>
+      <rect x="3.5" y="4.5" width="17" height="13" rx="2.2" />
+      <path d="M9 20.5h6" />
+      <circle cx="12" cy="11" r="2.2" />
+    </>,
+  ),
   hide: svg(
     <>
       <path d="M3.5 3.5l17 17" />
@@ -1058,6 +1066,15 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const [ledger] = useState(() => new Ledger(lead ? 1 : 0));
   const remoteLiveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [toolsHidden, setToolsHidden] = useState(false);
+  // The laptop: the class window for Meet (17 Dec 2026). Meet's recording gives a shared board a
+  // 4:3 box; this laptop's wide screen filled only half of it. The window opens in that shape
+  // (it sets its own exact size on arrival) and shows the board alone, following the tablet.
+  const openClassWindow = () => {
+    const h = Math.min(900, Math.max(480, (window.screen.availHeight || 900) - 90));
+    const w = Math.round((h * 4) / 3);
+    const win = window.open("/teach/class", "ht-class-board", `popup,width=${w},height=${h},left=0,top=0`);
+    win?.focus();
+  };
   // Pen down: the bars fade so they never cover the writing: after 150 ms of contact (so a dot or a
   // quick tap never makes them flicker), back 400 ms after the pen lifts (so writing, many short
   // strokes, never makes them pulse on every stroke).
@@ -6713,6 +6730,17 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                 style={{ backgroundColor: THEMES[look].bg, boxShadow: "inset 0 0 0 1px var(--bd-divider), 0 0 0 1px var(--bd-divider)", ...PAPER_SWATCH[paper](dark ? "rgba(240,237,232,0.34)" : "rgba(26,29,32,0.28)", 5) }}
               />
             </button>
+            {!lead && (
+              <Btn
+                lead={lead}
+                label="Open the class window: the board in Meet's shape, to present in Meet"
+                tip="Class window"
+                hint="Present this window in Meet. The board fills the recording."
+                onClick={openClassWindow}
+              >
+                {I.classWindow}
+              </Btn>
+            )}
             <Btn lead={lead} label="Hide the tools for a clean shared screen" tip="Hide the tools" keys="H" onClick={() => setToolsHidden(true)}>
               {I.hide}
             </Btn>
@@ -7018,7 +7046,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
 
 // ---------------------------------------------------------------- viewer
 
-export function ViewerBoard({ room, present = false }: { room: string; present?: boolean }) {
+export function ViewerBoard({ room, present = false, sharp = false }: { room: string; present?: boolean; sharp?: boolean }) {
   const strokes = useRef<Stroke[]>([]);
   const images = useRef<BoardImage[]>([]);
   const live = useRef<Stroke | null>(null);
@@ -7028,12 +7056,20 @@ export function ViewerBoard({ room, present = false }: { room: string; present?:
   const followRef = useRef(true);
   const [teacherHere, setTeacherHere] = useState(false);
   const [got, setGot] = useState(false);
-  const look: ThemeId = "paper";
+  // The class window for Meet (sharp) follows the tablet's light or dark board; students stay light.
+  const [night, setNight] = useState(false);
+  const look: ThemeId = sharp && night ? "night" : "paper";
   const [ledger] = useState(() => new Ledger(0));
 
   const { canvasRef, size: screen, requestDraw } = useCanvas((ctx, w, h, again) =>
     paint(ctx, w, h, cam.current, images.current, strokes.current, [live.current], again),
   );
+  useEffect(() => {
+    if (!sharp) return;
+    setBackdrop("plain");
+    setInkBoost(0.3);
+    requestDraw();
+  }, [sharp, requestDraw]);
 
   // Following the tablet: each position update sets a target, and the camera
   // glides to it at screen speed (60 fps), so panning and zooming look smooth
@@ -7125,6 +7161,10 @@ export function ViewerBoard({ room, present = false }: { room: string; present?:
           images.current = images.current.filter((x) => !ids.has(x.id));
         } else if (m.t === "theme") {
           // one light board now
+        } else if (m.t === "bg") {
+          if (!sharp) return;
+          setTheme(m.dark ? "night" : "paper");
+          setNight(!!m.dark);
         } else if (m.t === "view") {
           teacherView.current = m.v;
           if (followRef.current) followFn.current();
@@ -7151,7 +7191,7 @@ export function ViewerBoard({ room, present = false }: { room: string; present?:
     );
     linkRef.l = l;
     return () => l.close();
-  }, [room, requestDraw, ledger]);
+  }, [room, requestDraw, ledger, sharp]);
 
   // The laptop window changes size (going full screen to share): re-fit at once.
   useEffect(() => {

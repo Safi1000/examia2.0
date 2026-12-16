@@ -559,7 +559,7 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
     return;
   }
   if (s.kind === "line" && pts.length >= 2) {
-    const lw = s.size * 0.95;
+    const lw = s.size * 0.95 * (1 + inkBoost);
     ctx.lineWidth = lw;
     // Dotted: even dashes that grow with the line's weight, in board units (so they stay evenly
     // spaced at any zoom). With round ends each dash shows 3 widths long with 2 widths between.
@@ -635,7 +635,12 @@ export function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke) {
     ctx.fill();
     return;
   }
-  ctx.fill(inkShape(s));
+  const shape = inkShape(s);
+  ctx.fill(shape);
+  if (inkBoost > 0) {
+    ctx.lineWidth = s.size * inkBoost;
+    ctx.stroke(shape);
+  }
 }
 
 /**
@@ -1416,6 +1421,16 @@ let backdrop: Backdrop = "dots";
 export const getBackdrop = () => backdrop;
 export function setBackdrop(b: Backdrop) {
   backdrop = b;
+}
+
+/**
+ * Extra pen weight, as a share of each stroke's size (0: drawn as written). Only the laptop's class
+ * window for Meet sets it (17 Dec 2026): a slightly bolder line survives Meet's video squeeze.
+ * Every other screen keeps 0, so nothing changes there.
+ */
+let inkBoost = 0;
+export function setInkBoost(k: number) {
+  inkBoost = k;
 }
 
 /** The paper's own spacing, in board units: one square, one ruled line, one dot. */
