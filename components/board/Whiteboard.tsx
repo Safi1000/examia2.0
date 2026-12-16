@@ -1678,6 +1678,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   };
   // The other device knows the two-way view (it sent a gesture key).
   const peerTwoWay = useRef(false);
+  // The laptop: the key of the last pan heard from the tablet (a different one is a new tablet pan).
+  const tabletG = useRef<number | null>(null);
   const onRemote = useRef<(m: BoardMsg) => void>(() => {});
   // The laptop with an OLDER tablet (one that can't follow): its view was moved here by hand
   // (wheel, Space drag, Fit), so it no longer shows what the tablet shows. It goes back by itself as
@@ -2042,7 +2044,14 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     // (An older laptop never sends a view; one without a key is ignored by the tablet, to be safe.)
     if (lead && m.g === undefined) return;
     const k = { g: m.g ?? 0, by: m.by ?? 1 };
-    const cmp = keyCmp(k);
+    let cmp = keyCmp(k);
+    // The laptop: a new pan on the tablet always takes the view back, even when the laptop thinks it
+    // leads (16 Dec 2026: a laptop nudge the tablet never heard about left the laptop stuck, ignoring
+    // every tablet pan as "older" while writing still came through).
+    if (!lead && k.by === 1) {
+      if (cmp < 0 && tabletG.current !== k.g) cmp = 1;
+      tabletG.current = k.g;
+    }
     if (cmp < 0) return; // an older gesture
     if (cmp > 0) {
       // The other device started moving later: it leads now. A hand still moving here is let go
