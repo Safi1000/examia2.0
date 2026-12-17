@@ -18,6 +18,7 @@
  * recordings.json), written only by app/api/recordings with the server key.
  * No database change.
  */
+import type { ChaptersView } from "@/lib/class-chapters";
 
 /** How long "Open for 48 hours" on one recording keeps it open, and the catch-up's first choice. */
 export const CATCH_UP_HOURS = 48;
@@ -173,6 +174,8 @@ export interface AccessView {
   off?: boolean;
   /** Students only: false when live classes are off for them (timetable, no Join). */
   live?: boolean;
+  /** Students only: each recording's chapter (lib/class-chapters.ts). */
+  chapters?: ChaptersView;
 }
 
 export const noAccess: AccessView = { catchUpUntil: null, upTo: null, overrides: {}, hidden: [] };

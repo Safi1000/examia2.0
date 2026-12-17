@@ -1,5 +1,7 @@
 "use client";
 
+import { checkFor, needsCatchUp } from "@/lib/recording-check";
+
 import Link from "next/link";
 import { MorphTo, useFirstOpen } from "@/components/PageMorph";
 import dynamic from "next/dynamic";
@@ -36,6 +38,7 @@ import { cn } from "@/lib/cn";
 import { DEMO } from "@/lib/demo";
 import { anythingOpen, useRecordingRows, useStudentAccess } from "@/lib/recordings";
 import { openRecordings, pendingRecordings } from "@/components/student/ClassesView";
+import { REVISION, labelAt, noChapters } from "@/lib/class-chapters";
 import { NavIcon } from "@/components/nav/NavIcons";
 import { FocusOnThis } from "@/components/student/FocusOnThis";
 import { IslandHeader } from "@/components/student/IslandHeader";
@@ -151,7 +154,7 @@ export default function DashboardPage() {
       : recOpen.some((r) => r.endMs === 0)
         ? "Past classes are open for you"
         : recOpen.length
-        ? "All watched"
+        ? "All opened"
         : "Each one shows up after class";
   const joinedKeys = new Set(myJoins.filter((j) => j.studentId === student.id).map((j) => slotKey(j)));
   const presentDays = new Set(db.attendanceDays.filter((a) => a.studentId === student.id && a.status !== "absent").map((a) => `${a.classId ?? ""}|${a.date}`));
@@ -167,7 +170,7 @@ export default function DashboardPage() {
         closes > nowMs &&
         sl.startMs >= joinedMs(student) &&
         recLink.has(key) &&
-        !watched.has(key) &&
+        needsCatchUp(profile, key, !!checkFor(sl)) &&
         !joinedKeys.has(key) &&
         !presentDays.has(`${sl.classId}|${sl.date}`) &&
         !presentDays.has(`|${sl.date}`)
@@ -178,10 +181,17 @@ export default function DashboardPage() {
       const closes = sl.endMs + RECORDING_HOURS * 3_600_000;
       return {
         key: `rec-${slotKey(sl)}`,
-        href: `/classes?watch=${encodeURIComponent(slotKey(sl))}`,
-        title: `${sl.subject} class recording`,
-        meta: `Class on ${new Date(sl.startMs).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Asia/Karachi" })}, open until ${new Date(closes).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true })}`,
-        cta: "Watch",
+        href: checkFor(sl) ? "/recordings" : `/classes?watch=${encodeURIComponent(slotKey(sl))}`,
+        // The chapter is the name when it is known; the subject stays in the line under it.
+        title: (() => {
+          const c = labelAt(recAccess.chapters ?? noChapters, { key: slotKey(sl), date: sl.date, classId: sl.classId, subjectId: sl.subjectId });
+          return c && c.ch !== REVISION ? c.name : `${sl.subject} class recording`;
+        })(),
+        meta: `${(() => {
+          const c = labelAt(recAccess.chapters ?? noChapters, { key: slotKey(sl), date: sl.date, classId: sl.classId, subjectId: sl.subjectId });
+          return c && c.ch !== REVISION ? `${sl.subject.replace(/ Studies$/, "")} ${c.ch} recording. ` : "";
+        })()}Class on ${new Date(sl.startMs).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Asia/Karachi" })}, open until ${new Date(closes).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true })}`,
+        cta: checkFor(sl) ? "Catch up" : "Watch",
       };
     });
 

@@ -26,6 +26,8 @@ export interface FocusStats {
 }
 
 export interface Profile {
+  /** Low-stakes recording practice, latest attempt per class. */
+  recordingChecks?: Record<string, { score: number; tries: number; at: number }>;
   avatar?: string;
   /** Target grade per subject name ("Accounting": "A"). */
   targets?: Record<string, Target>;

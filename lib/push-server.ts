@@ -1,3 +1,5 @@
+import { checkFor, needsCatchUp } from "@/lib/recording-check";
+import type { Profile } from "@/lib/profile";
 import webpush from "web-push";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { RECORDING_HOURS, liveSlotsOn, pkDate, setSchedule } from "@/lib/timetable";
@@ -701,7 +703,7 @@ async function classOptOuts(sb: SupabaseClient, rows: Array<{ id: string; user_i
   return out;
 }
 
-type StudentProfile = { studySlots?: Array<{ day: number; time: string }>; watched?: string[]; focus?: { days?: Record<string, number> }; notifyStudy?: boolean; notifyRecordings?: boolean };
+type StudentProfile = Pick<Profile, "recordingChecks"> & { studySlots?: Array<{ day: number; time: string }>; watched?: string[]; focus?: { days?: Record<string, number> }; notifyStudy?: boolean; notifyRecordings?: boolean };
 
 /** Each student's saved profile, by student id (one pass over the accounts). */
 async function studentProfiles(sb: SupabaseClient, ids: string[]): Promise<Map<string, StudentProfile>> {
@@ -758,7 +760,7 @@ function studyItems(students: Reach[], profiles: Map<string, StudentProfile>, no
 }
 
 /**
- * A class recording closing within 5 hours (they stay open RECORDING_HOURS), for students in that class who
+ * A class recording closing within 5 hours (24 for a lesson check) (they stay open RECORDING_HOURS), for students in that class who
  * didn't join it and haven't opened the recording yet. Once per recording.
  */
 async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: Map<string, StudentProfile>, now: number): Promise<Item[]> {
@@ -792,7 +794,8 @@ async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: M
     const slot = liveSlotsOn(db, l.on_date as string).find((x) => x.classId === l.class_id && x.subjectId === l.subject_id);
     if (!slot) continue;
     const closes = slot.endMs + RECORDING_HOURS * 3_600_000;
-    if (closes <= now || closes - now > 5 * 3_600_000) continue;
+    const lesson = checkFor(slot);
+    if (closes <= now || closes - now > (lesson ? 24 : 5) * 3_600_000) continue;
     const key = `${l.on_date}|${l.class_id}|${l.subject_id}`;
     for (const s of students) {
       const lv = s.classes.size ? s.classes : (cohortClasses.get(s.cohortId ?? "") ?? new Set<string>());
@@ -800,7 +803,7 @@ async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: M
       const atLevel = s.levels[l.class_id as string]?.length ? new Set(s.levels[l.class_id as string]) : sbj;
       if (!lv.has(l.class_id as string) || (atLevel.size && !atLevel.has(l.subject_id as string))) continue;
       if (profiles.get(s.id)?.notifyRecordings === false) continue;
-      if (joined.has(`${s.id}|${key}`) || profiles.get(s.id)?.watched?.includes(key)) continue;
+      if (joined.has(`${s.id}|${key}`) || !needsCatchUp(profiles.get(s.id) ?? {}, key, !!lesson)) continue;
       // One recording reminder per student: the first closing; any others ride along in its refs.
       const existing = items.find((x) => x.studentId === s.id);
       if (existing) {
@@ -811,13 +814,16 @@ async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: M
         studentId: s.id,
         kind: "recordings",
         refs: [`rec:${key}`],
-        ...recordingCopy(
+        ...(lesson ? {
+          title: slot.subject + " catch up",
+          body: lesson.title + ": 3 quick questions are waiting for you before the recording closes.",
+        } : recordingCopy(
           `${s.id}${key}`,
           slot.subject,
           new Date(`${l.on_date}T12:00:00+05:00`).toLocaleDateString("en-GB", { weekday: "long" }),
           new Date(closes).toLocaleString("en-GB", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit", hour12: true }),
-        ),
-        url: "/classes",
+        )),
+        url: lesson ? "/recordings" : "/classes",
         tag: `rec-${key}`,
         priority: 1,
       });

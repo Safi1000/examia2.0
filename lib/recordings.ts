@@ -8,6 +8,7 @@ import type { Database } from "@/lib/data/seed";
 import { addDays, levelOf, pkDate, slotKey, subjectOf } from "@/lib/timetable";
 import { CATCH_UP_HOURS, GROUP_DEFAULT, cleanAccess, noAccess, splitKey, studentView, tidyStudent, viewOf, type AccessFile, type AccessView, type GroupAccess } from "@/lib/recording-access";
 import { inPersonIds } from "@/lib/in-person";
+import { demoChaptersView } from "@/lib/class-chapters-client";
 
 /**
  * The browser side of recordings beyond the last few days: every recording so
@@ -341,7 +342,7 @@ export function useStudentAccess(studentId?: string | null): AccessView {
       const now = Date.now();
       const a = demoAccess(now);
       const mine = studentId ? studentView(a, studentId, now, demoInPerson) : {};
-      setView({ ...viewOf(a, now), ...mine });
+      setView({ ...viewOf(a, now), ...mine, chapters: demoChaptersView(db, db.classes.map((c) => c.id)) });
       rememberLive(studentId, mine.live !== false);
       return;
     }
@@ -353,11 +354,12 @@ export function useStudentAccess(studentId?: string | null): AccessView {
         return;
       }
       const j = (await res.json()) as AccessView;
-      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false });
+      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false, chapters: j.chapters });
       rememberLive(studentId, j.live !== false);
     } catch {
       setView((v) => (v.live === undefined ? { ...v, live: true } : v));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentId, demoInPerson]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

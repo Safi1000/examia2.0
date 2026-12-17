@@ -3,6 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import { serviceClient } from "@/lib/push-server";
 import { isInPerson, readAccess } from "@/lib/recordings-server";
 import { noAccess, splitKey, studentView, viewOf } from "@/lib/recording-access";
+import { readChapters } from "@/lib/class-chapters-server";
+import { CHAPTERS_FOR_STUDENTS, chaptersView, noChapters } from "@/lib/class-chapters";
+import { levelOf, subjectOf } from "@/lib/timetable";
 
 /**
  * GET (a signed-in, current student): whether a catch-up window is open and
@@ -57,6 +60,18 @@ export async function GET(req: NextRequest) {
     const v = viewOf(a, now);
     const keep = (k: string) => mine.has(splitKey(k).classId);
     const me = studentView(a, st.id as string, now, await isInPerson(sb, st.id as string));
+    // Each recording's chapter, for their levels (names included: the app has no chapter list of its own).
+    // None while chapters are teacher only (CHAPTERS_FOR_STUDENTS).
+    let chapters = noChapters;
+    if (CHAPTERS_FOR_STUDENTS) try {
+      const [cls, subj, file] = await Promise.all([sb.from("classes").select("id,name"), sb.from("subjects").select("id,name"), readChapters(sb)]);
+      const classes = ((cls.data ?? []) as Array<{ id: string; name: string }>).filter((c) => mine.has(c.id));
+      const subjects = (subj.data ?? []) as Array<{ id: string; name: string }>;
+      chapters = chaptersView(
+        file,
+        classes.flatMap((c) => subjects.map((s) => ({ classId: c.id, subjectId: s.id, level: levelOf(c), subject: subjectOf(s) }))),
+      );
+    } catch {}
     return NextResponse.json(
       {
         catchUpUntil: v.catchUpUntil,
@@ -66,6 +81,7 @@ export async function GET(req: NextRequest) {
         own: me.own ? { ...me.own, hidden: me.own.hidden.filter(keep) } : null,
         off: me.off,
         live: me.live,
+        chapters,
       },
       { headers: noStore },
     );

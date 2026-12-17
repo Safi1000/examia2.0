@@ -9,6 +9,7 @@ import { useToast } from "@/components/toast";
 import { archivedCohortIds } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
 import { useStudentProfiles } from "@/lib/student-profiles";
+import { checkFor, checkLabel } from "@/lib/recording-check";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button, Card, Icon, Modal, filterField, segmentGroup, segmentItem } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
@@ -22,6 +23,11 @@ import { CATCH_UP_HOURS, REFRESH_EVERY_DAYS, catchUpLabel, noAccess, openUntil, 
 import { DurationPicker } from "@/components/admin/StudentRecordings";
 import { BulkBar, ConfirmBulk, RowCheck, SelectAll, copyText, outcome, type BulkAction } from "@/components/admin/BulkBar";
 import { useSelection } from "@/lib/use-selection";
+import { useClassChapters } from "@/lib/class-chapters-client";
+import { REVISION, bookOf, chapterAt, chapterInfo, chapterRows, chaptersView, chapterLine, type ChapterLabel } from "@/lib/class-chapters";
+import { subjectOf as subjectKeyOf } from "@/lib/timetable";
+import { ChapterPicker, ChapterStrip, ScopeAsk, type StripClass } from "@/components/admin/ClassChapters";
+import type { NoteBook } from "@/lib/notes-catalog";
 
 /**
  * Hamza's Recordings page: every class recording so far, whether students can
@@ -37,7 +43,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** Presses of a batch button before giving up (each handles a dozen or so recordings). */
 const MAX_ROUNDS = 120;
 
-type Row = RecordingRow & { level: LevelKey | null; levelName: string; subject: string; until: number };
+type Row = RecordingRow & { level: LevelKey | null; levelName: string; subject: string; until: number; book: NoteBook | null; chapter: { label: ChapterLabel; n: number } | null; ownChapter: boolean };
 
 export default function RecordingsPage() {
   const db = useDatabase();
@@ -63,11 +69,24 @@ export default function RecordingsPage() {
   }, [counted, profiles]);
 
   const view = state?.view ?? noAccess;
+  const chapters = useClassChapters();
+  const chapterFile = chapters.file;
+  // Each recording's chapter and class number (the same count students see).
+  const numbered = useMemo(() => {
+    if (!chapterFile) return new Map<string, { label: ChapterLabel; n: number } | null>();
+    const pairs = [...new Map(raw.map((r) => [`${r.classId}|${r.subjectId}`, r])).values()].map((r) => {
+      const cls = db.classes.find((c) => c.id === r.classId);
+      const sub = db.subjects.find((s) => s.id === r.subjectId);
+      return { classId: r.classId, subjectId: r.subjectId, level: cls ? levelOf(cls) : null, subject: sub ? subjectKeyOf(sub) : null };
+    });
+    return chapterRows(raw, chaptersView(chapterFile, pairs));
+  }, [raw, db, chapterFile]);
   const rows: Row[] = useMemo(() => {
     const oldest = addDays(today, -3);
     return raw.map((r) => {
       const cls = db.classes.find((c) => c.id === r.classId);
       const level = cls ? levelOf(cls) : null;
+      const sub = db.subjects.find((s) => s.id === r.subjectId);
       // Its own 48 hours, from the class's end on the timetable (only the last few days can still be open).
       const slot = r.date >= oldest ? slotsOn(db, r.date).find((s) => s.classId === r.classId && s.subjectId === r.subjectId) : undefined;
       const normal = slot ? slot.endMs + RECORDING_HOURS * 3_600_000 : 0;
@@ -77,9 +96,70 @@ export default function RecordingsPage() {
         levelName: level ? LEVEL_LABEL[level] : (cls?.name ?? "Other"),
         subject: db.subjects.find((s) => s.id === r.subjectId)?.name ?? "Class",
         until: openUntil(r.key, r.date, normal, view, nowMs),
+        book: bookOf(level, sub ? subjectKeyOf(sub) : null),
+        chapter: numbered.get(r.key) ?? null,
+        ownChapter: !!chapterFile?.one[r.key],
       };
     });
-  }, [raw, db, today, view, nowMs]);
+  }, [raw, db, today, view, nowMs, numbered, chapterFile]);
+
+  // ---- Chapters ------------------------------------------------------------
+  // The classes taught lately (recordings in the last 3 weeks) and today's, one line per notes book.
+  const stripClasses: StripClass[] = useMemo(() => {
+    const out = new Map<string, StripClass & { order: number }>();
+    const add = (classId: string, subjectId: string, onToday = false) => {
+      const cls = db.classes.find((c) => c.id === classId);
+      const sub = db.subjects.find((s) => s.id === subjectId);
+      const level = cls ? levelOf(cls) : null;
+      const book = bookOf(level, sub ? subjectKeyOf(sub) : null);
+      if (!book || !level) return;
+      const had = out.get(book.key);
+      if (had) {
+        if (onToday) had.today = true;
+        return;
+      }
+      out.set(book.key, { id: book.key, label: `${LEVEL_LABEL[level]} ${book.subject}`, book, today: onToday, order: LEVEL_ORDER.indexOf(level) * 10 + ["Accounting", "Business", "Economics"].indexOf(book.subject) });
+    };
+    const since = addDays(today, -21);
+    for (const r of raw) if (r.date >= since) add(r.classId, r.subjectId);
+    for (const s of slotsOn(db, today)) if (!s.cancelled) add(s.classId, s.subjectId, true);
+    return [...out.values()].sort((a, b) => a.order - b.order);
+  }, [raw, db, today]);
+  type PickFor = { kind: "class"; c: StripClass } | { kind: "row"; r: Row };
+  const [pickFor, setPickFor] = useState<PickFor | null>(null);
+  const [scopeFor, setScopeFor] = useState<{ r: Row; ch: string } | null>(null);
+  const said = (err: string | null, ok: string, undo?: () => void) =>
+    err ? toast(err, "error") : toast(ok, "success", undo ? { label: "Undo", onClick: undo } : undefined);
+  const nameOf = (book: NoteBook | null, ch: string) => (ch === REVISION ? "Revision or test" : book ? (chapterInfo(book, ch) ? `${ch} ${chapterInfo(book, ch)!.name}` : ch) : ch);
+  async function nextFor(c: StripClass, ch: string, was: string | null) {
+    const err = await chapters.act({ action: "start", book: c.book.key, date: today, ch });
+    said(err, `${c.label} is on ${ch} from today.`, was ? () => void chapters.act({ action: "start", book: c.book.key, date: today, ch: was }).then((e) => e && toast(e, "error")) : undefined);
+  }
+  async function picked(ch: string) {
+    const p = pickFor;
+    setPickFor(null);
+    if (!p) return;
+    if (p.kind === "class") {
+      const err = await chapters.act({ action: "start", book: p.c.book.key, date: today, ch });
+      return said(err, `${p.c.label} is on ${ch} from today.`);
+    }
+    const r = p.r;
+    if (!r.book) return;
+    if (ch === REVISION) return said(await chapters.act({ action: "one", key: r.key, ch }), `${dayLabel(r.date)} is a revision or test class.`);
+    // Later classes of this book that follow on from this one: ask whether they change too.
+    const later = rows.some((x) => x.book?.key === r.book!.key && x.date > r.date);
+    if (later) return setScopeFor({ r, ch });
+    said(await chapters.act({ action: "start", book: r.book.key, date: r.date, ch, key: r.key }), `${dayLabel(r.date)} is on ${ch} now.`);
+  }
+  async function scoped(fromHere: boolean) {
+    const s = scopeFor;
+    setScopeFor(null);
+    if (!s?.r.book) return;
+    const err = fromHere
+      ? await chapters.act({ action: "start", book: s.r.book.key, date: s.r.date, ch: s.ch, key: s.r.key })
+      : await chapters.act({ action: "one", key: s.r.key, ch: s.ch });
+    said(err, fromHere ? `${s.ch} from ${dayLabel(s.r.date)} on.` : `${dayLabel(s.r.date)} is on ${s.ch} now.`);
+  }
 
   // ---- Filters ---------------------------------------------------------------
   // One class at a time: a level and a subject are always chosen (the first of each to begin with).
@@ -361,6 +441,28 @@ export default function RecordingsPage() {
           </span>
         }
       />
+      {rows.map(r => {
+        const lesson = checkFor({ ...r, level: r.levelName });
+        if (!lesson) return null;
+        const results = counted.flatMap(st => {
+          const profile = profiles[st.id];
+          const result = profile?.recordingChecks?.[r.key];
+          const opened = profile?.watched?.includes(r.key);
+          if (!opened && !result) return [];
+          return [{ st, opened, result }];
+        });
+        if (!results.length) return null;
+        return <details key={r.key} className="my-4 rounded-tile border border-border p-4">
+          <summary className="cursor-pointer font-semibold">{r.levelName} {r.subject}, {lesson.title}: {results.filter(x => x.result?.score === 3).length} of {results.length} got 3 of 3</summary>
+          <p className="my-3 text-sm text-ink-2">Students who opened the recording or tried the practice check. Latest attempt only.</p>
+          {results.map(({ st, opened, result }) => (
+            <div key={st.id} className="flex flex-wrap justify-between gap-2 py-2">
+              <Link href={`/admin/roster/${st.id}`} className="underline">{displayName(st.username)}</Link>
+              <span>{opened ? "Opened" : "Not opened"}, {checkLabel(result?.score)}{result ? ` Tries: ${result.tries}` : ""}</span>
+            </div>
+          ))}
+        </details>;
+      })}
       <Modal
         open={!!delAsk}
         onClose={() => setDelAsk(null)}
@@ -476,6 +578,29 @@ export default function RecordingsPage() {
         )}
       </div>
 
+      {/* ---- Chapters: what each class is on, so every recording is named by its chapter ---- */}
+      <ChapterStrip classes={stripClasses} file={chapterFile} today={today} onNext={(c, ch, was) => void nextFor(c, ch, was)} onChange={(c) => setPickFor({ kind: "class", c })} />
+      <ChapterPicker
+        open={!!pickFor}
+        onClose={() => setPickFor(null)}
+        title={pickFor?.kind === "class" ? `${pickFor.c.label}: chapter from today` : "Chapter of this class"}
+        description={pickFor?.kind === "row" ? `${pickFor.r.levelName} ${pickFor.r.subject}, ${dayLabel(pickFor.r.date)}` : undefined}
+        book={pickFor ? (pickFor.kind === "class" ? pickFor.c.book : pickFor.r.book) : null}
+        current={pickFor ? (pickFor.kind === "class" ? (chapterFile ? chapterAt(chapterFile, pickFor.c.book.key, today) : null) : (pickFor.r.chapter?.label.ch ?? null)) : null}
+        revision={pickFor?.kind === "row"}
+        follow={
+          pickFor?.kind === "row" && pickFor.r.ownChapter
+            ? () => {
+                const r = pickFor.r;
+                setPickFor(null);
+                void chapters.act({ action: "one", key: r.key, ch: null }).then((e) => said(e, `${dayLabel(r.date)} follows the class before again.`));
+              }
+            : undefined
+        }
+        onPick={(ch) => void picked(ch)}
+      />
+      <ScopeAsk open={!!scopeFor} onClose={() => setScopeFor(null)} chapter={scopeFor ? nameOf(scopeFor.r.book, scopeFor.ch) : ""} onPick={(f) => void scoped(f)} />
+
       {/* ---- Pick the class: level, subject, month ---- */}
       {rows.length > 0 && (
         <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -511,7 +636,7 @@ export default function RecordingsPage() {
           {selecting && <SelectAll sel={sel} noun="recording" className="px-3" />}
           <ul>
             {list.map((r) => (
-              <RecordingItem key={r.key} r={r} nowMs={nowMs} busy={busy} opened={openedBy.get(r.key) ?? []} onOne={one} onDelete={setDelAsk} selecting={selecting} picked={sel.isSelected(r.key)} onPick={sel.toggle} />
+              <RecordingItem key={r.key} r={r} nowMs={nowMs} busy={busy} opened={openedBy.get(r.key) ?? []} onOne={one} onDelete={setDelAsk} onChapter={r.book && chapterFile ? () => setPickFor({ kind: "row", r }) : undefined} selecting={selecting} picked={sel.isSelected(r.key)} onPick={sel.toggle} />
             ))}
           </ul>
         </div>
@@ -694,6 +819,7 @@ function RecordingItem({
   opened,
   onOne,
   onDelete,
+  onChapter,
   selecting,
   picked,
   onPick,
@@ -704,6 +830,7 @@ function RecordingItem({
   opened: Opened[];
   onOne: (key: string, a: "open" | "close") => void;
   onDelete: (r: Row) => void;
+  onChapter?: () => void;
   selecting: boolean;
   picked: boolean;
   onPick: (key: string, range: boolean) => void;
@@ -733,6 +860,16 @@ function RecordingItem({
             {working ? (open ? "Closing" : "Opening") : open ? `Open until ${pkWhen(r.until)}` : "Closed"}
           </span>
         </a>
+        {onChapter && (
+          <button
+            type="button"
+            onClick={onChapter}
+            title="Change the chapter"
+            className="hidden min-h-11 min-w-0 max-w-[22rem] shrink items-center truncate rounded-md text-left text-sm text-ink-3 outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-brand md:inline-flex"
+          >
+            <span className="truncate">{r.chapter ? `${chapterLine(r.chapter.label)}${r.chapter.label.ch === REVISION ? "" : `, class ${r.chapter.n}`}` : "Set chapter"}</span>
+          </button>
+        )}
         {opened.length > 0 && (
           <button
             type="button"
@@ -746,6 +883,7 @@ function RecordingItem({
         <RowMenu
           label={`More for ${dayLabel(r.date)}`}
           items={[
+            ...(onChapter ? [{ label: r.chapter ? "Change chapter" : "Set chapter", onSelect: onChapter }] : []),
             ...(opened.length ? [{ label: who ? "Hide who watched" : "Who watched", onSelect: () => setWho((w) => !w) }] : []),
             {
               label: "Copy link",
@@ -764,6 +902,12 @@ function RecordingItem({
           ]}
         />
       </div>
+      {/* Phones: the chapter on its own line, tap to change it. */}
+      {onChapter && (
+        <button type="button" onClick={onChapter} className="-mt-1 block w-full truncate px-3 pb-1.5 text-left text-sm text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden">
+          {r.chapter ? `${chapterLine(r.chapter.label)}${r.chapter.label.ch === REVISION ? "" : `, class ${r.chapter.n}`}` : "Set chapter"}
+        </button>
+      )}
       {who && opened.length > 0 && (
         <ul className="space-y-1 px-3 pb-3 pl-[8.5rem] text-sm max-sm:pl-3">
           {opened.map(({ st, sec }) => (

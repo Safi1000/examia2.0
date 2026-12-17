@@ -11,8 +11,12 @@ import type { Database } from "@/lib/data/seed";
 import { useSchedule, LEVEL_LABEL, levelName, RECORDING_HOURS, getSchedule, addDays, isClassDay, levelOf, pkDate, slotKey, slotsForStudent, slotsOn, span, useClassLinks } from "@/lib/classes";
 import { anythingOpen, useRecordingRows, useStudentAccess, type RecordingRow } from "@/lib/recordings";
 import { openUntil } from "@/lib/recording-access";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { checkFor, checkPatch } from "@/lib/recording-check";
+import { RecordingCheck } from "./RecordingCheck";
+import { driveAt, guideFor } from "@/lib/recording-guide";
+import { RecordingGuide } from "./RecordingGuide";
 import { RecordingPlayer } from "@/components/student/RecordingPlayer";
 import { driveFileId, playsBetterInDrive, watchPatch } from "@/lib/watch";
 import { cn } from "@/lib/cn";
@@ -21,6 +25,8 @@ import { PageHeader, SectionTitle } from "@/components/student/PortalKit";
 import { segmentGroup, segmentItem } from "@/components/ui/Segmented";
 import { buttonClasses } from "@/components/ui/Button";
 import { formatRelative } from "@/lib/time";
+import { chapterLine, chapterRows, hasChapters, labelAt, noChapters, REVISION, type ChapterLabel } from "@/lib/class-chapters";
+import { RecordingsByChapter, type ChapterRec } from "@/components/student/RecordingsByChapter";
 
 /**
  * The student's classes that were called off on a date. `slotsForStudent`
@@ -101,10 +107,18 @@ export function ClassesView({ only }: { only?: "recordings" }) {
 
   // Hamza can open older recordings for a while (a catch-up window, or one recording).
   const access = useStudentAccess(session?.studentId ?? null);
-  const olderOpen = !!student && anythingOpen(access, nowMs);
-  const { rows: olderRows } = useRecordingRows(olderOpen);
+  // Every recording of my levels (the database gives nothing else): older ones Hamza opens,
+  // chapter class numbers, and closed classes in the By chapter list.
+  const { rows: olderRows, ready: rowsReady } = useRecordingRows(!!student && !access.off);
 
   const recordings = openRecordings(db, student, links, access, olderRows, nowMs);
+  // Each recording's chapter and class number, counted over every recording of that level and subject.
+  const chapterOf = useMemo(() => {
+    const seen = new Set(olderRows.map((r) => r.key));
+    const fresh = links.filter((l) => l.recordingUrl && !seen.has(slotKey(l))).map((l) => ({ key: slotKey(l), date: l.date, classId: l.classId, subjectId: l.subjectId }));
+    return chapterRows([...olderRows, ...fresh], access.chapters ?? noChapters);
+  }, [olderRows, links, access.chapters]);
+  const allMine = student ? myRecordings(db, student, olderRows, recordings, today) : [];
 
   // Home's "Watch" on a class recording opens here with ?watch=<class key>: open that
   // recording's player straight away (once), as if Watch had been tapped on this page.
@@ -121,10 +135,26 @@ export function ClassesView({ only }: { only?: "recordings" }) {
     // iPhone and iPad: straight to Google Drive, which plays the whole class.
     if (fileId && playsBetterInDrive()) window.location.assign(r.url);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    else if (fileId) setPlaying({ key: want, fileId, url: r.url, title: r.subject, sub: dayName(r.date) });
+    else if (fileId) setPlaying({ key: want, fileId, url: r.url, ...playerText(r, chapterOf.get(want) ?? null) });
     else window.open(r.url, "_blank", "noopener,noreferrer");
-  }, [recordings, updateProfile]);
+  }, [recordings, updateProfile, chapterOf]);
 
+  const active = playing && recordings.find(r => r.key === playing.key && r.url === playing.url);
+  // openRecordings is newest first. Keep navigation inside the same course.
+  const course = active ? recordings.filter(r => r.classId === active.classId && r.subjectId === active.subjectId && driveFileId(r.url)) : [];
+  const position = active ? course.indexOf(active) : -1;
+  function adjacent(r?: RecordingItem) {
+    if (!r) return;
+    const fileId = driveFileId(r.url);
+    if (!fileId) return;
+    const info = playerText(r, chapterOf.get(r.key) ?? null);
+    return { label: `${info.title}, ${dayName(r.date)}`, open: () => {
+      if (r.closesAt <= Date.now()) return;
+      markOpened(r.key);
+      setPlaying({ key: r.key, fileId, url: r.url, ...info });
+    } };
+  }
+  const markOpened = (key: string) => updateProfile(watchPatch(key, 0));
   const pending = student && !access.off ? pendingRecordings(db, student, links, nowMs) : [];
 
   if (!student) return null;
@@ -164,6 +194,11 @@ export function ClassesView({ only }: { only?: "recordings" }) {
                       <Badge className="px-2 text-xs">Moved</Badge>
                     ) : null}
                   </span>
+                  {(() => {
+                    // What this class is on: its chapter, so the timetable says what is being taught.
+                    const c = !s.cancelled ? labelAt(access.chapters ?? noChapters, { key: slotKey(s), date: s.date, classId: s.classId, subjectId: s.subjectId }) : null;
+                    return c && c.ch !== REVISION ? <span className="block text-sm text-ink-2">{chapterLine(c)}</span> : null;
+                  })()}
                   {(severalLevels || (s.joint && !s.cancelled)) && (
                     <span className="block text-sm text-ink-3">
                       {severalLevels ? levelName(s) : ""}
@@ -196,15 +231,37 @@ export function ClassesView({ only }: { only?: "recordings" }) {
           <p className="text-base text-ink-2">Recordings aren&apos;t switched on for you. If you need one, message me and I&apos;ll open it.</p>
         </section>
       ) : (
+      <>
+      {recordings.map(r => {
+        const lesson = checkFor(r);
+        if (!lesson) return null;
+        const info = playerText(r, chapterOf.get(r.key) ?? null);
+        return <RecordingCheck key={student?.id + r.key} lesson={lesson}
+          reviewLink={time => {
+            const href = driveAt(r.url, time);
+            return href ? <a className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-ink underline" href={href} target="_blank" rel="noreferrer"
+              onClick={() => markOpened(r.key)}>Watch this part ({time}) <Icon.NewTab className="size-3.5" /></a> : null;
+          }}
+          opened={watched.has(r.key)} score={profile.recordingChecks?.[r.key]?.score}
+          onScore={score => updateProfile(checkPatch(r.key, score, Date.now()))}
+          video={<a className="inline-flex min-h-11 items-center font-semibold text-brand underline" href={r.url}
+            target="_blank" rel="noopener noreferrer" onClick={e => watch(e, r.key, r.url, info.title, info.sub)}>Watch recording</a>}
+        />;
+      })}
       <RecordingList
         items={recordings}
+        all={allMine}
+        chapterOf={chapterOf}
+        chaptersOn={hasChapters(access.chapters)}
         pending={pending}
         ready={ready}
+        rowsReady={rowsReady}
         nowMs={nowMs}
         watched={watched}
         onWatch={watch}
         page={!!only}
       />
+      </>
       )}
       {only && (
         <Link href="/classes" className="row-link -mt-4 flex min-h-12 items-center gap-2 text-sm font-semibold text-ink-2 outline-none focus-visible:ring-2 focus-visible:ring-brand">
@@ -212,7 +269,11 @@ export function ClassesView({ only }: { only?: "recordings" }) {
           <Icon.ChevronRight className="h-4 w-4 shrink-0" />
         </Link>
       )}
-      {playing && <RecordingPlayer fileId={playing.fileId} url={playing.url} title={playing.title} sub={playing.sub} onTime={addTime} onClose={closePlayer} />}
+      {playing && active && student && <RecordingPlayer key={student.id + active.key}
+        previous={adjacent(course[position + 1])} next={adjacent(course[position - 1])}
+        guideLabel={guideFor(active) ? "Parts and notes" : "My notes"}
+        guide={driveAt(active.url, "00:00") ? <RecordingGuide recording={active} studentId={student.id} onOpen={() => markOpened(active.key)} /> : null}
+        fileId={playing.fileId} url={playing.url} title={playing.title} sub={playing.sub} onTime={addTime} onClose={closePlayer} />}
       </div>
     </div>
   );
@@ -242,11 +303,7 @@ export function openRecordings(db: Database, student: Student | null, links: Cla
       if (s.endMs < joinedMs(student)) continue;
       ended.set(slotKey(s), s.endMs);
     }
-  const describe = (classId: string, subjectId: string) => {
-    const cls = db.classes.find((c) => c.id === classId);
-    const lvl = cls ? levelOf(cls) : null;
-    return { subject: db.subjects.find((s) => s.id === subjectId)?.name ?? "Class", level: lvl ? LEVEL_LABEL[lvl] : (cls?.name ?? "") };
-  };
+  const describe = (classId: string, subjectId: string) => describeClass(db, classId, subjectId);
   const out = new Map<string, RecordingItem>();
   for (const l of links) {
     const key = slotKey(l);
@@ -257,13 +314,7 @@ export function openRecordings(db: Database, student: Student | null, links: Cla
   }
   if (olderOpen) {
     // Older recordings: my own levels and subjects only.
-    const cohort = db.cohorts.find((c) => c.id === student.cohortId);
-    const classes = student.classIds.length ? student.classIds : (cohort?.classIds ?? []);
-    const mine = (classId: string, subjectId: string) => {
-      if (!classes.includes(classId)) return false;
-      const subjects = subjectsAtLevel(student, classId, cohort?.subjectIds);
-      return !subjects.length || subjects.includes(subjectId);
-    };
+    const mine = isMine(db, student);
     for (const r of olderRows) {
       if (out.has(r.key) || r.date > today || !mine(r.classId, r.subjectId)) continue;
       const closesAt = openUntil(r.key, r.date, 0, access, nowMs);
@@ -272,6 +323,43 @@ export function openRecordings(db: Database, student: Student | null, links: Cla
   }
   // Newest first: by date, then the later class that day, then by subject.
   return [...out.values()].sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.endMs - a.endMs || a.subject.localeCompare(b.subject)));
+}
+
+const describeClass = (db: Database, classId: string, subjectId: string) => {
+  const cls = db.classes.find((c) => c.id === classId);
+  const lvl = cls ? levelOf(cls) : null;
+  return { subject: db.subjects.find((s) => s.id === subjectId)?.name ?? "Class", level: lvl ? LEVEL_LABEL[lvl] : (cls?.name ?? "") };
+};
+
+/** Is this level and subject one of mine? */
+function isMine(db: Database, student: Student) {
+  const cohort = db.cohorts.find((c) => c.id === student.cohortId);
+  const classes = student.classIds.length ? student.classIds : (cohort?.classIds ?? []);
+  return (classId: string, subjectId: string) => {
+    if (!classes.includes(classId)) return false;
+    const subjects = subjectsAtLevel(student, classId, cohort?.subjectIds);
+    return !subjects.length || subjects.includes(subjectId);
+  };
+}
+
+/**
+ * Every recording of my levels and subjects, open or closed (closesAt 0), for
+ * the By chapter list. The open ones carry their closing time from `open`.
+ */
+function myRecordings(db: Database, student: Student, rows: RecordingRow[], open: RecordingItem[], today: string): RecordingItem[] {
+  const mine = isMine(db, student);
+  const out = new Map(open.map((r) => [r.key, r]));
+  for (const r of rows) if (!out.has(r.key) && r.date <= today && mine(r.classId, r.subjectId)) out.set(r.key, { ...r, closesAt: 0, endMs: 0, ...describeClass(db, r.classId, r.subjectId) });
+  return [...out.values()];
+}
+
+type ChapterOf = Map<string, { label: ChapterLabel; n: number } | null>;
+
+/** The player's two lines: the chapter, then subject, class number and day. */
+function playerText(r: { subject: string; date: string }, c: { label: ChapterLabel; n: number } | null) {
+  if (!c) return { title: r.subject, sub: dayName(r.date) };
+  if (c.label.ch === REVISION) return { title: `${shortSubject(r.subject)} revision`, sub: dayName(r.date) };
+  return { title: c.label.name, sub: `${shortSubject(r.subject)} ${c.label.ch}, class ${c.n}, ${dayName(r.date)}` };
 }
 
 /**
@@ -303,8 +391,12 @@ const longDay = (ymd: string) => new Date(`${ymd}T12:00:00+05:00`).toLocaleDateS
  */
 function RecordingList({
   items,
+  all,
+  chapterOf,
+  chaptersOn,
   pending,
   ready,
+  rowsReady,
   nowMs,
   watched,
   onWatch,
@@ -313,18 +405,28 @@ function RecordingList({
   /** The Recordings page: no "Recordings" heading above the list (the page title is that). */
   page?: boolean;
   items: RecordingItem[];
+  /** Every recording of mine, open or closed (closesAt 0), for By chapter. */
+  all: RecordingItem[];
+  chapterOf: ChapterOf;
+  /** Chapters came with the access (off while they are teacher only): no By chapter without them. */
+  chaptersOn: boolean;
   pending: PendingSlot[];
   ready: boolean | null;
+  rowsReady: boolean | null;
   nowMs: number;
   watched: Set<string>;
   onWatch: (e: React.MouseEvent, key: string, url: string, title: string, sub: string) => void;
 }) {
   const [subject, setSubject] = useState<string | null>(null);
   const [openFolds, setOpenFolds] = useState<Set<string>>(new Set());
-  const subjects = [...new Set(items.map((i) => i.subject))].sort();
-  const chosen = subject && subjects.includes(subject) ? subject : null;
+  const [pickedChapter, setByChapter] = useViewChoice();
+  const byChapter = chaptersOn && pickedChapter;
+  const subjects = [...new Set((byChapter ? all : items).map((i) => i.subject))].sort();
+  // By chapter shows one subject at a time (no "All"): the newest recording's subject first.
+  const newestSubject = [...all].sort((a, b) => (a.date < b.date ? 1 : -1))[0]?.subject ?? null;
+  const chosen = subject && subjects.includes(subject) ? subject : byChapter ? newestSubject : null;
   const list = items.filter((i) => !chosen || i.subject === chosen);
-  const twoLevels = new Set(items.map((i) => i.classId)).size > 1;
+  const twoLevels = new Set((byChapter ? all : items).map((i) => i.classId)).size > 1;
   const today = pkDate(nowMs);
 
   // Days, newest first.
@@ -360,31 +462,39 @@ function RecordingList({
   const catchUpEnds = Math.max(0, ...items.filter((i) => i.endMs === 0).map((i) => i.closesAt));
   const sub = catchUpEnds ? `Past classes are open until ${closesLabel(catchUpEnds)}` : "Each recording stays open for 2 days after class";
 
+  const watchIt = (e: React.MouseEvent, r: { key: string; url: string; subject: string; date: string }) => {
+    const t = playerText(r, chapterOf.get(r.key) ?? null);
+    onWatch(e, r.key, r.url, t.title, t.sub);
+  };
   const row = (r: RecordingItem) => {
     const seen = watched.has(r.key);
     const soon = !seen && r.closesAt - nowMs < SOON_MS;
+    const c = chapterOf.get(r.key) ?? null;
+    // The chapter is the name; the subject, chapter number and class number go underneath.
+    const named = c && c.label.ch !== REVISION;
+    const under = [named ? `${shortSubject(r.subject)} ${c.label.ch}, class ${c.n}` : c ? `${shortSubject(r.subject)} revision` : "", twoLevels ? r.level : ""].filter(Boolean).join(", ");
     return (
       <li key={r.key}>
         <a
           href={r.url}
           target="_blank"
           rel="noreferrer"
-          onClick={(e) => onWatch(e, r.key, r.url, r.subject, dayName(r.date))}
+          onClick={(e) => watchIt(e, r)}
           className="row-link -mx-3 flex min-h-12 items-center justify-between gap-4 rounded-tile px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <span className="min-w-0">
-            <span className="block text-base font-semibold text-ink">{r.subject}</span>
-            {(twoLevels && r.level) || soon ? (
+            <span className="block text-base font-semibold leading-snug text-ink">{named ? c.label.name : r.subject}</span>
+            {under || soon ? (
               <span className="block text-sm text-ink-3 tabular-nums">
-                {twoLevels && r.level ? r.level : ""}
-                {twoLevels && r.level && soon ? ", " : ""}
+                {under}
+                {under && soon ? ", " : ""}
                 {soon && <span className="font-semibold text-error">closes {formatRelative(new Date(r.closesAt).toISOString(), nowMs)}</span>}
               </span>
             ) : null}
           </span>
           {seen ? (
             <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-ink-3">
-              <Icon.Check className="h-4 w-4" /> Watched
+              <Icon.Check className="h-4 w-4" /> Opened
             </span>
           ) : r.key === nextUp ? (
             <span className={buttonClasses({ size: "sm" })}>Watch</span>
@@ -417,11 +527,23 @@ function RecordingList({
   return (
     <section>
       {page ? <p className="text-sm text-ink-3">{sub}</p> : <SectionTitle sub={sub}>Recordings</SectionTitle>}
-      {subjects.length > 1 && (
-        <div className={cn(segmentGroup, "mt-5 flex w-full")} role="group" aria-label="Subject">
-          <button type="button" className={cn(segmentItem(!chosen), "flex-auto !px-1.5")} aria-pressed={!chosen} onClick={() => setSubject(null)}>
-            All
+      {chaptersOn && all.length > 0 && (
+        <div className={cn(segmentGroup, "mt-5 flex w-full")} role="group" aria-label="Show recordings">
+          <button type="button" className={cn(segmentItem(!byChapter), "flex-1")} aria-pressed={!byChapter} onClick={() => setByChapter(false)}>
+            Latest
           </button>
+          <button type="button" className={cn(segmentItem(byChapter), "flex-1")} aria-pressed={byChapter} onClick={() => setByChapter(true)}>
+            By chapter
+          </button>
+        </div>
+      )}
+      {subjects.length > 1 && (
+        <div className={cn(segmentGroup, "mt-3 flex w-full")} role="group" aria-label="Subject">
+          {!byChapter && (
+            <button type="button" className={cn(segmentItem(!chosen), "flex-auto !px-1.5")} aria-pressed={!chosen} onClick={() => setSubject(null)}>
+              All
+            </button>
+          )}
           {subjects.map((s) => (
             <button key={s} type="button" className={cn(segmentItem(chosen === s), "flex-auto !px-1.5")} aria-pressed={chosen === s} onClick={() => setSubject(s)}>
               {shortSubject(s)}
@@ -429,7 +551,21 @@ function RecordingList({
           ))}
         </div>
       )}
-      {items.length || pending.length ? (
+      {byChapter ? (
+        rowsReady === null && !all.length ? (
+          <Skeleton className="mt-6 h-12 w-full rounded-tile" />
+        ) : (
+          <RecordingsByChapter
+            items={all
+              .filter((r) => !chosen || r.subject === chosen)
+              .map((r): ChapterRec => ({ key: r.key, date: r.date, url: r.url, subject: r.subject, level: r.level, pair: `${r.classId}|${r.subjectId}`, closesAt: r.closesAt > nowMs ? r.closesAt : 0, chapter: chapterOf.get(r.key) ?? null }))}
+            watched={watched}
+            nextUp={nextUp}
+            twoLevels={twoLevels}
+            onWatch={(e, r) => watchIt(e, r)}
+          />
+        )
+      ) : items.length || pending.length ? (
         <div className="mt-7 space-y-7">
           {pendingAlone && (
             <div>
@@ -483,11 +619,34 @@ function RecordingList({
         <Skeleton className="mt-6 h-12 w-full rounded-tile" />
       ) : ready === false ? (
         <p className="mt-6 text-base text-ink-2">Couldn&apos;t load your recordings. Check your internet, then open this page again.</p>
+      ) : all.length ? (
+        <p className="mt-6 text-base text-ink-2">
+          {chaptersOn ? "No class is open to watch right now. Older classes are under By chapter." : "No class is open to watch right now. If you need an older one, message me and I'll open it."}
+        </p>
       ) : (
         <p className="mt-6 text-base text-ink-2">Each class recording appears here after class.</p>
       )}
     </section>
   );
+}
+
+/** Latest or By chapter, remembered on this device so the list opens the way the student left it. */
+const VIEW_KEY = "ht_rec_view";
+function useViewChoice(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (localStorage.getItem(VIEW_KEY) === "chapter") setOn(true);
+    } catch {}
+  }, []);
+  const set = useCallback((v: boolean) => {
+    setOn(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v ? "chapter" : "latest");
+    } catch {}
+  }, []);
+  return [on, set];
 }
 
 /** [1,2,3,4,5] → "Monday to Friday"; other sets are listed. */
