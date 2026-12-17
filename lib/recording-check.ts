@@ -40,7 +40,12 @@ export const checks: LessonCheck[] = [
   },
 ];
 
+// Off for now (Hamza, 17 Dec): the player ships without the questions. With this off, no class
+// has a check, so Recordings, Home, the reminder and the teacher page behave as before.
+export const CHECKS_ON = false;
+
 export function checkFor(slot: { level: string; subject: string; date: string }) {
+  if (!CHECKS_ON) return undefined;
   return checks.find(c => c.date === slot.date && c.level === slot.level && c.subject === slot.subject);
 }
 

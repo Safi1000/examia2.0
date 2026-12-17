@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { checkFor, checks, checkPatch, gradeCheck, needsCatchUp } from "../lib/recording-check";
+import { CHECKS_ON, checkFor, checks, checkPatch, gradeCheck, needsCatchUp } from "../lib/recording-check";
 import type { Profile } from "../lib/profile";
 
 for (const lesson of checks) {
-  assert.equal(checkFor(lesson), lesson);
+  assert.equal(checkFor(lesson), CHECKS_ON ? lesson : undefined);
   assert.equal(checkFor({ ...lesson, date: "2026-11-01" }), undefined);
   assert.equal(checkFor({ ...lesson, level: "O" }), undefined);
   assert.equal(checkFor({ ...lesson, subject: "Business" }), undefined);
