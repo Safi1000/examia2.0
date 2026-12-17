@@ -35,7 +35,7 @@ export type BoardMsg = (
   | { t: "clear"; q?: number } // everything off the board
   | { t: "batch"; ms: BoardMsg[] } // several changes that belong together, in order
   | { t: "theme"; v: ThemeId }
-  | { t: "bg"; v: Backdrop; dark?: boolean } // the paper (plain, dots, lines, squared) and whether the board is dark: the other device follows
+  | { t: "bg"; v: Backdrop; dark?: boolean; season?: boolean } // the paper (plain, dots, lines, squared) and whether the board is dark: the other device follows
   | { t: "mag"; v: number } // (no longer sent: a laptop magnifier was tried and removed)
   | { t: "room" } // the laptop asks the tablet for "More room" (the tablet leads the view)
   | { t: "pt"; x: number; y: number } // where the tablet's pen hovers: shown as a pointer on the laptop
@@ -55,7 +55,7 @@ export type BoardMsg = (
   // fresh catches up with it before it answers.
   // `held` (with `hid`, naming this ask): a fingerprint of every stroke the asker holds, in
   // order; the answer is then a "setr". An older tab ignores both and sends the whole board.
-  | { t: "hello"; have?: Have; q?: number; held?: string[]; hid?: string }
+  | { t: "hello"; have?: Have; q?: number; held?: string[]; hid?: string; viewer?: 1 } // viewer: the class window or a student asking
   | { t: "rev"; at?: number; n: number; last: string; d?: string; d2?: string; p?: BoardPage; v?: View; vg?: number; vb?: 0 | 1 } // heartbeat: item count, newest stroke, a fingerprint (`d2`: one that also knows where each thing is; older tabs ignore it), the page and the view (`vg`/`vb`: the view's gesture key), so the other side can self-check
 ) & { pg?: string };
 
