@@ -119,6 +119,9 @@ const COUNT_FROM_S = 5 * 60;
 const COUNT_RED_S = 60;
 /** The tablet's hovering pen shown as a red dot on the laptop. Off at Hamza's request. */
 const HOVER_POINTER = false;
+/** The laptop's "Class window" button (a 4:3 board window for Meet). Hidden at Hamza's request
+ * (17 Dec); /teach/class still works if opened by hand. Set true to bring it back. */
+const CLASS_WINDOW_BUTTON = false;
 /** The board sliding up by itself after writing at the bottom of the screen. Off at Hamza's request:
  * the board never moves on its own. (Page Down on the laptop still gives more room when asked.) */
 const AUTO_ROOM = false;
@@ -1242,6 +1245,13 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const [partner, setPartner] = useState(false);
   // Active transport status (for the quiet link indicator in the top bar).
   const [linkStatus, setLinkStatus] = useState<LinkStatus>({ mode: "cloud", up: false });
+  // On the Cloudflare relay (or the same machine) the pen and a dragged group go twice as often,
+  // so the laptop follows the tablet more closely (17 Dec). The older Supabase link keeps the old
+  // pace, since it refuses more than about 100 messages a second.
+  const fastLink = useRef(false);
+  useEffect(() => {
+    fastLink.current = linkStatus.up && linkStatus.mode !== "supabase";
+  }, [linkStatus]);
   const [linkOpen, setLinkOpen] = useState(false);
   // The tablet: the laptop was linked and has gone quiet (shown as a calm notice).
   const [linkLost, setLinkLost] = useState(false);
@@ -3531,7 +3541,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const now = performance.now();
     const sh = liveShared.current;
     const isFirst = sh.id !== s.id;
-    if (!force && !isFirst && now - liveSend.current < 32) {
+    if (!force && !isFirst && now - liveSend.current < (fastLink.current ? 15 : 32)) {
       livePending.current = true;
       return;
     }
@@ -3542,7 +3552,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     k.times++;
     // Only growing pen ink can go in parts (a ruled line changes its ends, so it goes whole). Keeps a
     // few points of overlap, since the smoothing still moves the newest ones.
-    const from = s.kind === "ink" && k.n > 4 && k.times % 20 !== 0 ? k.n - 4 : 0;
+    const from = s.kind === "ink" && k.n > 4 && k.times % (fastLink.current ? 40 : 20) !== 0 ? k.n - 4 : 0;
     const packed = packStroke(from ? { ...s, pts: s.pts.slice(from) } : s);
     k.n = s.pts.length;
     send(from ? { t: "live", s: packed, from, k: k.times } : { t: "live", s: packed, k: k.times });
@@ -4359,12 +4369,13 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       return;
     }
     const now = msNow();
-    if (now - d.sent < 66) {
+    const gap = fastLink.current ? 33 : 66;
+    if (now - d.sent < gap) {
       // Held back (sent too recently): it still goes a moment later, so the last spot always arrives.
       xfLater.current = setTimeout(() => {
         xfLater.current = null;
         if (grp.current === d) sendXf(d, false);
-      }, 70);
+      }, gap + 4);
       return;
     }
     d.sent = now;
@@ -7409,7 +7420,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                 style={{ backgroundColor: THEMES[look].bg, boxShadow: "inset 0 0 0 1px var(--bd-divider), 0 0 0 1px var(--bd-divider)", ...PAPER_SWATCH[paper](dark ? "rgba(240,237,232,0.34)" : "rgba(26,29,32,0.28)", 5) }}
               />
             </button>
-            {!lead && (
+            {!lead && CLASS_WINDOW_BUTTON && (
               <Btn
                 lead={lead}
                 label="Open the class window: the board in Meet's shape, to present in Meet"
