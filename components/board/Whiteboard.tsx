@@ -17,11 +17,6 @@ import {
   type ThemeId,
   BACKDROPS,
   drawGrid,
-  drawSeason,
-  getSeason,
-  seasonAvailable,
-  seasonEnabled,
-  setSeasonOn,
   forgetImages,
   getBackdrop,
   setBackdrop,
@@ -420,7 +415,7 @@ function paint(
     L.movedAt = now;
   }
   const settling = now - L.movedAt < SETTLE_MS;
-  const content = `${w}|${h}|${dpr}|${look.bg}|${getBackdrop()}|${getSeason()}|${imageVersion}`;
+  const content = `${w}|${h}|${dpr}|${look.bg}|${getBackdrop()}|${imageVersion}`;
   const sameContent = L.content === content && L.images === images;
 
   // Where the layer sits for this view: its own view, the margin, and the zoom between them.
@@ -464,7 +459,6 @@ function paint(
     b.fillRect(ox, oy, vw, vh);
     const area: Camera = { x: ox, y: oy, z: L.cam.z };
     drawGrid(b, area, w + 2 * L.m, h + 2 * L.m);
-    drawSeason(b, area, w + 2 * L.m, h + 2 * L.m);
     drawImages(b, images, () => {
       imageVersion++;
       onImage();
@@ -1244,7 +1238,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   };
   // Typed words: the size used last (not tied to the pen any more).
   const lastTextPx = useRef(TEXT_PX[0] + 4);
-  const [fingerDraws, setFingerDraws] = useState(false);
   // The other device (laptop or tablet) on the private room.
   const [partner, setPartner] = useState(false);
   // Active transport status (for the quiet link indicator in the top bar).
@@ -1632,27 +1625,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       localStorage.setItem("ht-board-bg", v);
       localStorage.setItem("ht-board-dark", isDark ? "1" : "0");
     } catch {}
-    if (share) link.current?.send({ t: "bg", v, dark: isDark, season: seasonEnabled() });
+    if (share) link.current?.send({ t: "bg", v, dark: isDark });
   };
-  // The seasonal touch (Christmas for now): on by itself in season, switched off here, and the
-  // other device follows. Remembered on this device.
-  const [season, setSeasonState] = useState(true);
-  const applySeason = (on: boolean, share: boolean) => {
-    setSeasonOn(on);
-    setSeasonState(on);
-    requestDraw();
-    try {
-      localStorage.setItem("ht-board-season", on ? "1" : "0");
-    } catch {}
-    if (share) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current, season: on });
-  };
-  const applySeasonRef = useRef(applySeason);
-  // (Set once the writing line-up and diagram-label toggles exist, further down.)
-  const setLineUpRef = useRef<(on: boolean) => void>(() => {});
+  // (Set once the diagram-label toggle exists, further down.)
   const setEqLabelsRef = useRef<(on: boolean) => void>(() => {});
-  useEffect(() => {
-    applySeasonRef.current = applySeason;
-  });
   useEffect(() => {
     setPaperRef.current = setPaper;
   });
@@ -1980,8 +1956,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         const bg = localStorage.getItem("ht-board-bg") as Backdrop | null;
         const isDark = localStorage.getItem("ht-board-dark") === "1";
         if ((bg && BACKDROPS.includes(bg)) || isDark) setPaperRef.current(bg && BACKDROPS.includes(bg) ? bg : "plain", isDark, false);
-        if (localStorage.getItem("ht-board-season") === "0") applySeasonRef.current(false, false);
-        if (localStorage.getItem("ht-board-lineup") === "0") setLineUpRef.current(false);
         if (localStorage.getItem("ht-board-eq-labels") === "0") setEqLabelsRef.current(false);
         // And the Line tool's style (Solid or Dotted).
         if (localStorage.getItem("ht-board-line-dotted") === "1") {
@@ -2692,7 +2666,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           if (!lead && m.viewer && Date.now() - tabletHeardAt.current < 6000) return;
           // The other device asked for the board: answer it on this channel only (page first).
           if (lead) link.current?.send({ t: "page", p: pageRef.current });
-          if (lead) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current, season: seasonEnabled() });
+          if (lead) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current });
           // It said what it holds: only the difference goes (null: too far apart, the whole board).
           const part = m.held && m.hid ? compact(m.held, m.hid) : m.have ? difference(m.have) : null;
           if (part !== "same") link.current?.send(tagPage(stampMsg(ledger, part ?? fullBoard()), pageRef.current.id));
@@ -2725,7 +2699,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         case "bg":
           // (An older tab that only knows the paper leaves the board light or dark as it is here.)
           if (BACKDROPS.includes(m.v)) setPaper(m.v, m.dark ?? darkRef.current, false);
-          if (typeof m.season === "boolean" && m.season !== seasonEnabled()) applySeasonRef.current(m.season, false);
           return;
         case "page":
           // The other device moved to another page (a class starting, or by hand): follow it.
@@ -5050,20 +5023,18 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         return;
       }
       tap1.current = touches.current.size === 0 && !wasGliding ? { id: e.pointerId, x: sx, y: sy, at: performance.now() } : null;
-      if (!fingerDraws || pens.current.seen) {
-        touches.current.set(e.pointerId, { x: sx, y: sy, t: performance.now() });
-        if (touches.current.size === 1) moveFrom.current = { ...cam.current };
-        velocity.current = { vx: 0, vy: 0 };
-        panTrip.current = { dist: 0, at: performance.now() };
-        if (touches.current.size === 2) {
-          const [p1, p2] = [...touches.current.values()];
-          pinch.current = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), cx: (p1.x + p2.x) / 2, cy: (p1.y + p2.y) / 2 };
-          tap2.current = { at: performance.now(), moved: 0 };
-        }
-        if (touches.current.size === 1 && !gesture.current.mode) armLift(e.pointerId);
-        capture(canvasRef.current, e.pointerId);
-        return;
+      touches.current.set(e.pointerId, { x: sx, y: sy, t: performance.now() });
+      if (touches.current.size === 1) moveFrom.current = { ...cam.current };
+      velocity.current = { vx: 0, vy: 0 };
+      panTrip.current = { dist: 0, at: performance.now() };
+      if (touches.current.size === 2) {
+        const [p1, p2] = [...touches.current.values()];
+        pinch.current = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), cx: (p1.x + p2.x) / 2, cy: (p1.y + p2.y) / 2 };
+        tap2.current = { at: performance.now(), moved: 0 };
       }
+      if (touches.current.size === 1 && !gesture.current.mode) armLift(e.pointerId);
+      capture(canvasRef.current, e.pointerId);
+      return;
     }
 
     if (isMouse && (e.button === 1 || spaceDown.current)) {
@@ -5542,110 +5513,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     return true;
   };
 
-  /**
-   * Writing that lines up (15 Dec, Hamza): handwriting is gathered into words as it is written.
-   * When a word is done (the pen moves on to the next word, or rests for a moment), the whole
-   * word slides up or down, shape untouched, so its middle sits on the middle of the line it
-   * continues. A word written clearly lower (or higher) starts a new line and is left where it is.
-   * Never: drawings, anything big, the highlighter, writing on pictures or papers, labels on a
-   * diagram. Switched off in the Paper menu. Moves are folded into the strokes themselves, so
-   * undo still takes back each stroke as before.
-   */
-  const [lineUp, setLineUpState] = useState(true);
-  const lineUpRef = useRef(true);
-  const setLineUp = (on: boolean) => {
-    lineUpRef.current = on;
-    setLineUpState(on);
-    try {
-      localStorage.setItem("ht-board-lineup", on ? "1" : "0");
-    } catch {}
-  };
-  const word = useRef<{ ids: string[]; x0: number; x1: number; y0: number; y1: number } | null>(null);
-  const writtenLines = useRef<Array<{ mid: number; x0: number; x1: number; h: number; at: number; dy: number }>>([]);
-  const wordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const finishWord = () => {
-    if (wordTimer.current) clearTimeout(wordTimer.current);
-    wordTimer.current = null;
-    const wd = word.current;
-    word.current = null;
-    if (!wd) return;
-    const ids = new Set(wd.ids);
-    const mine = strokes.current.filter((o) => ids.has(o.id) && o.kind === "ink");
-    if (!mine.length) return;
-    const ys = mine.flatMap((o) => o.pts.map((p) => p[1])).sort((a, b) => a - b);
-    const mid = ys[Math.floor(ys.length / 2)];
-    const h = Math.max(1, wd.y1 - wd.y0);
-    const now = Date.now();
-    writtenLines.current = writtenLines.current.filter((l) => now - l.at < 10 * 60_000).slice(-20);
-    const line = writtenLines.current.findLast((l) => Math.abs(mid - l.mid) < 0.55 * Math.max(l.h, h) && wd.x0 >= l.x1 - l.h && wd.x0 <= l.x1 + 6 * l.h);
-    if (!line) {
-      writtenLines.current.push({ mid, x0: wd.x0, x1: wd.x1, h, at: now, dy: 0 });
-      return;
-    }
-    // 15 Dec fix (Hamza: the h of "hamza" and the d of "good" jumped up). A letter added after a
-    // pause, right against the word before it, is part of that word: it moves exactly as that
-    // word moved, so it stays where the hand put it. A lone narrow piece (one letter, a tall h,
-    // a d) is never centred on the line by itself, since a tall letter centred floats up.
-    const joined = wd.x0 <= line.x1 + 0.5 * line.h;
-    const narrow = wd.x1 - wd.x0 < 1.5 * h;
-    const want = joined ? line.dy : narrow ? 0 : line.mid - mid;
-    const dy = Math.abs(want) * cam.current.z < 1.5 || (!joined && Math.abs(want) > 0.55 * Math.max(line.h, h)) ? 0 : want;
-    line.x1 = Math.max(line.x1, wd.x1);
-    line.at = now;
-    if (!joined) line.dy = dy;
-    if (!dy) return;
-    const before = strokes.current.slice();
-    const moved = new Map<string, Stroke>();
-    for (const o of mine) moved.set(o.id, { ...o, pts: o.pts.map((p) => [p[0], p[1] + dy, p[2]] as Pt) });
-    strokes.current = strokes.current.map((o) => moved.get(o.id) ?? o);
-    // Each stroke's own undo step now holds the lined-up version (undo removes it as before).
-    undoStack.current = undoStack.current.map((a) => (a.type === "add" && moved.has(a.s.id) ? { type: "add", s: moved.get(a.s.id)! } : a));
-    applyChange(before, images.current);
-  };
-  useEffect(() => {
-    setLineUpRef.current = setLineUp;
-  });
-  const lineUpStroke = (s: Stroke) => {
-    if (!lineUpRef.current || s.kind !== "ink" || s.hl || !strokes.current.some((o) => o.id === s.id)) return;
-    const z = cam.current.z;
-    const b = strokeBox(s);
-    // Writing only: small strokes. Not on pictures or papers, not on a diagram.
-    const onPicture = images.current.some((m) => b.x < m.x + m.w && b.x + b.w > m.x && b.y < m.y + m.h && b.y + b.h > m.y);
-    // (The axes' own box from its corners: strokeBox adds room for labels, which reached too far.)
-    const onDiagram = strokes.current.some((o) => {
-      if (o.kind !== "form" || o.form !== "axes") return false;
-      const x0 = Math.min(o.pts[0][0], o.pts[1][0]);
-      const x1 = Math.max(o.pts[0][0], o.pts[1][0]);
-      const y0 = Math.min(o.pts[0][1], o.pts[1][1]);
-      const y1 = Math.max(o.pts[0][1], o.pts[1][1]);
-      const aw = x1 - x0;
-      const ah = y1 - y0;
-      return b.x + b.w > x0 - aw * 0.15 && b.x < x1 + aw * 0.05 && b.y + b.h > y0 - ah * 0.08 && b.y < y1 + ah * 0.12;
-    });
-    if (b.h * z > 110 || b.w * z > 420 || onPicture || onDiagram) {
-      finishWord();
-      return;
-    }
-    const wd = word.current;
-    if (wd) {
-      const wh = Math.max(wd.y1 - wd.y0, b.h);
-      const cy = b.y + b.h / 2;
-      const near = b.x <= wd.x1 + 0.35 * wh && b.x + b.w >= wd.x0 - 0.35 * wh && cy >= wd.y0 - 0.6 * wh && cy <= wd.y1 + 0.6 * wh;
-      if (near) {
-        wd.ids.push(s.id);
-        wd.x0 = Math.min(wd.x0, b.x);
-        wd.x1 = Math.max(wd.x1, b.x + b.w);
-        wd.y0 = Math.min(wd.y0, b.y);
-        wd.y1 = Math.max(wd.y1, b.y + b.h);
-      } else {
-        finishWord();
-        word.current = { ids: [s.id], x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h };
-      }
-    } else word.current = { ids: [s.id], x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h };
-    if (wordTimer.current) clearTimeout(wordTimer.current);
-    wordTimer.current = setTimeout(finishWord, 700);
-  };
-
   // Auto equilibrium labels (15 Dec, refined 17 Dec): can be toggled off in the Paper menu, and
   // undoing once removes only the generated labels/guides while keeping the drawn curve — and
   // suppresses further auto-labels on that same diagram axes (for PPF, Phillips, cost-revenue, etc.).
@@ -6103,7 +5970,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         const tidied = recognise(s);
         if (!tidied) send({ t: "add", s: packStroke(s) });
         markEquilibrium(strokes.current[strokes.current.length - 1]);
-        if (!tidied && g.mode === "draw") lineUpStroke(s);
         watchBottom(s);
         if (s.kind === "form" && s.form === "axes" && toolBeforeA.current) {
           setTool(toolBeforeA.current);
@@ -6381,7 +6247,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     repair.current = { fails: 0, gate: 0 };
     if (lead) {
       link.current?.send({ t: "page", p: pageRef.current });
-      link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current, season: seasonEnabled() });
+      link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current });
       viewSent.current.force = true;
       const k = boardMarks();
       const { w, h } = screen.current;
@@ -7568,34 +7434,12 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                     Dark board
                   </button>
                 </div>
-                {seasonAvailable() && (
-                  <button
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={season}
-                    onClick={() => applySeason(!season, true)}
-                    className={`${PRESS} mt-2 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
-                  >
-                    Christmas snow
-                    <span className={`text-[12px] ${season ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{season ? "On" : "Off"}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={lineUp}
-                  onClick={() => setLineUp(!lineUp)}
-                  className={`${PRESS} mt-1 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
-                >
-                  Line up writing
-                  <span className={`text-[12px] ${lineUp ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{lineUp ? "On" : "Off"}</span>
-                </button>
                 <button
                   type="button"
                   role="menuitemcheckbox"
                   aria-checked={eqLabels}
                   onClick={() => setEqLabels(!eqLabels)}
-                  className={`${PRESS} mt-1 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
+                  className={`${PRESS} mt-2 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
                 >
                   Diagram labels
                   <span className={`text-[12px] ${eqLabels ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{eqLabels ? "On" : "Off"}</span>
@@ -7849,7 +7693,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           <svg width="72" height="8" viewBox="0 0 72 8" className="mt-2 text-[color:var(--bd-fg)] opacity-[0.18]" fill="none">
             <path d="M2 5.5c14-2.6 38-3.6 68-1.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
-          <p className="mt-2.5 text-xs font-medium text-[color:var(--bd-fg)] opacity-30">Pen draws, {fingerDraws ? "fingers draw too" : "fingers move the board"}</p>
+          <p className="mt-2.5 text-xs font-medium text-[color:var(--bd-fg)] opacity-30">Pen draws, fingers move the board</p>
         </div>
       )}
 
@@ -7968,12 +7812,11 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
     paint(ctx, w, h, cam.current, images.current, strokes.current, [live.current], again);
   });
 
-  // The class window: plain paper (no dots or seasonal snow, which turn to noise in Meet's video)
+  // The class window: plain paper (no dots, which turn to noise in Meet's video)
   // and a slightly bolder pen. Runs in its own window, so this never reaches the laptop or tablet.
   useEffect(() => {
     if (!sharp) return;
     setBackdrop("plain");
-    setSeasonOn(false);
     setInkBoost(0.3);
     requestDraw();
   }, [sharp, requestDraw]);
