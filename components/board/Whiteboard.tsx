@@ -17,6 +17,11 @@ import {
   type ThemeId,
   BACKDROPS,
   drawGrid,
+  drawSeason,
+  getSeason,
+  seasonAvailable,
+  seasonEnabled,
+  setSeasonOn,
   forgetImages,
   getBackdrop,
   setBackdrop,
@@ -72,7 +77,7 @@ import {
   xformImage,
   xformStroke,
 } from "@/components/board/engine";
-import { boardDigest, connectBoard, imageSig, Ledger, relayChosen, strokeHash, strokeSig, type BoardLink, type BoardMsg, type Have, type HelloWhy } from "@/components/board/sync";
+import { boardDigest, connectBoard, imageSig, Ledger, relayChosen, strokeHash, strokeSig, type BoardLink, type BoardMsg, type Have, type HelloWhy, type LinkStatus } from "@/components/board/sync";
 import { deleteBoard, loadBoard, loadIndex, saveBoard, saveIndex, type BoardPage } from "@/components/board/storage";
 import { useDatabase } from "@/lib/data/store";
 import { LEVEL_LABEL, classBoardPages, classPageId, liveSlotsOn, pkDate, slotKey } from "@/lib/timetable";
@@ -147,7 +152,7 @@ type Sel = { ids: string[]; imgs: string[]; grow?: { seed: string; level: Grow }
 /** What the selection is, for its frame and bar: one typed text, one ruled line or shape, one
  * picture, only handwriting, or a mix. */
 type SelKind = "text" | "line" | "picture" | "ink" | "mixed";
-type SelUI = { key: string; kind: SelKind; n: number; level?: Grow; color?: string | null; colors: string[] };
+type SelUI = { key: string; kind: SelKind; n: number; pics?: boolean; level?: Grow; color?: string | null; colors: string[] };
 /**
  * A group lifted off the board while it is dragged: drawn once into its own see-through layer,
  * which then only slides and scales (one style change per move), so a big group moves as smoothly
@@ -208,7 +213,7 @@ type GroupDrag = {
 type Action =
   | { type: "add"; s: Stroke }
   | { type: "erase"; s: Stroke[] }
-  | { type: "replace"; before: Stroke[]; after: Stroke[] }
+  | { type: "replace"; before: Stroke[]; after: Stroke[]; eqAxes?: string }
   | { type: "clear"; s: Stroke[]; m: BoardImage[] }
   | { type: "img-add"; m: BoardImage[] }
   | { type: "img-del"; m: BoardImage }
@@ -378,7 +383,10 @@ function withPrediction(s: Stroke | null, ahead: Pt[]): Stroke | null {
 function onlyAdded(before: Stroke[] | null, now: Stroke[]): boolean {
   if (!before || now.length <= before.length) return false;
   if (!before.length) return true;
-  return now[0] === before[0] && now[before.length - 1] === before[before.length - 1];
+  // Every stroke already drawn must be the very same one: a label renamed or a word slid up in the
+  // middle of the board has to be drawn again (15 Dec). Only runs when the strokes changed.
+  for (let i = 0; i < before.length; i++) if (now[i] !== before[i]) return false;
+  return true;
 }
 
 function paint(
@@ -412,7 +420,7 @@ function paint(
     L.movedAt = now;
   }
   const settling = now - L.movedAt < SETTLE_MS;
-  const content = `${w}|${h}|${dpr}|${look.bg}|${getBackdrop()}|${imageVersion}`;
+  const content = `${w}|${h}|${dpr}|${look.bg}|${getBackdrop()}|${getSeason()}|${imageVersion}`;
   const sameContent = L.content === content && L.images === images;
 
   // Where the layer sits for this view: its own view, the margin, and the zoom between them.
@@ -438,7 +446,9 @@ function paint(
     L.images = images;
     L.cam = { ...cam };
     // A whole number of device pixels, so the layer lines up pixel for pixel with the screen.
-    L.m = Math.round(0.18 * Math.max(w, h) * dpr) / dpr;
+    // A slightly wider margin cuts mid-pan full redraws nearly in half while staying under 4096 px.
+    const maxM = Math.max(0, Math.floor((4096 / dpr - Math.max(w, h)) / 2));
+    L.m = Math.round(Math.min(maxM, 0.26 * Math.max(w, h)) * dpr) / dpr;
     const pw = Math.round((w + 2 * L.m) * dpr);
     const ph = Math.round((h + 2 * L.m) * dpr);
     if (L.c.width !== pw || L.c.height !== ph) {
@@ -454,6 +464,7 @@ function paint(
     b.fillRect(ox, oy, vw, vh);
     const area: Camera = { x: ox, y: oy, z: L.cam.z };
     drawGrid(b, area, w + 2 * L.m, h + 2 * L.m);
+    drawSeason(b, area, w + 2 * L.m, h + 2 * L.m);
     drawImages(b, images, () => {
       imageVersion++;
       onImage();
@@ -619,11 +630,37 @@ const I = {
       <circle cx="12" cy="11" r="2.2" />
     </>,
   ),
+  exportImg: svg(
+    <>
+      <path d="M12 4.5v10.5M8 11.5l4 4 4-4" />
+      <path d="M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5" />
+    </>,
+  ),
+  syncNow: svg(
+    <>
+      <path d="M20 12a8 8 0 0 1-13.7 5.6L4.5 16" />
+      <path d="M4 12a8 8 0 0 1 13.7-5.6L19.5 8" />
+      <path d="M19.5 4.5V8H16" />
+      <path d="M4.5 19.5V16H8" />
+    </>,
+  ),
   hide: svg(
     <>
       <path d="M3.5 3.5l17 17" />
       <path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.4 4.4 9.4 6-.5.8-1.5 2.2-3 3.5M6.5 7.6C4.6 8.9 3.2 10.8 2.6 12c1 1.6 4.4 6 9.4 6 1.5 0 2.8-.4 4-1" />
       <path d="M9.9 10a3 3 0 0 0 4.2 4.1" />
+    </>,
+  ),
+  layDown: svg(
+    <>
+      <rect x="6.5" y="3" width="11" height="7" rx="1.8" />
+      <rect x="6.5" y="14" width="11" height="7" rx="1.8" />
+    </>,
+  ),
+  layAcross: svg(
+    <>
+      <rect x="3" y="6.5" width="7" height="11" rx="1.8" />
+      <rect x="14" y="6.5" width="7" height="11" rx="1.8" />
     </>,
   ),
   duplicate: svg(
@@ -972,6 +1009,159 @@ function stampMsg(ledger: Ledger, m: BoardMsg): BoardMsg {
 // One look everywhere: the light board (clearest on a TV and in Meet).
 setTheme("paper");
 
+// ---------------------------------------------------------------- smooth view playback
+// Shared by TeacherBoard (laptop following tablet, and tablet following laptop) and ViewerBoard
+// (Class window for Meet + student view): plays timestamped view samples back a hair behind the
+// leader through a critically damped spring, so panning and zooming glide smoothly instead of
+// surging and stopping on every network packet.
+type ViewSample = { at: number; cx: number; cy: number; lw: number; asp: number; end: boolean };
+interface ViewFollower {
+  push: (v: View, at: number | undefined, end: boolean, key: string) => void;
+  stop: () => void;
+  lastRect: () => View | null;
+  lastRecv: () => number;
+  currentKey: () => string;
+}
+function createViewFollower(getCurrentRect: () => View | null, getZoom: () => number, onRect: (r: View) => void): ViewFollower {
+  const F = {
+    buf: [] as ViewSample[],
+    key: "",
+    offs: [] as number[],
+    off: 0,
+    hasOff: false,
+    jit: 0,
+    iv: 33,
+    prevAt: 0,
+    ts: false,
+    s: null as null | { cx: number; cy: number; lw: number },
+    v: { cx: 0, cy: 0, lw: 0 },
+    last: 0,
+    running: false,
+    R: null as View | null,
+    lastRecv: 0,
+    newAt: 0,
+  };
+  const step = () => {
+    if (!F.running || !F.s || !F.buf.length) {
+      F.running = false;
+      return;
+    }
+    const now = performance.timeOrigin + msNow();
+    const dt = Math.min(0.05, Math.max(0.001, (now - F.last) / 1000));
+    F.last = now;
+    let T: ViewSample;
+    const last = F.buf[F.buf.length - 1];
+    if (F.ts) {
+      const D = Math.min(150, Math.max(40, F.iv + 2 * F.jit));
+      const tau = now - F.off - D;
+      let i = F.buf.length - 1;
+      while (i > 0 && F.buf[i].at > tau) i--;
+      const a = F.buf[i];
+      const b = F.buf[i + 1];
+      if (a.at > tau) T = a;
+      else if (b) {
+        const u = Math.min(1, Math.max(0, (tau - a.at) / Math.max(1e-6, b.at - a.at)));
+        T = { ...b, cx: a.cx + (b.cx - a.cx) * u, cy: a.cy + (b.cy - a.cy) * u, lw: a.lw + (b.lw - a.lw) * u };
+      } else if (a.end || i === 0 || tau - a.at > 60) T = a;
+      else {
+        const p = F.buf[i - 1];
+        const r = (tau - a.at) / Math.max(1e-6, a.at - p.at);
+        T = { ...a, cx: a.cx + (a.cx - p.cx) * r, cy: a.cy + (a.cy - p.cy) * r, lw: a.lw + (a.lw - p.lw) * r };
+      }
+      if (i > 1) F.buf.splice(0, i - 1);
+    } else T = last;
+    const w = F.ts ? 40 : 12;
+    const ex = Math.exp(-w * dt);
+    const spring = (x: number, v: number, t: number): [number, number] => {
+      const e = x - t;
+      const q = (v + w * e) * dt;
+      return [t + (e + q) * ex, (v - w * q) * ex];
+    };
+    [F.s.cx, F.v.cx] = spring(F.s.cx, F.v.cx, T.cx);
+    [F.s.cy, F.v.cy] = spring(F.s.cy, F.v.cy, T.cy);
+    [F.s.lw, F.v.lw] = spring(F.s.lw, F.v.lw, T.lw);
+    const z = getZoom();
+    const drained = F.ts ? T === last && (last.end || now - F.lastRecv > 1000) : now - F.lastRecv > 150;
+    const settled =
+      Math.abs(F.s.cx - T.cx) * z < 0.25 &&
+      Math.abs(F.s.cy - T.cy) * z < 0.25 &&
+      Math.abs(F.s.lw - T.lw) < 0.0003 &&
+      Math.abs(F.v.cx) * z < 2 &&
+      Math.abs(F.v.cy) * z < 2 &&
+      Math.abs(F.v.lw) < 0.003;
+    if (drained && settled) F.s = { cx: T.cx, cy: T.cy, lw: T.lw };
+    const W = Math.exp(F.s.lw);
+    const H = W * T.asp;
+    onRect({ x: F.s.cx - W / 2, y: F.s.cy - H / 2, w: W, h: H });
+    if (drained && settled) {
+      F.running = false;
+      F.s = null;
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  const start = () => {
+    if (F.running) return;
+    F.running = true;
+    F.last = performance.timeOrigin + msNow();
+    if (!F.s) {
+      const R = getCurrentRect() ?? F.R;
+      if (!R) {
+        F.running = false;
+        return;
+      }
+      F.s = { cx: R.x + R.w / 2, cy: R.y + R.h / 2, lw: Math.log(Math.max(1e-6, R.w)) };
+      F.v = { cx: 0, cy: 0, lw: 0 };
+    }
+    requestAnimationFrame(step);
+  };
+  return {
+    push(v, at, end, key) {
+      const recv = performance.timeOrigin + msNow();
+      if (key !== F.key) {
+        F.buf = [];
+        F.key = key;
+        F.prevAt = 0;
+        F.newAt = 0;
+      }
+      const stale = at !== undefined && at < F.newAt;
+      if (at !== undefined && !stale) F.newAt = at;
+      const smp: ViewSample = { at: at ?? recv, cx: v.x + v.w / 2, cy: v.y + v.h / 2, lw: Math.log(Math.max(1e-6, v.w)), asp: v.h / Math.max(1e-6, v.w), end };
+      if (!stale) F.R = v;
+      F.lastRecv = recv;
+      F.ts = at !== undefined;
+      if (F.ts) {
+        const diff = recv - smp.at;
+        F.offs.push(diff);
+        if (F.offs.length > 64) F.offs.shift();
+        const floor = Math.min(...F.offs);
+        // Ease offset changes gently so a sudden fast packet doesn't yank playback forward by 15 ms in one frame.
+        F.off = !F.hasOff ? floor : floor < F.off ? F.off + (floor - F.off) * 0.35 : F.off + (floor - F.off) * 0.1;
+        F.hasOff = true;
+        F.jit = 0.9 * F.jit + 0.1 * Math.max(0, diff - floor);
+        if (F.prevAt) {
+          const gap = smp.at - F.prevAt;
+          // Ignore long mid-gesture pauses (> 250 ms) so a brief stop doesn't inflate playback lag.
+          if (gap > 0 && gap < 250) F.iv = Math.min(100, Math.max(16, 0.9 * F.iv + 0.1 * gap));
+        }
+        F.prevAt = smp.at;
+        let i = F.buf.length;
+        while (i > 0 && F.buf[i - 1].at > smp.at) i--;
+        F.buf.splice(i, 0, smp);
+      } else F.buf = [smp];
+      start();
+    },
+    stop() {
+      F.running = false;
+      F.buf = [];
+      F.s = null;
+    },
+    lastRect: () => F.R,
+    lastRecv: () => F.lastRecv,
+    currentKey: () => F.key,
+  };
+}
+
 // ---------------------------------------------------------------- teacher
 
 /** `lead`: the tablet. The laptop (lead false) is a full board too, but its view follows the tablet. */
@@ -1057,6 +1247,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const [fingerDraws, setFingerDraws] = useState(false);
   // The other device (laptop or tablet) on the private room.
   const [partner, setPartner] = useState(false);
+  // Active transport status (for the quiet link indicator in the top bar).
+  const [linkStatus, setLinkStatus] = useState<LinkStatus>({ mode: "cloud", up: false });
+  const [linkOpen, setLinkOpen] = useState(false);
   // The tablet: the laptop was linked and has gone quiet (shown as a calm notice).
   const [linkLost, setLinkLost] = useState(false);
   // The light board (paper, the default) or the dark charcoal one: chosen with the paper button,
@@ -1218,7 +1411,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       const color = inks.length ? (inks.every((x) => x.color === inks[0].color) ? inks[0].color : null) : undefined;
       // The colours in it, in the swatches' order (for the split colour chip): at most four.
       const colors = COLORS.map((c) => c.value).filter((v) => inks.some((x) => x.color === v));
-      ui = { key: selKey(sel), kind, n: sel.ids.length + sel.imgs.length, level: sel.grow?.level, color, colors };
+      ui = { key: selKey(sel), kind, n: sel.ids.length + sel.imgs.length, pics: !sel.ids.length && sel.imgs.length > 1, level: sel.grow?.level, color, colors };
     }
     setSelUI((p) => (p === ui || (p && ui && p.key === ui.key && p.kind === ui.kind && p.n === ui.n && p.level === ui.level && p.color === ui.color && p.colors.join() === ui.colors.join()) ? p : ui));
   };
@@ -1283,6 +1476,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
 
   const [page, setPage] = useState<BoardPage>(MAIN_PAGE);
   const [pageList, setPageList] = useState<BoardPage[]>([MAIN_PAGE]);
+  // The pages menu (15 Dec, Hamza's W7): the class on now sits at the top, marked, and the list opens
+  // scrolled to the page you are on.
+  const [nowPageId, setNowPageId] = useState<string | null>(null);
+  const pagesListRef = useRef<HTMLUListElement>(null);
   // The Insert menu (a picture or PDF from this device, a past paper, or notes) and the Library.
   const [insertOpen, setInsertOpen] = useState(false);
   const [library, setLibrary] = useState<null | "papers" | "notes">(null);
@@ -1435,8 +1632,27 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       localStorage.setItem("ht-board-bg", v);
       localStorage.setItem("ht-board-dark", isDark ? "1" : "0");
     } catch {}
-    if (share) link.current?.send({ t: "bg", v, dark: isDark });
+    if (share) link.current?.send({ t: "bg", v, dark: isDark, season: seasonEnabled() });
   };
+  // The seasonal touch (Christmas for now): on by itself in season, switched off here, and the
+  // other device follows. Remembered on this device.
+  const [season, setSeasonState] = useState(true);
+  const applySeason = (on: boolean, share: boolean) => {
+    setSeasonOn(on);
+    setSeasonState(on);
+    requestDraw();
+    try {
+      localStorage.setItem("ht-board-season", on ? "1" : "0");
+    } catch {}
+    if (share) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current, season: on });
+  };
+  const applySeasonRef = useRef(applySeason);
+  // (Set once the writing line-up and diagram-label toggles exist, further down.)
+  const setLineUpRef = useRef<(on: boolean) => void>(() => {});
+  const setEqLabelsRef = useRef<(on: boolean) => void>(() => {});
+  useEffect(() => {
+    applySeasonRef.current = applySeason;
+  });
   useEffect(() => {
     setPaperRef.current = setPaper;
   });
@@ -1695,8 +1911,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   };
   // The other device knows the two-way view (it sent a gesture key).
   const peerTwoWay = useRef(false);
-  // The laptop: the key of the last pan heard from the tablet (a different one is a new tablet pan).
+  // The laptop: the key of the last pan heard from the tablet (a different newer one is a new tablet pan).
   const tabletG = useRef<number | null>(null);
+  const isNewTabletG = (g: number) => tabletG.current === null || g > tabletG.current || g + 5 < tabletG.current;
   const onRemote = useRef<(m: BoardMsg) => void>(() => {});
   // The laptop with an OLDER tablet (one that can't follow): its view was moved here by hand
   // (wheel, Space drag, Fit), so it no longer shows what the tablet shows. It goes back by itself as
@@ -1763,6 +1980,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         const bg = localStorage.getItem("ht-board-bg") as Backdrop | null;
         const isDark = localStorage.getItem("ht-board-dark") === "1";
         if ((bg && BACKDROPS.includes(bg)) || isDark) setPaperRef.current(bg && BACKDROPS.includes(bg) ? bg : "plain", isDark, false);
+        if (localStorage.getItem("ht-board-season") === "0") applySeasonRef.current(false, false);
+        if (localStorage.getItem("ht-board-lineup") === "0") setLineUpRef.current(false);
+        if (localStorage.getItem("ht-board-eq-labels") === "0") setEqLabelsRef.current(false);
         // And the Line tool's style (Solid or Dotted).
         if (localStorage.getItem("ht-board-line-dotted") === "1") {
           lineDottedRef.current = true;
@@ -1874,6 +2094,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         // send its whole board, and then ask for the tablet's whole board, on every reconnect).
         beforeRejoin: lead ? undefined : mineAgain,
         hello: (why) => helloRef.current(why),
+        onStatus: setLinkStatus,
       },
     );
     // Heartbeat (tablet only): the laptop and students compare it with what they have and fetch the board again if behind.
@@ -2028,31 +2249,21 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     lastHandAt.current = now;
   };
 
-  // ---- following: the leader's path, played back smoothly
-  type ViewSample = { at: number; cx: number; cy: number; lw: number; asp: number; end: boolean };
-  const fol = useRef({
-    buf: [] as ViewSample[],
-    key: "",
-    offs: [] as number[],
-    off: 0,
-    jit: 0,
-    iv: 33,
-    prevAt: 0,
-    ts: false,
-    s: null as null | { cx: number; cy: number; lw: number },
-    v: { cx: 0, cy: 0, lw: 0 },
-    last: 0,
-    running: false,
-    R: null as View | null,
-    lastRecv: 0,
-    newAt: 0,
+  // ---- following: the leader's path, played back smoothly (shared ViewFollower engine)
+  const followerRef = useRef<ViewFollower | null>(null);
+  const followCb = useRef<{ myRect: () => View | null; showRect: (r: View) => void }>({ myRect: () => null, showRect: () => {} });
+  useEffect(() => {
+    followCb.current = { myRect, showRect };
   });
-  const stopFollowing = () => {
-    const F = fol.current;
-    F.running = false;
-    F.buf = [];
-    F.s = null;
+  const follower = () => {
+    followerRef.current ??= createViewFollower(
+      () => followCb.current.myRect(),
+      () => cam.current.z,
+      (r) => followCb.current.showRect(r),
+    );
+    return followerRef.current;
   };
+  const stopFollowing = () => followerRef.current?.stop();
   // Set once the input code exists (further down): a hand still moving this board lets go.
   const yieldHandRef = useRef<() => void>(() => {});
   /** A view from the other device: who leads is settled first, then it is played back. */
@@ -2064,10 +2275,11 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     let cmp = keyCmp(k);
     // The laptop: a new pan on the tablet always takes the view back, even when the laptop thinks it
     // leads (16 Dec 2026: a laptop nudge the tablet never heard about left the laptop stuck, ignoring
-    // every tablet pan as "older" while writing still came through).
+    // every tablet pan as "older" while writing still came through). Out-of-order older packets are ignored.
     if (!lead && k.by === 1) {
-      if (cmp < 0 && tabletG.current !== k.g) cmp = 1;
-      tabletG.current = k.g;
+      const freshG = isNewTabletG(k.g);
+      if (cmp < 0 && freshG) cmp = 1;
+      if (freshG) tabletG.current = k.g;
     }
     if (cmp < 0) return; // an older gesture
     if (cmp > 0) {
@@ -2080,46 +2292,19 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     pushSample(m.v, m.at, !!m.end, `${k.g}|${k.by}`);
   };
   const pushSample = (v: View, at: number | undefined, end: boolean, key: string) => {
-    const F = fol.current;
-    const recv = performance.timeOrigin + msNow();
-    if (key !== F.key) {
-      F.buf = [];
-      F.key = key;
-      F.prevAt = 0;
-      F.newAt = 0;
-    }
-    // A view older than one already here (it came the slower way): it still takes its place in the
-    // path, but it is not taken as where the tablet is now.
-    const stale = at !== undefined && at < F.newAt;
-    if (at !== undefined && !stale) F.newAt = at;
-    // (The laptop: also where pictures added there are placed.)
-    if (!stale) teacherView.current = v;
+    // Keep teacherView aligned with the latest received target (for placing pictures added on laptop).
+    const F = follower();
     if (awayRef.current) {
       awayRef.current = false;
       setAway(false);
     }
-    const smp: ViewSample = { at: at ?? recv, cx: v.x + v.w / 2, cy: v.y + v.h / 2, lw: Math.log(Math.max(1e-6, v.w)), asp: v.h / Math.max(1e-6, v.w), end };
-    if (!stale) F.R = v;
-    F.lastRecv = recv;
-    F.ts = at !== undefined;
-    if (F.ts) {
-      // The other clock's offset (plus the fastest delivery), how unevenly messages arrive, and how
-      // often they come: from these the follower picks how far behind to play.
-      F.offs.push(recv - smp.at);
-      if (F.offs.length > 64) F.offs.shift();
-      F.off = Math.min(...F.offs);
-      F.jit = 0.9 * F.jit + 0.1 * (recv - smp.at - F.off);
-      if (F.prevAt) F.iv = Math.min(120, Math.max(16, 0.9 * F.iv + 0.1 * (smp.at - F.prevAt)));
-      F.prevAt = smp.at;
-      let i = F.buf.length;
-      while (i > 0 && F.buf[i - 1].at > smp.at) i--;
-      F.buf.splice(i, 0, smp);
-    } else F.buf = [smp];
-    startFollowing();
+    F.push(v, at, end, key);
+    const latest = F.lastRect();
+    if (latest) teacherView.current = latest;
   };
   /** Follow the last view heard straight away (the laptop's "Tablet view", a resize). */
   const followLast = (jump: boolean) => {
-    const R = fol.current.R ?? teacherView.current;
+    const R = followerRef.current?.lastRect() ?? teacherView.current;
     if (!R) return;
     if (awayRef.current) {
       awayRef.current = false;
@@ -2128,79 +2313,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     if (jump) {
       stopFollowing();
       showRect(R);
-    } else pushSample(R, undefined, true, fol.current.key);
-  };
-  const startFollowing = () => {
-    const F = fol.current;
-    if (F.running) return;
-    F.running = true;
-    F.last = performance.timeOrigin + msNow();
-    if (!F.s) {
-      // From what is on screen now, so following never starts with a jump.
-      const R = myRect() ?? F.R;
-      if (!R) return;
-      F.s = { cx: R.x + R.w / 2, cy: R.y + R.h / 2, lw: Math.log(Math.max(1e-6, R.w)) };
-      F.v = { cx: 0, cy: 0, lw: 0 };
-    }
-    requestAnimationFrame(followStep);
-  };
-  const followStep = () => {
-    const F = fol.current;
-    if (!F.running || !F.s || !F.buf.length) {
-      F.running = false;
-      return;
-    }
-    const now = performance.timeOrigin + msNow();
-    const dt = Math.min(0.05, Math.max(0.001, (now - F.last) / 1000));
-    F.last = now;
-    let T: ViewSample;
-    const last = F.buf[F.buf.length - 1];
-    if (F.ts) {
-      // Played a little behind the leader (one message gap plus twice the jitter), between the two
-      // samples either side of that moment; at most 60 ms of guessing past the newest one.
-      const D = Math.min(150, Math.max(40, F.iv + 2 * F.jit));
-      const tau = now - F.off - D;
-      let i = F.buf.length - 1;
-      while (i > 0 && F.buf[i].at > tau) i--;
-      const a = F.buf[i];
-      const b = F.buf[i + 1];
-      if (a.at > tau) T = a;
-      else if (b) {
-        const u = Math.min(1, Math.max(0, (tau - a.at) / Math.max(1e-6, b.at - a.at)));
-        T = { ...b, cx: a.cx + (b.cx - a.cx) * u, cy: a.cy + (b.cy - a.cy) * u, lw: a.lw + (b.lw - a.lw) * u };
-      } else if (a.end || i === 0 || tau - a.at > 60) T = a;
-      else {
-        const p = F.buf[i - 1];
-        const r = (tau - a.at) / Math.max(1e-6, a.at - p.at);
-        T = { ...a, cx: a.cx + (a.cx - p.cx) * r, cy: a.cy + (a.cy - p.cy) * r, lw: a.lw + (a.lw - p.lw) * r };
-      }
-      if (i > 1) F.buf.splice(0, i - 1);
-    } else T = last;
-    // A critically damped spring (exact for any frame time): stiff for timestamped playback, softer
-    // for an older tablet's uneven steps.
-    const w = F.ts ? 40 : 12;
-    const ex = Math.exp(-w * dt);
-    const spring = (x: number, v: number, t: number): [number, number] => {
-      const e = x - t;
-      const q = (v + w * e) * dt;
-      return [t + (e + q) * ex, (v - w * q) * ex];
-    };
-    [F.s.cx, F.v.cx] = spring(F.s.cx, F.v.cx, T.cx);
-    [F.s.cy, F.v.cy] = spring(F.s.cy, F.v.cy, T.cy);
-    [F.s.lw, F.v.lw] = spring(F.s.lw, F.v.lw, T.lw);
-    const z = cam.current.z;
-    const drained = F.ts ? T === last && (last.end || now - F.lastRecv > 1000) : now - F.lastRecv > 150;
-    const settled = Math.abs(F.s.cx - T.cx) * z < 0.25 && Math.abs(F.s.cy - T.cy) * z < 0.25 && Math.abs(F.s.lw - T.lw) < 0.0003 && Math.abs(F.v.cx) * z < 2 && Math.abs(F.v.cy) * z < 2 && Math.abs(F.v.lw) < 0.003;
-    if (drained && settled) F.s = { cx: T.cx, cy: T.cy, lw: T.lw };
-    const W = Math.exp(F.s.lw);
-    const H = W * T.asp;
-    showRect({ x: F.s.cx - W / 2, y: F.s.cy - H / 2, w: W, h: H });
-    if (drained && settled) {
-      F.running = false;
-      F.s = null;
-      return;
-    }
-    requestAnimationFrame(followStep);
+    } else pushSample(R, undefined, true, follower().currentKey());
   };
 
   // The laptop window changes size (full screen to share): fit the tablet's view again. The board's
@@ -2217,7 +2330,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         if (R) showRect(R);
       }
       viewSent.current.force = true;
-    } else if (fol.current.R ?? teacherView.current) followLast(true);
+    } else if (followerRef.current?.lastRect() ?? teacherView.current) followLast(true);
   };
   const refitRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -2235,25 +2348,42 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     };
   }, [lead, canvasRef]);
 
-  // Laptop: the bars step aside after 3 seconds without the mouse, and come back as soon as it moves.
+  // Laptop: the bars step aside after 2 seconds without the mouse, and come back when it really
+  // moves. (15 Dec, Hamza's W3: in class the bars came up over the board on the shared screen. A
+  // nudged desk or a resting hand on the trackpad no longer wakes them: the mouse must travel 12 px.)
   useEffect(() => {
     if (lead) return;
     let t: ReturnType<typeof setTimeout> | null = null;
-    const wake = () => {
-      setQuiet(false);
+    let rest: { x: number; y: number } | null = null;
+    const sleep = () => {
       if (t) clearTimeout(t);
       t = setTimeout(() => {
+        t = null;
         setQuiet(true);
+        rest = null;
         hideTip(); // a tooltip must not stay floating on the shared screen once the bars have gone
-      }, 3000);
+      }, 2000);
+    };
+    const wake = () => {
+      setQuiet(false);
+      sleep();
+    };
+    const moved = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return wake();
+      if (!rest) rest = { x: e.clientX, y: e.clientY };
+      // Awake: every move keeps them up. Asleep: only a real move wakes them.
+      if (t || Math.hypot(e.clientX - rest.x, e.clientY - rest.y) > 12) {
+        rest = { x: e.clientX, y: e.clientY };
+        wake();
+      }
     };
     wake();
-    window.addEventListener("pointermove", wake);
+    window.addEventListener("pointermove", moved);
     window.addEventListener("pointerdown", wake);
     window.addEventListener("keydown", wake);
     return () => {
       if (t) clearTimeout(t);
-      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("pointermove", moved);
       window.removeEventListener("pointerdown", wake);
       window.removeEventListener("keydown", wake);
     };
@@ -2333,8 +2463,13 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const [bs, bi] = [strokes.current, images.current];
     if (a.type === "add") strokes.current = strokes.current.filter((s) => s.id !== a.s.id);
     else if (a.type === "erase") strokes.current = [...strokes.current, ...a.s];
-    else if (a.type === "replace") strokes.current = [...strokes.current.filter(removeIds(a.after)), ...a.before];
-    else if (a.type === "clear") {
+    else if (a.type === "replace") {
+      strokes.current = [...strokes.current.filter(removeIds(a.after)), ...a.before];
+      if (a.eqAxes) {
+        dismissedEqAxes.current.add(a.eqAxes);
+        flash("Labels gone, curve kept");
+      }
+    } else if (a.type === "clear") {
       strokes.current = [...strokes.current, ...a.s];
       images.current = [...images.current, ...a.m];
     } else if (a.type === "img-add") images.current = images.current.filter(removeIds(a.m));
@@ -2354,8 +2489,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const [bs, bi] = [strokes.current, images.current];
     if (a.type === "add") strokes.current = [...strokes.current, a.s];
     else if (a.type === "erase") strokes.current = strokes.current.filter(removeIds(a.s));
-    else if (a.type === "replace") strokes.current = [...strokes.current.filter(removeIds(a.before)), ...a.after];
-    else if (a.type === "clear") {
+    else if (a.type === "replace") {
+      strokes.current = [...strokes.current.filter(removeIds(a.before)), ...a.after];
+      if (a.eqAxes) dismissedEqAxes.current.delete(a.eqAxes);
+    } else if (a.type === "clear") {
       strokes.current = [];
       images.current = [];
     } else if (a.type === "img-add") images.current = [...images.current, ...a.m];
@@ -2374,6 +2511,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     commit({ type: "clear", s: strokes.current, m: images.current });
     strokes.current = [];
     images.current = [];
+    dismissedEqAxes.current.clear();
     select(null);
     selectText(null);
     selectLine(null);
@@ -2551,7 +2689,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         case "hello": {
           // The other device asked for the board: answer it on this channel only (page first).
           if (lead) link.current?.send({ t: "page", p: pageRef.current });
-          if (lead) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current });
+          if (lead) link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current, season: seasonEnabled() });
           // It said what it holds: only the difference goes (null: too far apart, the whole board).
           const part = m.held && m.hid ? compact(m.held, m.hid) : m.have ? difference(m.have) : null;
           if (part !== "same") link.current?.send(tagPage(stampMsg(ledger, part ?? fullBoard()), pageRef.current.id));
@@ -2584,6 +2722,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         case "bg":
           // (An older tab that only knows the paper leaves the board light or dark as it is here.)
           if (BACKDROPS.includes(m.v)) setPaper(m.v, m.dark ?? darkRef.current, false);
+          if (typeof m.season === "boolean" && m.season !== seasonEnabled()) applySeasonRef.current(m.season, false);
           return;
         case "page":
           // The other device moved to another page (a class starting, or by hand): follow it.
@@ -2607,16 +2746,21 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
             return;
           }
           // A "view" message that got lost: the heartbeat carries the view (and its key), so this screen
-          // catches up. Never while it leads, never against a newer gesture, never mid-playback.
+          // catches up. A new tablet pan takes back the view even if the laptop thought it led.
           if (m.vg !== undefined) peerTwoWay.current = true;
           const tv = teacherView.current;
           const rk = { g: m.vg ?? 0, by: m.vb ?? 1 };
-          const newer = keyCmp(rk);
-          const quiet = performance.timeOrigin + performance.now() - fol.current.lastRecv > 1000;
-          if (m.v && newer >= 0 && !owning() && quiet && (!tv || tv.x !== m.v.x || tv.y !== m.v.y || tv.w !== m.v.w || tv.h !== m.v.h)) {
+          let newer = keyCmp(rk);
+          const freshTablet = rk.by === 1 && isNewTabletG(rk.g);
+          if (freshTablet) {
+            if (newer < 0) newer = 1;
+            tabletG.current = rk.g;
+          }
+          const quiet = performance.timeOrigin + performance.now() - (followerRef.current?.lastRecv() ?? 0) > 1000;
+          if (m.v && newer >= 0 && (!owning() || freshTablet) && quiet && (!tv || tv.x !== m.v.x || tv.y !== m.v.y || tv.w !== m.v.w || tv.h !== m.v.h)) {
             // (A key naming this device that it doesn't hold: it led before it was reloaded. It
             // follows the tablet's view from here; either hand moving next takes the lead as usual.)
-            if (newer > 0) viewKey.current = { g: rk.g, by: rk.by === myBy ? ((1 - myBy) as 0 | 1) : (rk.by as 0 | 1) };
+            if (newer > 0 || freshTablet) viewKey.current = { g: rk.g, by: rk.by === myBy ? ((1 - myBy) as 0 | 1) : (rk.by as 0 | 1) };
             // (With the tablet's own clock, so it takes its proper place among the "view" messages. Without
             // it, this one was timed by this laptop's clock: it could sit ahead of the tablet's next moves,
             // and the view went back to it a moment later, then on again: 12 Dec 2026.)
@@ -3030,6 +3174,18 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const t = typingRef.current;
     if (!t) return;
     t.text = text;
+    // New words keep to one line until Enter: a line that would run off the right edge slides the
+    // box back in (never past the tools on the left), and it only breaks when a line is wider than
+    // the whole screen. (15 Dec, Hamza's W5: "Price elasticity" typed near the edge broke in two.)
+    if (!t.editing && !t.boxW) {
+      const z = cam.current.z;
+      const right = cam.current.x + (screen.current.w - 24) / z;
+      const rail = lead ? toolbarRef.current?.getBoundingClientRect().right ?? 0 : 0;
+      const left = cam.current.x + (Math.max(24, rail + 16)) / z;
+      const longest = Math.max(0, ...text.split("\n").map((l) => runWidth(l, t.size, t)));
+      if (t.wx + longest > right) t.wx = Math.min(t.wx, Math.max(left, right - longest));
+      t.maxW = Math.max(160 / z, right - t.wx);
+    }
     placeTyping();
     const now = performance.now();
     typedAt.current = now;
@@ -3211,7 +3367,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       }
       if (placed.length) {
         commit({ type: "img-add", m: placed });
-        select(placed[0].id);
+        // Several at once arrive selected together (one drag moves them all; layout buttons in the bar).
+        if (placed.length > 1) setSel({ ids: [], imgs: placed.map((m) => m.id) });
+        else select(placed[0].id);
         requestDraw();
       }
       if (online) {
@@ -3281,15 +3439,19 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         let y = 0;
         for (let i = 0; i < urls.length; i++) {
           const sz = sizes[i];
-          const { w, h } = fitIn(sz.status === "fulfilled" ? sz.value : { w: 1000, h: 1414 }, pv, 0.9, Infinity);
-          if (i === 0) ({ x, y } = freeSpot(pv.x + (pv.w - w) / 2, pv.y + pv.h * 0.04));
+          // A whole page fits on the screen (16 Dec, Hamza: PDFs came in far too big), at most 70% of the
+          // width, so there is room beside it to write. Zoom in on a part when a close look is needed.
+          const { w, h } = fitIn(sz.status === "fulfilled" ? sz.value : { w: 1000, h: 1414 }, pv, 0.7, 0.94);
+          if (i === 0) ({ x, y } = freeSpot(pv.x + (pv.w - w) / 2, pv.y + pv.h * 0.03));
           pages.push({ id: newId(), url: urls[i], x, y, w, h });
           y += h + gap;
         }
         images.current = [...images.current, ...pages];
         commit({ type: "img-add", m: pages });
         for (const m of pages) send({ t: "img", m });
-        if (!placed.length) select(pages[0].id);
+        // All the pages arrive selected together, so one drag moves the whole PDF, with the layout
+        // buttons (down or across) in the bar. Tapping away and then a page picks just that page.
+        if (!placed.length) setSel({ ids: [], imgs: pages.map((m) => m.id) });
         requestDraw();
         added += pages.length;
       }
@@ -3328,6 +3490,12 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // closed enough to mean a zoom (see the touch move).
   const pinch = useRef<{ d: number; cx: number; cy: number; d0?: number; free?: boolean } | null>(null);
   const tap2 = useRef<{ at: number; moved: number } | null>(null);
+  // The two finger double tap (back to the last spot): when the last two finger tap ended, where
+  // the view was before the last jump or long move, and where this finger move started.
+  const twoTapAt = useRef(0);
+  const lastSpot = useRef<Camera | null>(null);
+  const moveFrom = useRef<Camera | null>(null);
+  const flight = useRef<number | null>(null);
   // One finger tap (no drag): selects the picture under it, or clears the selection.
   const tap1 = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
   const glide = useRef<{ vx: number; vy: number; raf: number } | null>(null);
@@ -3376,23 +3544,24 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // How much of the stroke being drawn the laptop already has: only the new points go, and the
   // whole stroke every 20th time in case one went missing (the finished stroke settles it anyway).
   const liveShared = useRef<{ id: string; n: number; times: number }>({ id: "", n: 0, times: 0 });
-  // When a preview is held back (sent too recently), it still goes a moment later: the last bit of
-  // a line always reaches the laptop, even if the pen then pauses.
-  const liveLater = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sendLive = () => {
-    const now = performance.now();
+  // Driven in step with the animation loop (see frameTick) at a steady ~30 fps, avoiding timer drift.
+  const livePending = useRef(false);
+  const flushLive = (force = false) => {
     const s = current.current;
-    if (!s) return;
-    if (now - liveSend.current <= 40) {
-      liveLater.current ??= setTimeout(() => {
-        liveLater.current = null;
-        sendLive();
-      }, 45);
+    if (!s) {
+      livePending.current = false;
       return;
     }
-    liveSend.current = now;
+    const now = performance.now();
     const sh = liveShared.current;
-    if (sh.id !== s.id) liveShared.current = { id: s.id, n: 0, times: 0 };
+    const isFirst = sh.id !== s.id;
+    if (!force && !isFirst && now - liveSend.current < 32) {
+      livePending.current = true;
+      return;
+    }
+    livePending.current = false;
+    liveSend.current = now;
+    if (isFirst) liveShared.current = { id: s.id, n: 0, times: 0 };
     const k = liveShared.current;
     k.times++;
     // Only growing pen ink can go in parts (a ruled line changes its ends, so it goes whole). Keeps a
@@ -3402,6 +3571,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     k.n = s.pts.length;
     send(from ? { t: "live", s: packed, from, k: k.times } : { t: "live", s: packed, k: k.times });
   };
+  const sendLive = () => flushLive(false);
 
   // Where the eraser was a moment ago (world), so a quick rub also catches thin lines it jumped over.
   const lastErase = useRef<[number, number] | null>(null);
@@ -3493,17 +3663,70 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const stopGlide = () => {
     if (glide.current) cancelAnimationFrame(glide.current.raf);
     glide.current = null;
+    if (flight.current) cancelAnimationFrame(flight.current);
+    flight.current = null;
   };
-  // After a finger flick, the board keeps sliding and eases to a stop.
+  /**
+   * A smooth move of the view to `to` (the zoom button, the two finger double tap). The middle of
+   * the screen travels straight and the zoom eases evenly, so it reads as one glide, never a jump.
+   * The laptop follows as it does a hand pan. Any touch or the pen stops it where it is.
+   */
+  const flyTo = (to: Camera, ms = 460) => {
+    stopGlide();
+    const from = cam.current;
+    const { w, h } = screen.current;
+    const fx = from.x + w / 2 / from.z;
+    const fy = from.y + h / 2 / from.z;
+    const tx = to.x + w / 2 / to.z;
+    const ty = to.y + h / 2 / to.z;
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      const e = 1 - (1 - k) ** 3;
+      const z = from.z * (to.z / from.z) ** e;
+      const cx = fx + (tx - fx) * e;
+      const cy = fy + (ty - fy) * e;
+      takeView();
+      cam.current = { x: cx - w / 2 / z, y: cy - h / 2 / z, z };
+      refresh();
+      flight.current = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    flight.current = requestAnimationFrame(step);
+  };
+  /** Remembers where the view was before a jump or a long move, for the two finger double tap. */
+  const keepSpot = (c: Camera) => {
+    lastSpot.current = { ...c };
+  };
+  /** Two finger double tap: back to the last spot, and again to return. */
+  const backToSpot = () => {
+    const to = lastSpot.current;
+    if (!to) return;
+    lastSpot.current = { ...cam.current };
+    flyTo(to);
+  };
+  /** Did the view travel far enough between `a` and `b` to count as going somewhere else? */
+  const wentFar = (a: Camera, b: Camera) => {
+    const { w, h } = screen.current;
+    const dx = (a.x + w / 2 / a.z - (b.x + w / 2 / b.z)) * b.z;
+    const dy = (a.y + h / 2 / a.z - (b.y + h / 2 / b.z)) * b.z;
+    return Math.hypot(dx, dy) > Math.min(w, h) * 0.45 || Math.abs(Math.log(a.z / b.z)) > Math.log(1.5);
+  };
+  // After a finger flick, the board keeps sliding and eases to a stop (dt-normalised so 60 Hz, 90 Hz
+  // and 120 Hz screens glide at the exact same speed and deceleration).
   const startGlide = (vx: number, vy: number) => {
     stopGlide();
     if (Math.hypot(vx, vy) < 0.15) return;
+    let prevT = performance.now();
     const step = () => {
       const g = glide.current;
       if (!g) return;
-      cam.current = { ...cam.current, x: cam.current.x - (g.vx * 16) / cam.current.z, y: cam.current.y - (g.vy * 16) / cam.current.z };
-      g.vx *= 0.92;
-      g.vy *= 0.92;
+      const now = performance.now();
+      const dt = Math.min(40, Math.max(4, now - prevT));
+      prevT = now;
+      cam.current = { ...cam.current, x: cam.current.x - (g.vx * dt) / cam.current.z, y: cam.current.y - (g.vy * dt) / cam.current.z };
+      const decay = Math.pow(0.92, dt / 16);
+      g.vx *= decay;
+      g.vy *= decay;
       refresh();
       if (Math.hypot(g.vx, g.vy) < 0.03) glide.current = null;
       else g.raf = requestAnimationFrame(step);
@@ -3562,10 +3785,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   /** The topmost straight ruled line under a screen point (never handwriting), with a forgiving reach for a tap. */
   const lineUnder = (sx: number, sy: number, pt: string) => {
     const [wx, wy] = toWorld(cam.current, sx, sy);
-    const r = (pt === "touch" ? 20 : pt === "pen" ? 10 : 6) / cam.current.z;
+    const r = (pt === "touch" ? 20 : pt === "pen" ? 6 : 5) / cam.current.z;
     // A box, oval, axes or T account is selected the same way, by a tap on its outline. The pen has a
     // shorter reach there: figures are written right beside those lines, and their dots must stay dots.
-    const rShape = pt === "pen" ? r * 0.6 : r;
+    const rShape = pt === "pen" ? r * 0.5 : r;
     const all = strokes.current;
     for (let i = all.length - 1; i >= 0; i--) if (isRuled(all[i]) && hitStroke(all[i], wx, wy, all[i].kind === "line" ? r : rShape)) return all[i];
     return undefined;
@@ -3828,8 +4051,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     clearHold();
     setAngle(null);
     // The dot that was starting here never becomes ink: its preview leaves the other screen too.
-    if (liveLater.current) clearTimeout(liveLater.current);
-    liveLater.current = null;
+    livePending.current = false;
     const cur = current.current;
     if (cur && liveShared.current.id === cur.id) send({ t: "del", ids: [cur.id] });
     try {
@@ -4522,6 +4744,34 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     requestDraw();
   };
   /** In front of everything else (the other device stacks it the same). */
+  /**
+   * Lay the selected pictures (a PDF's pages) out one under another, or side by side, starting from
+   * where the first one is, in their present order top-left to bottom-right, with a small gap.
+   */
+  const layoutSel = (dir: "down" | "across") => {
+    const sel = selRef.current;
+    if (!sel || grp.current || sel.ids.length || sel.imgs.length < 2) return;
+    const want = new Set(sel.imgs);
+    const ib = images.current.filter((m) => want.has(m.id));
+    if (ib.length < 2) return;
+    const order = ib.toSorted((a, b) => (Math.abs(a.y - b.y) > Math.min(a.h, b.h) * 0.5 ? a.y - b.y : a.x - b.x));
+    const gap = 24 / cam.current.z;
+    let x = Math.min(...ib.map((m) => m.x));
+    let y = Math.min(...ib.map((m) => m.y));
+    const moved = new Map<string, BoardImage>();
+    for (const m of order) {
+      moved.set(m.id, { ...m, x, y });
+      if (dir === "down") y += m.h + gap;
+      else x += m.w + gap;
+    }
+    const ia = ib.map((m) => moved.get(m.id)!);
+    images.current = images.current.map((m) => moved.get(m.id) ?? m);
+    commit({ type: "group", sb: [], sa: [], ib, ia });
+    send({ t: "batch", ms: ia.filter((m) => !m.url.startsWith("blob:")).map((m): BoardMsg => ({ t: "img", m })) });
+    syncSel();
+    requestDraw();
+    fitSel();
+  };
   const frontSel = () => {
     const sel = selRef.current;
     if (!sel || grp.current) return;
@@ -4698,6 +4948,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     frameTick.current = () => {
       // The view, if this device leads it (at most 30 a second, in step with the screen).
       viewFrame();
+      // Live ink preview, flushed in step with the display refresh (~30 fps steady).
+      if (livePending.current) flushLive(false);
       // The side button turned a lasso into rubbing out (that replaces the gesture): its outline goes.
       if (gestureLasso.current && !gesture.current.lasso) {
         gestureLasso.current = false;
@@ -4797,6 +5049,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       tap1.current = touches.current.size === 0 && !wasGliding ? { id: e.pointerId, x: sx, y: sy, at: performance.now() } : null;
       if (!fingerDraws || pens.current.seen) {
         touches.current.set(e.pointerId, { x: sx, y: sy, t: performance.now() });
+        if (touches.current.size === 1) moveFrom.current = { ...cam.current };
         velocity.current = { vx: 0, vy: 0 };
         panTrip.current = { dist: 0, at: performance.now() };
         if (touches.current.size === 2) {
@@ -5234,6 +5487,19 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         const t = dir === "v" ? tAccountOf(o.ends, ends) : tAccountOf(ends, o.ends);
         // T account size only, so a capital T in a heading stays handwriting.
         if (!t || !other || (t.b[0] - t.a[0]) * z < 150 || (t.b[1] - t.a[1]) * z < 90) continue;
+        // Drawn small (zoomed out), it is opened up to a working size: at least 720 wide and 380 tall
+        // on screen, so each side has room for dates, details and amounts (15 Dec, Hamza). It grows
+        // right and down from where the bar starts, moved back left only if it would run off the screen.
+        const tw = t.b[0] - t.a[0];
+        const th = t.b[1] - t.a[1];
+        const k = Math.min(3, Math.max(1, 720 / (tw * z), 380 / (th * z)));
+        if (k > 1) {
+          let left = t.a[0];
+          const over = left + tw * k - (cam.current.x + (window.innerWidth - 24) / z);
+          if (over > 0) left -= Math.max(0, Math.min(over, left - (cam.current.x + 90 / z)));
+          t.a = [left, t.a[1], 0.5];
+          t.b = [left + tw * k, t.a[1] + th * k, 0.5];
+        }
         swap([other, s], { id: newId(), kind: "form", form: "t", color: other.color, size: Math.max(other.size, s.size), pts: [t.a, t.b] }, "T account");
         return true;
       }
@@ -5271,6 +5537,301 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     // Still counts towards a T, under its new id.
     if (dir) recentLines.current.push({ id: line.id, ends: [line.pts[0], line.pts[1]], dir, at: now });
     return true;
+  };
+
+  /**
+   * Writing that lines up (15 Dec, Hamza): handwriting is gathered into words as it is written.
+   * When a word is done (the pen moves on to the next word, or rests for a moment), the whole
+   * word slides up or down, shape untouched, so its middle sits on the middle of the line it
+   * continues. A word written clearly lower (or higher) starts a new line and is left where it is.
+   * Never: drawings, anything big, the highlighter, writing on pictures or papers, labels on a
+   * diagram. Switched off in the Paper menu. Moves are folded into the strokes themselves, so
+   * undo still takes back each stroke as before.
+   */
+  const [lineUp, setLineUpState] = useState(true);
+  const lineUpRef = useRef(true);
+  const setLineUp = (on: boolean) => {
+    lineUpRef.current = on;
+    setLineUpState(on);
+    try {
+      localStorage.setItem("ht-board-lineup", on ? "1" : "0");
+    } catch {}
+  };
+  const word = useRef<{ ids: string[]; x0: number; x1: number; y0: number; y1: number } | null>(null);
+  const writtenLines = useRef<Array<{ mid: number; x0: number; x1: number; h: number; at: number; dy: number }>>([]);
+  const wordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const finishWord = () => {
+    if (wordTimer.current) clearTimeout(wordTimer.current);
+    wordTimer.current = null;
+    const wd = word.current;
+    word.current = null;
+    if (!wd) return;
+    const ids = new Set(wd.ids);
+    const mine = strokes.current.filter((o) => ids.has(o.id) && o.kind === "ink");
+    if (!mine.length) return;
+    const ys = mine.flatMap((o) => o.pts.map((p) => p[1])).sort((a, b) => a - b);
+    const mid = ys[Math.floor(ys.length / 2)];
+    const h = Math.max(1, wd.y1 - wd.y0);
+    const now = Date.now();
+    writtenLines.current = writtenLines.current.filter((l) => now - l.at < 10 * 60_000).slice(-20);
+    const line = writtenLines.current.findLast((l) => Math.abs(mid - l.mid) < 0.55 * Math.max(l.h, h) && wd.x0 >= l.x1 - l.h && wd.x0 <= l.x1 + 6 * l.h);
+    if (!line) {
+      writtenLines.current.push({ mid, x0: wd.x0, x1: wd.x1, h, at: now, dy: 0 });
+      return;
+    }
+    // 15 Dec fix (Hamza: the h of "hamza" and the d of "good" jumped up). A letter added after a
+    // pause, right against the word before it, is part of that word: it moves exactly as that
+    // word moved, so it stays where the hand put it. A lone narrow piece (one letter, a tall h,
+    // a d) is never centred on the line by itself, since a tall letter centred floats up.
+    const joined = wd.x0 <= line.x1 + 0.5 * line.h;
+    const narrow = wd.x1 - wd.x0 < 1.5 * h;
+    const want = joined ? line.dy : narrow ? 0 : line.mid - mid;
+    const dy = Math.abs(want) * cam.current.z < 1.5 || (!joined && Math.abs(want) > 0.55 * Math.max(line.h, h)) ? 0 : want;
+    line.x1 = Math.max(line.x1, wd.x1);
+    line.at = now;
+    if (!joined) line.dy = dy;
+    if (!dy) return;
+    const before = strokes.current.slice();
+    const moved = new Map<string, Stroke>();
+    for (const o of mine) moved.set(o.id, { ...o, pts: o.pts.map((p) => [p[0], p[1] + dy, p[2]] as Pt) });
+    strokes.current = strokes.current.map((o) => moved.get(o.id) ?? o);
+    // Each stroke's own undo step now holds the lined-up version (undo removes it as before).
+    undoStack.current = undoStack.current.map((a) => (a.type === "add" && moved.has(a.s.id) ? { type: "add", s: moved.get(a.s.id)! } : a));
+    applyChange(before, images.current);
+  };
+  useEffect(() => {
+    setLineUpRef.current = setLineUp;
+  });
+  const lineUpStroke = (s: Stroke) => {
+    if (!lineUpRef.current || s.kind !== "ink" || s.hl || !strokes.current.some((o) => o.id === s.id)) return;
+    const z = cam.current.z;
+    const b = strokeBox(s);
+    // Writing only: small strokes. Not on pictures or papers, not on a diagram.
+    const onPicture = images.current.some((m) => b.x < m.x + m.w && b.x + b.w > m.x && b.y < m.y + m.h && b.y + b.h > m.y);
+    // (The axes' own box from its corners: strokeBox adds room for labels, which reached too far.)
+    const onDiagram = strokes.current.some((o) => {
+      if (o.kind !== "form" || o.form !== "axes") return false;
+      const x0 = Math.min(o.pts[0][0], o.pts[1][0]);
+      const x1 = Math.max(o.pts[0][0], o.pts[1][0]);
+      const y0 = Math.min(o.pts[0][1], o.pts[1][1]);
+      const y1 = Math.max(o.pts[0][1], o.pts[1][1]);
+      const aw = x1 - x0;
+      const ah = y1 - y0;
+      return b.x + b.w > x0 - aw * 0.15 && b.x < x1 + aw * 0.05 && b.y + b.h > y0 - ah * 0.08 && b.y < y1 + ah * 0.12;
+    });
+    if (b.h * z > 110 || b.w * z > 420 || onPicture || onDiagram) {
+      finishWord();
+      return;
+    }
+    const wd = word.current;
+    if (wd) {
+      const wh = Math.max(wd.y1 - wd.y0, b.h);
+      const cy = b.y + b.h / 2;
+      const near = b.x <= wd.x1 + 0.35 * wh && b.x + b.w >= wd.x0 - 0.35 * wh && cy >= wd.y0 - 0.6 * wh && cy <= wd.y1 + 0.6 * wh;
+      if (near) {
+        wd.ids.push(s.id);
+        wd.x0 = Math.min(wd.x0, b.x);
+        wd.x1 = Math.max(wd.x1, b.x + b.w);
+        wd.y0 = Math.min(wd.y0, b.y);
+        wd.y1 = Math.max(wd.y1, b.y + b.h);
+      } else {
+        finishWord();
+        word.current = { ids: [s.id], x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h };
+      }
+    } else word.current = { ids: [s.id], x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h };
+    if (wordTimer.current) clearTimeout(wordTimer.current);
+    wordTimer.current = setTimeout(finishWord, 700);
+  };
+
+  // Auto equilibrium labels (15 Dec, refined 17 Dec): can be toggled off in the Paper menu, and
+  // undoing once removes only the generated labels/guides while keeping the drawn curve — and
+  // suppresses further auto-labels on that same diagram axes (for PPF, Phillips, cost-revenue, etc.).
+  const [eqLabels, setEqLabelsState] = useState(true);
+  const eqLabelsRef = useRef(true);
+  const dismissedEqAxes = useRef(new Set<string>());
+  const setEqLabels = (on: boolean) => {
+    eqLabelsRef.current = on;
+    setEqLabelsState(on);
+    try {
+      localStorage.setItem("ht-board-eq-labels", on ? "1" : "0");
+    } catch {}
+  };
+  useEffect(() => {
+    setEqLabelsRef.current = setEqLabels;
+  });
+
+  /**
+   * Equilibrium, labelled by itself (15 Dec, refined 17 Dec): a curve drawn on diagram axes that
+   * crosses another curve sloping the other way (demand and supply, AD and AS) gets dotted lines
+   * from the crossing to both axes, P and Q on the axes, and D/S labels (Price and Quantity are on the
+   * axes themselves). Everything auto-added lives in its own Undo step so pressing
+   * Undo once removes only the automated labels while keeping the drawn curve — and stops further
+   * auto-labelling on those axes.
+   */
+  const markEquilibrium = (c: Stroke | undefined) => {
+    if (!eqLabelsRef.current || !c || c.hl || c.arrow || c.arrow2 || c.dotted || (c.kind !== "ink" && c.kind !== "line") || c.pts.length < 2) return;
+    const cb = strokeBox(c);
+    const axes = strokes.current.findLast((o) => {
+      if (o.kind !== "form" || o.form !== "axes") return false;
+      const ab = { x: Math.min(o.pts[0][0], o.pts[1][0]), y: Math.min(o.pts[0][1], o.pts[1][1]), w: Math.abs(o.pts[1][0] - o.pts[0][0]), h: Math.abs(o.pts[1][1] - o.pts[0][1]) };
+      const mx = ab.w * 0.12;
+      const my = ab.h * 0.12;
+      return cb.x >= ab.x - mx && cb.x + cb.w <= ab.x + ab.w + mx && cb.y >= ab.y - my && cb.y + cb.h <= ab.y + ab.h + my && cb.w >= ab.w * 0.28 && cb.h >= ab.h * 0.2;
+    });
+    if (!axes || dismissedEqAxes.current.has(axes.id)) return;
+    const [A, B] = axes.pts;
+    const ox = Math.min(A[0], B[0]);
+    const oy = Math.max(A[1], B[1]);
+    const aw = Math.abs(B[0] - A[0]);
+    const ah = Math.abs(B[1] - A[1]);
+    // Which way a curve runs overall: up to the right (+1, supply) or down (-1, demand).
+    const slope = (o: Stroke) => {
+      const l = o.pts[0][0] <= o.pts[o.pts.length - 1][0] ? o.pts[0] : o.pts[o.pts.length - 1];
+      const r = l === o.pts[0] ? o.pts[o.pts.length - 1] : o.pts[0];
+      const dx = r[0] - l[0];
+      const dy = l[1] - r[1]; // up is positive
+      if (Math.abs(dx) < aw * 0.15 || Math.abs(dy) < ah * 0.1) return 0;
+      return dy > 0 ? 1 : -1;
+    };
+    const sc = slope(c);
+    if (!sc) return;
+    const inAxes = (o: Stroke) => {
+      const ob = strokeBox(o);
+      return ob.x >= ox - aw * 0.12 && ob.x + ob.w <= ox + aw * 1.12 && ob.y >= oy - ah * 1.12 && ob.y + ob.h <= oy + ah * 0.12;
+    };
+    const cross = (p: Pt[], q: Pt[]): [number, number] | null => {
+      for (let i = 1; i < p.length; i++)
+        for (let j = 1; j < q.length; j++) {
+          const [x1, y1] = p[i - 1];
+          const [x2, y2] = p[i];
+          const [x3, y3] = q[j - 1];
+          const [x4, y4] = q[j];
+          const d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+          if (Math.abs(d) < 1e-9) continue;
+          const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / d;
+          const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / d;
+          if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return [x1 + t * (x2 - x1), y1 + t * (y2 - y1)];
+        }
+      return null;
+    };
+    let pt: [number, number] | null = null;
+    let partner: Stroke | null = null;
+    for (const o of strokes.current) {
+      if (o.id === c.id || o.hl || o.arrow || o.arrow2 || o.dotted || (o.kind !== "ink" && o.kind !== "line") || o.pts.length < 2) continue;
+      const ob = strokeBox(o);
+      if (ob.w < aw * 0.28 || ob.h < ah * 0.2 || !inAxes(o) || slope(o) !== -sc) continue;
+      pt = cross(c.pts, o.pts);
+      if (pt) {
+        partner = o;
+        break;
+      }
+    }
+    if (!pt || !partner) return;
+    const [px, py] = pt;
+    // Well inside the axes, and not one already labelled here.
+    if (px <= ox + aw * 0.03 || py >= oy - ah * 0.03) return;
+    const marks = strokes.current.filter((o) => o.kind === "text" && o.id.startsWith("eqP-") && inAxes(o));
+    const z = cam.current.z;
+    if (strokes.current.some((o) => o.id.startsWith("eqd-") && o.kind === "line" && Math.hypot(o.pts[0][0] - px, o.pts[0][1] - py) * z < 14)) return;
+    // The labels: a little smaller than the axes' 0 (15 Dec, Hamza: P and Q were too big).
+    const f = Math.max(7, Math.min(aw, ah) * 0.045, 11);
+    const gap = f * 0.4;
+    const n = marks.length + 1;
+    const label = (k: number) => (n === 1 ? "e" : String(k));
+    const at = Date.now();
+    const text = (id: string, t: string, x: number, y: number, align: "left" | "center" | "right" = "center", color = axes.color): Stroke => {
+      const m = measureText(t, f);
+      const x0 = align === "right" ? x - m.w : align === "left" ? x : x - m.w / 2;
+      return { id, kind: "text", text: t, raw: t, color, size: f, bold: true, at, pts: [[x0, y, 0.5], [x0 + m.w, y + m.h, 0.5]] };
+    };
+    // Colour (15 Dec, Hamza: "more colourful"): demand blue, supply red, the guides gold. Only
+    // curves drawn in the plain black ink are recoloured; one he coloured himself stays as chosen.
+    const BLACK = "#F3F1EC";
+    const DEMAND = "#8FD0F5";
+    const SUPPLY = "#F07A6A";
+    const GOLD = "#FBC159";
+    const tint = (o: Stroke, up: boolean): Stroke => (o.color === BLACK ? { ...o, color: up ? SUPPLY : DEMAND } : o);
+    const before = strokes.current.slice();
+    const changed: Stroke[] = [];
+    const renamed: Stroke[] = [];
+    // A second equilibrium: the first one's Pe and Qe become P1 and Q1.
+    if (n === 2) {
+      for (const o of strokes.current) {
+        if (o.kind !== "text" || !inAxes(o) || !(o.id.startsWith("eqP-") || o.id.startsWith("eqQ-"))) continue;
+        const t = o.text === "Pe" ? "P1" : o.text === "Qe" ? "Q1" : null;
+        if (!t) continue;
+        const isP = o.id.startsWith("eqP-");
+        const mid = (o.pts[0][0] + o.pts[1][0]) / 2;
+        const nt = isP ? text(o.id, t, o.pts[1][0], o.pts[0][1], "right") : text(o.id, t, mid, o.pts[0][1]);
+        changed.push(o);
+        renamed.push(nt);
+      }
+    }
+    const tag = newId();
+    const w = axes.size * 0.65;
+    const added: Stroke[] = [
+      { id: `eqd-${tag}a`, kind: "line", dotted: true, color: GOLD, size: w, at, pts: [[px, py, 0.5], [ox, py, 0.5]] },
+      { id: `eqd-${tag}b`, kind: "line", dotted: true, color: GOLD, size: w, at, pts: [[px, py, 0.5], [px, oy, 0.5]] },
+      // The crossing itself: a small gold dot.
+      { id: `eqd-${tag}c`, kind: "ink", color: GOLD, size: axes.size * 2.2, at, pts: [[px, py, 0.5]] },
+      text(`eqP-${tag}`, `P${label(n)}`, ox - gap, py - f * 0.55, "right"),
+      text(`eqQ-${tag}`, `Q${label(n)}`, px, oy + gap),
+    ];
+    // Each curve is named at its right-hand end: S for supply (up), D for demand (down); a shifted
+    // one makes S1 and S2 (or D1 and D2).
+    const recoloured = new Map<string, Stroke>();
+    for (const [curve, up] of [[c, sc === 1], [partner, sc !== 1]] as Array<[Stroke, boolean]>) {
+      const t = tint(curve, up);
+      if (t !== curve) {
+        changed.push(curve);
+        renamed.push(t);
+        recoloured.set(curve.id, t);
+      }
+      if (strokes.current.some((o) => o.id === `eqL-${curve.id}`)) continue;
+      const letter = up ? "S" : "D";
+      const same = strokes.current.filter((o) => o.kind === "text" && o.id.startsWith("eqL-") && new RegExp(`^${letter}\\d?$`).test(o.text ?? "") && inAxes(o));
+      const name = same.length ? `${letter}${same.length + 1}` : letter;
+      if (same.length === 1 && same[0].text === letter) {
+        const o = same[0];
+        changed.push(o);
+        renamed.push(text(o.id, `${letter}1`, o.pts[0][0], o.pts[0][1], "left", o.color));
+      }
+      const end = curve.pts.reduce((a, b) => (b[0] > a[0] ? b : a));
+      added.push(text(`eqL-${curve.id}`, name, end[0] + gap * 1.2, end[1] - f * 0.55, "left", (recoloured.get(curve.id) ?? curve).color));
+      // A shift (the new curve beside an older one of the same kind): a small gold arrow between
+      // them, high up on the diagram, pointing the way it moved.
+      if (curve === c && same.length) {
+        const old = strokes.current.find((o) => o.id === same[same.length - 1].id.slice(4));
+        const level = (o: Stroke, yy: number) => {
+          for (let i = 1; i < o.pts.length; i++) {
+            const [x1, y1] = o.pts[i - 1];
+            const [x2, y2] = o.pts[i];
+            if ((y1 - yy) * (y2 - yy) <= 0 && y1 !== y2) return x1 + ((yy - y1) / (y2 - y1)) * (x2 - x1);
+          }
+          return null;
+        };
+        if (old) {
+          // Try a few heights, highest first, until both curves pass through it.
+          for (const k of [0.78, 0.7, 0.6, 0.5, 0.4]) {
+            const yy = oy - ah * k;
+            const xo = level(old, yy);
+            const xn = level(c, yy);
+            if (xo === null || xn === null || Math.abs(xn - xo) * z < 26) continue;
+            const dir = Math.sign(xn - xo);
+            // Minimal (15 Dec, Hamza): a short, fine arrow in the middle of the gap, not a bar across it.
+            const mid = (xo + xn) / 2;
+            const half = Math.min(Math.abs(xn - xo) * 0.22, 22 / z);
+            added.push({ id: `eqd-${tag}s`, kind: "line", arrow: true, color: GOLD, size: axes.size * 0.42, at, pts: [[mid - dir * half, yy, 0.5], [mid + dir * half, yy, 0.5]] });
+            break;
+          }
+        }
+      }
+    }
+    const swapped = new Map(renamed.map((r) => [r.id, r]));
+    strokes.current = [...strokes.current.map((o) => swapped.get(o.id) ?? o), ...added];
+    commit({ type: "replace", before: changed, after: [...renamed, ...added], eqAxes: axes.id });
+    applyChange(before, images.current);
+    flash("Equilibrium labelled. Undo keeps the curve.", 3000);
   };
 
   /**
@@ -5413,7 +5974,26 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       }
       // (A two-finger tap used to undo. A palm landing after writing looked just like one and
       // undid the last line, so it's gone: undo is the button, or Ctrl+Z.)
-      if (touches.current.size === 0) tap2.current = null;
+      if (touches.current.size === 0) {
+        // Two fingers down and up again quickly without moving: a two finger tap. Two of them in a
+        // row glide back to the last spot. (One alone does nothing: a palm landing after writing
+        // looks like one, which is why the old two finger tap undo went. A palm never taps twice.)
+        const t2 = tap2.current;
+        const now = performance.now();
+        if (!cancelled && t2 && now - t2.at < 280 && t2.moved < 18) {
+          if (now - twoTapAt.current < 450) {
+            twoTapAt.current = 0;
+            backToSpot();
+          } else twoTapAt.current = now;
+        } else {
+          twoTapAt.current = 0;
+          // A finger move that went somewhere else: where it started is the spot to come back to.
+          const from = moveFrom.current;
+          if (from && wentFar(from, cam.current)) keepSpot(from);
+        }
+        moveFrom.current = null;
+        tap2.current = null;
+      }
       const flicked = panTrip.current.dist > 24 && performance.now() - panTrip.current.at < 80;
       if (wasSingle && !cancelled && !tap2.current && flicked) startGlide(velocity.current.vx, velocity.current.vy);
       if (gesture.current.mode === "pan" && gesture.current.id === e.pointerId) gesture.current = { mode: null, id: -1, erased: [], straightened: false };
@@ -5500,11 +6080,11 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       // (The S Pen's tip wanders a little more than the mouse while it taps.)
       const [ux, uy] = local(e);
       const still = g.click?.pen
-        ? Math.hypot(ux - g.click.x, uy - g.click.y) < 6 && (s.kind === "ink" ? !g.straightened && hold.current.path < 14 : g.mode === "line")
+        ? Math.hypot(ux - g.click.x, uy - g.click.y) < 4 && (s.kind === "ink" ? !g.straightened && hold.current.path < 8 : g.mode === "line")
         : s.kind === "line"
           ? tooShort
           : s.kind === "ink" && hold.current.path < 4;
-      const clicked = !!g.click && !cancelled && performance.now() - g.click.at < 500 && still;
+      const clicked = !!g.click && !cancelled && performance.now() - g.click.at < (g.click.pen ? 330 : 500) && still;
       if (g.click) {
         selectText(clicked ? g.click.text : null);
         // A clean tap on a straight line selects it; a tap on empty board, or a real stroke, lets it go.
@@ -5517,7 +6097,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         commit({ type: "add", s });
         if (e.pointerType === "mouse" && s.kind === "ink" && hold.current.path < 4) clickDots.current = [...clickDots.current.slice(-1), { id: s.id, at: performance.now() }];
         // A stroke that gets tidied (a ruled line, a T account) is sent once, as the tidy version.
-        if (!recognise(s)) send({ t: "add", s: packStroke(s) });
+        const tidied = recognise(s);
+        if (!tidied) send({ t: "add", s: packStroke(s) });
+        markEquilibrium(strokes.current[strokes.current.length - 1]);
+        if (!tidied && g.mode === "draw") lineUpStroke(s);
         watchBottom(s);
         if (s.kind === "form" && s.form === "axes" && toolBeforeA.current) {
           setTool(toolBeforeA.current);
@@ -5565,7 +6148,18 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   }, []);
 
   // Mouse wheel / trackpad: pinch or ctrl+wheel zooms, plain wheel pans.
+  // On the laptop while following the tablet, ignore tiny accidental trackpad brushes (< 10 px within
+  // 200 ms) so resting a hand on the MacBook trackpad never silently steals view ownership.
+  const wheelGuard = useRef({ dist: 0, at: 0 });
   const onWheel = (e: WheelEvent) => {
+    if (!lead && !owning() && !(e.ctrlKey || e.metaKey)) {
+      const now = performance.now();
+      const g = wheelGuard.current;
+      if (now - g.at > 200) g.dist = 0;
+      g.at = now;
+      g.dist += Math.hypot(e.deltaX, e.deltaY);
+      if (g.dist < 10) return;
+    }
     takeView();
     const [sx, sy] = local(e);
     if (e.ctrlKey || e.metaKey) cam.current = zoomAt(cam.current, Math.exp(-e.deltaY * 0.01), sx, sy);
@@ -5668,6 +6262,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     rememberPage(p);
     strokes.current = [];
     images.current = [];
+    dismissedEqAxes.current.clear();
     remoteLive.current = null;
     current.current = null;
     undoStack.current = [];
@@ -5723,6 +6318,12 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // back straight away, empty (see ensureClassPages).
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
+  // The list opens scrolled to the page you are on (its gold dot was out of sight in a long list).
+  useEffect(() => {
+    if (!pagesOpen) return;
+    const t = setTimeout(() => pagesListRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }), 0);
+    return () => clearTimeout(t);
+  }, [pagesOpen]);
   // A tap or click anywhere outside the open page list closes it, and never draws on the board.
   useEffect(() => {
     if (!pagesOpen) return;
@@ -5746,7 +6347,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const pickRelay = (on: boolean) => {
     setRelayOn(on);
     link.current?.setRelay?.(on);
-    flashRef.current(on ? "Live link: Cloudflare." : "Live link: Supabase.");
+    flashRef.current(on ? "Usual link on." : "Backup link on.");
   };
   useEffect(() => {
     if (!paperOpen) return;
@@ -5759,6 +6360,105 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     window.addEventListener("pointerdown", down, true);
     return () => window.removeEventListener("pointerdown", down, true);
   }, [paperOpen]);
+  useEffect(() => {
+    if (!linkOpen) return;
+    const down = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest?.("[data-link-menu]")) return;
+      e.stopPropagation();
+      e.preventDefault();
+      setLinkOpen(false);
+    };
+    window.addEventListener("pointerdown", down, true);
+    return () => window.removeEventListener("pointerdown", down, true);
+  }, [linkOpen]);
+  /** One-tap re-sync: wakes any disconnected pipe and reconciles board + view right away. */
+  const syncNow = () => {
+    link.current?.reconnect?.();
+    revMiss.current = 0;
+    repair.current = { fails: 0, gate: 0 };
+    if (lead) {
+      link.current?.send({ t: "page", p: pageRef.current });
+      link.current?.send({ t: "bg", v: paperRef.current, dark: darkRef.current, season: seasonEnabled() });
+      viewSent.current.force = true;
+      const k = boardMarks();
+      const { w, h } = screen.current;
+      send({
+        t: "rev",
+        at: Math.round((performance.timeOrigin + performance.now()) * 10) / 10,
+        n: k.n,
+        last: strokes.current[strokes.current.length - 1]?.id ?? "",
+        d: k.d,
+        d2: k.d2,
+        p: pageRef.current,
+        ...(w && h ? { v: sharedView(w, h), vg: viewKey.current.g, vb: viewKey.current.by } : {}),
+      });
+    } else {
+      // Hand view ownership back to the tablet and ask for any missing strokes compactly.
+      tabletG.current = null;
+      viewKey.current = { g: viewKey.current.g, by: 1 };
+      askBoard();
+    }
+    setLinkOpen(false);
+    flash("Syncing…", 1800);
+  };
+  /** Saves the current page's writing and pictures as a crisp PNG image on this device. */
+  const exportPageImage = () => {
+    const ss = strokes.current;
+    const ims = images.current;
+    if (!ss.length && !ims.length) return;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const s of ss) {
+      const b = strokeBox(s);
+      x0 = Math.min(x0, b.x);
+      y0 = Math.min(y0, b.y);
+      x1 = Math.max(x1, b.x + b.w);
+      y1 = Math.max(y1, b.y + b.h);
+    }
+    for (const m of ims) {
+      x0 = Math.min(x0, m.x);
+      y0 = Math.min(y0, m.y);
+      x1 = Math.max(x1, m.x + m.w);
+      y1 = Math.max(y1, m.y + m.h);
+    }
+    const pad = 64;
+    x0 -= pad;
+    y0 -= pad;
+    x1 += pad;
+    y1 += pad;
+    const bw = Math.max(120, x1 - x0);
+    const bh = Math.max(120, y1 - y0);
+    const scale = Math.min(2, 3200 / Math.max(bw, bh));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bw * scale));
+    c.height = Math.max(1, Math.round(bh * scale));
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.translate(-x0, -y0);
+    ctx.fillStyle = THEMES[look].bg;
+    ctx.fillRect(x0, y0, bw, bh);
+    drawGrid(ctx, { x: x0, y: y0, z: 1 }, bw, bh);
+    drawImages(ctx, ims, () => {});
+    for (const s of ss) drawStroke(ctx, s);
+    const safe = (pageRef.current.title || "board").replace(/[^a-z0-9-_ ]/gi, "").trim().replace(/\s+/g, "-") || "board";
+    try {
+      c.toBlob((blob) => {
+        if (!blob) return flash("Could not save image.");
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${safe}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        flash("Page saved as image.");
+      }, "image/png");
+    } catch {
+      flash("Could not save image (a pasted picture blocked export).");
+    }
+  };
   const onPickTone = (e: React.MouseEvent<HTMLElement>) => setPaper(paperRef.current, e.currentTarget.dataset.v === "dark", true);
   const forgetPage = (id: string) => {
     const list = pagesRef.current.filter((x) => x.id !== id);
@@ -5871,12 +6571,13 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || el.isContentEditable)) return;
       // A question or the page list is open: Escape closes it, and nothing happens on the board behind it.
-      if (confirmClear || confirmDelete || pagesOpen || paperOpen) {
+      if (confirmClear || confirmDelete || pagesOpen || paperOpen || linkOpen) {
         if (e.key === "Escape") {
           setConfirmClear(false);
           setConfirmDelete(false);
           setPagesOpen(false);
           setPaperOpen(false);
+          setLinkOpen(false);
         }
         return;
       }
@@ -6010,21 +6711,38 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     };
   }, []);
 
+  /** Shows everything on this page (press and hold the zoom button). */
   const fit = () => {
-    takeView();
     const b = boundsOf(strokes.current);
     const all = [...images.current.map((m) => ({ x: m.x, y: m.y, w: m.w, h: m.h })), ...(b ? [b] : [])];
     const { w, h } = screen.current;
-    if (!all.length) cam.current = { x: -60, y: -60, z: 1 };
-    else {
+    let to: Camera = { x: -60, y: -60, z: 1 };
+    if (all.length) {
       const x0 = Math.min(...all.map((r) => r.x));
       const y0 = Math.min(...all.map((r) => r.y));
       const x1 = Math.max(...all.map((r) => r.x + r.w));
       const y1 = Math.max(...all.map((r) => r.y + r.h));
-      cam.current = fitView({ x: x0 - 40, y: y0 - 90, w: x1 - x0 + 80, h: y1 - y0 + 200 }, w, h);
+      to = fitView({ x: x0 - 40, y: y0 - 90, w: x1 - x0 + 80, h: y1 - y0 + 200 }, w, h);
     }
-    refresh();
+    keepSpot(cam.current);
+    flyTo(to);
   };
+  /**
+   * The zoom button's tap: back to writing size (100%) right where you are, so nothing is written
+   * tiny by mistake. At 100% already, a tap shows the whole page instead. (15 Dec, Hamza's W1: in
+   * class the button left the board at 46% and the working came out small for students.)
+   */
+  const zoomHome = () => {
+    const c = cam.current;
+    if (Math.abs(c.z - 1) < 0.02) return fit();
+    const { w, h } = screen.current;
+    const cx = c.x + w / 2 / c.z;
+    const cy = c.y + h / 2 / c.z;
+    keepSpot(c);
+    flyTo({ x: cx - w / 2, y: cy - h / 2, z: 1 });
+  };
+  // Press and hold the zoom button: the whole page (the tap that follows is then ignored).
+  const zoomHold = useRef<{ timer: ReturnType<typeof setTimeout> | null; held: boolean }>({ timer: null, held: false });
 
   const hasContent = meta.content > 0;
   const pageIndex = pageList.findIndex((x) => x.id === page.id);
@@ -6536,6 +7254,17 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                     <Divider lead={lead} />
                   </>
                 )}
+                {selUI.pics && (
+                  <>
+                    <Btn lead={lead} label="Lay the pages out one under another" tip="Down" hint="The pages one under another." onClick={() => layoutSel("down")}>
+                      {I.layDown}
+                    </Btn>
+                    <Btn lead={lead} label="Lay the pages out side by side" tip="Across" hint="The pages side by side." onClick={() => layoutSel("across")}>
+                      {I.layAcross}
+                    </Btn>
+                    <Divider lead={lead} />
+                  </>
+                )}
                 {selUI.colors.length > 0 && (
                   <>
                     {colorChip(selUI.colors, "sel")}
@@ -6620,7 +7349,16 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
               <button
                 ref={pageNameRef}
                 type="button"
-                onClick={() => setPagesOpen((v) => !v)}
+                onClick={() => {
+                  if (!pagesOpen) {
+                    const now = Date.now();
+                    const slot = liveSlotsOn(db, pkDate(now))
+                      .filter((x) => now >= x.startMs - PAGE_EARLY_S * 1000 && now < x.endMs)
+                      .sort((a, b) => b.startMs - a.startMs)[0];
+                    setNowPageId(slot ? classPageId(slot.classId, slot.subjectId) : null);
+                  }
+                  setPagesOpen((v) => !v);
+                }}
                 aria-expanded={pagesOpen}
                 data-pages-menu
                 aria-haspopup="listbox"
@@ -6638,8 +7376,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
               </Btn>
               {pagesOpen && (
                 <div data-pages-menu className={`${CARD} wb-pop absolute left-0 top-[calc(100%+8px)] z-50 w-72 origin-top-left`}>
-                  <ul role="listbox" aria-label="Pages" className="max-h-[60vh] overflow-y-auto [scrollbar-width:thin]">
-                    {pageList.map((x) => (
+                  <ul ref={pagesListRef} role="listbox" aria-label="Pages" className="max-h-[60vh] overflow-y-auto [scrollbar-width:thin]">
+                    {[...pageList.filter((x) => x.id === nowPageId), ...pageList.filter((x) => x.id !== nowPageId)].map((x) => (
                       <li key={x.id} role="presentation">
                         <button
                           type="button"
@@ -6653,6 +7391,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                         >
                           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${x.id === page.id ? "bg-[#FBC159]" : "bg-transparent"}`} aria-hidden />
                           <span className="truncate">{x.title}</span>
+                          {x.id === nowPageId && <span className="ml-auto shrink-0 pl-2 text-[12px] font-medium text-[color:var(--bd-fg-2)]">On now</span>}
                         </button>
                       </li>
                     ))}
@@ -6663,9 +7402,21 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                     disabled={!hasContent}
                     onClick={() => {
                       setPagesOpen(false);
+                      exportPageImage();
+                    }}
+                    className={`${MENU_ROW(lead)} gap-2.5 !text-[13px] !font-medium text-[color:var(--bd-fg)] hover:bg-[var(--bd-hover)] [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-[color:var(--bd-fg-2)]`}
+                  >
+                    {I.exportImg}
+                    Save as image
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!hasContent}
+                    onClick={() => {
+                      setPagesOpen(false);
                       setConfirmClear(true);
                     }}
-                    className={`${MENU_ROW(lead)} ${DANGER}`}
+                    className={`${MENU_ROW(lead)} !text-[13px] !font-medium text-[color:var(--bd-fg-2)] hover:bg-[var(--bd-danger-bg)] hover:text-[color:var(--bd-danger)]`}
                   >
                     Clear page
                   </button>
@@ -6676,7 +7427,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                         setPagesOpen(false);
                         setConfirmDelete(true);
                       }}
-                      className={`${MENU_ROW(lead)} ${DANGER}`}
+                      className={`${MENU_ROW(lead)} !text-[13px] !font-medium text-[color:var(--bd-fg-2)] hover:bg-[var(--bd-danger-bg)] hover:text-[color:var(--bd-danger)]`}
                     >
                       Delete page
                     </button>
@@ -6695,6 +7446,35 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
             </div>
           </div>
           <div ref={sidePanelRef} className={`${BAR(lead)} pointer-events-auto relative shrink-0`}>
+            {/* Link dot: shown only when something needs a look (the link is reconnecting, or the other
+                device is not here yet), with one tap Sync now. A healthy link shows nothing (17 Dec, Hamza:
+                gold is the only accent, link details stay out of sight). */}
+            {(!linkStatus.up || !partner || linkOpen) && (
+            <button
+              type="button"
+              data-link-menu
+              onClick={() => {
+                setPaperOpen(false);
+                setLinkOpen((v) => !v);
+              }}
+              aria-expanded={linkOpen}
+              aria-haspopup="dialog"
+              aria-label={!linkStatus.up ? "Board link reconnecting" : partner ? (lead ? "Laptop linked" : "Tablet linked") : lead ? "Waiting for laptop" : "Waiting for tablet"}
+              {...tipOn(!linkStatus.up ? "Reconnecting…" : partner ? (lead ? "Laptop linked" : "Tablet linked") : lead ? "Waiting for laptop" : "Waiting for tablet", undefined, "Tap to check link or sync now.")}
+              className={`${PRESS} ${ctl} ${linkOpen ? ON : QUIET}`}
+            >
+              <span
+                aria-hidden
+                className={`block h-2.5 w-2.5 rounded-full transition-colors duration-300 motion-reduce:transition-none ${
+                  !linkStatus.up
+                    ? `bg-[#FBC159] ${dark ? "" : "shadow-[0_0_0_1px_rgba(20,22,24,0.22)]"} motion-safe:animate-pulse`
+                    : partner
+                      ? "bg-[color:var(--bd-fg-2)]"
+                      : "border-[1.75px] border-[color:var(--bd-fg-3)] bg-transparent"
+                }`}
+              />
+            </button>
+            )}
             {!lead && away && (
               <button
                 type="button"
@@ -6707,9 +7487,36 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
             )}
             <button
               type="button"
-              onClick={fit}
-              aria-label={`Zoom ${zoom}%. Fit the whole board`}
-              {...tipOn("Fit the whole board", undefined, "Shows everything on this page")}
+              onPointerDown={() => {
+                const zh = zoomHold.current;
+                zh.held = false;
+                if (zh.timer) clearTimeout(zh.timer);
+                zh.timer = setTimeout(() => {
+                  zh.timer = null;
+                  zh.held = true;
+                  fit();
+                }, 450);
+              }}
+              onPointerUp={() => {
+                const zh = zoomHold.current;
+                if (zh.timer) clearTimeout(zh.timer);
+                zh.timer = null;
+              }}
+              onPointerCancel={() => {
+                const zh = zoomHold.current;
+                if (zh.timer) clearTimeout(zh.timer);
+                zh.timer = null;
+              }}
+              onClick={() => {
+                if (zoomHold.current.held) {
+                  zoomHold.current.held = false;
+                  return;
+                }
+                zoomHome();
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              aria-label={`Zoom ${zoom}%. Tap for writing size, hold to see the whole page`}
+              {...tipOn("Writing size", undefined, "Tap: back to 100% here. Press and hold: the whole page.")}
               className={`${PRESS} ${QUIET} relative flex w-16 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums ${lead ? "h-11" : `h-9 ${HIT}`}`}
             >
               {zoom}%
@@ -6717,7 +7524,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
             <button
               type="button"
               data-paper-menu
-              onClick={() => setPaperOpen((v) => !v)}
+              onClick={() => {
+                setLinkOpen(false);
+                setPaperOpen((v) => !v);
+              }}
               aria-expanded={paperOpen}
               aria-haspopup="menu"
               aria-label={dark ? "Board: dark" : "Board: light"}
@@ -6755,16 +7565,78 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                     Dark board
                   </button>
                 </div>
-                {/* The live link: the Cloudflare relay, or Supabase only if the relay misbehaves in a class. */}
-                <p className="mt-2 px-1 text-[11px] font-semibold text-[color:var(--bd-fg-2)]">Live link</p>
-                <div className="mt-1 grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--bd-on)] p-1" role="group" aria-label="Live link">
-                  <button type="button" role="menuitemradio" aria-checked={relayOn} onClick={() => pickRelay(true)} className={`${PRESS} h-9 rounded-[10px] text-[13px] font-semibold ${relayOn ? `${PANEL}` : "text-[color:var(--bd-fg-2)] hover:text-[color:var(--bd-fg)]"}`}>
-                    Cloudflare
+                {seasonAvailable() && (
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={season}
+                    onClick={() => applySeason(!season, true)}
+                    className={`${PRESS} mt-2 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
+                  >
+                    Christmas snow
+                    <span className={`text-[12px] ${season ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{season ? "On" : "Off"}</span>
                   </button>
-                  <button type="button" role="menuitemradio" aria-checked={!relayOn} onClick={() => pickRelay(false)} className={`${PRESS} h-9 rounded-[10px] text-[13px] font-semibold ${!relayOn ? `${PANEL}` : "text-[color:var(--bd-fg-2)] hover:text-[color:var(--bd-fg)]"}`}>
-                    Supabase
-                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={lineUp}
+                  onClick={() => setLineUp(!lineUp)}
+                  className={`${PRESS} mt-1 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
+                >
+                  Line up writing
+                  <span className={`text-[12px] ${lineUp ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{lineUp ? "On" : "Off"}</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={eqLabels}
+                  onClick={() => setEqLabels(!eqLabels)}
+                  className={`${PRESS} mt-1 flex h-9 w-full items-center justify-between rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)]`}
+                >
+                  Diagram labels
+                  <span className={`text-[12px] ${eqLabels ? "text-[color:var(--bd-fg)]" : "text-[color:var(--bd-fg-2)]"}`}>{eqLabels ? "On" : "Off"}</span>
+                </button>
+                {/* The live link: the usual one (the Cloudflare relay), or the backup (Supabase) only if the
+                    relay misbehaves in a class. One plain line, no tech names (15 Dec, Hamza's W6). */}
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={!relayOn}
+                  onClick={() => pickRelay(!relayOn)}
+                  className={`${PRESS} mt-2 flex min-h-9 w-full items-center rounded-[10px] px-2.5 py-1.5 text-left text-[12px] leading-snug text-[color:var(--bd-fg-2)] hover:bg-[var(--bd-on)] hover:text-[color:var(--bd-fg)]`}
+                >
+                  {relayOn ? "Laptop not following? Try the backup link" : "On the backup link. Tap for the usual one"}
+                </button>
+              </div>
+            )}
+            {linkOpen && (
+              <div data-link-menu role="dialog" aria-label="Live link status" className={`${CARD} wb-pop absolute right-0 top-[calc(100%+8px)] z-50 w-[236px] origin-top-right`}>
+                <div className="flex items-start gap-2.5 px-2.5 py-2">
+                  <span
+                    aria-hidden
+                    className={`mt-1.5 block h-2 w-2 shrink-0 rounded-full ${
+                      !linkStatus.up ? `bg-[#FBC159] ${dark ? "" : "shadow-[0_0_0_1px_rgba(20,22,24,0.22)]"} motion-safe:animate-pulse` : partner ? "bg-[color:var(--bd-fg-2)]" : "border-[1.5px] border-[color:var(--bd-fg-3)]"
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold leading-tight text-[color:var(--bd-fg)]">
+                      {!linkStatus.up ? "Reconnecting…" : partner ? (lead ? "Laptop linked" : "Tablet linked") : lead ? "Waiting for laptop" : "Waiting for tablet"}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[color:var(--bd-fg-2)]">
+                      {!linkStatus.up ? "Check Wi-Fi or hotspot" : linkStatus.mode === "cloud" ? "Usual link" : linkStatus.mode === "supabase" ? "Backup link" : "Local preview"}
+                    </p>
+                  </div>
                 </div>
+                <span className="mx-2 my-1 block h-px bg-[var(--bd-divider)]" aria-hidden />
+                <button
+                  type="button"
+                  onClick={syncNow}
+                  className={`${PRESS} flex h-9 w-full items-center gap-2 rounded-[10px] px-2.5 text-[13px] font-semibold text-[color:var(--bd-fg)] hover:bg-[var(--bd-on)] [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-[color:var(--bd-fg-2)]`}
+                >
+                  {I.syncNow}
+                  Sync now
+                </button>
               </div>
             )}
           </div>
@@ -6926,10 +7798,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           </div>
         )}
 
-        {/* Pen thickness: one slider, thin to large. The track is a wedge, filled up to the knob; the
-            knob stays one size (whole steps 2 to 16). */}
+        {/* Pen thickness: one slider, thin to large, with a live true-size dot preview beside it. */}
         {sizeAt && (
-          <div data-size-menu className={`${BAR(lead)} wb-pop fixed z-40 px-4`} style={{ left: sizeAt.x, top: sizeAt.y }}>
+          <div data-size-menu className={`${BAR(lead)} wb-pop fixed z-40 gap-2.5 pl-4 pr-3`} style={{ left: sizeAt.x, top: sizeAt.y }}>
             <div
               role="slider"
               aria-label="Pen thickness, thin to large"
@@ -6938,7 +7809,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
               aria-valuenow={size}
               onPointerDown={onSizeDrag}
               onPointerMove={onSizeDrag}
-              className={`relative w-[236px] cursor-pointer touch-none ${lead ? "h-11" : "h-9"}`}
+              className={`relative w-[224px] cursor-pointer touch-none ${lead ? "h-11" : "h-9"}`}
             >
               <svg aria-hidden viewBox="0 0 236 44" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
                 <defs>
@@ -6954,9 +7825,15 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
               <span
                 aria-hidden
                 className="absolute top-1/2 block h-6 w-6 rounded-full bg-[#fff] shadow-[0_0_0_1px_rgba(20,22,24,0.12),0_1px_3px_rgba(20,22,24,0.25)]"
-                style={{ left: Math.round(((size - PEN_MIN) / (PEN_MAX - PEN_MIN)) * 212), transform: "translateY(-50%)" }}
+                style={{ left: Math.round(((size - PEN_MIN) / (PEN_MAX - PEN_MIN)) * 200), transform: "translateY(-50%)" }}
               />
             </div>
+            <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center">
+              <span
+                className="block rounded-full transition-[width,height,background-color] duration-100 motion-reduce:transition-none"
+                style={{ width: Math.max(3, Math.min(20, size)), height: Math.max(3, Math.min(20, size)), background: inkNow }}
+              />
+            </span>
           </div>
         )}
       </div>
@@ -6969,7 +7846,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           <svg width="72" height="8" viewBox="0 0 72 8" className="mt-2 text-[color:var(--bd-fg)] opacity-[0.18]" fill="none">
             <path d="M2 5.5c14-2.6 38-3.6 68-1.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
-          <p className="mt-2.5 text-xs font-medium text-[color:var(--bd-fg)] opacity-30">Pen draws · {fingerDraws ? "fingers draw too" : "fingers move the board"}</p>
+          <p className="mt-2.5 text-xs font-medium text-[color:var(--bd-fg)] opacity-30">Pen draws, {fingerDraws ? "fingers draw too" : "fingers move the board"}</p>
         </div>
       )}
 
@@ -7050,84 +7927,212 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
   const strokes = useRef<Stroke[]>([]);
   const images = useRef<BoardImage[]>([]);
   const live = useRef<Stroke | null>(null);
+  const liveSeq = useRef({ id: "", k: 0 });
+  const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Active group glide from the tablet (xf): smoothed towards the tablet's latest transform so
+  // diagrams and handwriting glide smoothly in Meet instead of freezing until drop.
+  const xf = useRef<{ id: string; ids: Set<string>; imgs: Set<string>; cur: Xf; goal: Xf; at: number } | null>(null);
+  const pageId = useRef<string | null>(null);
+  const heldCopy = useRef<{ hid: string; list: Stroke[] } | null>(null);
   const cam = useRef<Camera>({ x: -60, y: -60, z: 1 });
   const teacherView = useRef<View | null>(null);
   const [follow, setFollow] = useState(true);
   const followRef = useRef(true);
   const [teacherHere, setTeacherHere] = useState(false);
+  const [linkStatus, setLinkStatus] = useState<LinkStatus>({ mode: "cloud", up: true });
   const [got, setGot] = useState(false);
   // The class window for Meet (sharp) follows the tablet's light or dark board; students stay light.
   const [night, setNight] = useState(false);
   const look: ThemeId = sharp && night ? "night" : "paper";
   const [ledger] = useState(() => new Ledger(0));
+  const viewerBarRef = useRef<HTMLDivElement>(null);
 
-  const { canvasRef, size: screen, requestDraw } = useCanvas((ctx, w, h, again) =>
-    paint(ctx, w, h, cam.current, images.current, strokes.current, [live.current], again),
-  );
+  const { canvasRef, size: screen, requestDraw } = useCanvas((ctx, w, h, again) => {
+    const g = xf.current;
+    if (g && (g.ids.size || g.imgs.size)) {
+      const restS = strokes.current.filter((s) => !g.ids.has(s.id));
+      const movedS = strokes.current.filter((s) => g.ids.has(s.id)).map((s) => xformStroke(s, g.cur));
+      const imgs = images.current.map((m) => (g.imgs.has(m.id) ? xformImage(m, g.cur) : m));
+      paint(ctx, w, h, cam.current, imgs, restS, [...movedS, live.current], again);
+      return;
+    }
+    paint(ctx, w, h, cam.current, images.current, strokes.current, [live.current], again);
+  });
+
+  // The class window: plain paper (no dots or seasonal snow, which turn to noise in Meet's video)
+  // and a slightly bolder pen. Runs in its own window, so this never reaches the laptop or tablet.
   useEffect(() => {
     if (!sharp) return;
     setBackdrop("plain");
+    setSeasonOn(false);
     setInkBoost(0.3);
     requestDraw();
   }, [sharp, requestDraw]);
 
-  // Following the tablet: each position update sets a target, and the camera
-  // glides to it at screen speed (60 fps), so panning and zooming look smooth
-  // on the shared laptop screen instead of jumping in steps.
-  const target = useRef<Camera | null>(null);
-  const gliding = useRef(false);
-  const glideStep = useRef<() => void>(() => {});
-  useEffect(() => {
-    glideStep.current = () => {
-      const t = target.current;
-      if (!t) {
-        gliding.current = false;
-        return;
-      }
-      const c = cam.current;
-      const k = 0.38;
-      const next = { x: c.x + (t.x - c.x) * k, y: c.y + (t.y - c.y) * k, z: c.z + (t.z - c.z) * k };
-      const done = Math.abs(t.x - next.x) * next.z < 0.25 && Math.abs(t.y - next.y) * next.z < 0.25 && Math.abs(t.z - next.z) < 0.0008;
-      cam.current = done ? t : next;
-      requestDraw();
-      if (done) gliding.current = false;
-      else requestAnimationFrame(() => glideStep.current());
-    };
-  }, [requestDraw]);
-  const viewerBarRef = useRef<HTMLDivElement>(null);
-  // Held in a ref so the live connection never has to restart to use it.
-  const followFn = useRef<(jump?: boolean) => void>(() => {});
-  useEffect(() => {
-    followFn.current = (jump = false) => {
-      const v = teacherView.current;
-      const { w, h } = screen.current;
-      if (!v || !w || !h) return;
-      target.current = fitView(v, w, h, clearInset(h, [viewerBarRef.current], []));
-      if (jump) {
-        cam.current = target.current;
+  // Smooth group drag interpolation loop (only active while the tablet is dragging a group).
+  const xfRaf = useRef(0);
+  const kickXf = useCallback(() => {
+    if (xfRaf.current) return;
+    const step = () => {
+      xfRaf.current = 0;
+      const g = xf.current;
+      if (!g) return;
+      if (performance.now() - g.at > 3000) {
+        xf.current = null;
         requestDraw();
         return;
       }
-      if (!gliding.current) {
-        gliding.current = true;
-        requestAnimationFrame(() => glideStep.current());
-      }
+      const e = 0.45;
+      const z = cam.current.z;
+      const near =
+        Math.abs(g.goal.dx - g.cur.dx) * z < 0.3 &&
+        Math.abs(g.goal.dy - g.cur.dy) * z < 0.3 &&
+        Math.abs(g.goal.k - g.cur.k) < 0.0005;
+      g.cur = near
+        ? g.goal
+        : {
+            dx: g.cur.dx + (g.goal.dx - g.cur.dx) * e,
+            dy: g.cur.dy + (g.goal.dy - g.cur.dy) * e,
+            k: g.cur.k + (g.goal.k - g.cur.k) * e,
+            ax: g.goal.ax,
+            ay: g.goal.ay,
+          };
+      requestDraw();
+      if (!near) xfRaf.current = requestAnimationFrame(step);
     };
-  }, [screen, requestDraw]);
+    xfRaf.current = requestAnimationFrame(step);
+  }, [requestDraw]);
+
+  // Smooth timestamped spring follower (same engine as TeacherBoard, so Meet never surges or stutters).
+  const showRect = useCallback(
+    (R: View) => {
+      const { w, h } = screen.current;
+      if (!w || !h) return;
+      const ins = present ? FULL_SCREEN : clearInset(h, [viewerBarRef.current], []);
+      let c = fitView(R, w, h, ins, FOLLOW_MIN_Z, FOLLOW_MAX_Z);
+      const z0 = cam.current.z;
+      if (Math.abs(c.z - z0) <= z0 * 1e-6) {
+        const cx = R.x + R.w / 2;
+        const cy = R.y + R.h / 2;
+        const iw = Math.max(80, w - ins.l - ins.r);
+        const ih = Math.max(80, h - ins.t - ins.b);
+        c = { x: cx - (ins.l + iw / 2) / z0, y: cy - (ins.t + ih / 2) / z0, z: z0 };
+      }
+      cam.current = c;
+      requestDraw();
+    },
+    [present, screen, requestDraw],
+  );
+  const myRect = useCallback((): View | null => {
+    const { w, h } = screen.current;
+    if (!w || !h) return null;
+    const ins = present ? FULL_SCREEN : clearInset(h, [viewerBarRef.current], []);
+    return areaView(cam.current, w, h, ins);
+  }, [present, screen]);
+  const followerRef = useRef<ViewFollower | null>(null);
+  const followCb = useRef({ myRect, showRect });
+  useEffect(() => {
+    followCb.current = { myRect, showRect };
+  }, [myRect, showRect]);
+  const getFollower = useCallback(() => {
+    followerRef.current ??= createViewFollower(
+      () => followCb.current.myRect(),
+      () => cam.current.z,
+      (r) => followCb.current.showRect(r),
+    );
+    return followerRef.current;
+  }, []);
+  const followFn = useRef<(jump?: boolean) => void>(() => {});
+  useEffect(() => {
+    followFn.current = (jump = false) => {
+      const v = followerRef.current?.lastRect() ?? teacherView.current;
+      if (!v) return;
+      if (jump) {
+        followerRef.current?.stop();
+        showRect(v);
+        return;
+      }
+      getFollower().push(v, undefined, true, getFollower().currentKey());
+    };
+  }, [showRect, getFollower]);
 
   useEffect(() => {
     const linkRef: { l: BoardLink | null } = { l: null };
     let behind = 0;
+    const askCompact = () => {
+      const list = strokes.current.map(packOnce);
+      if (!list.length) {
+        heldCopy.current = null;
+        return { t: "hello" as const, q: ledger.now() };
+      }
+      const hid = Math.random().toString(36).slice(2, 10);
+      heldCopy.current = { hid, list };
+      return { t: "hello" as const, q: ledger.now(), hid, held: list.map(strokeHash) };
+    };
     const l = connectBoard(
       room,
       "viewer",
-      (m) => {
+      (m0) => {
+        let m = m0;
+        ledger.hear((m as { q?: number }).q);
+        // Ignore stale changes meant for a previous page.
+        if (m.pg && pageId.current && m.pg !== pageId.current) return;
+        if (m.t === "setr") {
+          const H = heldCopy.current;
+          if (!H || H.hid !== m.hid) return;
+          heldCopy.current = null;
+          const all: Stroke[] = [];
+          let whole = true;
+          for (const x of m.strokes) {
+            if (!Array.isArray(x)) all.push(x);
+            else
+              for (let k = 0; k < x[1]; k++) {
+                const s = H.list[x[0] + k];
+                if (s) all.push(s);
+                else whole = false;
+              }
+          }
+          if (!whole) {
+            linkRef.l?.send({ t: "hello", q: ledger.now() });
+            return;
+          }
+          m = { t: "set", strokes: all, images: m.images, q: m.q, pg: m.pg };
+        }
+        if (m.t === "page") {
+          if (m.q !== undefined) {
+            ledger.hear(m.q);
+            ledger.reset(m.q);
+          }
+          if (pageId.current !== m.p.id) {
+            pageId.current = m.p.id;
+            strokes.current = [];
+            images.current = [];
+            live.current = null;
+            xf.current = null;
+            forgetImages();
+            behind = 0;
+          }
+          requestDraw();
+          return;
+        }
+        if (m.t === "ready") {
+          if (m.pg) pageId.current = m.pg;
+          linkRef.l?.send(askCompact());
+          return;
+        }
         if (m.t === "set") {
-          ledger.hear(m.q);
-          strokes.current = m.strokes;
-          images.current = m.images ?? [];
-          live.current = null;
-          if (m.q !== undefined) ledger.reset(m.q);
+          if (m.pg) pageId.current = m.pg;
+          const q0 = m.q;
+          const inOrder = q0 !== undefined && q0 > ledger.base;
+          const newer = (id: string) => inOrder && ledger.at(id) > q0;
+          const baseS = inOrder ? m.strokes.filter((x) => !newer(x.id)) : m.strokes;
+          const baseI = inOrder ? (m.images ?? []).filter((x) => !newer(x.id)) : (m.images ?? []);
+          strokes.current = [...baseS, ...(inOrder ? strokes.current.filter((x) => newer(x.id)) : [])];
+          images.current = [...baseI, ...(inOrder ? images.current.filter((x) => newer(x.id)) : [])];
+          const haveS = new Set(baseS.map((x) => x.id));
+          if (live.current && (haveS.has(live.current.id) || live.current.kind === "text")) live.current = null;
+          xf.current = null;
+          if (q0 !== undefined) ledger.adopt(q0, inOrder);
           setGot(true);
         } else if (m.t === "add") {
           if (!ledger.fresh(m.s.id, m.q)) return;
@@ -7147,10 +8152,42 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
           strokes.current = [];
           images.current = [];
           live.current = null;
+          xf.current = null;
         } else if (m.t === "live") {
-          if (ledger.known(m.s.id) || m.from) return;
-          live.current = m.s;
+          if (m.s.kind !== "text" && ledger.known(m.s.id)) return;
+          if (m.k !== undefined) {
+            if (liveSeq.current.id === m.s.id && m.k <= liveSeq.current.k) return;
+            liveSeq.current = { id: m.s.id, k: m.k };
+          }
+          if (m.from) {
+            const have = live.current;
+            if (!have || have.id !== m.s.id || have.pts.length < m.from) return;
+            live.current = { ...m.s, pts: [...have.pts.slice(0, m.from), ...m.s.pts] };
+          } else live.current = m.s;
+          if (liveTimer.current) clearTimeout(liveTimer.current);
+          if (live.current?.kind !== "text")
+            liveTimer.current = setTimeout(() => {
+              live.current = null;
+              requestDraw();
+            }, 8000);
           setGot(true);
+        } else if (m.t === "xf") {
+          if (m.done) {
+            if (xf.current?.id === m.id) xf.current = null;
+          } else if (m.d) {
+            const [dx, dy, k, ax, ay] = m.d;
+            const goal: Xf = { dx, dy, k, ax, ay };
+            const cur = xf.current;
+            if (cur && cur.id === m.id) {
+              if (m.ids) cur.ids = new Set(m.ids);
+              if (m.imgs) cur.imgs = new Set(m.imgs);
+              cur.goal = goal;
+              cur.at = performance.now();
+            } else if (m.ids || m.imgs) {
+              xf.current = { id: m.id, ids: new Set(m.ids ?? []), imgs: new Set(m.imgs ?? []), cur: goal, goal, at: performance.now() };
+            }
+            if (xf.current) kickXf();
+          }
         } else if (m.t === "img") {
           if (!ledger.fresh(m.m.id, m.q)) return;
           images.current = [...images.current.filter((x) => x.id !== m.m.id), m.m];
@@ -7167,11 +8204,33 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
           setNight(!!m.dark);
         } else if (m.t === "view") {
           teacherView.current = m.v;
-          if (followRef.current) followFn.current();
+          if (followRef.current) {
+            getFollower().push(m.v, m.at, !!m.end, `${m.g ?? 0}|${m.by ?? 1}`);
+            const latest = getFollower().lastRect();
+            if (latest) teacherView.current = latest;
+          }
+          return;
         } else if (m.t === "rev") {
-          // Self-check: behind twice in a row (not just a stroke in flight)? Fetch the whole board again.
+          if (m.p && pageId.current !== m.p.id) {
+            pageId.current = m.p.id;
+            strokes.current = [];
+            images.current = [];
+            live.current = null;
+            xf.current = null;
+            forgetImages();
+            linkRef.l?.send(askCompact());
+            requestDraw();
+            return;
+          }
+          // Recover from any missed "view" packet so the Class window never lags behind the tablet.
+          const tv = teacherView.current;
+          const quiet = performance.timeOrigin + performance.now() - (followerRef.current?.lastRecv() ?? 0) > 1000;
+          if (followRef.current && m.v && quiet && (!tv || tv.x !== m.v.x || tv.y !== m.v.y || tv.w !== m.v.w || tv.h !== m.v.h)) {
+            teacherView.current = m.v;
+            getFollower().push(m.v, m.at, true, `${m.vg ?? 0}|${m.vb ?? 1}`);
+          }
+          // Self-check: behind twice in a row (not just a stroke in flight)? Fetch missing strokes compactly.
           const shared = images.current.filter((x) => !x.url.startsWith("blob:"));
-          // (A tablet that sends `d2` is checked against where things are, too; an older one as before.)
           const same =
             m.d2 !== undefined
               ? boardDigest(strokes.current.map(packOnce), shared, true) === m.d2
@@ -7181,17 +8240,27 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
           behind = same ? 0 : behind + 1;
           if (behind >= 2) {
             behind = 0;
-            linkRef.l?.send({ t: "hello" });
+            linkRef.l?.send(askCompact());
           }
           return;
         }
         requestDraw();
       },
       (_n, t) => setTeacherHere(t > 0),
+      {
+        askOnJoin: true,
+        hello: () => askCompact(),
+        onStatus: setLinkStatus,
+      },
     );
     linkRef.l = l;
-    return () => l.close();
-  }, [room, requestDraw, ledger, sharp]);
+    return () => {
+      followerRef.current?.stop();
+      if (liveTimer.current) clearTimeout(liveTimer.current);
+      if (xfRaf.current) cancelAnimationFrame(xfRaf.current);
+      l.close();
+    };
+  }, [room, requestDraw, ledger, sharp, getFollower, kickXf]);
 
   // The laptop window changes size (going full screen to share): re-fit at once.
   useEffect(() => {
@@ -7204,6 +8273,7 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d: number; cx: number; cy: number } | null>(null);
   const stopFollow = () => {
+    followerRef.current?.stop();
     followRef.current = false;
     setFollow(false);
   };
@@ -7268,6 +8338,13 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
           hamzateaches
         </span>
       )}
+      {/* Quiet reconnecting pill in Class window only if the link drops (invisible when healthy). */}
+      {present && !linkStatus.up && (
+        <div role="status" className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-[#1B1E21]/80 px-3 py-1.5 text-xs font-semibold text-[#F0EDE8]">
+          <span aria-hidden className="h-2 w-2 rounded-full bg-[#FBC159] motion-safe:animate-pulse" />
+          Reconnecting…
+        </div>
+      )}
       <div ref={viewerBarRef} className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3 sm:p-4 ${present ? "hidden" : ""}`}>
         <div className={`${PANEL} flex h-11 items-center gap-3 px-4`}>
           <span style={{ fontFamily: "var(--font-caveat)" }} className="text-xl leading-none text-[#FBC159]">
@@ -7283,7 +8360,7 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
 
       {!got && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <p className="text-[15px] font-medium tracking-[-0.01em] text-[#1B1E21]/45">The board appears here as Hamza writes.</p>
+          <p className={`text-[15px] font-medium tracking-[-0.01em] ${night && sharp ? "text-[#F0EDE8]/45" : "text-[#1B1E21]/45"}`}>The board appears here as Hamza writes.</p>
         </div>
       )}
 

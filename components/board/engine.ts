@@ -1182,7 +1182,7 @@ export const FORMS = [
 export type FormId = (typeof FORMS)[number]["id"];
 
 type Seg = [number, number, number, number];
-type Label = { text: string; x: number; y: number; w: number; align: "left" | "center" };
+type Label = { text: string; x: number; y: number; w: number; align: "left" | "center" | "right"; small?: boolean };
 
 /** Column edges (as fractions of a width) and their headings, per layout. */
 const SIDES: Record<Exclude<FormId, "t" | "axes">, { cols: number[]; heads: string[]; twoSided?: boolean }> = {
@@ -1216,7 +1216,12 @@ export function shapeParts(s: Stroke): { segs: Seg[]; labels: Label[]; font: num
     segs.push([ox - a * 0.7, y + a * 1.3, ox, y], [ox, y, ox + a * 0.7, y + a * 1.3]);
     segs.push([x + w - a * 1.3, oy - a * 0.7, x + w, oy], [x + w, oy, x + w - a * 1.3, oy + a * 0.7]);
     const f = Math.max(8, Math.min(w, h) * 0.06, 14);
-    labels.push({ text: "0", x: ox - f * 0.75, y: oy + f * 1.05, w: f, align: "center" });
+    labels.push({ text: "0", x: ox - f * 0.55, y: oy + f * 0.85, w: f, align: "center", small: true });
+    // Price up the side (beside the arrow) and Quantity along the bottom (under its end), small,
+    // as every economics diagram is labelled (15 Dec, Hamza; kept 17 Dec when another tool took them off).
+    // Small and quiet (15 Dec, Hamza: they were too big): they name the axes, the diagram leads.
+    labels.push({ text: "Price", x: ox + a * 1.5, y: y + f * 0.45, w: f * 3, align: "left", small: true });
+    labels.push({ text: "Quantity", x: x + w, y: oy + f * 1.15, w: f * 4, align: "right", small: true });
     return { segs, labels, font: f };
   }
   const top = y + font * 1.9; // the ruled line under the headings
@@ -1225,6 +1230,17 @@ export function shapeParts(s: Stroke): { segs: Seg[]; labels: Label[]; font: num
     const tf = Math.max(6, Math.min(w * 0.055, 26));
     segs.push([x, y, x + w, y], [x + w / 2, y, x + w / 2, y + h]);
     labels.push({ text: "Dr", x: x, y: y - tf * 0.45, w: w * 0.2, align: "left" }, { text: "Cr", x: x + w - tf * 1.3, y: y - tf * 0.45, w: w * 0.2, align: "left" });
+    // Date, Details and $ under the bar on both sides: small and faint, with no rules between them
+    // (15 Dec, Hamza). Date is the narrow one; Details and $ get the room handwriting needs.
+    const sf = tf * 0.62;
+    for (const sx of [x, x + w / 2]) {
+      const sw = w / 2;
+      labels.push(
+        { text: "Date", x: sx + sw * 0.03, y: y + sf * 1.25, w: sw * 0.14, align: "left", small: true },
+        { text: "Details", x: sx + sw * 0.2, y: y + sf * 1.25, w: sw * 0.4, align: "left", small: true },
+        { text: "$", x: sx + sw * 0.84, y: y + sf * 1.25, w: sw * 0.2, align: "center", small: true },
+      );
+    }
     return { segs, labels, font: tf };
   }
   const L = SIDES[s.form];
@@ -1267,10 +1283,10 @@ function drawShape(ctx: CanvasRenderingContext2D, s: Stroke) {
   ctx.stroke();
   if (!labels.length) return;
   ctx.save();
-  ctx.globalAlpha = 0.72;
-  ctx.font = `600 ${font}px ui-sans-serif, system-ui, sans-serif`;
   ctx.textBaseline = "alphabetic";
   for (const l of labels) {
+    ctx.globalAlpha = l.small ? 0.5 : 0.72;
+    ctx.font = `${l.small ? 500 : 600} ${l.small ? font * 0.62 : font}px ui-sans-serif, system-ui, sans-serif`;
     ctx.textAlign = l.align;
     ctx.fillText(l.text, l.x, l.y, Math.max(1, l.w));
   }
@@ -1431,6 +1447,117 @@ export function setBackdrop(b: Backdrop) {
 let inkBoost = 0;
 export function setInkBoost(k: number) {
   inkBoost = k;
+}
+
+// ---------------------------------------------------------------- season (15 Dec, Hamza)
+
+/**
+ * A seasonal touch across the whole board, behind the writing: for now Christmas, soft drawn
+ * snowflakes and a few small gold stars scattered over the paper (never an icon in a corner).
+ * On by itself from 1 December to 6 January; Hamza can switch it off in the Paper menu, and the
+ * other device follows. Always fainter than the ink, and drawn into the finished layer once (never
+ * per pen move), so it costs nothing while writing.
+ */
+export type Season = "christmas";
+export const seasonByDate = (d = new Date()): Season | null => (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6) ? "christmas" : null);
+let seasonOn = true;
+export const getSeason = (): Season | null => (seasonOn ? seasonByDate() : null);
+export const seasonAvailable = () => seasonByDate() !== null;
+export const seasonEnabled = () => seasonOn;
+export function setSeasonOn(on: boolean) {
+  seasonOn = on;
+}
+
+/** A small number from 0 to 1, the same every time for the same tile and slot. */
+const tileRand = (i: number, j: number, k: number) => {
+  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 2147483647);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+function snowflake(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, turn: number) {
+  for (let a = 0; a < 6; a++) {
+    const t = turn + (a * Math.PI) / 3;
+    const ex = Math.cos(t);
+    const ey = Math.sin(t);
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + ex * r, cy + ey * r);
+    // One small V on each arm, two thirds of the way out.
+    const bx = cx + ex * r * 0.6;
+    const by = cy + ey * r * 0.6;
+    for (const side of [-1, 1]) {
+      const u = t + side * 0.75;
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(u) * r * 0.32, by + Math.sin(u) * r * 0.32);
+    }
+  }
+}
+
+function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  ctx.moveTo(cx, cy - r);
+  for (let i = 1; i < 10; i++) {
+    const t = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? r * 0.42 : r;
+    ctx.lineTo(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr);
+  }
+  ctx.closePath();
+}
+
+/** The season's pictures over the part of the board in `cam` (w by h screen pixels), in board units. */
+export function drawSeason(ctx: CanvasRenderingContext2D, cam: Camera, w: number, h: number) {
+  if (getSeason() !== "christmas") return;
+  const TILE = 300;
+  // Zoomed far out the flakes would turn into speckle: they fade away instead.
+  const fade = Math.max(0, Math.min(1, (TILE * cam.z - 70) / 80));
+  if (fade <= 0) return;
+  const night = themeId === "night";
+  const flakeInk = night ? "rgba(240,237,232,ALPHA)" : "rgba(92,70,40,ALPHA)";
+  const gold = night ? "rgba(251,193,89,ALPHA)" : "rgba(176,122,18,ALPHA)";
+  // Flakes in a soft Christmas red (15 Dec, Hamza: a little festive). Falling dots stay snow coloured.
+  const flakeRed = night ? "rgba(232,112,104,ALPHA)" : "rgba(176,48,44,ALPHA)";
+  const i0 = Math.floor(cam.x / TILE) - 1;
+  const j0 = Math.floor(cam.y / TILE) - 1;
+  const i1 = Math.ceil((cam.x + w / cam.z) / TILE) + 1;
+  const j1 = Math.ceil((cam.y + h / cam.z) / TILE) + 1;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  // Flakes: one or two a tile, of mixed sizes, each turned a little differently, and pale. (15 Dec,
+  // Hamza's W4: three a tile at 0.24 sat inside diagrams; the writing must win.)
+  ctx.strokeStyle = flakeRed.replace("ALPHA", String(+((night ? 0.24 : 0.2) * fade).toFixed(3)));
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  for (let i = i0; i <= i1; i++)
+    for (let j = j0; j <= j1; j++)
+      for (let k = 0; k < 2; k++) {
+        if (k === 1 && tileRand(i, j, 9) < 0.5) continue;
+        const r = 7 + tileRand(i, j, k * 3 + 2) * 15;
+        snowflake(ctx, (i + tileRand(i, j, k * 3)) * TILE, (j + tileRand(i, j, k * 3 + 1)) * TILE, r, tileRand(i, j, k + 20));
+      }
+  ctx.stroke();
+  // Falling snow: small soft dots between the flakes.
+  ctx.fillStyle = flakeInk.replace("ALPHA", String(+(0.12 * fade).toFixed(3)));
+  ctx.beginPath();
+  for (let i = i0; i <= i1; i++)
+    for (let j = j0; j <= j1; j++)
+      for (let k = 0; k < 3; k++) {
+        const px = (i + tileRand(i, j, 40 + k)) * TILE;
+        const py = (j + tileRand(i, j, 60 + k)) * TILE;
+        const r = 1.6 + tileRand(i, j, 80 + k) * 2;
+        ctx.moveTo(px + r, py);
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+      }
+  ctx.fill();
+  // Now and then a small gold star.
+  ctx.fillStyle = gold.replace("ALPHA", String(+(0.3 * fade).toFixed(3)));
+  ctx.beginPath();
+  for (let i = i0; i <= i1; i++)
+    for (let j = j0; j <= j1; j++) {
+      if (tileRand(i, j, 99) > 0.2) continue;
+      star(ctx, (i + tileRand(i, j, 100)) * TILE, (j + tileRand(i, j, 101)) * TILE, 6 + tileRand(i, j, 102) * 5);
+    }
+  ctx.fill();
+  ctx.restore();
 }
 
 /** The paper's own spacing, in board units: one square, one ruled line, one dot. */

@@ -35,7 +35,7 @@ export type BoardMsg = (
   | { t: "clear"; q?: number } // everything off the board
   | { t: "batch"; ms: BoardMsg[] } // several changes that belong together, in order
   | { t: "theme"; v: ThemeId }
-  | { t: "bg"; v: Backdrop; dark?: boolean } // the paper (plain, dots, lines, squared) and whether the board is dark: the other device follows
+  | { t: "bg"; v: Backdrop; dark?: boolean; season?: boolean } // the paper (plain, dots, lines, squared) and whether the board is dark: the other device follows
   | { t: "mag"; v: number } // (no longer sent: a laptop magnifier was tried and removed)
   | { t: "room" } // the laptop asks the tablet for "More room" (the tablet leads the view)
   | { t: "pt"; x: number; y: number } // where the tablet's pen hovers: shown as a pointer on the laptop
@@ -179,21 +179,10 @@ export class Ledger {
   }
 }
 
-/**
- * The room for the "Student link": worked out from the private room, never the
- * other way round, so having the link doesn't let anyone into Hamza's room.
- */
-export function viewerRoom(room: string): string {
-  let h1 = 0xdeadbeef ^ room.length;
-  let h2 = 0x41c6ce57 ^ room.length;
-  for (let i = 0; i < room.length; i++) {
-    const c = room.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return `v-${(h2 >>> 0).toString(16).padStart(8, "0")}${(h1 >>> 0).toString(16).padStart(8, "0")}`;
+export type LinkMode = "cloud" | "supabase" | "local" | "offline";
+export interface LinkStatus {
+  mode: LinkMode;
+  up: boolean;
 }
 
 export interface BoardLink {
@@ -201,6 +190,8 @@ export interface BoardLink {
   close: () => void;
   /** Use the Cloudflare relay (true) or only the Supabase link (false). Remembered on this device. */
   setRelay?: (on: boolean) => void;
+  /** Wake any disconnected pipe right away (e.g. from a manual "Sync now" tap). */
+  reconnect?: () => void;
 }
 
 /** This device's choice of live link (the switch in the board's paper menu). */
@@ -281,34 +272,41 @@ function count(t: string, text: string) {
   if (typeof window !== "undefined") (window as unknown as { __htBoardSent?: typeof sent }).__htBoardSent = sent;
 }
 
-function sender(raw: (p: BoardMsg | Piece) => void, ready: () => boolean) {
-  let line: Array<{ p: BoardMsg | Piece; set: boolean }> = [];
+function sender(getPipe: () => Pipe | null, ready: () => boolean) {
+  let line: Array<{ p: BoardMsg | Piece; set: boolean; pin: Pipe | null }> = [];
   let timer: ReturnType<typeof setInterval> | null = null;
   let last = 0;
   const stop = () => {
     if (timer) clearInterval(timer);
     timer = null;
   };
+  const sendPiece = (p: BoardMsg | Piece, pin: Pipe | null) => {
+    // Keep all pieces of one chunked message on the same pipe while it stays up, so a route switch
+    // mid-transfer never splits pieces across Cloudflare and Supabase.
+    const pipe = pin?.up() ? pin : getPipe();
+    pipe?.send(p);
+  };
   const feed = () => {
     // (A tab in the background runs its timers about once a second: it sends more each time.)
     const now = Date.now();
     const n = Math.min(20, Math.max(PER_PACE, Math.round(((now - last) / PACE_MS) * PER_PACE)));
     last = now;
-    for (const x of line.splice(0, n)) raw(x.p);
+    for (const x of line.splice(0, n)) sendPiece(x.p, x.pin);
     if (!line.length) stop();
   };
   return {
     send(m: BoardMsg) {
       if (PASSING.has(m.t) && !ready()) return;
       const ps = pieces(m);
+      const pin = getPipe();
       if (ps.length <= BURST) {
-        for (const p of ps) raw(p);
+        for (const p of ps) sendPiece(p, pin);
         return;
       }
       // A newer full board replaces one still waiting to go.
       const whole = m.t === "set" || m.t === "setr";
       if (whole) line = line.filter((x) => !x.set);
-      for (const p of ps) line.push({ p, set: whole });
+      for (const p of ps) line.push({ p, set: whole, pin });
       if (!timer) {
         last = Date.now();
         timer = setInterval(feed, PACE_MS);
@@ -334,6 +332,8 @@ export interface BoardLinkOptions {
    * heartbeat instead, which costs nothing when it missed nothing). Without it: a plain "hello".
    */
   hello?: (why: HelloWhy) => BoardMsg | null;
+  /** Which transport is active right now (for the quiet link indicator). */
+  onStatus?: (s: LinkStatus) => void;
 }
 
 /** One way for messages to travel between the devices in a room. */
@@ -342,6 +342,8 @@ interface Pipe {
   send: (p: Raw) => void;
   up: () => boolean;
   close: () => void;
+  /** Reset backoff and try again immediately (network came back, tab woke up). */
+  reconnect?: () => void;
 }
 interface PipeEvents {
   onMsg: (p: Raw) => void;
@@ -433,6 +435,19 @@ function supabasePipe(url: string, key: string, room: string, role: "teacher" | 
   return {
     send: (p) => void ch?.send({ type: "broadcast", event: "m", payload: p }),
     up: () => ch?.state === "joined",
+    reconnect: () => {
+      if (closed || ch?.state === "joined") return;
+      wait = 1500;
+      if (retry) {
+        clearTimeout(retry);
+        retry = null;
+      }
+      const c = ch;
+      if (c && c.state !== "joining") {
+        dead.add(c);
+        void sb.removeChannel(c).finally(join);
+      } else if (!c) join();
+    },
     close: () => {
       closed = true;
       if (retry) clearTimeout(retry);
@@ -455,8 +470,13 @@ function cloudPipe(base: string, room: string, presenceKey: string, ev: PipeEven
   let wait = 1500;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let steady: ReturnType<typeof setTimeout> | null = null;
+  let openTimer: ReturnType<typeof setTimeout> | null = null;
   let pingAt = 0;
   let heardAt = 0;
+  const clearOpenTimer = () => {
+    if (openTimer) clearTimeout(openTimer);
+    openTimer = null;
+  };
   const again = () => {
     if (closed || retry) return;
     retry = setTimeout(() => {
@@ -470,6 +490,7 @@ function cloudPipe(base: string, room: string, presenceKey: string, ev: PipeEven
     ws = null;
     const was = open;
     open = false;
+    clearOpenTimer();
     if (steady) clearTimeout(steady);
     steady = null;
     try {
@@ -481,6 +502,7 @@ function cloudPipe(base: string, room: string, presenceKey: string, ev: PipeEven
   };
   const connect = () => {
     if (closed) return;
+    clearOpenTimer();
     let s: WebSocket;
     try {
       s = new WebSocket(`${base.replace(/\/+$/, "")}/board/${encodeURIComponent(room)}?k=${encodeURIComponent(presenceKey)}`);
@@ -488,8 +510,14 @@ function cloudPipe(base: string, room: string, presenceKey: string, ev: PipeEven
       return again();
     }
     ws = s;
+    // A half-dead Wi-Fi handshake can sit in CONNECTING for a minute: cut it after 8 seconds so
+    // backoff or network recovery retries cleanly.
+    openTimer = setTimeout(() => {
+      if (s === ws && !open) drop(s);
+    }, 8000);
     s.onopen = () => {
       if (s !== ws) return;
+      clearOpenTimer();
       open = true;
       heardAt = Date.now();
       pingAt = 0;
@@ -533,9 +561,19 @@ function cloudPipe(base: string, room: string, presenceKey: string, ev: PipeEven
       } catch {}
     },
     up: () => open && ws?.readyState === 1,
+    reconnect: () => {
+      if (closed || (open && ws?.readyState === 1)) return;
+      wait = 1500;
+      if (retry) {
+        clearTimeout(retry);
+        retry = null;
+      }
+      if (!ws || ws.readyState > 1) connect();
+    },
     close: () => {
       closed = true;
       open = false;
+      clearOpenTimer();
       clearInterval(beat);
       if (retry) clearTimeout(retry);
       if (steady) clearTimeout(steady);
@@ -553,7 +591,7 @@ export function connectBoard(
   onMsg: (m: BoardMsg) => void,
   /** viewers watching, and how many OTHER teacher devices (tablet or laptop) are here. */
   onPeople?: (viewers: number, teachers: number) => void,
-  { askOnJoin = role === "viewer", beforeRejoin, hello = () => ({ t: "hello" }) }: BoardLinkOptions = {},
+  { askOnJoin = role === "viewer", beforeRejoin, hello = () => ({ t: "hello" }), onStatus }: BoardLinkOptions = {},
 ): BoardLink {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -588,12 +626,23 @@ export function connectBoard(
   // taking two ways arrive out of order, and the laptop's view jumped about).
   let using: "cloud" | "old" = "old";
   let fitSince = 0;
+  let lastStatus = "";
+  const reportStatus = () => {
+    if (!onStatus || closed) return;
+    const up = anyUp();
+    const mode: LinkMode = !up ? "offline" : !prunes ? "local" : using === "cloud" && cloud?.up() ? "cloud" : old?.up() ? "supabase" : "cloud";
+    const key = `${mode}|${up ? 1 : 0}`;
+    if (key === lastStatus) return;
+    lastStatus = key;
+    onStatus({ mode, up });
+  };
   const route = (): Pipe | null => {
     if (!viaCloud()) {
       fitSince = 0;
       if (using === "cloud") {
         using = "old";
         count("_to_supabase", "");
+        reportStatus();
       }
       return old;
     }
@@ -603,11 +652,12 @@ export function connectBoard(
     if (now - fitSince >= 3000 || !old?.up()) {
       using = "cloud";
       count("_to_cloudflare", "");
+      reportStatus();
       return cloud;
     }
     return old;
   };
-  const out = sender((p) => route()?.send(p), anyUp);
+  const out = sender(route, anyUp);
   /** Tell the others, on the older link, whether this device has the relay. */
   const tell = () => {
     if (cloudUrl && old?.up()) old.send({ t: "via", k: presenceKey, c: cloud?.up() ? 1 : 0 } as unknown as Raw);
@@ -653,15 +703,21 @@ export function connectBoard(
           if (v.c) offCloud.delete(v.k);
           else offCloud.add(v.k);
         }
+        route();
+        reportStatus();
         return;
       }
       receive(p);
     },
     onUp: () => {
       tell();
+      route();
+      reportStatus();
       meet();
     },
     onDown: () => {
+      route();
+      reportStatus();
       if (which !== "cloud") return;
       tell();
       meet();
@@ -673,6 +729,8 @@ export function connectBoard(
       if (which === "old" && prunes) for (const k of offCloud) if (!keys.includes(k)) offCloud.delete(k);
       // Someone new on the older link: they need to know if this device is without the relay.
       if (fresh && cloudUrl && !cloud?.up()) tell();
+      route();
+      reportStatus();
       people();
     },
   });
@@ -682,38 +740,59 @@ export function connectBoard(
     if (!cloud && cloudUrl && typeof WebSocket !== "undefined") cloud = cloudPipe(cloudUrl, room, presenceKey, events("cloud"));
   };
   if (relayChosen()) startCloud();
+  reportStatus();
   /** The switch in the board: the relay on or off on this device (the other device follows by itself). */
   const setRelay = (on: boolean) => {
     try {
       localStorage.setItem(RELAY_PREF, on ? "on" : "off");
     } catch {}
     if (closed) return;
-    if (on) return startCloud();
+    if (on) {
+      startCloud();
+      reportStatus();
+      return;
+    }
     if (!cloud) return;
     cloud.close();
     cloud = null;
     seen.cloud = [];
     tell();
+    route();
+    reportStatus();
     people();
     // Anything that was on its way over the relay just now is put right, as after any dropped link.
     meet();
   };
+  const reconnect = () => {
+    if (closed) return;
+    old?.reconnect?.();
+    cloud?.reconnect?.();
+  };
 
-  // Coming back to the tab (laptop woke up): make sure we're still in sync.
+  // Coming back to the tab (laptop woke up) or network restored (switched Wi-Fi / hotspot):
+  // wake any backed-off pipe right away instead of waiting up to 15 seconds, then make sure we're in sync.
   const onVisible = () => {
-    if (document.visibilityState !== "visible" || !askOnJoin) return;
+    if (document.visibilityState !== "visible") return;
+    reconnect();
+    if (!askOnJoin) return;
     const m = hello("wake");
     if (m) out.send(m);
   };
+  const onOnline = () => {
+    reconnect();
+  };
   document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("online", onOnline);
 
   return {
     send: out.send,
     setRelay,
+    reconnect,
     close: () => {
       closed = true;
       out.close();
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onOnline);
       old?.close();
       cloud?.close();
     },
