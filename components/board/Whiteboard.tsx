@@ -7309,7 +7309,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
               {pagesOpen && (
                 <div data-pages-menu className={`${CARD} wb-pop absolute left-0 top-[calc(100%+8px)] z-50 w-72 origin-top-left`}>
                   <ul ref={pagesListRef} role="listbox" aria-label="Pages" className="max-h-[60vh] overflow-y-auto [scrollbar-width:thin]">
-                    {[...pageList.filter((x) => x.id === nowPageId), ...pageList.filter((x) => x.id !== nowPageId)].map((x) => (
+                    {pageList.map((x) => (
                       <li key={x.id} role="presentation">
                         <button
                           type="button"

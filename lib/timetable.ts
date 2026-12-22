@@ -359,8 +359,12 @@ export interface ClassBoardPage {
 export const classPageId = (classId: string, subjectId: string) => `k-${classId}-${subjectId}`.replace(/[^a-z0-9-]/gi, "");
 
 /**
- * Every class on the weekly timetable as a whiteboard page, in timetable order, so each one is
- * there to write on before its first lesson. Classes with no match in the database are skipped.
+ * Every class on the weekly timetable as a whiteboard page, so each one is there to write on before
+ * its first lesson. Listed in the order the classes run in the day (by start time: the saved list
+ * keeps its old order when times are swapped). Classes with no match in the database are skipped.
+ * IGCSE Accounting has a page even while it is not on the timetable, after the other IGCSE classes.
+ * Only a page: the countdown and the page that opens by itself read the timetable, so they start
+ * once the class is added there (and it then takes its place by time, with the same page).
  */
 export function classBoardPages(db: Pick<Database, "classes" | "subjects">): ClassBoardPage[] {
   const classId = new Map<LevelKey, string>();
@@ -375,7 +379,12 @@ export function classBoardPages(db: Pick<Database, "classes" | "subjects">): Cla
   }
   const out: ClassBoardPage[] = [];
   const seen = new Set<string>();
-  for (const s of active.slots) {
+  const listed: Array<Pick<Slot, "level" | "subject">> = active.slots.toSorted((a, b) => a.start.localeCompare(b.start));
+  if (!listed.some((s) => s.level === "O" && s.subject === "Accounting")) {
+    const lastO = listed.findLastIndex((s) => s.level === "O");
+    listed.splice(lastO < 0 ? listed.length : lastO + 1, 0, { level: "O", subject: "Accounting" });
+  }
+  for (const s of listed) {
     const c = classId.get(s.level);
     const sub = subjectId.get(s.subject);
     if (!c || !sub) continue;
