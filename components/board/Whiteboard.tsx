@@ -340,6 +340,11 @@ type Layer = {
   lastCam: string;
   /** How long the last full draw took (a heavy page is drawn less often while a picture is dragged). */
   cost: number;
+  /** Zoom frames drawn sharp (see `crisp` in paint): when the last one was, how many ran late in a
+   * row, and until when this page counts as too heavy for it. */
+  crispAt: number;
+  late: number;
+  heavyUntil: number;
 };
 const layers = new WeakMap<HTMLCanvasElement, Layer>();
 /** Goes up each time a picture finishes loading, so the layer is redrawn with it. */
@@ -361,6 +366,26 @@ function packOnce(s: Stroke): Stroke {
     packed.set(s, p);
   }
   return p;
+}
+
+/**
+ * A full board from the other device, keeping every stroke and picture this screen already has just as
+ * it is (its drawn shape is remembered with it), and the very same list when nothing differs. Taking the
+ * copies instead made the whole page be worked out and drawn again at each catch up.
+ */
+function keepSame(now: Stroke[], next: Stroke[]): Stroke[] {
+  const have = new Map(now.map((x) => [x.id, x]));
+  const out = next.map((x) => {
+    const h = have.get(x.id);
+    if (!h || h === x) return x;
+    const p = packOnce(h);
+    return p === x || strokeHash(p) === strokeHash(packOnce(x)) ? h : x;
+  });
+  return out.length === now.length && out.every((x, i) => x === now[i]) ? now : out;
+}
+function keepSameImages(now: BoardImage[], next: BoardImage[]): BoardImage[] {
+  const same = (a: BoardImage, b?: BoardImage) => !!b && a.id === b.id && a.url === b.url && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+  return next.length === now.length && next.every((x, i) => same(x, now[i])) ? now : next;
 }
 
 /** What a clean tap can select (besides typed words and pictures): a ruled line, or a tidy box, oval,
@@ -397,6 +422,8 @@ function paint(
   extra: (Stroke | null)[],
   onImage: () => void,
   selected?: BoardImage | null,
+  /** The screen that follows the tablet: a zoom is drawn sharp on every frame, never stretched. */
+  crisp = false,
 ) {
   const look = getTheme();
   // The finished board (paper, grid, pictures, every stroke) lives in its own layer:
@@ -408,7 +435,7 @@ function paint(
   const dpr = ctx.getTransform().a || 1;
   let L = layers.get(ctx.canvas);
   if (!L) {
-    L = { c: document.createElement("canvas"), content: "", strokes: null, images: null, cam: null, m: 0, movedAt: 0, builtAt: 0, lastCam: "", cost: 0 };
+    L = { c: document.createElement("canvas"), content: "", strokes: null, images: null, cam: null, m: 0, movedAt: 0, builtAt: 0, lastCam: "", cost: 0, crispAt: 0, late: 0, heavyUntil: 0 };
     layers.set(ctx.canvas, L);
   }
   const now = performance.now();
@@ -442,7 +469,10 @@ function paint(
     L.content = content;
     L.strokes = strokes;
     L.images = images;
-    L.cam = { ...cam };
+    // On whole screen pixels, so writing and dots drawn again in the middle of a move come out exactly
+    // as they were: at any other fraction of a pixel the whole page shimmered at each full draw.
+    const px = cam.z * dpr;
+    L.cam = { x: Math.round(cam.x * px) / px, y: Math.round(cam.y * px) / px, z: cam.z };
     // A whole number of device pixels, so the layer lines up pixel for pixel with the screen.
     // A slightly wider margin cuts mid-pan full redraws nearly in half while staying under 4096 px.
     const maxM = Math.max(0, Math.floor((4096 / dpr - Math.max(w, h)) / 2));
@@ -475,6 +505,41 @@ function paint(
     L.cost = performance.now() - L.builtAt;
   };
 
+  // The laptop while the tablet zooms (any two finger move zooms a little once the fingers spread):
+  // the board is drawn straight onto the screen, sharp, on every frame. Stretching the finished layer
+  // went soft while moving and sharp again at each full draw and each stop: the "blinking" (22 Dec
+  // 2026). If a very full page can't keep up, it goes back to stretching for a while.
+  if (crisp && L.cam && L.cam.z !== cam.z && settling && now > L.heavyUntil) {
+    const gap = now - L.crispAt;
+    L.late = gap > 30 && gap < 200 ? L.late + 1 : 0;
+    L.crispAt = now;
+    if (L.late >= 4) {
+      L.late = 0;
+      L.heavyUntil = now + 10_000;
+    }
+    ctx.fillStyle = look.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.save();
+    ctx.scale(cam.z, cam.z);
+    ctx.translate(-cam.x, -cam.y);
+    drawGrid(ctx, cam, w, h);
+    drawImages(ctx, images, () => {
+      imageVersion++;
+      onImage();
+    });
+    const vw = w / cam.z;
+    const vh = h / cam.z;
+    for (const s of strokes) {
+      const bx = strokeBox(s);
+      if (bx.x > cam.x + vw || bx.y > cam.y + vh || bx.x + bx.w < cam.x || bx.y + bx.h < cam.y) continue;
+      drawStroke(ctx, s);
+    }
+    for (const s of extra) if (s) drawStroke(ctx, s);
+    ctx.restore();
+    onImage(); // keep drawing until the zoom settles, then the layer is made again for this view
+    return;
+  }
+
   // A picture being dragged or resized on a heavy page: the whole board is drawn again about 30
   // times a second, not on every frame (as rubbing out is, below). Only when nothing else changed,
   // so a stroke just finished is never left out for a frame.
@@ -499,7 +564,12 @@ function paint(
   } else if (f.k !== 1) onImage(); // keep drawing until the zoom settles, then sharpen
   ctx.fillStyle = look.bg;
   ctx.fillRect(0, 0, w, h);
+  // Where the board really lands (whole screen pixels), so the stroke being written sits exactly
+  // where it will be once it is finished.
+  let at = cam;
   if (f.k === 1) {
+    const lc = L.cam!;
+    at = { x: lc.x - (Math.round(f.sx * dpr) / dpr + L.m) / lc.z, y: lc.y - (Math.round(f.sy * dpr) / dpr + L.m) / lc.z, z: cam.z };
     // Same zoom: copy the layer pixel for pixel. Stretched by a fraction of a pixel it went soft, so
     // each stroke changed (sharp while drawn, softer once finished) the moment the pen lifted.
     ctx.save();
@@ -508,8 +578,8 @@ function paint(
     ctx.restore();
   } else ctx.drawImage(L.c, f.sx, f.sy, f.sw, f.sh);
   ctx.save();
-  ctx.scale(cam.z, cam.z);
-  ctx.translate(-cam.x, -cam.y);
+  ctx.scale(at.z, at.z);
+  ctx.translate(-at.x, -at.y);
   for (const s of extra) if (s) drawStroke(ctx, s);
   if (selected) {
     const px = 1 / cam.z;
@@ -625,12 +695,6 @@ const I = {
       <rect x="3.5" y="4.5" width="17" height="13" rx="2.2" />
       <path d="M9 20.5h6" />
       <circle cx="12" cy="11" r="2.2" />
-    </>,
-  ),
-  exportImg: svg(
-    <>
-      <path d="M12 4.5v10.5M8 11.5l4 4 4-4" />
-      <path d="M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5" />
     </>,
   ),
   syncNow: svg(
@@ -1179,6 +1243,10 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const moreRoomRef = useRef<() => void>(() => {});
   const undoStack = useRef<Action[]>([]);
   const redoStack = useRef<Action[]>([]);
+  // Each page keeps its own undo steps until this tab closes, so a page cleared by mistake still comes
+  // back after a look at another one. When the page was opened: see `stillOpening`.
+  const pageSteps = useRef(new Map<string, { undo: Action[]; redo: Action[]; noLabels: Set<string> }>());
+  const openedAt = useRef(-1e9);
   const link = useRef<BoardLink | null>(null);
 
   const [tool, setTool] = useState<Tool>("pen");
@@ -1609,6 +1677,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       ],
       again,
       null, // the selected picture's frame and handles are page elements over the board ("The selected picture")
+      !lead,
     ),
   );
 
@@ -1667,7 +1736,14 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const keyFor = useCallback((id: string) => (id === MAIN_PAGE.id ? storeKey : `${storeKey}#${id}`), [storeKey]);
   // Pictures that only live in this browser (local preview) aren't kept. Saved compact
   // (points rounded to a tenth), so even a very full board saves in a moment.
-  const snapshot = () => ({ strokes: strokes.current.map(packOnce), images: images.current.filter((m) => !m.url.startsWith("blob:")) });
+  // The words in an open text box are kept too, as they stand (or the words being edited, as they were):
+  // a reload in the middle of typing used to lose them, and the original with them, on both devices.
+  const typedNow = useRef<() => Stroke | null>(() => null);
+  const toKeep = useCallback(() => {
+    const t = typedNow.current();
+    return (t ? [...strokes.current.filter((x) => x.id !== t.id), t] : strokes.current).map(packOnce);
+  }, []);
+  const snapshot = () => ({ strokes: toKeep(), images: images.current.filter((m) => !m.url.startsWith("blob:")) });
   const save = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set once flash exists (further down), for the link and the save, which are set up above it.
   const flashRef = useRef<(msg: string, ms?: number) => void>(() => {});
@@ -1684,6 +1760,9 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   // Is the pen down or hovering ready to write? (Set once the pen's state exists, further down.)
   const writingNow = useRef<() => boolean>(() => false);
   const saveAsked = useRef(0);
+  // The laptop: when the tablet last wrote or moved. Its save waits for a quiet moment too (a full page
+  // takes a moment to copy, and it landed in the middle of a move). The tablet keeps the real copy.
+  const otherBusyAt = useRef(0);
   const persist = useCallback(() => {
     if (save.current) clearTimeout(save.current);
     else saveAsked.current = Date.now();
@@ -1693,14 +1772,15 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       save.current = null;
       // The pen is on the glass or hovering over it: wait for it to lift away (ten seconds at most),
       // so the save never lands on the first stroke after a pause.
-      if (writingNow.current() && Date.now() - saveAsked.current < 10_000) {
+      const waited = Date.now() - saveAsked.current;
+      if ((writingNow.current() && waited < 10_000) || (!lead && Date.now() - otherBusyAt.current < 1200 && waited < 30_000)) {
         save.current = setTimeout(run, 700);
         return;
       }
       // The page and its board as they are now; if the page changes before the quiet moment
       // comes, this save is dropped (leaving a page already saves it).
       const id = pageRef.current.id;
-      const board = { strokes: strokes.current.map(packOnce), images: images.current.filter((m) => !m.url.startsWith("blob:")) };
+      const board = { strokes: toKeep(), images: images.current.filter((m) => !m.url.startsWith("blob:")) };
       const go = () => {
         // Only a page whose own board has arrived: one still loading must never be saved nearly empty.
         if (pageRef.current.id === id && loadedPageId.current === id) void saveBoard(keyFor(id), board).then(saved);
@@ -1710,7 +1790,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       else go();
     };
     save.current = setTimeout(run, 1500);
-  }, [keyFor, saved]);
+  }, [keyFor, saved, lead, toKeep]);
 
   // Closing or leaving the tab with a save still waiting: save straight away.
   useEffect(() => {
@@ -1719,16 +1799,21 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
       clearTimeout(save.current);
       save.current = null;
       if (loadedPageId.current !== pageRef.current.id) return; // still loading: nothing of its own to save yet
-      void saveBoard(keyFor(pageRef.current.id), { strokes: strokes.current.map(packOnce), images: images.current.filter((m) => !m.url.startsWith("blob:")) });
+      void saveBoard(keyFor(pageRef.current.id), { strokes: toKeep(), images: images.current.filter((m) => !m.url.startsWith("blob:")) });
     };
     const onHide = () => document.visibilityState === "hidden" && flush();
+    // The page is going: an open text box is finished first, so its words also reach the other device.
+    const onLeave = () => {
+      commitTypingRef.current();
+      flush();
+    };
     document.addEventListener("visibilitychange", onHide);
-    window.addEventListener("pagehide", flush);
+    window.addEventListener("pagehide", onLeave);
     return () => {
       document.removeEventListener("visibilitychange", onHide);
-      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pagehide", onLeave);
     };
-  }, [keyFor]);
+  }, [keyFor, toKeep]);
 
   // Where each page was last looked at. The tablet keeps it on the device too, so a reload in the
   // middle of a class comes back to the same spot (and the laptop with it), not the top left corner.
@@ -2439,14 +2524,17 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     const ids = new Set(list.map((s) => s.id));
     return (s: { id: string }) => !ids.has(s.id);
   };
+  /** The page's own board is still on its way in: an undo now would be written over by it. */
+  const stillOpening = () => loadedPageId.current !== pageRef.current.id && msNow() - openedAt.current < 4000;
   const undo = () => {
+    if (stillOpening()) return;
     // A group still being dragged goes back first.
     cancelGroupDragRef.current();
     const a = undoStack.current.pop();
     if (!a) return;
     const [bs, bi] = [strokes.current, images.current];
     if (a.type === "add") strokes.current = strokes.current.filter((s) => s.id !== a.s.id);
-    else if (a.type === "erase") strokes.current = [...strokes.current, ...a.s];
+    else if (a.type === "erase") strokes.current = [...strokes.current.filter(removeIds(a.s)), ...a.s];
     else if (a.type === "replace") {
       strokes.current = [...strokes.current.filter(removeIds(a.after)), ...a.before];
       if (a.eqAxes) {
@@ -2454,8 +2542,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         flash("Labels gone, curve kept");
       }
     } else if (a.type === "clear") {
-      strokes.current = [...strokes.current, ...a.s];
-      images.current = [...images.current, ...a.m];
+      strokes.current = [...strokes.current.filter(removeIds(a.s)), ...a.s];
+      images.current = [...images.current.filter(removeIds(a.m)), ...a.m];
     } else if (a.type === "img-add") images.current = images.current.filter(removeIds(a.m));
     else if (a.type === "img-del") images.current = [...images.current, a.m];
     else if (a.type === "group") {
@@ -2467,6 +2555,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     applyChange(bs, bi);
   };
   const redo = () => {
+    if (stillOpening()) return;
     cancelGroupDragRef.current();
     const a = redoStack.current.pop();
     if (!a) return;
@@ -2636,6 +2725,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     onRemote.current = (m0: BoardMsg) => {
       let m = m0;
       if (!lead) tabletHeardAt.current = Date.now(); // the tablet is on: it picks the page
+      if (m.t !== "rev" && m.t !== "hello") otherBusyAt.current = Date.now();
       // Its number is heard first, even on a change for another page: a tablet opened fresh counts
       // from zero, and until it had heard the laptop's count the laptop refused all it wrote.
       ledger.hear((m as { q?: number }).q);
@@ -2893,8 +2983,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           const mine = solo.current.get(pid);
           const keepS = mine?.size ? strokes.current.filter((x) => mine.has(x.id) && !haveS.has(x.id) && !newer(x.id)) : [];
           const keepI = images.current.filter((x) => !haveI.has(x.id) && !newer(x.id) && (x.url.startsWith("blob:") || !!mine?.has(x.id)));
-          strokes.current = [...base, ...keepS, ...(inOrder ? strokes.current.filter((x) => newer(x.id)) : [])];
-          images.current = [...baseI, ...keepI, ...(inOrder ? images.current.filter((x) => newer(x.id)) : [])];
+          strokes.current = keepSame(strokes.current, [...base, ...keepS, ...(inOrder ? strokes.current.filter((x) => newer(x.id)) : [])]);
+          images.current = keepSameImages(images.current, [...baseI, ...keepI, ...(inOrder ? images.current.filter((x) => newer(x.id)) : [])]);
           // The stroke being written on the other device stays on screen unless the board now has it.
           if (remoteLive.current && (haveS.has(remoteLive.current.id) || remoteLive.current.kind === "text")) remoteLive.current = null;
           // The tablet's numbers are taken as they are, even lower ones (a tablet opened fresh).
@@ -3156,6 +3246,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     if (typingRef.current.editing) send({ t: "live", s: typedStroke(typingRef.current) });
     requestDraw();
   };
+  const typingLate = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onTypingInput = (text: string) => {
     const t = typingRef.current;
     if (!t) return;
@@ -3175,11 +3266,28 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     placeTyping();
     const now = performance.now();
     typedAt.current = now;
+    persist();
+    // At most every 60 ms, and always the last letters too (typed quickly, they only reached the other
+    // screen with the next key, or when the box closed).
+    if (typingLate.current) clearTimeout(typingLate.current);
+    typingLate.current = null;
     if (now - liveSend.current > 60) {
       liveSend.current = now;
       send({ t: "live", s: typedStroke(t) });
-    }
+    } else
+      typingLate.current = setTimeout(() => {
+        typingLate.current = null;
+        if (typingRef.current !== t) return;
+        liveSend.current = performance.now();
+        send({ t: "live", s: typedStroke(t) });
+      }, 60);
   };
+  useEffect(() => {
+    typedNow.current = () => {
+      const t = typingRef.current;
+      return !t ? null : t.text.trim() ? typedStroke(t) : (t.editing ?? null);
+    };
+  });
 
   // ---- the selected text's bar: its look changes in place (one undo step each), no keyboard needed
   const restyleSel = (patch: Parameters<typeof restyled>[1]) => {
@@ -5472,19 +5580,8 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         const t = dir === "v" ? tAccountOf(o.ends, ends) : tAccountOf(ends, o.ends);
         // T account size only, so a capital T in a heading stays handwriting.
         if (!t || !other || (t.b[0] - t.a[0]) * z < 150 || (t.b[1] - t.a[1]) * z < 90) continue;
-        // Drawn small (zoomed out), it is opened up to a working size: at least 720 wide and 380 tall
-        // on screen, so each side has room for dates, details and amounts (15 Dec, Hamza). It grows
-        // right and down from where the bar starts, moved back left only if it would run off the screen.
-        const tw = t.b[0] - t.a[0];
-        const th = t.b[1] - t.a[1];
-        const k = Math.min(3, Math.max(1, 720 / (tw * z), 380 / (th * z)));
-        if (k > 1) {
-          let left = t.a[0];
-          const over = left + tw * k - (cam.current.x + (window.innerWidth - 24) / z);
-          if (over > 0) left -= Math.max(0, Math.min(over, left - (cam.current.x + 90 / z)));
-          t.a = [left, t.a[1], 0.5];
-          t.b = [left + tw * k, t.a[1] + th * k, 0.5];
-        }
+        // It stays exactly the size and place it was drawn (22 Dec, Hamza: opened up to a working size,
+        // it spread over the whole page).
         swap([other, s], { id: newId(), kind: "form", form: "t", color: other.color, size: Math.max(other.size, s.size), pts: [t.a, t.b] }, "T account");
         return true;
       }
@@ -6137,16 +6234,28 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     if (loadedPageId.current === pageRef.current.id) void saveBoard(keyFor(pageRef.current.id), snapshot()).then(saved);
     loadedPageId.current = null;
     camByPage.current.set(pageRef.current.id, cam.current);
+    // Its undo steps wait for the next visit (not a picture that never finished uploading: it is gone).
+    const lasting = (list: Action[]) =>
+      list.flatMap((a): Action[] => {
+        const own = (m: BoardImage) => m.url.startsWith("blob:");
+        if (a.type === "clear") return [{ ...a, m: a.m.filter((m) => !own(m)) }];
+        const pics = a.type === "img-add" ? a.m : a.type === "img-del" ? [a.m] : a.type === "img-edit" ? [a.before, a.after] : a.type === "group" ? [...a.ib, ...a.ia] : [];
+        return pics.some(own) ? [] : [a];
+      });
+    pageSteps.current.set(pageRef.current.id, { undo: lasting(undoStack.current), redo: lasting(redoStack.current), noLabels: new Set(dismissedEqAxes.current) });
+    openedAt.current = msNow();
     pageRef.current = p;
     setPage(p);
     rememberPage(p);
     strokes.current = [];
     images.current = [];
+    const steps = pageSteps.current.get(p.id);
     dismissedEqAxes.current.clear();
+    steps?.noLabels.forEach((id) => dismissedEqAxes.current.add(id));
     remoteLive.current = null;
     current.current = null;
-    undoStack.current = [];
-    redoStack.current = [];
+    undoStack.current = steps?.undo ?? [];
+    redoStack.current = steps?.redo ?? [];
     // A fresh start for each page: pictures from earlier pages are let go (as a reload would).
     forgetImages();
     select(null);
@@ -6281,64 +6390,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     setLinkOpen(false);
     flash("Syncing…", 1800);
   };
-  /** Saves the current page's writing and pictures as a crisp PNG image on this device. */
-  const exportPageImage = () => {
-    const ss = strokes.current;
-    const ims = images.current;
-    if (!ss.length && !ims.length) return;
-    let x0 = Infinity;
-    let y0 = Infinity;
-    let x1 = -Infinity;
-    let y1 = -Infinity;
-    for (const s of ss) {
-      const b = strokeBox(s);
-      x0 = Math.min(x0, b.x);
-      y0 = Math.min(y0, b.y);
-      x1 = Math.max(x1, b.x + b.w);
-      y1 = Math.max(y1, b.y + b.h);
-    }
-    for (const m of ims) {
-      x0 = Math.min(x0, m.x);
-      y0 = Math.min(y0, m.y);
-      x1 = Math.max(x1, m.x + m.w);
-      y1 = Math.max(y1, m.y + m.h);
-    }
-    const pad = 64;
-    x0 -= pad;
-    y0 -= pad;
-    x1 += pad;
-    y1 += pad;
-    const bw = Math.max(120, x1 - x0);
-    const bh = Math.max(120, y1 - y0);
-    const scale = Math.min(2, 3200 / Math.max(bw, bh));
-    const c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(bw * scale));
-    c.height = Math.max(1, Math.round(bh * scale));
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.translate(-x0, -y0);
-    ctx.fillStyle = THEMES[look].bg;
-    ctx.fillRect(x0, y0, bw, bh);
-    drawGrid(ctx, { x: x0, y: y0, z: 1 }, bw, bh);
-    drawImages(ctx, ims, () => {});
-    for (const s of ss) drawStroke(ctx, s);
-    const safe = (pageRef.current.title || "board").replace(/[^a-z0-9-_ ]/gi, "").trim().replace(/\s+/g, "-") || "board";
-    try {
-      c.toBlob((blob) => {
-        if (!blob) return flash("Could not save image.");
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${safe}.png`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        flash("Page saved as image.");
-      }, "image/png");
-    } catch {
-      flash("Could not save image (a pasted picture blocked export).");
-    }
-  };
   const onPickTone = (e: React.MouseEvent<HTMLElement>) => setPaper(paperRef.current, e.currentTarget.dataset.v === "dark", true);
   const forgetPage = (id: string) => {
     const list = pagesRef.current.filter((x) => x.id !== id);
@@ -6348,6 +6399,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
     if (indexReady.current) void saveIndex(storeKey, { pages: list, current: pageRef.current.id });
     if (solo.current.delete(id)) saveSolo();
     camByPage.current.delete(id);
+    pageSteps.current.delete(id);
     // A class's page comes straight back, empty: deleting it wipes it clean.
     ensurePagesRef.current();
   };
@@ -7282,18 +7334,6 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
                     disabled={!hasContent}
                     onClick={() => {
                       setPagesOpen(false);
-                      exportPageImage();
-                    }}
-                    className={`${MENU_ROW(lead)} gap-2.5 !text-[13px] !font-medium text-[color:var(--bd-fg)] hover:bg-[var(--bd-hover)] [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-[color:var(--bd-fg-2)]`}
-                  >
-                    {I.exportImg}
-                    Save as image
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!hasContent}
-                    onClick={() => {
-                      setPagesOpen(false);
                       setConfirmClear(true);
                     }}
                     className={`${MENU_ROW(lead)} !text-[13px] !font-medium text-[color:var(--bd-fg-2)] hover:bg-[var(--bd-danger-bg)] hover:text-[color:var(--bd-danger)]`}
@@ -7817,10 +7857,10 @@ export function ViewerBoard({ room, present = false, sharp = false }: { room: st
       const movedS = strokes.current.filter((s) => g.ids.has(s.id)).map((s) => xformStroke(s, g.cur));
       // (Only a group with a picture in it needs a fresh picture list; otherwise the board stays cached.)
       const imgs = g.imgs.size ? images.current.map((m) => (g.imgs.has(m.id) ? xformImage(m, g.cur) : m)) : images.current;
-      paint(ctx, w, h, cam.current, imgs, restS, [...movedS, live.current], again);
+      paint(ctx, w, h, cam.current, imgs, restS, [...movedS, live.current], again, null, true);
       return;
     }
-    paint(ctx, w, h, cam.current, images.current, strokes.current, [live.current], again);
+    paint(ctx, w, h, cam.current, images.current, strokes.current, [live.current], again, null, true);
   });
 
   // The class window: plain paper (no dots, which turn to noise in Meet's video)

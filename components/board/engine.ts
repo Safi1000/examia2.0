@@ -1217,11 +1217,11 @@ export function shapeParts(s: Stroke): { segs: Seg[]; labels: Label[]; font: num
     segs.push([x + w - a * 1.3, oy - a * 0.7, x + w, oy], [x + w, oy, x + w - a * 1.3, oy + a * 0.7]);
     const f = Math.max(8, Math.min(w, h) * 0.06, 14);
     labels.push({ text: "0", x: ox - f * 0.55, y: oy + f * 0.85, w: f, align: "center", small: true });
-    // Price up the side (beside the arrow) and Quantity along the bottom (under its end), small,
-    // as every economics diagram is labelled (15 Dec, Hamza; kept 17 Dec when another tool took them off).
-    // Small and quiet (15 Dec, Hamza: they were too big): they name the axes, the diagram leads.
-    labels.push({ text: "Price", x: ox + a * 1.5, y: y + f * 0.45, w: f * 3, align: "left", small: true });
-    labels.push({ text: "Quantity", x: x + w, y: oy + f * 1.15, w: f * 4, align: "right", small: true });
+    // P and Q, just the letters, outside the axes (22 Dec, Hamza): P to the left of the upright's arrow,
+    // Q under the end of the base, both clear of the arrowheads, sized like Pe and Qe so a class can read them.
+    const clear = a * 0.7 + s.size * 0.5;
+    labels.push({ text: "P", x: ox - clear - f * 0.25, y: y + f * 0.6, w: f, align: "right" });
+    labels.push({ text: "Q", x: x + w, y: oy + Math.max(f * 1.15, clear + f * 0.9), w: f, align: "right" });
     return { segs, labels, font: f };
   }
   const top = y + font * 1.9; // the ruled line under the headings
@@ -1229,16 +1229,20 @@ export function shapeParts(s: Stroke): { segs: Seg[]; labels: Label[]; font: num
     // The bar is the box's top edge; Dr and Cr sit just above its two ends.
     const tf = Math.max(6, Math.min(w * 0.055, 26));
     segs.push([x, y, x + w, y], [x + w / 2, y, x + w / 2, y + h]);
-    labels.push({ text: "Dr", x: x, y: y - tf * 0.45, w: w * 0.2, align: "left" }, { text: "Cr", x: x + w - tf * 1.3, y: y - tf * 0.45, w: w * 0.2, align: "left" });
+    // On a small one the headings still clear the lines.
+    const half = s.size * 0.5;
+    const up = Math.max(tf * 0.45, half + 3);
+    labels.push({ text: "Dr", x: x, y: y - up, w: w * 0.2, align: "left" }, { text: "Cr", x: x + w - tf * 1.3, y: y - up, w: w * 0.2, align: "left" });
     // Date, Details and $ under the bar on both sides: small and faint, with no rules between them
     // (15 Dec, Hamza). Date is the narrow one; Details and $ get the room handwriting needs.
     const sf = tf * 0.62;
     for (const sx of [x, x + w / 2]) {
       const sw = w / 2;
+      const down = y + Math.max(sf * 1.25, half + sf * 0.72 + 3);
       labels.push(
-        { text: "Date", x: sx + sw * 0.03, y: y + sf * 1.25, w: sw * 0.14, align: "left", small: true },
-        { text: "Details", x: sx + sw * 0.2, y: y + sf * 1.25, w: sw * 0.4, align: "left", small: true },
-        { text: "$", x: sx + sw * 0.84, y: y + sf * 1.25, w: sw * 0.2, align: "center", small: true },
+        { text: "Date", x: sx + Math.max(sw * 0.03, half + 2), y: down, w: sw * 0.14, align: "left", small: true },
+        { text: "Details", x: sx + Math.max(sw * 0.2, Math.max(sw * 0.03, half + 2) + sf * 2.8), y: down, w: sw * 0.4, align: "left", small: true },
+        { text: "$", x: sx + sw * 0.84, y: down, w: sw * 0.2, align: "center", small: true },
       );
     }
     return { segs, labels, font: tf };
