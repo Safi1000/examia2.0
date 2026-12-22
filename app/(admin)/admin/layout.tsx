@@ -9,7 +9,7 @@ import { useSessionTimeout } from "@/hooks/useSessionTimeout";
 import { useToast } from "@/components/toast";
 import { AdminFilterProvider, useAdminFilter } from "@/lib/admin-filter";
 import { AdminLogin } from "@/components/admin/AdminLogin";
-import { GROUPS, Sidebar } from "@/components/admin/Sidebar";
+import { Sidebar, staffItems } from "@/components/admin/Sidebar";
 import { CohortDot, Icon } from "@/components/ui";
 import { LogoTight } from "@/components/Brand";
 import { Splash } from "@/components/Splash";
@@ -146,11 +146,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     };
   }, [drawerOpen]);
 
-  // Phone tab bar. Hamza: the four everyday jobs. Staff: their own pages (up to four), spread evenly; More opens the rest and sign out.
+  // Phone tab bar. Hamza: the four everyday jobs. Staff: their daily pages (up to three), spread evenly; More opens the rest and sign out.
   const tabs: Array<{ href: string; label: string; I: (p: { active?: boolean; className?: string }) => React.ReactNode }> = ta
-    ? [{ href: "/admin/todo", label: "To do", Icon: NavIcon.Today }, ...GROUPS.flatMap((g) => g.items)]
-        .filter((i) => taMayOpen(i.href, session))
-        .slice(0, 4)
+    ? staffItems(session)
+        .slice(0, 3)
         .map((i) => ({ href: i.href, label: i.href === "/admin/whiteboard" ? "Board" : i.label, I: i.Icon }))
     : [
         { href: "/admin/today", label: "Today", I: NavIcon.Today },

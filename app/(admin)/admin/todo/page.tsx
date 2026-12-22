@@ -4,16 +4,16 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Submission, Test } from "@/types";
 import { useDatabase } from "@/lib/data/store";
-import { archivedCohortIds, eligibleStudents, isArchivedTest, isAwaitingMarking, testById } from "@/lib/data/selectors";
+import { archivedCohortIds, isArchivedTest, isAwaitingMarking, testById } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
 import { usePausedIds } from "@/lib/paused";
 import { useNow } from "@/hooks/useNow";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button, Card, Modal } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 import { useToast } from "@/components/toast";
 import { cn } from "@/lib/cn";
-import { ENOUGH, PASS, partsOf, pct, type Hand, type PartList, type Stage } from "@/lib/mark-data";
+import { PASS, partsOf, pct, type Hand, type PartList, type Stage } from "@/lib/mark-data";
 import { patchHand, useMarks } from "@/lib/mark-store";
 import { SET, againAt, dayName, fixState, type Fix } from "@/lib/fix-loop";
 import { answerFix, useFixBoard } from "@/lib/fix-board";
@@ -21,6 +21,9 @@ import { AnswerToCheck } from "@/components/admin/AnswerToCheck";
 import { kidOf, testKeys, type Kid } from "@/lib/class-brief";
 import { Face, Faces, KidView, tone } from "@/components/admin/brief/parts";
 import { sameSubject } from "@/lib/performance";
+import { isPending, owedFor, toReply } from "@/lib/homework";
+import { formatWhen } from "@/lib/time";
+import { SetHomework } from "@/components/admin/SetHomework";
 
 const STAGES: Array<{ id: Stage; name: string }> = [
   { id: "fix", name: "Needs a fix" },
@@ -43,6 +46,8 @@ export default function TodoPage() {
   const paused = usePausedIds();
   const [open, setOpen] = useState<Row | null>(null);
   const [map, setMap] = useState(false);
+  const [setting, setSetting] = useState(false);
+  const [everyone, setEveryone] = useState(false);
   const [mark, setMark] = useState("");
   const [saving, setSaving] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
@@ -53,11 +58,11 @@ export default function TodoPage() {
     const ids = new Set(students.map((s) => s.id));
     const tests = db.tests.filter((t) => t.status !== "draft" && !isArchivedTest(db, t, off) && +new Date(t.closesAt) > tick - 120 * DAY).sort((a, b) => b.closesAt.localeCompare(a.closesAt));
     const papers = db.submissions.filter((s) => ids.has(s.studentId) && isAwaitingMarking(db, s, off)).sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? ""));
-    const replies = db.assignmentSubmissions.filter((x) => !x.feedback && ids.has(x.studentId)).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
-    return { students, tests, papers, replies };
+    return { students, tests, papers };
   }, [db, paused, tick]);
   const { parts, hands, ready, failed } = useMarks(testKeys(base.tests), base.students.map((s) => s.id));
 
+  const off = archivedCohortIds(db);
   const { fixes, questions } = useFixBoard();
   const waiting = base.papers.filter((p) => !hands[p.studentId]?.sent[p.id]);
   const held = base.papers.length - waiting.length;
@@ -91,9 +96,21 @@ export default function TodoPage() {
     return { ...EMPTY, id, name: s ? displayName(s.username) || s.username : "Student", photo: s?.photoUrl };
   };
   const facesOf = (ids: string[]) => [...new Set(ids)].map(faceOf);
-  const stack = "surface flex flex-col gap-5 rounded-card p-5 text-left transition-colors hover:border-hairline-strong hover:bg-surface-2";
-  const firstTest = waiting[0] && testById(db, waiting[0].testId);
-  const firstHw = base.replies[0] && db.assignments.find((a) => a.id === base.replies[0].assignmentId);
+  const line = "flex min-h-14 items-center gap-3 rounded-tile px-3 py-2 transition-colors hover:bg-white/[0.035]";
+  // One line for each test and each homework, the longest waiting first.
+  const papersBy = [...new Set(waiting.map((p) => p.testId))].flatMap((id) => {
+    const test = testById(db, id);
+    return test ? [{ test, list: waiting.filter((p) => p.testId === id) }] : [];
+  });
+  const homework = db.assignments
+    .filter((a) => !(a.cohortId && off.has(a.cohortId)) && isPending(db, a, tick))
+    .map((a) => {
+      const handed = db.assignmentSubmissions.filter((x) => x.assignmentId === a.id && base.students.some((s) => s.id === x.studentId)).length, owed = owedFor(db, a, off).filter((s) => !paused.has(s.id)).length;
+      return { a, replies: toReply(db, a.id).length, owed, all: handed + owed };
+    })
+    .sort((x, y) => Number(y.replies > 0) - Number(x.replies > 0) || x.a.dueAt.localeCompare(y.a.dueAt));
+  // Only the students whose next step is the assistant's; the rest are busy with theirs.
+  const needs = rows.filter((k) => nextStep(k, tick)).sort((a, b) => Number(toCheck(b, tick)) - Number(toCheck(a, tick)) || pct(a) - pct(b));
 
   /** Moves a student on, always with the topic it is about. */
   function move(r: Row, stage: Stage, more: { task?: string; retry?: number } = {}) {
@@ -119,32 +136,63 @@ export default function TodoPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
-      <PageHeader title="To do" actions={waiting[0] && <Link href={`/admin/grading/${waiting[0].id}`} className={buttonClasses()}>Check next</Link>} />
+      <PageHeader title="To do" actions={<><Button variant={waiting[0] ? "secondary" : "primary"} onClick={() => setSetting(true)}>Set homework</Button>{waiting[0] && <Link href={`/admin/grading/${waiting[0].id}`} className={buttonClasses()}>Check next paper</Link>}</>} />
       {failed && <p role="status" className="mb-4 text-sm font-semibold text-warning">The question marks can&apos;t be reached right now. The rest works as usual.</p>}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Link href={waiting[0] ? `/admin/grading/${waiting[0].id}` : "/admin/submissions"} className={stack}>
-          <Head title="Check papers" line={waiting.length ? `${waiting.length} to check, first ${firstTest?.title ?? "paper"}` : "All checked"} />
-          <span className="mt-auto flex min-h-7 items-center gap-2 text-sm text-ink-3">{waiting.length > 0 ? <Faces ks={facesOf(waiting.map((p) => p.studentId))} /> : null}{held > 0 && <span>{held} with Hamza</span>}</span>
-        </Link>
-        <Link href={firstHw ? `/admin/assignments?open=${firstHw.id}` : "/admin/assignments"} className={stack}>
-          <Head title="Reply to homework" line={base.replies.length ? `${base.replies.length} to reply to, first ${firstHw?.title ?? "homework"}` : "All replied to"} />
-          <span className="mt-auto flex min-h-7 items-center"><Faces ks={facesOf(base.replies.map((x) => x.studentId))} /></span>
-        </Link>
-        {table && mapped ? (
-          <button type="button" onClick={() => setMap(true)} className={stack}>
-            <Head title="Last test by question" line={`${mapped.title}. Weakest: question ${table.cols[table.low].label}, class average ${table.avg[table.low]}%`} />
-            <span className="mt-auto text-sm tabular-nums text-ink-3">{table.rows.length} of {eligibleStudents(db, mapped).length} marked by question</span>
-          </button>
-        ) : (
-          <div className="surface flex flex-col gap-5 rounded-card p-5"><Head title="Last test by question" line="Shows after two papers of a test are marked question by question." /></div>
-        )}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <section aria-label="Papers to check" className="surface rounded-card p-5">
+          <h2 className="text-lg font-bold text-ink">Papers to check</h2>
+          {!papersBy.length && <p className="mt-1 text-base text-ink-2">All checked.</p>}
+          <ul className="-mx-3 mt-2">
+            {papersBy.map(({ test, list }) => (
+              <li key={test.id}>
+                <Link href={`/admin/grading/${list[0].id}`} className={line}>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-ink">{test.title}</span><span className="block text-sm tabular-nums text-ink-2">{list.length === 1 ? "1 paper" : `${list.length} papers`}{waited(list[0].submittedAt, tick)}</span></span>
+                  <Faces ks={facesOf(list.map((p) => p.studentId))} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {held > 0 && <p className="mt-2 text-sm text-ink-3">{held} with Hamza</p>}
+        </section>
+        <section aria-label="Homework" className="surface rounded-card p-5">
+          <h2 className="text-lg font-bold text-ink">Homework</h2>
+          {!homework.length && <p className="mt-1 text-base text-ink-2">Nothing waiting.</p>}
+          <ul className="-mx-3 mt-2">
+            {homework.map(({ a, replies, owed, all }) => (
+              <li key={a.id}>
+                <Link href={`/admin/assignments?open=${a.id}`} className={line}>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-ink">{a.title}</span><span className="block text-sm tabular-nums text-ink-2">{all - owed} of {all} handed in, {+new Date(a.dueAt) > tick ? "due" : "closed"} {formatWhen(a.dueAt)}</span></span>
+                  {replies > 0 && <span className="shrink-0 text-sm font-semibold tabular-nums text-brand">{replies} to reply</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
-      <h2 className="mb-3 mt-9 text-xl font-bold tracking-[-0.015em] text-ink">Students</h2>
+      <div className="mb-3 mt-9 flex flex-wrap items-center justify-between gap-x-5">
+        <h2 className="text-xl font-bold tracking-[-0.015em] text-ink">Students who need you</h2>
+        <span className="flex gap-5 text-sm font-semibold text-ink-3">
+          {table && <button type="button" onClick={() => setMap(true)} className="min-h-11 hover:text-ink">Last test by question</button>}
+          {rows.length > 0 && <button type="button" aria-expanded={everyone} onClick={() => setEveryone(!everyone)} className="min-h-11 hover:text-ink">{everyone ? "Show fewer" : "Show everyone"}</button>}
+        </span>
+      </div>
       {!ready && !failed ? (
         <p role="status" className="text-sm text-ink-3">Getting the marks…</p>
-      ) : !rows.length ? (
-        <Card className="p-5 text-base text-ink-2">A student shows here once {ENOUGH} marks on one topic are marked question by question and they are under 70%.</Card>
+      ) : !everyone ? (
+        needs.length ? (
+          <ul className="surface rounded-card p-2">
+            {needs.slice(0, 6).map((k) => (
+              <li key={k.key}>
+                <button type="button" onClick={() => setOpen(k)} className="flex min-h-14 w-full items-center gap-3 rounded-tile px-3 py-2 text-left transition-colors hover:bg-white/[0.035]">
+                  <Face k={k} size={28} />
+                  <span className="min-w-0 flex-1"><span className="block text-base font-semibold leading-tight text-ink">{k.name}</span><span className="block truncate text-sm text-ink-3">{k.topic}</span></span>
+                  <span className={cn("shrink-0 text-sm", toCheck(k, tick) ? "font-semibold text-brand" : "text-ink-2")}>{nextStep(k, tick)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-base text-ink-2">Nobody right now.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {STAGES.map((s) => {
@@ -211,6 +259,7 @@ export default function TodoPage() {
         {open && <KidView k={open} />}
       </Modal>
 
+      <SetHomework open={setting} onClose={() => setSetting(false)} />
       <Modal open={map && !!table} onClose={() => setMap(false)} title={mapped?.title ?? ""} size="lg">
         {table && <TestMap table={table} faceOf={faceOf} />}
       </Modal>
@@ -233,10 +282,17 @@ function loopLine(f: Fix, now: number): string {
   if (s === "help") return "Needs help in class";
   return s === "again" ? `${GO[f.goes.length]} is ready` : `${GO[f.goes.length]} on ${dayName(againAt(f))}`;
 }
-const EMPTY: Kid = { id: "", name: "", tests: [], homework: [], classes: [], topics: [], speak: "" };
-function Head({ title, line }: { title: string; line: string }) {
-  return <span><span className="block text-lg font-bold text-ink">{title}</span><span className="mt-1 block text-sm text-ink-2">{line}</span></span>;
+/** What the assistant does next for this student, or nothing when it is the student's turn. */
+function nextStep(k: Row, now: number): string {
+  if (k.loop) return toCheck(k, now) ? "Answer to check" : fixState(k.loop, now) === "help" ? "Needs help in class" : "";
+  return k.stage === "fix" ? "Set a task" : k.stage === "retry" ? "Mark the retry" : "";
 }
+/** ", waiting 3 days", once it has been two. */
+function waited(at: string | null | undefined, now: number): string {
+  const d = at ? Math.floor((now - +new Date(at)) / DAY) : 0;
+  return d >= 2 ? `, waiting ${d} days` : "";
+}
+const EMPTY: Kid = { id: "", name: "", tests: [], homework: [], classes: [], topics: [], speak: "" };
 
 type Table = { cols: Array<{ label: string; of: number }>; rows: Array<{ id: string; marks: Array<number | undefined> }>; avg: number[]; low: number };
 /** A test by question: each paper marked on the sheet, or null with fewer than two. */

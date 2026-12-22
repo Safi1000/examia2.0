@@ -23,7 +23,7 @@ export type StaffArea = (typeof STAFF_AREAS)[number]["key"];
 const KEYS = new Set<string>(STAFF_AREAS.map((a) => a.key));
 
 /** What a new staff member starts with (and anyone made before the switches existed). */
-export const DEFAULT_ACCESS: StaffArea[] = ["marking", "homework", "students", "notes"];
+export const DEFAULT_ACCESS: StaffArea[] = ["marking", "homework"];
 
 /** A clean list from whatever was stored: known parts only, no repeats. Nothing stored means the starting set. */
 export function cleanAccess(v: unknown): StaffArea[] {

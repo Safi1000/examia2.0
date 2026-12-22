@@ -3676,7 +3676,7 @@ class Store {
    * so the form can stay open with everything typed still in it.
    */
   async saveAssignment(id: string | null, input: Omit<Assignment, "id" | "createdAt">): Promise<string> {
-    if (!this.ownerOnly()) throw new Error("Only Hamza can do that.");
+    // Staff with the Homework switch set and edit homework too (the page itself is closed to the rest). Deleting stays Hamza's.
     const row = {
       title: input.title,
       instructions: input.instructions ?? null,

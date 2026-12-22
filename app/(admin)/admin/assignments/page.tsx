@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Assignment } from "@/types";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { useAdminFilter } from "@/lib/admin-filter";
-import { archivedCohortIds, startedMs, studentById } from "@/lib/data/selectors";
+import { archivedCohortIds, studentById } from "@/lib/data/selectors";
 import { isTestAccount } from "@/lib/display-name";
 import { studentHomeworkDue } from "@/lib/portal-messages";
 import { introNeeded, logMessage } from "@/lib/sent-log";
@@ -22,6 +22,8 @@ import { useSelection } from "@/lib/use-selection";
 import { displayName } from "@/lib/display-name";
 import { messageWhen } from "@/lib/reminders";
 import { useNow } from "@/hooks/useNow";
+import { SOON_MS, isPending, owedFor } from "@/lib/homework";
+import { SetHomework } from "@/components/admin/SetHomework";
 import { useAuth } from "@/lib/auth-context";
 import { staffLog, useIsStaff } from "@/lib/staff";
 import { useActivity } from "@/lib/activity-admin";
@@ -38,9 +40,6 @@ type Form = {
   subjectId: string;
 };
 
-// A class later today is too soon for homework set now: the deadline is the lesson after it.
-const SOON_MS = 12 * 3_600_000;
-
 const blank = (cohortId: string): Form => ({
   title: "",
   instructions: "",
@@ -52,25 +51,6 @@ const blank = (cohortId: string): Form => ({
   classId: "",
   subjectId: "",
 });
-
-type Db = ReturnType<typeof useDatabase>;
-
-/** Who a homework was set for (its cohort, and level/subject when set) and hasn't handed in. */
-function owedFor(db: Db, a: Assignment, off = archivedCohortIds(db)) {
-  const handed = new Set(db.assignmentSubmissions.filter((s) => s.assignmentId === a.id).map((r) => r.studentId));
-  return db.students.filter(
-    (s) =>
-      !off.has(s.cohortId) &&
-      // Hamza's own test account never shows as owing homework.
-      !isTestAccount(s) &&
-      a.cohortId === s.cohortId &&
-      // Joined after the deadline: this homework was never theirs to hand in.
-      startedMs(db, s, a.classId, a.subjectId) < +new Date(a.dueAt) &&
-      (!a.classId || s.classIds.includes(a.classId)) &&
-      (!a.subjectId || s.subjectIds.includes(a.subjectId)) &&
-      !handed.has(s.id),
-  );
-}
 
 /** The deadline as the reminder message words it ("tomorrow at 9:00 PM Pakistan time"), never the device's own clock. */
 const dueWords = (iso: string, nowMs: number) => messageWhen(iso, nowMs);
@@ -98,6 +78,9 @@ export default function AdminAssignmentsPage() {
   // Today's "Homework to reply to" opens straight onto that homework's hand-ins.
   const [openId, setOpenId] = useState<string | null>(null);
   const [papersOpen, setPapersOpen] = useState(false);
+  // Staff: a short form for several classes at once, and only the homework that still needs something.
+  const [setting, setSetting] = useState(false);
+  const [finished, setFinished] = useState(false);
   // "Set homework" on a class opens the past paper builder with that level and subject chosen.
   const [papersFor, setPapersFor] = useState<{ classId?: string; subjectId?: string }>({});
   useEffect(() => {
@@ -105,10 +88,11 @@ export default function AdminAssignmentsPage() {
     const id = q.get("open");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (id) setOpenId(id);
-    if (q.get("set") === "papers") {
+    if (q.get("set") === "papers" && !staff) {
       setPapersFor({ classId: q.get("class") ?? undefined, subjectId: q.get("subject") ?? undefined });
       setPapersOpen(true);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // With one cohort switched on there is nothing to choose: it is used, and its picker is hidden.
   const activeCohorts = db.cohorts.filter((c) => c.active);
@@ -403,13 +387,15 @@ export default function AdminAssignmentsPage() {
   const open = openId ? db.assignments.find((a) => a.id === openId) ?? null : null;
   const target = deleteId ? db.assignments.find((a) => a.id === deleteId) ?? null : null;
   const off = archivedCohortIds(db);
+  const pending = assignments.filter((a) => isPending(db, a, nowMs));
+  const shown = staff && !finished ? pending : assignments;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
       <PageHeader
         title="Homework"
-        subtitle={`${assignments.length} posted`}
-        actions={
+        subtitle={staff ? undefined : `${assignments.length} posted`}
+        actions={staff ? <Button onClick={() => setSetting(true)}>Set homework</Button> :
           <>
             <Button variant="secondary" onClick={() => setPapersOpen(true)}><Icon.Layers className="h-4 w-4" /> From past papers</Button>
             <Button onClick={openNew}><Icon.Plus className="h-4 w-4" /> New homework</Button>
@@ -417,7 +403,9 @@ export default function AdminAssignmentsPage() {
         }
       />
 
-      {assignments.length === 0 ? (
+      {staff && shown.length === 0 ? (
+        <Card className="p-6 text-base text-ink-2">Nothing waiting. All homework is replied to.</Card>
+      ) : assignments.length === 0 ? (
         <EmptyState
           icon={<Icon.Doc />}
           title="No homework yet"
@@ -428,7 +416,7 @@ export default function AdminAssignmentsPage() {
         <div role="group" aria-label="Homework" onKeyDown={sel.listKeyDown}>
         <span data-owner className="contents"><SelectAll sel={sel} noun="homework" /></span>
         <Card className="divide-y divide-hairline overflow-hidden p-0">
-          {assignments.map((a) => {
+          {shown.map((a) => {
             const handIns = db.assignmentSubmissions.filter((s) => s.assignmentId === a.id);
             // "3 of 5": the same people as the hand-ins window (who handed in, plus who it was set for and hasn't), without the test account.
             const handedReal = handIns.filter((h) => !isTestAccount(studentById(db, h.studentId)));
@@ -475,6 +463,11 @@ export default function AdminAssignmentsPage() {
         </Card>
         </div>
       )}
+
+      {staff && assignments.length > pending.length && (
+        <button type="button" aria-expanded={finished} onClick={() => setFinished(!finished)} className="mt-3 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-ink-3 hover:text-ink">{finished ? "Hide finished" : "Show finished"}</button>
+      )}
+      <SetHomework open={setting} onClose={() => setSetting(false)} />
 
       <span data-owner className="contents"><BulkBar count={sel.count} onClear={sel.clear} actions={bulkActions} /></span>
 

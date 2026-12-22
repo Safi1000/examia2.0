@@ -10,6 +10,7 @@ import { LogoTight } from "@/components/Brand";
 import { CohortDot, Icon, chipClass } from "@/components/ui";
 import { NavIcon } from "@/components/nav/NavIcons";
 import { cn } from "@/lib/cn";
+import type { Session } from "@/types";
 import { isTa, taHome, taMayOpen } from "@/lib/staff";
 
 /** Recordings: a stack of videos with a play mark (gold when active), drawn like the other menu icons. */
@@ -71,16 +72,23 @@ export const GROUPS: Array<{ title: string; fold?: boolean; items: Array<{ href:
   },
 ];
 
+const STAFF_DAILY = ["/admin/todo", "/admin/submissions", "/admin/assignments"];
+/** What a staff member may open, the daily work first. */
+export function staffItems(session: Session | null) {
+  const all = [{ href: "/admin/todo", label: "To do", Icon: NavIcon.Today }, ...GROUPS.flatMap((g) => g.items)].filter((i) => taMayOpen(i.href, session));
+  return all.sort((a, b) => Number(STAFF_DAILY.includes(b.href)) - Number(STAFF_DAILY.includes(a.href)));
+}
+
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const db = useDatabase();
   const { logout, session } = useAuth();
   const ta = isTa(session);
-  // A staff member's menu: only the pages switched on for them, in one short list.
-  const groups = ta
-    ? [{ title: "Your work", items: [{ href: "/admin/todo", label: "To do", Icon: NavIcon.Today }, ...GROUPS.flatMap((g) => g.items)].filter((i) => taMayOpen(i.href, session)) }]
-    : GROUPS;
+  // A staff member's menu: the daily work, then anything else switched on for them folded under More.
+  const mine = ta ? staffItems(session) : [];
+  const daily = mine.filter((i) => STAFF_DAILY.includes(i.href)), extra = mine.filter((i) => !STAFF_DAILY.includes(i.href));
+  const groups: typeof GROUPS = !ta ? GROUPS : daily.length ? [{ title: "Your work", items: daily }, ...(extra.length ? [{ title: "More", fold: true, items: extra }] : [])] : [{ title: "Your work", items: extra }];
   const { cohortId, setCohortId } = useAdminFilter();
   const cohorts = db.cohorts.filter((c) => c.active);
   const isActive = (item: { href: string; also?: string[] }) => [item.href, ...(item.also ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
