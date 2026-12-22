@@ -1,6 +1,11 @@
 "use client";
 
 import { useIsStaff, staffLog } from "@/lib/staff";
+import { needsHamza } from "@/lib/class-brief";
+import { uploadPdfPages } from "@/lib/cloudinary";
+import { fileKey } from "@/lib/mark-data";
+import { readPaperFile, saveParts, type PaperRead } from "@/lib/mark-store";
+import { marksOf } from "@/lib/paper-parts";
 import { staffAllowed } from "@/lib/staff-areas";
 import { useAuth } from "@/lib/auth-context";
 import { useMemo, useState, useEffect, useRef } from "react";
@@ -125,7 +130,7 @@ export default function AdminTestsPage() {
   const handedIn = (id: string) => submissionsForTest(db, id).filter((x) => x.status !== "in_progress").length;
   // Only fully marked papers go out: unmarked written work would reach students as zeros.
   const waiting = (t: (typeof chosen)[number]) => submissionsForTest(db, t.id).filter((x) => x.status === "submitted");
-  const markedOf = (t: (typeof chosen)[number]) => waiting(t).filter((x) => isFullyGraded(t, x));
+  const markedOf = (t: (typeof chosen)[number]) => waiting(t).filter((x) => isFullyGraded(t, x) && !(staff && needsHamza(db, t, x)));
   const pending = chosen.filter((t) => waiting(t).length > 0);
   const pendingCount = pending.reduce((n, t) => n + markedOf(t).length, 0);
   const unmarkedCount = pending.reduce((n, t) => n + waiting(t).length - markedOf(t).length, 0);
@@ -240,7 +245,7 @@ export default function AdminTestsPage() {
     for (const t of pending) {
       const marked = markedOf(t);
       const unmarked = waiting(t).length - marked.length;
-      if (unmarked) problems.push({ name: `${t.title}: ${plural(unmarked, "paper")}`, why: "not fully marked yet" });
+      if (unmarked) problems.push({ name: `${t.title}: ${plural(unmarked, "paper")}`, why: staff ? "not fully marked, or for Hamza to look at" : "not fully marked yet" });
       if (!marked.length) continue;
       // A test still open refuses every paper: one line for the test, not one per paper.
       if (!store.releaseSubmission(marked[0].id)) {
@@ -415,6 +420,50 @@ export default function AdminTestsPage() {
     router.push(`/admin/tests/${id}`);
   }
 
+  // From one PDF: pages up, questions, marks, topics and time read from it, a draft test opened to check and publish.
+  const pdfRef = useRef<HTMLInputElement>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  async function fromPdf(file: File) {
+    if (creating.current) return;
+    creating.current = true;
+    setPdfBusy(true);
+    try {
+      const nothing: PaperRead = { parts: [], choices: [], problems: [], topics: [] };
+      const [pages, read] = await Promise.all([uploadPdfPages(file), readPaperFile(file, {}).catch(() => nothing)]);
+      const marks = marksOf(read), ok = marks >= 1 && marks <= 100;
+      const subject = db.subjects.find((x) => read.about?.subject && x.name.startsWith(read.about.subject));
+      const now = Date.now();
+      const id = store.addTest({
+        title: file.name.replace(/\.pdf$/i, "").replace(/[_\s]+/g, " ").trim() || "Untitled test",
+        subject: subject?.name ?? "General",
+        subjectId: subject?.id ?? null,
+        // The level printed on the paper, so an AS test never opens for IGCSE students.
+        classId: (read.about?.level && db.classes.find((c) => levelOf(c) === read.about?.level)?.id) || null,
+        durationMinutes: read.about?.minutes ?? 30,
+        // Written on paper: 5 minutes to photograph and hand in.
+        uploadMinutes: 5,
+        cohortId: cohortId ?? null,
+        opensAt: new Date(now).toISOString(),
+        closesAt: new Date(now + 7 * 86_400_000).toISOString(),
+        testCode: `PDF-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        status: "draft",
+      });
+      await store.testSaved(id);
+      if (!store.getSnapshot().tests.some((t) => t.id === id)) throw new Error("The test didn't save. Try again.");
+      store.addQuestion(id, { type: "photo", prompt: "", topic: "General", marks: ok ? marks : 1, attachments: pages } as Parameters<typeof store.addQuestion>[1], { bank: false });
+      const key = pages[0] && fileKey(pages[0]);
+      if (ok && key) await saveParts(key, read).catch(() => toast("The question list didn't save. It is read again when the first paper is marked.", "info"));
+      if (ok && !read.problems.length) toast(`${read.parts.length} question parts, ${marks} marks${read.about?.minutes ? `, ${read.about.minutes} minutes` : ""}. Check it, then publish.`, "success");
+      else toast(ok ? `Check the question list: ${read.problems[0]}` : "I couldn't read the marks in this PDF. Open question 1 and set them before you publish.", "error");
+      router.push(`/admin/tests/${id}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That PDF didn't upload. Try again.", "error");
+    } finally {
+      creating.current = false;
+      setPdfBusy(false);
+    }
+  }
+
   // From past papers: a draft test, questions and answers in, opened to check and publish.
   const [papersOpen, setPapersOpen] = useState(false);
   async function fromPapers(b: PastPaperBuild) {
@@ -458,7 +507,9 @@ export default function AdminTestsPage() {
         actions={
           <>
             <Button variant="secondary" onClick={() => setPapersOpen(true)}><Icon.Layers className="h-4 w-4" /> From past papers</Button>
-            <Button onClick={createTest}><Icon.Plus className="h-4 w-4" /> New test</Button>
+            <Button variant="secondary" onClick={createTest}><Icon.Plus className="h-4 w-4" /> New test</Button>
+            <input ref={pdfRef} type="file" accept="application/pdf" className="sr-only" tabIndex={-1} aria-label="Test PDF" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void fromPdf(f); }} />
+            <Button loading={pdfBusy} onClick={() => pdfRef.current?.click()}>{pdfBusy ? "Reading the PDF" : "Upload a PDF"}</Button>
           </>
         }
       />

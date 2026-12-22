@@ -23,6 +23,7 @@ import { isFullyGraded } from "@/lib/scoring";
 import { formatTimestamp } from "@/lib/time";
 import { shownPercent } from "@/lib/performance";
 import { useIsStaff } from "@/lib/staff";
+import { needsHamza } from "@/lib/class-brief";
 import type { Submission, Test } from "@/types";
 
 /**
@@ -202,12 +203,18 @@ export default function SubmissionsPage() {
    */
   function releaseMany(list: typeof rows): number {
     const refused = new Set<string>();
-    let out = 0;
+    let out = 0, held = 0;
     for (const r of list) {
+      // The assistant's unusual papers go out one by one, after Hamza has looked.
+      if (staff && needsHamza(db, r.test, r.sub)) {
+        held++;
+        continue;
+      }
       if (refused.has(r.test.id)) continue;
       if (store.releaseSubmission(r.sub.id)) out++;
       else refused.add(r.test.id);
     }
+    if (held) toast(`${plural(held, "paper")} far from the usual mark. Open and send to Hamza.`, "info");
     return out;
   }
 

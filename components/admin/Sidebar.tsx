@@ -79,7 +79,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const ta = isTa(session);
   // A staff member's menu: only the pages switched on for them, in one short list.
   const groups = ta
-    ? [{ title: "Your work", items: GROUPS.flatMap((g) => g.items).filter((i) => taMayOpen(i.href, session)) }]
+    ? [{ title: "Your work", items: [{ href: "/admin/todo", label: "To do", Icon: NavIcon.Today }, ...GROUPS.flatMap((g) => g.items)].filter((i) => taMayOpen(i.href, session)) }]
     : GROUPS;
   const { cohortId, setCohortId } = useAdminFilter();
   const cohorts = db.cohorts.filter((c) => c.active);

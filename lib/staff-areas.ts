@@ -5,7 +5,7 @@
  * student activity, Groundwork, cohorts, export and settings.
  */
 export const STAFF_AREAS = [
-  { key: "marking", label: "Mark tests and release results", pages: ["/admin/submissions", "/admin/grading"] },
+  { key: "marking", label: "Mark tests and release results", pages: ["/admin/todo", "/admin/submissions", "/admin/grading"] },
   { key: "homework", label: "Homework", hint: "Set homework, edit it and reply to hand-ins. No deleting.", pages: ["/admin/assignments"] },
   { key: "students", label: "Look up students", hint: "Names, marks and attendance. No phone numbers, no changes.", pages: ["/admin/roster"] },
   { key: "notes", label: "Read notes", hint: "Read only. No uploading, hiding or deleting.", pages: ["/admin/notes"] },

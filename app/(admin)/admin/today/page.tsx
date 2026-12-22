@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Student, Test } from "@/types";
+import type { Student, Submission, Test } from "@/types";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { useAdminFilter } from "@/lib/admin-filter";
 import { useNow } from "@/hooks/useNow";
@@ -16,10 +16,14 @@ import { parentTestClosing, studentTestClosing } from "@/lib/portal-messages";
 import { useStudentProfiles } from "@/lib/student-profiles";
 import { useActivity } from "@/lib/activity-admin";
 import { isInPersonStudent } from "@/lib/in-person";
-import { buildAttention, recordingReport } from "@/lib/attention";
+import { buildAttention, NEEDS_YOU, recordingReport } from "@/lib/attention";
 import { AttentionList, type AttentionAct } from "@/components/admin/AttentionList";
 import { usePushDevices } from "@/lib/push-devices";
 import { AWAY_UNTIL, CONTACT_PARENT, CONTACT_STUDENT, awayUntilMap, messageWhen } from "@/lib/reminders";
+import { ClassBrief } from "@/components/admin/brief/ClassBrief";
+import { Face } from "@/components/admin/brief/parts";
+import { kidOf, recentTests, studentsInSlot, testKeys, usualRange } from "@/lib/class-brief";
+import { patchHand, useMarks } from "@/lib/mark-store";
 import { StartCard } from "@/components/admin/StartCard";
 import { SlippingCard } from "@/components/admin/SlippingCard";
 import { WellBuiltCard } from "@/components/admin/WellBuiltCard";
@@ -72,7 +76,7 @@ export default function TodayPage() {
   // Last time on the portal, for "not on the portal for 7 days".
   const activity = useActivity(addDays(todayPk, -14), db);
   useSchedule(); // re-render when the timetable loads or changes
-  const heroClass = liveSlotsOn(db, todayPk).find((s) => nowMs < s.endMs && s.startMs - nowMs < 3 * 3_600_000);
+  const heroClass = liveSlotsOn(db, todayPk).find((s) => nowMs < s.endMs); // all day, so the class at a glance is there whenever Hamza looks
   // Before the start card shows: when (and which level) the next class is, up to a week ahead.
   const nextClass = heroClass
     ? undefined
@@ -211,7 +215,7 @@ export default function TodayPage() {
 
     const weak = weakTopics(db, cohortId).map((w) => ({ ...w, available: retestQuestions(db, w.subject, w.name).length }));
 
-    return { toMark, toReply, closing, attention, avg30, weak, studentCount: students.length, hasResults };
+    return { toMark, toReply, closing, attention, avg30, weak, studentCount: students.length, hasResults, students };
   }, [db, cohortId, tick, checked, profiles, profilesReady, weekLinks, weekJoins, weekReady, weekAgo, todayPk, activity.data, pausedIds, joinsOk]);
 
   const cohortName = cohortId ? cohortById(db, cohortId)?.name : null;
@@ -227,82 +231,55 @@ export default function TodayPage() {
     router.push(`/admin/tests/${id}`);
   }
 
-  // The same counts as "Start marking" and the list headings below, so no two numbers disagree.
+  const [openTile, setOpenTile] = useState<string | null>(null);
+  // Links from other pages open a list by name ("/admin/today#attention").
+  useEffect(() => {
+    const id = requestAnimationFrame(() => window.location.hash === "#attention" && setOpenTile("attention"));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  // The class at a glance: everyone in the next class, with their marks by question part.
+  const classStudents = useMemo(() => (heroClass ? studentsInSlot(db, heroClass, data.students) : []), [db, data.students, heroClass]);
+  const classTests = useMemo(() => (heroClass ? recentTests(db, heroClass.subject, tick) : []), [db, heroClass, tick]);
+  const { parts, hands, ready: marksReady, failed: marksFailed } = useMarks(testKeys(classTests), data.students.map((s) => s.id));
+  // Homework reasons count every subject; the summary shows this subject's own homework instead.
+  const classKids = heroClass
+    ? classStudents
+        .map((s) => {
+          const row = data.attention.problems.find((r) => r.student.id === s.id);
+          return { score: row?.score ?? 0, kid: kidOf(db, s, { subject: heroClass.subject, subjectId: heroClass.subjectId, classId: s.classIds.includes(heroClass.classId) ? heroClass.classId : undefined, nowMs: tick, hand: hands[s.id], lists: parts, reasons: row?.reasons.filter((r) => !r.kind.startsWith("homework")).map((r) => r.label) }) };
+        })
+        .sort((a, b) => b.score - a.score || Number(!!b.kid.speak) - Number(!!a.kid.speak) || a.kid.name.localeCompare(b.kid.name))
+        .map((x) => x.kid)
+    : [];
+  const forMe = data.students.flatMap((student) => {
+    const h = hands[student.id];
+    const held = Object.keys(h?.sent ?? {}).flatMap((id) => {
+      const sub = db.submissions.find((x) => x.id === id && x.status === "submitted"), test = sub && testById(db, sub.testId);
+      return sub && test ? [{ student, sub, test, ask: "" }] : [];
+    });
+    return [...held, ...(h?.ask ? [{ student, sub: undefined, test: undefined, ask: h.ask.text }] : [])];
+  });
+  const lookLine = (sub: Submission, test: Test) => {
+    const g = gradeSubmission(test, sub), usual = usualRange(db, sub.studentId, test, sub.id);
+    return `${g.awarded} of ${g.total}, ${Math.round(g.percent)}%.${usual ? ` Usual range ${usual[0]}% to ${usual[1]}%.` : ""}`;
+  };
+
   const stats = [
-    {
-      label: "Papers to mark",
-      value: data.toMark.length,
-      href: "#to-mark",
-      note: data.toReply.length ? `Homework to reply: ${data.toReply.length}` : null,
-    },
-    { label: "Closing in 48 hours", value: data.closing.length, href: "#closing", note: null },
-    {
-      label: "Students to check on",
-      value: data.attention.problems.length,
-      href: "#attention",
-      note: data.attention.newcomers.length ? `${data.attention.newcomers.length} new this week` : null,
-    },
-    { label: "Average, last 30 days", value: data.avg30 === null ? "None yet" : `${data.avg30}%`, href: "/admin/analytics", note: null },
+    { label: "Average, last 30 days", value: data.avg30 === null ? "None yet" : `${data.avg30}%`, href: "/admin/analytics", note: null as string | null },
+    { label: "New this week", value: data.attention.newcomers.length, href: "/admin/roster", note: null as string | null },
   ];
 
-  return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
-      <PageHeader
-        title={`${greeting(new Date(nowMs))}, Hamza`}
-        subtitle={`${new Date(nowMs).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Karachi" })}${cohortName ? ` · ${cohortName}` : " · All cohorts"}`}
-        actions={
-          data.toMark[0] ? (
-            // One gold button per view: while a class is about to start, Start class is the gold one.
-            <Link href={`/admin/grading/${data.toMark[0].id}`} className={buttonClasses({ variant: heroClass ? "secondary" : "primary" })}>
-              Mark next ({data.toMark.length})
-            </Link>
-          ) : undefined
-        }
-      />
-
-      {/* Only shows when something needs you: Google, the timer, a missing link or recording. */}
-      <HealthLine />
-
-      {/* The class to start, from 3 hours before until it ends. */}
-      {heroClass && <StartCard slot={heroClass} url={classLinks.find((l) => slotKey(l) === slotKey(heroClass))?.meetUrl ?? null} nowMs={nowMs} />}
-      {nextLabel && (
-        <Link href="/admin/classes" className={cn(panelLink, "mb-4 flex min-h-14 items-center justify-between gap-3 px-5 py-3 text-base text-ink-2")}>
-          {/* A quiet label, then one clean line: the class, the day and the time. */}
-          <span className="min-w-0">
-            <span className="label-quiet block text-ink-3">Next class</span>
-            <span className="mt-0.5 block text-base text-ink-2">
-              {/* Phones: the class on one line, the day and time under it (never "A2" alone on a line). */}
-              <span className="block whitespace-nowrap font-semibold text-ink sm:inline">{nextName}</span>
-              <span aria-hidden className="mx-1.5 hidden text-ink-3 sm:inline">·</span>
-              <span className="block whitespace-nowrap tabular-nums sm:inline">{nextLabel}</span>
-            </span>
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-ink-3">Classes <Icon.ChevronRight className="h-3.5 w-3.5" aria-hidden /></span>
-        </Link>
-      )}
-
-      {/* Notices below the class: side by side on a laptop, so they read as two small things, not two big bars. */}
-      <div className="grid items-start gap-x-4 lg:grid-cols-2 [&>*]:min-w-0">
-      <NotifyCoverage />
-
-      {/* Parents to message: a skipped test, 2+ absences in a row, a result under 70%, monthly reports. Hidden when there's nothing. */}
-      <RemindersPanel joins={weekJoins} joinsOk={joinsOk} />
-
-      </div>
-
-      {/* At a glance */}
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((s) => (
-          <a key={s.label} href={s.href} className={cn(panelLink, statTile)}>
-            <p className={statLabel}>{s.label}</p>
-            <p className={statValue}>{s.value}</p>
-            {s.note && <p className={statNote}>{s.note}</p>}
-          </a>
-        ))}
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:gap-5">
-        {/* To mark */}
+  // Behind the four tiles: the same lists as before, one opened at a time.
+  const checkOn = data.attention.problems.filter((r) => r.score >= NEEDS_YOU);
+  const missingNow = [...new Map(data.closing.flatMap((c) => c.missing).map((s) => [s.id, s])).values()];
+  const faceOf = (s: Student) => ({ id: s.id, name: nameOf(s), photo: s.photoUrl });
+  const tiles: Array<{ id: string; title: string; note: string; faces: Student[]; body: React.ReactNode }> = [
+    {
+      id: "to-mark",
+      title: "Papers and homework",
+      note: data.toMark.length + data.toReply.length ? [data.toMark.length && `${data.toMark.length} to check`, data.toReply.length && `${data.toReply.length} to reply to`].filter(Boolean).join(", ") : "All done",
+      faces: [],
+      body: (
         <Card id="to-mark" className="scroll-mt-24 p-5 sm:p-6">
           <h2 className={panelTitle}>To mark</h2>
           {data.toMark.length === 0 ? (
@@ -360,8 +337,30 @@ export default function TodayPage() {
             </>
           )}
         </Card>
-
-        {/* Closing soon */}
+      ),
+    },
+    {
+      id: "attention",
+      title: "Check on",
+      note: checkOn.length ? `${checkOn.length} ${checkOn.length === 1 ? "student" : "students"}` : "Nobody today",
+      faces: checkOn.map((r) => r.student),
+      body: (
+        <AttentionList
+          data={data.attention}
+          studentCount={data.studentCount}
+          nowMs={nowMs}
+          loadingMore={!profilesReady || weekReady === null || (activity.data === null && !activity.error)}
+          pushOn={pushOn}
+          onAct={onAct}
+        />
+      ),
+    },
+    {
+      id: "closing",
+      title: "Closing in 48 hours",
+      note: data.closing.length ? `${data.closing.length} ${data.closing.length === 1 ? "test" : "tests"}, ${missingNow.length} not handed in` : "No tests",
+      faces: missingNow,
+      body: (
         <Card id="closing" className="scroll-mt-24 p-5 sm:p-6">
           <h2 className={panelTitle}>Closing in the next 48 hours</h2>
           {data.closing.length === 0 ? (
@@ -412,17 +411,95 @@ export default function TodayPage() {
             </ul>
           )}
         </Card>
+      ),
+    },
+    {
+      id: "parents",
+      title: "Parents",
+      note: "Messages to send",
+      faces: [],
+      body: (
+        <>
+          <RemindersPanel joins={weekJoins} joinsOk={joinsOk} />
+        </>
+      ),
+    },
+  ];
 
-        {/* Students who need you today: problems first, then the check-in rotation. */}
-        <AttentionList
-          data={data.attention}
-          studentCount={data.studentCount}
-          nowMs={nowMs}
-          loadingMore={!profilesReady || weekReady === null || (activity.data === null && !activity.error)}
-          pushOn={pushOn}
-          onAct={onAct}
-        />
+  return (
+    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+      <PageHeader
+        title={`${greeting(new Date(nowMs))}, Hamza`}
+        subtitle={`${new Date(nowMs).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Karachi" })}${cohortName ? `, ${cohortName}` : ""}`}
+      />
 
+      {/* Only shows when something needs you: Google, the timer, a missing link or recording. */}
+      <HealthLine />
+
+      {/* Today's next class until it ends, with the class at a glance until it begins. */}
+      {heroClass && (
+        <StartCard slot={heroClass} url={classLinks.find((l) => slotKey(l) === slotKey(heroClass))?.meetUrl ?? null} nowMs={nowMs}>
+          {marksReady || marksFailed ? <ClassBrief kids={classKids} /> : <p role="status" className="w-full text-sm text-ink-3">Getting the class ready…</p>}
+        </StartCard>
+      )}
+      {nextLabel && (
+        <Link href="/admin/classes" className={cn(panelLink, "mb-4 flex min-h-14 items-center justify-between gap-3 px-5 py-3 text-base text-ink-2")}>
+          {/* A quiet label, then one clean line: the class, the day and the time. */}
+          <span className="min-w-0">
+            <span className="label-quiet block text-ink-3">Next class</span>
+            <span className="mt-0.5 block text-base text-ink-2">
+              {/* Phones: the class on one line, the day and time under it (never "A2" alone on a line). */}
+              <span className="block whitespace-nowrap font-semibold text-ink sm:inline">{nextName}</span>
+              <span className="block whitespace-nowrap tabular-nums sm:ml-3 sm:inline">{nextLabel}</span>
+            </span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-ink-3">Classes <Icon.ChevronRight className="h-3.5 w-3.5" aria-hidden /></span>
+        </Link>
+      )}
+
+      {/* Papers the assistant held back, and what only Hamza can decide. */}
+      {forMe.map(({ student, sub, test, ask }) => (
+        <Card key={`${student.id}${sub?.id ?? ""}`} className="mb-3 flex flex-wrap items-center gap-3 p-4 sm:px-6">
+          <Face k={faceOf(student)} />
+          <p className="min-w-0 flex-1 text-base font-semibold text-ink">
+            {sub && test ? `Look at ${nameOf(student)}'s ${test.title} before it goes out` : nameOf(student)}
+            <span className="block text-sm font-normal text-ink-2">{sub && test ? lookLine(sub, test) : ask}</span>
+          </p>
+          {sub ? (
+            <Link href={`/admin/grading/${sub.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>Open paper</Link>
+          ) : (
+            <Button size="sm" variant="secondary" onClick={() => patchHand(student.id, { ask: "" })}>Done</Button>
+          )}
+        </Card>
+      ))}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.filter((t) => t.id === openTile || !["All done", "Nobody today", "No tests"].includes(t.note)).map((t) => (
+          <button key={t.id} type="button" aria-expanded={openTile === t.id} onClick={() => setOpenTile(openTile === t.id ? null : t.id)} className={cn(panelLink, "flex flex-col items-start gap-1 p-4 text-left sm:p-5", openTile === t.id && "bg-surface-2")}>
+            <span className="text-base font-semibold text-ink">{t.title}</span>
+            <span className="text-sm tabular-nums text-ink-2">{t.note}</span>
+            {t.faces.length > 0 && <span className="mt-2 flex items-center gap-1">{t.faces.slice(0, 5).map((s) => <Face key={s.id} k={faceOf(s)} size={24} />)}</span>}
+          </button>
+        ))}
+      </div>
+      {openTile && openTile !== "rest" && <div className="mt-4 space-y-4">{tiles.find((t) => t.id === openTile)?.body}</div>}
+
+      <button type="button" aria-expanded={openTile === "rest"} onClick={() => setOpenTile(openTile === "rest" ? null : "rest")} className="mt-3 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-ink-3 hover:text-ink">
+        {openTile === "rest" ? "Show less" : "Show everything else"}
+      </button>
+      {openTile === "rest" && (
+        <div className="space-y-4">
+          <NotifyCoverage />
+      {/* At a glance */}
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map((s) => (
+          <a key={s.label} href={s.href} className={cn(panelLink, statTile)}>
+            <p className={statLabel}>{s.label}</p>
+            <p className={statValue}>{s.value}</p>
+            {s.note && <p className={statNote}>{s.note}</p>}
+          </a>
+        ))}
+      </div>
         {/* Weak topics → retest */}
         <Card className="p-5 sm:p-6 lg:col-span-2">
           <h2 className={panelTitle}>Weakest topics</h2>
@@ -454,9 +531,10 @@ export default function TodayPage() {
             </ul>
           )}
         </Card>
-      </div>
-      <WellBuiltCard db={db} profiles={profiles} nowMs={nowMs} cohortId={cohortId} />
-      <SlippingCard db={db} profiles={profiles} nowMs={nowMs} cohortId={cohortId} />
+          <WellBuiltCard db={db} profiles={profiles} nowMs={nowMs} cohortId={cohortId} />
+          <SlippingCard db={db} profiles={profiles} nowMs={nowMs} cohortId={cohortId} />
+        </div>
+      )}
     </div>
   );
 }

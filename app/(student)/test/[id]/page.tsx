@@ -309,6 +309,9 @@ export default function TestRunnerPage() {
  * have, and that the clock only starts on Begin.
  */
 function ReadyScreen({ test, nowMs, busy, onBegin }: { test: Test; nowMs: number; busy: boolean; onBegin: () => void }) {
+  const photos = test.questions.some((q) => q.type === "photo");
+  const uploadMins = photos ? test.uploadMinutes : 0;
+  const [agreed, setAgreed] = useState(false);
   const minsToClose = Math.max(0, Math.floor((new Date(test.closesAt).getTime() - nowMs) / 60_000));
   const minutes = Math.min(test.durationMinutes, minsToClose);
   const short = minsToClose < test.durationMinutes;
@@ -348,10 +351,12 @@ function ReadyScreen({ test, nowMs, busy, onBegin }: { test: Test; nowMs: number
             <span>The clock starts when you tap Begin, not before.</span>
           )}
         </li>
-        <li className="flex gap-3">
-          <Icon.Check className="mt-1 h-4 w-4 shrink-0 text-ink-3" />
-          <span>Your typed answers and choices are saved as you go. If the internet drops or your phone switches off, open the test again and they come back.</span>
-        </li>
+        {test.questions.some((q) => q.type !== "photo") && (
+          <li className="flex gap-3">
+            <Icon.Check className="mt-1 h-4 w-4 shrink-0 text-ink-3" />
+            <span>Your typed answers and choices are saved as you go. If the internet drops or your phone switches off, open the test again and they come back.</span>
+          </li>
+        )}
         {test.questions.some((q) => q.type === "photo") && (
           <li className="flex gap-3">
             <Icon.Camera className="mt-1 h-4 w-4 shrink-0 text-ink-3" />
@@ -360,7 +365,21 @@ function ReadyScreen({ test, nowMs, busy, onBegin }: { test: Test; nowMs: number
         )}
       </ul>
 
-      <Button size="lg" fullWidth loading={busy} disabled={minutes <= 0} onClick={onBegin} className="mt-8">
+      {photos && minutes > 0 && (
+        <div className="mt-7 rounded-card border border-error/50 bg-error-soft p-5">
+          <p className="text-balance text-lg font-bold text-error">{uploadMins ? `You get ${uploadMins} ${uploadMins === 1 ? "minute" : "minutes"} to upload. That's all.` : "Upload before the timer hits zero."}</p>
+          <p className="mt-1.5 text-base text-ink">
+            {uploadMins ? "The upload timer starts by itself the second writing ends. It never pauses. " : "There is no extra time for photos. "}
+            At zero your paper goes in as it is. A page that isn&apos;t uploaded can&apos;t be marked.
+          </p>
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-base font-semibold text-ink">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="h-6 w-6 shrink-0 accent-[var(--color-error)]" />
+            I understand
+          </label>
+        </div>
+      )}
+
+      <Button size="lg" fullWidth loading={busy} disabled={minutes <= 0 || (photos && !agreed)} onClick={onBegin} className="mt-8">
         Begin test
       </Button>
       <Link href="/dashboard" className="mt-4 flex min-h-11 items-center justify-center text-sm font-semibold text-ink-3 hover:text-ink">
@@ -862,11 +881,14 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
   useEffect(() => {
     // Only while they're actually sitting it (not on a "test closed" or "unavailable" screen).
     if (state !== prevState.current && test && visible && armed) {
-      if (state === "warning") toast(uploading ? "5 minutes left to upload." : "5 minutes left. Wrap it up.", "info");
-      if (state === "critical") toast("Last 60 seconds.", "error");
+      if (state === "warning" && !(uploading && test.uploadMinutes <= 5)) toast(uploading ? "5 minutes left to upload." : uploadEndMs != null ? "5 minutes left to write. Your upload timer starts right after." : hasPhotoQuestion ? "5 minutes left. Upload your pages now." : "5 minutes left. Wrap it up.", uploading || hasPhotoQuestion ? "error" : "info");
+      if (state === "critical") {
+        toast(uploading ? "60 seconds. Hand in now." : "Last 60 seconds.", "error");
+        if (uploading) try { navigator.vibrate?.([300, 120, 300, 120, 300]); } catch {}
+      }
       prevState.current = state;
     }
-  }, [state, toast, uploading, test, visible, armed]);
+  }, [state, toast, uploading, uploadEndMs, hasPhotoQuestion, test, visible, armed]);
 
   // Already submitted, or not open → bounce out.
   useEffect(() => {
@@ -959,7 +981,9 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
   const answer = answers[at];
   const answeredCount = answers.filter(isAnswered).length;
   const isLast = at === test.questions.length - 1;
-  const uploadMins = Math.max(1, Math.ceil(((uploadEndMs ?? nowMs) - nowMs) / 60_000));
+  const photoAnswers = test.questions.map((qq, i) => ({ n: i + 1, type: qq.type, pages: answers[i]?.photoUrls?.length ?? (answers[i]?.photoDataUrl ? 1 : 0) })).filter((x) => x.type === "photo");
+  const pagesIn = photoAnswers.reduce((n, x) => n + x.pages, 0);
+  const emptyPhotos = photoAnswers.filter((x) => !x.pages).map((x) => x.n);
 
   // By question, never by position: the paper can change under a sitting.
   function change(question: Question, next: AnswerChange) {
@@ -1043,12 +1067,11 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
       )}
 
       {pensDown && (
-        <div role="alertdialog" aria-modal="true" aria-labelledby="pens-down" className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-paper px-6 text-center">
-          <p className="label-quiet text-ink-2">Time&apos;s up</p>
-          <h2 id="pens-down" className="mt-3 text-title-lg font-bold tracking-[-0.025em] text-ink">Pens down.</h2>
-          <p className="mt-3 max-w-xs text-base text-ink-2">
-            You have {uploadMins} {uploadMins === 1 ? "minute" : "minutes"} to photograph and upload your pages.
-          </p>
+        <div role="alertdialog" aria-modal="true" aria-labelledby="pens-down" className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#A80F0F] px-6 text-center text-white">
+          <h2 id="pens-down" className="text-title-lg font-extrabold tracking-[-0.025em] text-white">Pens down. Upload now.</h2>
+          <p role="timer" aria-label="Time left to upload" className="mt-6 text-[clamp(5rem,28vw,9rem)] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{formatCountdown(remaining)}</p>
+          <p className="mt-6 max-w-xs text-lg font-semibold">This timer has started and it won&apos;t stop.</p>
+          <p className="mt-2 max-w-xs text-base">At zero your paper goes in as it is. A page that isn&apos;t uploaded can&apos;t be marked.</p>
           <Button ref={pensRef} size="lg" className="mt-8 min-w-60" onClick={() => { setPensDown(false); globalThis.scrollTo({ top: 0 }); }}>
             <Icon.Camera className="h-5 w-5" /> Take photos now
           </Button>
@@ -1058,13 +1081,7 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
       <div className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
         {uploading ? (
           <div className="animate-fade-up space-y-6">
-            <div className="rounded-card border border-warning/35 bg-warning-soft p-5">
-              <p className="font-bold text-ink">Writing time is over.</p>
-              <p className="mt-1 text-sm leading-relaxed text-ink-2">
-                Photograph your pages now and upload them before this timer runs out. Whatever is
-                uploaded by then is what gets marked.
-              </p>
-            </div>
+            <UploadDeadline remaining={remaining} pages={pagesIn} busy={photosBusy > 0} missing={emptyPhotos} />
             {test.questions.map((qq, i) =>
               qq.type === "photo" ? (
                 <QuestionView
@@ -1091,8 +1108,8 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
       <footer className="sticky bottom-0 z-30 border-t border-hairline bg-paper pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-5 py-3">
           {uploading ? (
-            <Button className="w-full" disabled={photosBusy > 0} onClick={() => setConfirmOpen(true)}>
-              {photosBusy > 0 ? "Waiting for your photos…" : <>Hand in <Icon.Check className="h-4 w-4" /></>}
+            <Button className="w-full" variant={pagesIn ? "primary" : "secondary"} disabled={photosBusy > 0} onClick={() => setConfirmOpen(true)}>
+              {photosBusy > 0 ? "Uploading. Don't close this" : "Hand in now"}
             </Button>
           ) : (
           <>
@@ -1136,6 +1153,11 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
           <span className="font-semibold text-ink">{answeredCount}/{test.questions.length}</span> answered.
           {answeredCount < test.questions.length && " Blanks stay blank."}
         </p>
+        {photoAnswers.length > 0 && (
+          <p className={cn("mt-2 text-base font-semibold", emptyPhotos.length ? "text-error" : "text-ink")}>
+            {emptyPhotos.length ? `No photo uploaded for question ${emptyPhotos.join(", ")}. It can't be marked.` : `${pagesIn} ${pagesIn === 1 ? "page" : "pages"} uploaded. Is every page there?`}
+          </p>
+        )}
       </Modal>
 
       {/* The phone's Back button mid-test: ask, with Stay as the main choice. */}
@@ -1192,6 +1214,21 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Upload time: the clock as big as it gets, what is in so far, and what is still to do. */
+function UploadDeadline({ remaining, pages, busy, missing }: { remaining: number; pages: number; busy: boolean; missing: number[] }) {
+  const last = remaining <= 60;
+  return (
+    <div className={cn("rounded-card p-5 text-center", last ? "bg-[#A80F0F] text-white" : "border border-error/50 bg-error-soft text-ink")}>
+      <p className={cn("text-lg font-bold", !last && "text-error")}>{last ? "Last minute. Hand in now." : "Upload and hand in before zero"}</p>
+      <p aria-hidden className="mt-1 text-[clamp(3.5rem,20vw,5.5rem)] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{formatCountdown(remaining)}</p>
+      <p role="status" className="mt-3 text-base font-semibold">
+        {busy ? "Your photos are uploading. Keep this screen open." : pages === 0 ? "Nothing uploaded yet." : missing.length ? `Still nothing for question ${missing.join(", ")}.` : `${pages} ${pages === 1 ? "page" : "pages"} uploaded, but not handed in yet.`}
+      </p>
+      <p className="mt-1 text-base">A page that isn&apos;t uploaded at zero can&apos;t be marked.</p>
     </div>
   );
 }

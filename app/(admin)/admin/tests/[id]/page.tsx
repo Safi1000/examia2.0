@@ -9,6 +9,7 @@ import { isAwaitingMarking, liveStatus, submissionsForTest, testById } from "@/l
 import { buttonClasses } from "@/components/ui/Button";
 import { useToast } from "@/components/toast";
 import { PageHeader } from "@/components/admin/PageHeader";
+import { markHint } from "@/lib/class-brief";
 import { QuestionModal, type QuestionDraft } from "@/components/admin/QuestionModal";
 import { ImportBankModal } from "@/components/admin/ImportBankModal";
 import { ImportDocModal } from "@/components/admin/ImportDocModal";
@@ -739,6 +740,7 @@ export default function TestEditorPage() {
         key={`${qModalOpen}-${editingQ?.id ?? "new"}`}
         open={qModalOpen}
         onClose={() => setQModalOpen(false)}
+        hint={markHint(db, test)}
         initial={editingQ ? ({ ...editingQ } as QuestionDraft) : null}
         onSave={(draft) => {
           if (editingQ) store.updateQuestion(id, editingQ.id, stripDraft(draft));

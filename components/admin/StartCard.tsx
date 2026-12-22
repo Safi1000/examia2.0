@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { levelName, clock, span, type DaySlot } from "@/lib/timetable";
 
 /** "Start class": the one thing Hamza needs as a class comes up. */
-export function StartCard({ slot, url, nowMs }: { slot: DaySlot; url: string | null; nowMs: number }) {
+export function StartCard({ slot, url, nowMs, children }: { slot: DaySlot; url: string | null; nowMs: number; /** The class at a glance; gone once the class starts, so students never see it on a shared screen. */ children?: React.ReactNode }) {
   const live = nowMs >= slot.startMs;
   const mins = Math.max(1, Math.round((slot.startMs - nowMs) / 60_000));
   // The one gold-tinted card in the console: the class that is about to start.
@@ -18,13 +18,13 @@ export function StartCard({ slot, url, nowMs }: { slot: DaySlot; url: string | n
           {live ? "Live now" : mins < 60 ? `Starts in ${mins} min` : `Next at ${clock(slot.start)}`}
         </p>
         <h2 className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-ink">
-          {slot.subject} <span className="text-base font-semibold text-ink-2">· {levelName(slot)}</span>
+          {slot.subject} <span className="text-base font-semibold text-ink-2">{levelName(slot)}</span>
         </h2>
         <p className="mt-0.5 text-sm tabular-nums text-ink-2">
           {span(slot.start, slot.end)}
         </p>
       </div>
-      {url ? (
+      {url && slot.startMs - nowMs > 3 * 3_600_000 ? null : url ? (
         <div className="flex flex-col items-end gap-1.5">
           <a
             href={url}
@@ -48,6 +48,7 @@ export function StartCard({ slot, url, nowMs }: { slot: DaySlot; url: string | n
           </Link>
         </div>
       )}
+      {!live && children}
     </section>
   );
 }

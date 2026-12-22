@@ -17,6 +17,7 @@ import { PortalSkeleton } from "@/components/PortalSkeleton";
 import Link from "next/link";
 import { NavIcon } from "@/components/nav/NavIcons";
 import { cn } from "@/lib/cn";
+import { isMarking, useMarkingMenu } from "@/lib/marking-menu";
 import { NotificationBell } from "@/components/NotificationBell";
 import { CommandPalette } from "@/components/admin/CommandPalette";
 import { SaveStatus } from "@/components/admin/SaveStatus";
@@ -44,6 +45,7 @@ const TITLES: Record<string, string> = {
   "/admin/papers": "Past papers",
   "/admin/announcements": "Announcements",
   "/admin/roster": "Roster",
+  "/admin/todo": "To do",
   "/admin/leads": "Waitlist",
   "/admin/cohorts": "Cohorts",
   "/admin/attendance": "Attendance",
@@ -65,6 +67,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isAdmin = session?.role === "admin";
   const pathname = usePathname();
   const ta = isTa(session);
+  // Marking a paper takes the whole screen (lib/marking-menu.ts).
+  const marking = isMarking(pathname), menuBack = useMarkingMenu();
   useEffect(() => {
     if (!ta || taMayOpen(pathname, session)) return;
     // Landing on the console's front door is normal; any other page that is off gets a word of why.
@@ -95,6 +99,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // Only while the console itself is showing: signed out with the menu open,
   // the sign-in screen behind must still scroll.
   const drawerOpen = mobileOpen && isAdmin && ready;
+
+  // The marking screen has no top bar of its own menu button: it asks for the phone menu here.
+  useEffect(() => {
+    const show = () => setMobileOpen(true);
+    window.addEventListener("ht-menu", show);
+    return () => window.removeEventListener("ht-menu", show);
+  }, []);
 
   // Phone menu: focus moves into it and stays there, Esc closes it, the page
   // behind doesn't scroll, and focus goes back to the button that opened it.
@@ -137,7 +148,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   // Phone tab bar. Hamza: the four everyday jobs. Staff: their own pages (up to four), spread evenly; More opens the rest and sign out.
   const tabs: Array<{ href: string; label: string; I: (p: { active?: boolean; className?: string }) => React.ReactNode }> = ta
-    ? GROUPS.flatMap((g) => g.items)
+    ? [{ href: "/admin/todo", label: "To do", Icon: NavIcon.Today }, ...GROUPS.flatMap((g) => g.items)]
         .filter((i) => taMayOpen(i.href, session))
         .slice(0, 4)
         .map((i) => ({ href: i.href, label: i.href === "/admin/whiteboard" ? "Board" : i.label, I: i.Icon }))
@@ -171,7 +182,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <PortalAmbient />
         <PortalManifest on />
         {/* Persistent sidebar — tablet narrower, desktop full */}
-        <aside className="hidden w-56 shrink-0 border-r border-hairline md:block xl:w-64">
+        <aside className={cn("hidden w-56 shrink-0 border-r border-hairline xl:w-64", (!marking || menuBack) && "md:block")}>
           <div className="sticky top-0 h-dvh">
             <Sidebar />
           </div>
@@ -201,7 +212,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-hairline bg-paper/95 px-4">
+          <header className={cn(marking ? "hidden" : "flex", "sticky top-0 z-30 h-16 items-center justify-between gap-3 border-b border-hairline bg-paper/95 px-4")}>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -223,11 +234,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
           </header>
 
-          <main id="admin-main" tabIndex={-1} className="flex-1 pb-28 outline-none md:pb-0"><ScheduleGate fresh>{children}</ScheduleGate></main>
+          <main id="admin-main" tabIndex={-1} className={cn("flex-1 outline-none", !marking && "pb-28 md:pb-0")}><ScheduleGate fresh>{children}</ScheduleGate></main>
         </div>
 
         {/* Phones: the four everyday jobs at the thumb; everything else under More. */}
-        {!/^\/admin\/whiteboard/.test(pathname) && (
+        {!marking && !/^\/admin\/whiteboard/.test(pathname) && (
           <nav aria-label="Quick" className="fixed inset-x-3 bottom-3 z-40 md:hidden" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
             <ul className="surface grid rounded-card p-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
               {tabs.map(({ href, label, I }) => {

@@ -8,6 +8,10 @@ import { cn } from "@/lib/cn";
 import { uploadAsImages } from "@/lib/cloudinary";
 import { useToast } from "@/components/toast";
 import { idsInText, sourceLabel, withoutSources } from "@/lib/paper-builder";
+import { PartsEditor } from "@/components/admin/PartsEditor";
+import { fileKey, type Part } from "@/lib/mark-data";
+import { readPaperFile, saveParts, useMarks } from "@/lib/mark-store";
+import { marksOf, type PaperChoice } from "@/lib/paper-parts";
 
 /**
  * Question payload minus the test-only `order` / `id`; `subject` for bank items.
@@ -38,6 +42,7 @@ export function QuestionModal({
   onAddNext,
   position,
   onGo,
+  hint,
 }: {
   open: boolean;
   onClose: () => void;
@@ -46,6 +51,8 @@ export function QuestionModal({
   withSubject?: boolean;
   /** Adding: save this one and stay open for the next (type, topic and marks kept). */
   onAddNext?: (draft: QuestionDraft) => void;
+  /** The test's level and subject, to name the topics of an attached paper. */
+  hint?: { level?: string | null; subject?: string | null };
   /** Editing: where this question sits in the test (1-based), for Previous / Next. */
   position?: { index: number; total: number };
   /** Editing: go to the previous (-1) or next (1) question. `draft` is set when this one changed and must be saved first. */
@@ -85,10 +92,42 @@ export function QuestionModal({
   const { toast } = useToast();
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // The questions inside an attached PDF, with their marks and topics: read by
+  // itself, so the paper can be marked question by question (lib/mark-data.ts).
+  const [paper, setPaper] = useState<{ parts: Part[]; choices: PaperChoice[]; problems: string[]; topics: string[]; changed: boolean } | null>(null);
+  const [reading, setReading] = useState(false);
+  const savedKeys = (initial?.attachments ?? []).map(fileKey).filter((k): k is string => !!k).filter((k, i, all) => all.indexOf(k) === i);
+  const { parts: savedLists } = useMarks(savedKeys, []);
+  const savedList = savedKeys.map((k) => savedLists[k]).find((l) => l?.parts.length) ?? null;
+  const shownPaper = paper ?? (savedList ? { ...savedList, problems: [], topics: [], changed: false } : null);
+
+  async function readPaper(f: File) {
+    setReading(true);
+    try {
+      const found = await readPaperFile(f, hint ?? {});
+      setPaper({ ...found, changed: true });
+      const sum = marksOf(found);
+      if (sum > 0 && sum <= 100) setMarks(sum);
+    } catch {
+      setPaper({ parts: [], choices: [], problems: ["I couldn't read this file."], topics: [], changed: false });
+    } finally {
+      setReading(false);
+    }
+  }
+  /** Saved under the file itself, so the list follows the paper wherever it is used. */
+  function savePaper() {
+    const key = attachments.map(fileKey).find(Boolean);
+    if (!paper?.changed || !paper.parts.length || !key || type !== "photo") return;
+    saveParts(key, paper).catch((err) => toast(err instanceof Error ? err.message : "The question list didn't save.", "error"));
+  }
+
   async function addFiles(files: File[]) {
     const accepted = files.filter((f) => f.type.startsWith("image/") || f.type === "application/pdf");
     if (!accepted.length) return;
     setUploading(true);
+    // A second file added to a paper already read (an insert, say) leaves its list alone.
+    const pdf = accepted.find((f) => f.type === "application/pdf");
+    if (pdf && !shownPaper?.parts.length) void readPaper(pdf);
     try {
       const pages = (await Promise.all(accepted.map((f) => uploadAsImages(f)))).flat();
       setAttachments((prev) => [...prev, ...pages]);
@@ -117,6 +156,7 @@ export function QuestionModal({
       else if (filled !== lastFilled + 1) e.options = "One option is empty. Fill it in, or move the ones below it up.";
       else if (correctIndex < 0 || correctIndex > lastFilled) e.options = "Tap the circle next to the right answer.";
     }
+    if (reading) e.upload = "Still reading the paper. Save in a moment.";
     if (uploading) e.upload = "The paper is still uploading. Save once it has finished.";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -138,13 +178,16 @@ export function QuestionModal({
   }
   function handleSave() {
     if (!validate()) return;
+    savePaper();
     onSave(build());
   }
   // Save and clear for the next question: same type, topic and marks, cursor back in the question.
   const formRef = useRef<HTMLDivElement>(null);
   function handleNext() {
     if (!onAddNext || !validate()) return;
+    savePaper();
     onAddNext(build());
+    setPaper(null);
     setPrompt("");
     setOptions(["", "", "", ""]);
     setCorrectIndex(-1);
@@ -168,15 +211,16 @@ export function QuestionModal({
     const target = position.index + dir;
     if (target < 1 || target > position.total) return;
     const draft = build();
-    if (snap(draft) === snap(initial)) return onGo!(dir, null);
+    if (snap(draft) === snap(initial) && !paper?.changed) return onGo!(dir, null);
     if (!validate()) return;
+    savePaper();
     onGo!(dir, draft);
   }
 
   // Closing by a stray tap outside the box (or Esc) must not throw away a change: the right answer,
   // marks, topic and type count too, not only the words.
   const dirty = initial
-    ? snap(build()) !== snap(initial)
+    ? snap(build()) !== snap(initial) || !!paper?.changed
     : !!prompt.trim() || attachments.length > 0 || options.some((o) => o.trim());
   const [closeAsk, setCloseAsk] = useState(false);
   function requestClose() {
@@ -327,6 +371,21 @@ export function QuestionModal({
           </Button>
           {errors.upload && <p className="mt-1.5 text-sm font-medium text-error">{errors.upload}</p>}
         </div>
+
+        {type === "photo" && attachments.length + Number(uploading) > 0 && (
+          <PartsEditor
+            reading={reading}
+            value={shownPaper}
+            marks={marks}
+            hint={hint}
+            onChange={(next) => {
+              setPaper({ problems: [], topics: [], ...shownPaper, ...next, changed: true });
+              const sum = marksOf(next);
+              if (sum > 0 && sum <= 100) setMarks(sum);
+            }}
+            onFile={(f) => void readPaper(f)}
+          />
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <Input

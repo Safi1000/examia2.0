@@ -264,6 +264,8 @@ export function AnnotatorModal({
   onClose,
   readOnly = false,
   onReorder,
+  inline = false,
+  onSeen,
 }: {
   urls: string[];
   /** Index of the page the grader clicked; it is scrolled into view on open. */
@@ -272,7 +274,11 @@ export function AnnotatorModal({
   onChange: (url: string, shapes: Annotation[]) => void;
   /** Sum of the marks stamped in the margins whenever it changes, with the sum before and how many stamps are left. */
   onMarksTotal?: (total: number, before: number, stamps: number) => void;
-  onClose: () => void;
+  onClose?: () => void;
+  /** Sits inside the page (the marking screen) instead of covering it: the pen is ready at once, nothing to open. */
+  inline?: boolean;
+  /** Pages (from 0) that have been on screen so far, as they are reached. */
+  onSeen?: (pages: number[]) => void;
   /** A released result: the pages and markings can be looked at, not changed. */
   readOnly?: boolean;
   /** Put the pages in a new order (markings stay with their page). */
@@ -300,6 +306,38 @@ export function AnnotatorModal({
     } catch {}
   }, [tool, color, size, markValue]);
   const [page, setPage] = useState(startAt);
+  // Beside the question paper: how wide a page is drawn, and whether a finger writes (only offered until a pen is used).
+  const [zoom, setZoom] = useState(1);
+  const [finger, setFinger] = useState(false);
+  // The S Pen's side button pressed in the air switches to the rubber and back, as on the whiteboard
+  // (Android keeps strokes that start with the button held to itself; where they do arrive, holding rubs out).
+  const air = useRef<{ held: boolean; at: number; contactAt: number; before: Tool | null; holdWorks: boolean }>({ held: false, at: 0, contactAt: 0, before: null, holdWorks: false });
+  function onAir(held: boolean): boolean {
+    const a = air.current, now = performance.now();
+    if (held && !a.held && !a.holdWorks && now - a.contactAt > 60 && now - a.at > 90) {
+      a.at = now;
+      a.held = held;
+      if (tool === "erase") {
+        setTool(a.before ?? "pen");
+        a.before = null;
+      } else {
+        a.before = tool;
+        setTool("erase");
+      }
+      return true;
+    }
+    a.held = held;
+    return false;
+  }
+  /** The pen touched the page, with its button held or not. */
+  function onContact(rubbing: boolean) {
+    const a = air.current;
+    a.contactAt = performance.now();
+    if (!rubbing) return;
+    a.holdWorks = true;
+    if (a.before && tool === "erase" && performance.now() - a.at < 4000) setTool(a.before);
+    a.before = null;
+  }
   const scrollRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   // Shared by every page: once the S Pen has touched any page, a palm on the
@@ -324,19 +362,21 @@ export function AnnotatorModal({
   // Esc + scroll lock. onClose is read through a ref so a new inline handler
   // from the parent can't re-run this effect mid-drag.
   const onCloseRef = useRef(onClose);
+  const onSeenRef = useRef(onSeen);
   // Ctrl or Cmd + Z reads the newest undo through this (the key listener is set once).
   const undoRef = useRef<() => void>(() => {});
   // Undo held down clears the page on screen (see the Undo button).
   const undoHold = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean }>({ timer: null, fired: false });
   useEffect(() => {
     onCloseRef.current = onClose;
-  }, [onClose]);
+    onSeenRef.current = onSeen;
+  }, [onClose, onSeen]);
   useEffect(() => {
     // Focus moves into the editor and back to what opened it on close.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialogRef.current?.focus({ preventScroll: true });
+    if (!inline) dialogRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "Escape") onCloseRef.current?.();
       // Ctrl or Cmd + Z: undo the last change (a box being typed in keeps its own undo).
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
         e.preventDefault();
@@ -344,6 +384,7 @@ export function AnnotatorModal({
       }
     };
     document.addEventListener("keydown", onKey);
+    if (inline) return () => document.removeEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -351,7 +392,20 @@ export function AnnotatorModal({
       document.body.style.overflow = prev;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, []);
+  }, [inline]);
+
+  /** Pages whose top has come into view count as seen. */
+  const reportSeen = () => {
+    const el = scrollRef.current;
+    if (!el || !onSeenRef.current) return;
+    const edge = el.getBoundingClientRect().top + el.clientHeight * 0.7;
+    const end = el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+    const seen: number[] = [];
+    el.querySelectorAll<HTMLElement>("[data-page]").forEach((w, i) => {
+      if (w.querySelector("svg[data-ink]") && (end || w.getBoundingClientRect().top <= edge)) seen.push(i);
+    });
+    if (seen.length) onSeenRef.current(seen);
+  };
 
   // The page counter, the arrows, Undo and Clear follow the page on screen, not
   // only the last page touched: scrolling to page 3 and pressing Clear clears page 3.
@@ -372,6 +426,7 @@ export function AnnotatorModal({
         // At the very bottom the last page counts, even when it is too short to climb that high.
         if (el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2) p = pages.length - 1;
         setPage(p);
+        reportSeen();
       });
     };
     const settle = () => {
@@ -443,6 +498,7 @@ export function AnnotatorModal({
 
   /** A page finished loading: keep the opened page in place until the grader moves. */
   function onPageLoad(i: number) {
+    if (inline) return void requestAnimationFrame(reportSeen);
     if (settled.current || i > startAt) return;
     scrollRef.current?.querySelector(`[data-page="${startAt}"]`)?.scrollIntoView({ block: "start" });
   }
@@ -561,6 +617,93 @@ export function AnnotatorModal({
     </>
   );
 
+  const pages = (
+          <div className={cn("mx-auto flex w-full flex-col", inline ? "gap-3" : "max-w-5xl gap-6")} style={inline && zoom > 1 ? { width: `${zoom * 100}%` } : undefined}>
+            {urls.map((u, i) => (
+              <div key={u} data-page={i} onPointerDown={() => setPage(i)}>
+                {urls.length > 1 && !inline && (
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-3">Page {i + 1} of {urls.length}</p>
+                    {/* A student's pages in the wrong order: move this one up or down. Its markings go with it. */}
+                    {onReorder && !readOnly && (
+                      <span className="ml-auto flex items-center gap-1.5">
+                        <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move page ${i + 1} up`} className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-ink-2 transition-colors duration-150 hover:border-border-strong hover:text-ink disabled:opacity-30">
+                          <Chevron up />
+                        </button>
+                        <button type="button" onClick={() => move(i, 1)} disabled={i === urls.length - 1} aria-label={`Move page ${i + 1} down`} className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-ink-2 transition-colors duration-150 hover:border-border-strong hover:text-ink disabled:opacity-30">
+                          <Chevron />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                )}
+                <EditablePage
+                  url={u}
+                  alt={`Page ${i + 1}`}
+                  shapes={byUrl[u] ?? []}
+                  tool={tool}
+                  color={color}
+                  size={size}
+                  markValue={markValue}
+                  scrollIntoViewOnLoad={!inline && i === startAt}
+                  // The opened page and its neighbours load now; the rest as they come near.
+                  eager={Math.abs(i - startAt) <= 1}
+                  penInfo={penInfo}
+                  onPen={onPen}
+                  onAir={onAir}
+                  onContact={onContact}
+                  fingerDraws={!inline || finger}
+                  readOnly={readOnly}
+                  onLoaded={() => onPageLoad(i)}
+                  onCommit={(shapes) => commit(u, shapes)}
+                />
+              </div>
+            ))}
+          </div>
+  );
+
+  if (inline) {
+    const small = "flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors duration-150 disabled:opacity-40";
+    return (
+      <div className="flex h-full min-h-0 select-none flex-col [-webkit-touch-callout:none]" onContextMenu={(e) => e.preventDefault()}>
+        <div className="flex shrink-0 items-center px-2 py-1.5">
+          {!readOnly && (
+            <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+              {/* The rubber right beside the pen, so it is there however narrow the pane is. */}
+              {(["pen", "erase", "tick", "cross", "text", ...(onMarksTotal ? ["mark"] : [])] as Tool[]).map((t) => (
+                <button key={t} type="button" aria-pressed={tool === t} aria-label={TOOL_NAME[t]} onClick={() => { air.current.before = null; setTool(t); }} className={cn(small, t === "tick" ? "text-lg text-success" : t === "cross" ? "text-lg text-error" : tool === t ? "text-ink" : "text-ink-2", tool === t ? "bg-white/[0.14]" : "hover:bg-white/[0.06]")}>
+                  {TOOL_LABEL[t]}
+                </button>
+              ))}
+              {tool === "mark" && onMarksTotal && (
+                <span className="flex shrink-0 items-center" role="group" aria-label="Marks to stamp">
+                  <button type="button" onClick={() => setMarkValue((v) => Math.max(0, v - 1))} disabled={markValue <= 0} aria-label="One mark less" className={small}><Chevron /></button>
+                  <span className="min-w-6 text-center font-semibold tabular-nums text-ink" aria-live="polite">{markValue}</span>
+                  <button type="button" onClick={() => setMarkValue((v) => Math.min(99, v + 1))} aria-label="One mark more" className={small}><Chevron up /></button>
+                </span>
+              )}
+              {COLORS.map((c) => (
+                <button key={c} type="button" onClick={() => setColor(c)} aria-label={`${COLOR_NAMES[c]} ink`} aria-pressed={color === c} className="flex h-11 w-9 shrink-0 items-center justify-center">
+                  <span className={cn("h-6 w-6 rounded-full", color === c && "ring-2 ring-ink ring-offset-2 ring-offset-paper")} style={{ background: c }} />
+                </button>
+              ))}
+              <button type="button" onClick={() => setSize(SIZES[(sizeAt + 1) % SIZES.length])} aria-label={`Thickness: ${SIZE_NAMES[sizeAt]}. Tap to change`} className={small}>
+                <span className="block w-5 rounded-full" style={{ height: 2 + sizeAt * 2.5, background: color }} />
+              </button>
+              <button type="button" onClick={undo} disabled={!histLen} className={cn(small, "text-ink-2 hover:bg-white/[0.06]")}>Undo</button>
+              {!penBefore && <button type="button" aria-pressed={finger} onClick={() => setFinger(!finger)} className={cn(small, "text-ink-2 [@media(pointer:fine)]:hidden", finger && "bg-white/[0.14] text-ink")}>Finger writes</button>}
+            </div>
+          )}
+          <button type="button" onClick={() => setZoom(zoom >= 2 ? 1 : zoom + 0.5)} aria-label={`Page size ${zoom * 100}%. Tap to change`} className={cn(small, "ml-auto tabular-nums text-ink-2 hover:bg-white/[0.06]")}>{zoom * 100}%</button>
+          {urls.length > 1 && <span className="shrink-0 px-2 text-sm tabular-nums text-ink-3">{page + 1} of {urls.length}</span>}
+        </div>
+        <div ref={scrollRef} data-annot-scroll className="min-h-0 flex-1 overflow-auto overscroll-contain bg-surface-2/40 p-2">
+          {pages}
+        </div>
+      </div>
+    );
+  }
+
   return createPortal(
     /* onContextMenu: a long press on a tablet otherwise pops the browser's
        copy / paste / back callout in the middle of marking. */
@@ -605,45 +748,7 @@ export function AnnotatorModal({
           </div>
         )}
         <div ref={scrollRef} data-annot-scroll className="flex-1 overflow-y-auto bg-surface-2/40 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-4 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pt-6">
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-            {urls.map((u, i) => (
-              <div key={u} data-page={i} onPointerDown={() => setPage(i)}>
-                {urls.length > 1 && (
-                  <div className="mb-1.5 flex items-center gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-3">Page {i + 1} of {urls.length}</p>
-                    {/* A student's pages in the wrong order: move this one up or down. Its markings go with it. */}
-                    {onReorder && !readOnly && (
-                      <span className="ml-auto flex items-center gap-1.5">
-                        <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move page ${i + 1} up`} className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-ink-2 transition-colors duration-150 hover:border-border-strong hover:text-ink disabled:opacity-30">
-                          <Chevron up />
-                        </button>
-                        <button type="button" onClick={() => move(i, 1)} disabled={i === urls.length - 1} aria-label={`Move page ${i + 1} down`} className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-ink-2 transition-colors duration-150 hover:border-border-strong hover:text-ink disabled:opacity-30">
-                          <Chevron />
-                        </button>
-                      </span>
-                    )}
-                  </div>
-                )}
-                <EditablePage
-                  url={u}
-                  alt={`Page ${i + 1}`}
-                  shapes={byUrl[u] ?? []}
-                  tool={tool}
-                  color={color}
-                  size={size}
-                  markValue={markValue}
-                  scrollIntoViewOnLoad={i === startAt}
-                  // The opened page and its neighbours load now; the rest as they come near.
-                  eager={Math.abs(i - startAt) <= 1}
-                  penInfo={penInfo}
-                  onPen={onPen}
-                  readOnly={readOnly}
-                  onLoaded={() => onPageLoad(i)}
-                  onCommit={(shapes) => commit(u, shapes)}
-                />
-              </div>
-            ))}
-          </div>
+          {pages}
         </div>
       </div>
     </div>,
@@ -664,6 +769,9 @@ function EditablePage({
   eager = true,
   penInfo,
   onPen,
+  onAir,
+  onContact,
+  fingerDraws,
   readOnly = false,
   onLoaded,
   onCommit,
@@ -681,6 +789,11 @@ function EditablePage({
   penInfo: () => { seen: boolean; nearAt: number };
   /** The pen touched (true) or hovered near (false) the screen. */
   onPen: (touched: boolean) => void;
+  /** The pen's button while it hovers. True when the tool just changed. */
+  onAir: (held: boolean) => boolean;
+  onContact: (rubbing: boolean) => void;
+  /** Without a pen: a finger writes (true), or scrolls and only taps put down a tick, cross or comment. */
+  fingerDraws: boolean;
   /** Nothing draws; the page scrolls like any page. */
   readOnly?: boolean;
   onLoaded?: () => void;
@@ -697,7 +810,9 @@ function EditablePage({
   const activePointer = useRef<number | null>(null);
   // A finger drag, once a stylus has been seen: we scroll the page ourselves
   // because the surface has to keep touch-action: none for the pen's sake.
-  const touchScroll = useRef<{ id: number; y: number; el: HTMLElement } | null>(null);
+  const touchScroll = useRef<{ id: number; x: number; y: number; el: HTMLElement; moved: number; vy: number; at: number } | null>(null);
+  const glide = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(glide.current), []);
   // Palm rejection: once a stylus has been seen (on any page), finger and palm
   // contacts stop drawing — on a tablet the hand resting on the page would
   // otherwise scribble over the answer. Touch still draws on devices with no pen.
@@ -838,9 +953,43 @@ function EditablePage({
     eraseAt(p.x, p.y);
   }
 
+  /** Tools that put one thing down where the page was tapped. */
+  function stamp(active: Tool, e: React.PointerEvent): boolean {
+    const p = at(e);
+    if (active === "text") {
+      // A small box right where the pen tapped, not a pop-up. Enter or a tap away puts it down.
+      const r = wrapRef.current!.getBoundingClientRect();
+      const px = ((dim.w / 28) * size * r.width) / canvasW;
+      setDraft({ x: p.x, y: p.y, left: e.clientX - r.left, top: e.clientY - r.top - px, px });
+      return true;
+    }
+    if (active === "mark") {
+      add({ id: nid(), t: "mark", color, x: p.x, y: p.y, size: (dim.w / 22) * size, value: Math.max(0, markValue) });
+      return true;
+    }
+    if (active === "tick" || active === "cross") {
+      // One tap, one stamp — the two marks a script needs most.
+      add({
+        id: nid(),
+        t: "text",
+        color: active === "tick" ? "#22c55e" : "#ef4444",
+        x: p.x,
+        y: p.y,
+        size: (dim.w / 20) * size,
+        s: active === "tick" ? "✓" : "✗",
+      });
+      return true;
+    }
+    return false;
+  }
+
   function down(e: React.PointerEvent) {
     if (!dim.w) return;
-    if (e.pointerType === "pen") onPen(true);
+    cancelAnimationFrame(glide.current);
+    if (e.pointerType === "pen") {
+      onPen(true);
+      onContact(isPenEraser(e));
+    }
     // A comment still open: this tap puts it down (and does nothing else).
     if (draftOpen.current) {
       finishDraft();
@@ -849,7 +998,8 @@ function EditablePage({
     // Fingers scroll instead of drawing once the pen is in play. The browser
     // can't do it for us: touch-action has to stay `none` or Chrome steals a
     // slow downward pen stroke and scrolls with it instead.
-    if (e.pointerType === "touch" && penInfo().seen) {
+    if (e.pointerType === "touch" && (penInfo().seen || !fingerDraws)) {
+      if (touchScroll.current) return;
       // Not while the pen is down or hovering, and not for a resting hand —
       // otherwise the palm holding the tablet steady would drag the script.
       const penNear = Date.now() - penInfo().nearAt < PALM_LOCK_MS;
@@ -859,7 +1009,7 @@ function EditablePage({
           try {
             e.currentTarget.setPointerCapture(e.pointerId);
           } catch {}
-          touchScroll.current = { id: e.pointerId, y: e.clientY, el };
+          touchScroll.current = { id: e.pointerId, x: e.clientX, y: e.clientY, el, moved: 0, vy: 0, at: performance.now() };
         }
       }
       return;
@@ -878,31 +1028,7 @@ function EditablePage({
       startErase(e);
       return;
     }
-    if (active === "text") {
-      // A small box right where the pen tapped, not a pop-up. Enter or a tap away puts it down.
-      if (isPalm(e, penInfo().seen)) return;
-      const r = wrapRef.current!.getBoundingClientRect();
-      const px = ((dim.w / 28) * size * r.width) / canvasW;
-      setDraft({ x: p.x, y: p.y, left: e.clientX - r.left, top: e.clientY - r.top - px, px });
-      return;
-    }
-    if (active === "mark") {
-      add({ id: nid(), t: "mark", color, x: p.x, y: p.y, size: (dim.w / 22) * size, value: Math.max(0, markValue) });
-      return;
-    }
-    if (active === "tick" || active === "cross") {
-      // One tap, one stamp — the two marks a script needs most.
-      add({
-        id: nid(),
-        t: "text",
-        color: active === "tick" ? "#22c55e" : "#ef4444",
-        x: p.x,
-        y: p.y,
-        size: (dim.w / 20) * size,
-        s: active === "tick" ? "✓" : "✗",
-      });
-      return;
-    }
+    if (stamp(active, e)) return;
     if (active !== "pen") return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -919,11 +1045,21 @@ function EditablePage({
   }
 
   function move(e: React.PointerEvent) {
-    if (e.pointerType === "pen") onPen(false);
+    if (e.pointerType === "pen") {
+      onPen(false);
+      // The side button pressed in the air: rubber on, or back to the pen.
+      if (!readOnly && activePointer.current === null && onAir(e.pressure === 0 && (e.buttons !== 0 || isPenEraser(e)))) return;
+    }
     const ts = touchScroll.current;
     if (ts && ts.id === e.pointerId) {
-      ts.el.scrollTop -= (e.clientY - ts.y) * 1.15;
+      const dy = e.clientY - ts.y, now = performance.now();
+      ts.moved += Math.hypot(e.clientX - ts.x, dy);
+      ts.vy = ts.vy * 0.6 + (dy / Math.max(1, now - ts.at)) * 0.4;
+      ts.el.scrollTop -= dy;
+      ts.el.scrollLeft -= e.clientX - ts.x;
+      ts.x = e.clientX;
       ts.y = e.clientY;
+      ts.at = now;
       return;
     }
     if (activePointer.current !== e.pointerId) return;
@@ -982,7 +1118,25 @@ function EditablePage({
    */
   function up(e: React.PointerEvent) {
     if (e.pointerType === "pen") onPen(false);
-    if (touchScroll.current?.id === e.pointerId) touchScroll.current = null;
+    const ts = touchScroll.current;
+    if (ts?.id === e.pointerId) {
+      touchScroll.current = null;
+      // No pen on this device: a tap still puts down a tick, a cross or a comment.
+      if (e.type === "pointerup" && ts.moved < 8 && !penInfo().seen) stamp(tool, e);
+      // The page keeps sliding a little after a flick, like any page.
+      else if (performance.now() - ts.at < 60 && Math.abs(ts.vy) > 0.15) {
+        let v = ts.vy, last = performance.now();
+        const step = (t: number) => {
+          const dt = Math.min(40, Math.max(0, t - last));
+          last = t;
+          ts.el.scrollTop -= v * dt;
+          v *= Math.pow(0.996, dt);
+          if (Math.abs(v) > 0.03) glide.current = requestAnimationFrame(step);
+        };
+        glide.current = requestAnimationFrame(step);
+      }
+      return;
+    }
     if (activePointer.current !== e.pointerId) return;
     clearHold();
     activePointer.current = null;
@@ -1040,6 +1194,7 @@ function EditablePage({
       {dim.w > 0 && (
         <svg
           ref={svgRef}
+          data-ink
           viewBox={`0 0 ${canvasW} ${dim.h}`}
           className={cn(
             "absolute inset-0 h-full w-full",

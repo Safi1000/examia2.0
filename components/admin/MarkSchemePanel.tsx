@@ -19,7 +19,7 @@ const msPageAt = new Map<string, number>();
  * scheme, opened at the page where this question's answers start, with the
  * pages before and after a tap away. Found from the source line in the prompt.
  */
-export function MarkSchemePanel({ prompt }: { prompt: string }) {
+export function MarkSchemePanel({ prompt, tall = false }: { prompt: string; /** It has a pane of its own: no small window inside it. */ tall?: boolean }) {
   const id = idsInText(prompt)[0] ?? null;
   // "none": the paper has no mark scheme on file; "failed": it could not be loaded.
   const [ms, setMs] = useState<Ms | null | "none" | "failed">(() => (id && msFound.has(id) ? (msFound.get(id) ?? "none") : null));
@@ -80,7 +80,7 @@ export function MarkSchemePanel({ prompt }: { prompt: string }) {
   return (
     <section aria-label={`Mark scheme for ${sourceLabel(id)}`} className="min-w-0 space-y-2">
       <p className="text-base font-semibold text-ink">Mark scheme</p>
-      <div ref={box} className="max-h-[26rem] overflow-auto rounded-tile border border-hairline bg-white">
+      <div ref={box} className={tall ? "overflow-hidden rounded-lg bg-white" : "max-h-[26rem] overflow-auto rounded-tile border border-hairline bg-white"}>
         {ms ? <PaperImage key={url} url={url} width={1100} alt={`Mark scheme, page ${page}`} loading="eager" /> : <div className="skeleton h-72" aria-busy="true" aria-label="Loading the mark scheme" />}
       </div>
       {ms && (

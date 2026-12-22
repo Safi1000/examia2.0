@@ -42,6 +42,10 @@ export default function SubmittedPage() {
     a.type === "mcq" ? typeof a.selectedIndex === "number" : a.type === "text" ? !!a.text?.trim() : !!(a.photoUrls?.length || a.photoDataUrl),
   ).length;
 
+  // Photos are the part that goes wrong: say exactly how many pages arrived.
+  const photoTest = submission.answers.length > 0 && test.questions.some((q) => q.type === "photo");
+  const pagesIn = submission.answers.reduce((n, a) => n + (a.photoUrls?.length ?? (a.photoDataUrl ? 1 : 0)), 0);
+
   return (
     <div className="mx-auto max-w-md px-5 pb-16 pt-12">
       <div className="rise">
@@ -61,6 +65,11 @@ export default function SubmittedPage() {
         {submission.answers.length > 0 && (
         <Row label="Questions answered">
           <span className="font-semibold text-ink tabular-nums"><Odometer value={answered} /> of {test.questions.length}</span>
+        </Row>
+        )}
+        {photoTest && (
+        <Row label="Pages that reached me">
+          <span className={pagesIn ? "font-semibold text-ink tabular-nums" : "font-semibold text-error tabular-nums"}>{pagesIn || "None"}</span>
         </Row>
         )}
         <Row label="Handed in at">
