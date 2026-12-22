@@ -107,6 +107,12 @@ export function formatWhen(iso: string): string {
   }));
 }
 
+/** Just the time, "6:40 PM", said both ways on a device in another time zone. */
+export function formatClock(ms: number): string {
+  const d = new Date(ms), time: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit", hour12: true };
+  return awayFromPakistan(d) ? bothWays(d, {}) : upperMeridiem(d.toLocaleTimeString("en-GB", { timeZone: PK, ...time }));
+}
+
 /** "2 Nov 2026", in Pakistan time. */
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", {

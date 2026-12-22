@@ -4,7 +4,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import type { Answer, Question, Student, Submission, Test } from "@/types";
 import { useAuth } from "@/lib/auth-context";
 import { useDatabase, useStore } from "@/lib/data/store";
@@ -20,6 +20,9 @@ import { gradeSubmission } from "@/lib/grading";
 import { formatDuration, formatTimestamp } from "@/lib/time";
 import { cn } from "@/lib/cn";
 import { StudyCoach, coachSteps, nextOpenTest } from "@/components/student/StudyCoach";
+import { FixCard, FixSheet } from "@/components/student/FixLoop";
+import { fixState } from "@/lib/fix-loop";
+import { useFixFor } from "@/lib/fix-store";
 import { topicNotesFinder } from "@/components/student/topic-notes";
 import { studentSubjects } from "@/components/student/Welcome";
 import type { Mission } from "@/components/student/FocusMode";
@@ -46,6 +49,12 @@ export default function ResultsPage() {
   const store = useStore();
   // The practice block, open after "Practise <topic>".
   const [practise, setPractise] = useState<Mission | null>(null);
+  const released = submission?.status === "released";
+  const fix = useFixFor(released ? id : null);
+  // Home's "Fix this next" opens the questions straight away.
+  const fromHome = useSearchParams().has("fix");
+  const [fixing, setFixing] = useState(fromHome);
+  const [openedAt] = useState(() => Date.now());
   const subId = submission?.status === "released" ? submission.id : null;
   useEffect(() => {
     if (subId) void store.loadAnnotations(subId);
@@ -89,6 +98,10 @@ export default function ResultsPage() {
     .filter((x) => x.lost > 0);
   const waiting = test.questions.filter((q) => awaitingMarks(submission.answers.find((x) => x.questionId === q.id))).length;
   const best = personalBest(db, student.id, test, submission, grade.percent);
+  const noteFor = fix ? topicNotesFinder(db, student) : null;
+  const note = fix && noteFor ? [fix.full, fix.topic].map((t) => noteFor(fix.subject, t)).sort((a, b) => Number(b?.exact ?? 0) - Number(a?.exact ?? 0))[0] : null;
+  const noteHref = note?.href;
+  const canGo = !!fix && ["start", "again"].includes(fixState(fix, openedAt));
   const finish = finishFor(db, student, test, submission, grade, waiting, setPractise);
 
   return (
@@ -177,18 +190,29 @@ export default function ResultsPage() {
         </div>
       </Card>
 
-      <div className="mt-4">
-        <StudyCoach db={db} student={student} test={test} submission={submission} />
-      </div>
+      {/* The one topic to fix. With nothing to fix (or nothing certain), the usual ending. */}
+      {fix ? (
+        <div className="mt-4">
+          <FixCard fix={fix} now={openedAt} noteHref={noteHref} onStart={() => setFixing(true)} />
+        </div>
+      ) : fix === undefined ? (
+        <div role="status" aria-label="One moment" className="skeleton mt-4 h-72 rounded-card" />
+      ) : (
+        <>
+          <div className="mt-4">
+            <StudyCoach db={db} student={student} test={test} submission={submission} />
+          </div>
 
-      {/* The ending: one gold next step, one quiet way down to the questions. */}
-      <FinishMoment
-        className="mt-10"
-        title={finish.title}
-        line={finish.line}
-        primary={finish.primary}
-        secondary={{ label: "See every question", href: "#breakdown" }}
-      />
+          {/* The ending: one gold next step, one quiet way down to the questions. */}
+          <FinishMoment
+            className="mt-10"
+            title={finish.title}
+            line={finish.line}
+            primary={finish.primary}
+            secondary={{ label: "See every question", href: "#breakdown" }}
+          />
+        </>
+      )}
 
       <section id="breakdown" className="mt-12 scroll-mt-24">
         <SectionTitle count={test.questions.length}>Question breakdown</SectionTitle>
@@ -200,6 +224,7 @@ export default function ResultsPage() {
         </div>
       </section>
       </div>
+      {fixing && canGo && createPortal(<FixSheet test={fix.test} noteHref={noteHref} onClose={() => setFixing(false)} />, document.body)}
       {practise &&
         createPortal(<FocusMode subjects={studentSubjects(db, student)} mission={practise} onClose={() => setPractise(null)} />, document.body)}
     </div>

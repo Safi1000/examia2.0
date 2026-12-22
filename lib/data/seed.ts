@@ -299,6 +299,32 @@ export function createSeed(now: number = Date.now()): Database {
         mcq("Big-O of binary search on a sorted array is:", "Complexity", 3, ["O(n)", "O(log n)", "O(n²)", "O(1)"], 1, 0),
       ],
     },
+    // Real syllabus topics on real levels, for the fix loop (lib/fix-loop.ts) and the last start time (lib/last-start.ts).
+    {
+      id: "te_elastic", title: "Elasticity test", subject: "Economics", durationMinutes: 40, uploadMinutes: 0,
+      cohortId: "co_autumn", classId: "cl_as", subjectId: "sj_eco", opensAt: iso(-2 * DAY), closesAt: iso(-2 * DAY + 4 * HR),
+      testCode: "ECO-EL01", status: "closed", createdAt: iso(-3 * DAY),
+      questions: [
+        mcq("Price rises by 10% and quantity demanded falls by 4%. What is the price elasticity of demand?", "Price elasticity, income elasticity and cross elasticity of demand", 2, ["-2.5", "-0.4", "0.6", "4.0"], 1, 0),
+        textQ("Explain two factors that affect the price elasticity of demand for a good.", "Price elasticity, income elasticity and cross elasticity of demand", 10, 1),
+        textQ("Explain how a shortage in a market is removed.", "The interaction of demand and supply", 8, 2),
+      ],
+    },
+    {
+      id: "te_motivation", title: "People in business test", subject: "Business Studies", durationMinutes: 40, uploadMinutes: 0,
+      cohortId: "co_autumn", classId: "cl_as", subjectId: "sj_bus", opensAt: iso(-5 * DAY), closesAt: iso(-5 * DAY + 4 * HR),
+      testCode: "BUS-MO01", status: "closed", createdAt: iso(-6 * DAY),
+      questions: [
+        textQ("Explain one way a business can motivate its employees without paying them more.", "Motivation", 5, 0),
+        textQ("Analyse two benefits to a business of a motivated workforce.", "Motivation", 8, 1),
+      ],
+    },
+    {
+      id: "te_market", title: "Demand and supply test", subject: "Economics", durationMinutes: 40, uploadMinutes: 10,
+      cohortId: "co_autumn", classId: "cl_as", subjectId: "sj_eco", opensAt: iso(-2 * HR), closesAt: iso(100 * MIN),
+      testCode: "ECO-DS01", status: "active", createdAt: iso(-1 * DAY),
+      questions: [photoQ("Answer all questions in the attached paper.", "The interaction of demand and supply", 40, 0)],
+    },
   ];
 
   // ---- Submissions (generated for closed tests) --------------------------
@@ -307,6 +333,8 @@ export function createSeed(now: number = Date.now()): Database {
     te_grammar: { released: true },
     te_cells: { released: true },
     te_forces: { released: false }, // left for the admin to grade/release
+    te_elastic: { released: true },
+    te_motivation: { released: true },
   };
 
   const testById = new Map(tests.map((t) => [t.id, t]));
@@ -318,6 +346,8 @@ export function createSeed(now: number = Date.now()): Database {
     te_grammar: 74,
     te_cells: 68,
     te_forces: 88,
+    te_elastic: 40,
+    te_motivation: 45,
   };
 
   function buildAnswers(test: Test, studentId: string, targetPct: number, fullyGraded: boolean): Answer[] {

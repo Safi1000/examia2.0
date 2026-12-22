@@ -20,12 +20,14 @@ import { NotifyCard } from "@/components/student/NotifyCard";
 import { TopicChip } from "@/components/student/TopicChip";
 import { Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
-import { formatRelative, formatWhen } from "@/lib/time";
+import { formatClock, formatRelative, formatWhen } from "@/lib/time";
+import { sittingMinutes, startTimes } from "@/lib/last-start";
 import { buildStudyPlan, type PlanWeek, type StudyPlan } from "@/lib/study-plan";
 import { examDateLabel, nextExam, paperName, type ExamPaper } from "@/lib/exam-dates";
 import { EXAM_EVE_COPY, examEveNow, eveTakeaways, type ExamEve } from "@/lib/exam-eve";
 import { performanceSnapshot, sameSubject, shownPercent, weakTopics, type Snapshot } from "@/lib/performance";
-import { StudyBuddy, todaysMission } from "@/components/student/StudyBuddy";
+import { fixForHome, fixState } from "@/lib/fix-loop";
+import { useFixes } from "@/lib/fix-store";
 import { DailyFive, dailyFiveAnsweredToday, openDailyFive, useDailyFiveStatus } from "@/components/student/DailyFive";
 import { paperCodeFor, syllabusProgress, topicalFor, type BookProgress } from "@/lib/syllabus-progress";
 import { useTopicalIndex } from "@/components/student/SyllabusCard";
@@ -89,15 +91,17 @@ export default function DashboardPage() {
   const { rows: recOlder } = useRecordingRows(!!student && anythingOpen(recAccess, nowMs));
 
   const due = useMemo(() => (student ? dueFor(db, student, nowMs) : null), [db, student, nowMs]);
+  const fixes = useFixes();
+  const fix = fixForHome(fixes, nowMs);
   const tests = { open: due?.openTests ?? [], next: due?.nextTest ?? null };
 
-  // Plan, performance and today's mission are the heavy sums on Home: work them
+  // Plan and performance are the heavy sums on Home: work them
   // out once per data change (or every 5 minutes), not on every tick.
   const hourBucket = Math.floor(nowMs / 300_000);
   const heavy = useMemo(() => {
-    if (!student) return { plan: null, perf: null, mission: null, books: [] };
+    if (!student) return { plan: null, perf: null, books: [] };
     const at = hourBucket * 300_000;
-    return { plan: buildStudyPlan(db, student, at), perf: performanceSnapshot(db, student), mission: todaysMission(db, student, at), books: syllabusProgress(db, student) };
+    return { plan: buildStudyPlan(db, student, at), perf: performanceSnapshot(db, student), books: syllabusProgress(db, student) };
   }, [db, student, hourBucket]);
 
   if (!student || !heavy.plan) return null;
@@ -105,7 +109,7 @@ export default function DashboardPage() {
   const dueSoon = due?.dueSoon ?? [];
   const overdue = due?.overdue ?? [];
 
-  const { plan, perf, mission, books } = heavy;
+  const { plan, perf, books } = heavy;
   // This month's attendance (last month's until three classes are marked), the same figure Progress shows, and syllabus covered.
   const att = headlineAttendance(db, student.id, nowMs);
   const attendance = att.percent != null && att.monthName ? { percent: att.percent, month: att.monthName } : null;
@@ -196,15 +200,18 @@ export default function DashboardPage() {
     });
 
   const subjectOf = (id?: string | null) => (id ? db.subjects.find((x) => x.id === id)?.name : undefined);
-  type Todo = { key: string; href: string; title: string; meta: string; cta: string; /** A shorter word for phones, where the row is tight. */ ctaShort?: string; quiet?: boolean; focus?: { kind: "test" | "homework"; subject?: string; id: string } };
+  type Todo = { key: string; href: string; title: string; meta: string; cta: string; /** A shorter word for phones, where the row is tight. */ ctaShort?: string; quiet?: boolean; /** Said in red: the last moment to start with the full time. */ urgent?: boolean; focus?: { kind: "test" | "homework"; subject?: string; id: string } };
+  const startBy = new Map(startTimes(tests.open.map((t) => ({ id: t.id, opensAt: t.opensAt, closesAt: t.closesAt, minutes: sittingMinutes({ ...t, photos: t.questions.some((q) => q.type === "photo") }) }))).flatMap((g) => Object.entries(g.starts)));
   const todo: Todo[] = [
-    ...tests.open.map((t) => ({ key: t.id, href: `/test/${t.id}`, title: t.title, meta: `Test, closes ${formatRelative(t.closesAt, nowMs)}`, cta: "Start", focus: { kind: "test" as const, subject: t.subject, id: t.id } })),
+    ...tests.open.map((t) => ({ key: t.id, href: `/test/${t.id}`, title: t.title, ...closingMeta(t.closesAt, startBy.get(t.id), nowMs), cta: "Start", focus: { kind: "test" as const, subject: t.subject, id: t.id } })),
     // Straight to that homework on the Homework page, not the top of the list.
     ...overdue.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework, overdue since ${formatWhen(a.dueAt)}`, cta: "Hand in work", ctaShort: "Hand in", focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
     // Homework due in the next 3 days counts as to do, the same rule as the Homework tab's number; later homework stays on the list, quietly.
     ...dueSoon.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework, due ${formatRelative(a.dueAt, nowMs)}`, cta: "Hand in work", ctaShort: "Hand in", quiet: +new Date(a.dueAt) - nowMs >= 3 * 86_400_000, focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
     ...recordingTodo,
-    ...newResults,
+    // The topic being fixed: once its result has been opened, and again when its second go is ready.
+    ...(fix ? [{ key: "fix", href: `/results/${fix.test}?fix=1`, title: fix.topic, meta: fixState(fix, nowMs) === "again" ? `${fix.goes.length === 1 ? "Second" : "Third"} go, ${fix.kind === "mcq" ? "5 new questions" : "1 new question"}` : `Fix this next, ${fix.kind === "mcq" ? "5 questions" : "1 question"}`, cta: "Start" }] : []),
+    ...newResults.filter((x) => !fixes.some((f) => x.href === `/results/${f.test}`)),
   ];
   const toDoCount = todo.filter((x) => !x.quiet).length;
   // A class about to start or running shows its gold Join button on the class
@@ -278,7 +285,7 @@ export default function DashboardPage() {
                     {x.title}
                     <span className="sr-only">, {x.cta}</span>
                   </Link>
-                  <span className="block text-sm text-ink-3 tabular-nums [grid-area:meta]">{x.meta}</span>
+                  <span className={cn("block text-sm tabular-nums [grid-area:meta]", x.urgent ? "font-semibold text-error" : "text-ink-3")}>{x.meta}</span>
                   <span className="flex items-center justify-end gap-3 max-sm:mt-1 [grid-area:actions]">
                     {/* One Focus button on the list: on the lead row only. */}
                     {x.focus && x.key === lead && <FocusOnThis kind={x.focus.kind} title={x.title} subject={x.focus.subject} href={x.href} id={x.focus.id} />}
@@ -317,13 +324,10 @@ export default function DashboardPage() {
       </div>
 
       <div className={`${enter} space-y-10`}>
-        {/* One study card, a row each: Daily 5 (five quick past paper questions
-            from covered chapters), today's mission, and Groundwork with its
-            focus block Start. That Start stays quiet while something above has the gold one. */}
-        <section aria-label="Study">
+        {/* Daily 5: five quick past paper questions from covered chapters. Gone, card and all, before any chapter is out. */}
+        <section aria-label="Study" className="not-has-[li]:hidden">
           <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
             <DailyFive books={books} />
-            <StudyBuddy db={db} student={student} nowMs={nowMs} mission={mission} quiet={toDoCount > 0 || classOn || heroGold} />
           </ul>
         </section>
 
@@ -378,6 +382,12 @@ function YourClasses({ db, student, nowMs }: { db: Database; student: Student; n
       </ul>
     </section>
   );
+}
+
+/** A test's line on the list. In the hour before the last start that still gives the full time, that time leads. */
+function closingMeta(closesAt: string, startBy: number | undefined, nowMs: number): { meta: string; urgent?: boolean } {
+  if (startBy === undefined || nowMs < startBy - 3_600_000 || nowMs > startBy) return { meta: `Test, closes ${formatRelative(closesAt, nowMs)}` };
+  return { meta: `Start by ${formatClock(startBy)}. Closes at ${formatClock(+new Date(closesAt))}.`, urgent: true };
 }
 
 /** The part of the day, for the greeting and the header picture. */

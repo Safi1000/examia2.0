@@ -4,7 +4,8 @@ import webpush from "web-push";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { RECORDING_HOURS, liveSlotsOn, pkDate, setSchedule } from "@/lib/timetable";
 import { loadSchedule, loadScheduleForSave } from "@/lib/schedule-server";
-import { assignmentCopy, awayCopy, classCopy, newHomeworkCopy, recordingCopy, resultCopy, studyCopy, testOpensCopy } from "@/lib/notify-copy";
+import { assignmentCopy, awayCopy, classCopy, newHomeworkCopy, recordingCopy, resultCopy, studyCopy, testClosesCopy, testOpensCopy } from "@/lib/notify-copy";
+import { alertDue, sittingMinutes, startTimes, type Sitting } from "@/lib/last-start";
 import { cleanLevels, type LevelSubjects } from "@/lib/levels";
 import { isTestAccount } from "@/lib/display-name";
 import { readAccess } from "@/lib/recordings-server";
@@ -13,11 +14,13 @@ import { GROUP_DEFAULT, liveOn } from "@/lib/recording-access";
 /**
  * Phone notifications, server side. The rules that keep them quiet:
  *
- *  1. Only these: results out, test opens in 30 min, new homework set (once),
+ *  1. Only these: results out, test opens in 30 min, an hour before the last moment to start an
+ *     open test and still get its full time (lib/last-start.ts), new homework set (once),
  *     homework due within 24 h (not handed in), and their first class of the day starting
  *     (one a day, sent in the 15 minutes before it starts).
  *  2. Never the same thing twice (notify_log is the memory).
- *  3. At most 2 a day per student (Pakistan day); class reminders don't count.
+ *  3. At most 2 a day per student (Pakistan day); class reminders don't count, and a test about
+ *     to be missed goes even after 2 (once per test).
  *  4. Nothing between 10 pm and 8 am Pakistan time. Results released at night
  *     go out in the morning; reminders whose moment passed overnight are dropped.
  *  5. Each kind can be switched off by the student (notify_prefs; the class
@@ -53,6 +56,8 @@ export const isQuietHours = (d = new Date()) => {
   return h >= 22 || h < 8;
 };
 const pkTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
+/** "6:40 PM", as the portal writes times. */
+const clock = (ms: number) => pkTime(new Date(ms).toISOString()).toUpperCase();
 const pkDayStart = (d = new Date()) => {
   const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d); // yyyy-mm-dd
   return new Date(`${ymd}T00:00:00+05:00`).toISOString();
@@ -71,6 +76,8 @@ interface Item {
   url: string;
   tag: string;
   priority: number;
+  /** Goes even when the day's two are used: a test about to be missed. */
+  must?: boolean;
 }
 
 interface Sub {
@@ -194,7 +201,7 @@ async function deliver(sb: SupabaseClient, all: Item[]): Promise<number> {
     if (prefBy.get(it.studentId)?.[it.kind] === false) continue;
     const fresh = it.refs.filter((r) => !sent.has(`${it.studentId}|${it.kind}|${r}`));
     if (!fresh.length) continue;
-    if (!UNCAPPED.includes(it.kind) && (todayCount.get(it.studentId) ?? 0) >= DAILY_CAP) continue;
+    if (!it.must && !UNCAPPED.includes(it.kind) && (todayCount.get(it.studentId) ?? 0) >= DAILY_CAP) continue;
     if (thisRun.has(it.studentId)) continue;
     if (!URGENT.includes(it.kind) && nowMs - (lastSent.get(it.studentId) ?? 0) < GAP_MS) continue;
 
@@ -524,6 +531,10 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
   // Notices Hamza posted last night for phones go out first thing.
   const held = await heldAnnouncements(sb);
   const items: Item[] = [
+    ...(await closingItems(sb, students, now).catch((e) => {
+      console.error("[push] closing tests", e);
+      return [] as Item[];
+    })),
     ...held.flatMap((a) => announcementItems(students, a.id, a.cohort_id, a.body)),
     ...(await resultItems(sb)),
     // Runs every 15 minutes, so look 20 minutes back: every class start is caught once (the log stops repeats).
@@ -559,6 +570,71 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
   // Sent (the log stops any repeat), so they stop waiting.
   if (held.length) await sb.from("announcements").update({ push_at: null }).in("id", held.map((a) => a.id));
   return { sent };
+}
+
+/**
+ * "Start your test by 6:40 PM": an hour before the last moment that still gives
+ * the full time, to students who haven't opened it. Tests that close together
+ * share one notification. A late window Hamza opened counts as the closing time.
+ */
+async function closingItems(sb: SupabaseClient, students: Reach[], now: number): Promise<Item[]> {
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const cols = "id,title,opens_at,closes_at,duration_minutes,upload_minutes,cohort_id,class_id,subject_id";
+  // Two days ahead is enough: the earliest alert is the evening before.
+  const [{ data: open, error }, { data: rows, error: lateError }] = await Promise.all([
+    sb.from("tests").select(cols).neq("status", "draft").lte("opens_at", iso(now)).gt("closes_at", iso(now)).lte("closes_at", iso(now + 2 * 864e5)),
+    allRows((a, b) => sb.from("activities").select("id,test_id,student_id,link,created_at").eq("type", "test_reopened").gte("created_at", iso(now - 60 * 864e5)).order("created_at").order("id").range(a, b)),
+  ]);
+  if (error || lateError) throw new Error(error?.message ?? lateError?.message);
+  // The newest window per student and test (rows come oldest first).
+  const late = new Map<string, { until: number; from: string }>();
+  for (const r of rows ?? []) {
+    const until = Date.parse(decodeURIComponent(String(r.link ?? "").match(/#until=([^&]+)$/)?.[1] ?? ""));
+    if (r.test_id && r.student_id && until) late.set(`${r.student_id}|${r.test_id}`, { until, from: r.created_at as string });
+  }
+  const have = new Set((open ?? []).map((t) => t.id as string));
+  const more = [...new Set([...late].filter(([, w]) => w.until > now).map(([k]) => k.split("|")[1]))].filter((id) => !have.has(id));
+  const reopened = more.length ? await sb.from("tests").select(cols).neq("status", "draft").in("id", more) : { data: [], error: null };
+  if (reopened.error) throw new Error(reopened.error.message);
+  const tests = [...(open ?? []), ...(reopened.data ?? [])];
+  if (!tests.length) return [];
+  const ids = tests.map((t) => t.id as string);
+  // Read in full or not at all: a missed row here would chase a student who has already sat it.
+  const [subs, photo] = await Promise.all([
+    allRows((a, b) => sb.from("submissions").select("id,test_id,student_id").in("test_id", ids).order("id").range(a, b)),
+    allRows((a, b) => sb.from("questions").select("id,test_id").in("test_id", ids).eq("type", "photo").order("id").range(a, b)),
+  ]);
+  if (subs.error || photo.error) throw new Error("Couldn't read who has sat these tests.");
+  const sat = new Set((subs.data ?? []).map((r) => `${r.student_id}|${r.test_id}`));
+  const photos = new Set((photo.data ?? []).map((r) => r.test_id as string));
+  const items: Item[] = [];
+  for (const s of students) {
+    const mine: Sitting[] = [];
+    for (const t of tests) {
+      const key = `${s.id}|${t.id}`, w = late.get(key);
+      const closes = Math.max(+new Date(t.closes_at), w?.until ?? 0);
+      if (!covers(t, s) || sat.has(key) || closes <= now) continue;
+      const again = w && w.until > +new Date(t.closes_at) && +new Date(t.closes_at) <= now;
+      mine.push({ id: t.id, opensAt: again ? w.from : t.opens_at, closesAt: iso(closes), minutes: sittingMinutes({ durationMinutes: t.duration_minutes, uploadMinutes: t.upload_minutes ?? 0, photos: photos.has(t.id) }) });
+    }
+    for (const g of startTimes(mine)) {
+      if (!alertDue(g, now)) continue;
+      const named = g.ids.map((id) => (tests.find((t) => t.id === id)?.title as string) ?? "");
+      const first = tests.find((t) => t.id === g.ids[0])!;
+      const tomorrow = pkDate(g.at) !== pkDate(now);
+      items.push({
+        studentId: s.id,
+        kind: "tests",
+        refs: g.ids.map((id) => `close:${id}`),
+        ...testClosesCopy(named, clock(g.at), clock(g.closesAt), { write: first.duration_minutes, upload: photos.has(first.id) ? (first.upload_minutes ?? 0) : 0 }, tomorrow),
+        url: g.ids.length === 1 ? `/test/${g.ids[0]}` : "/tests",
+        tag: `close-${g.ids[0]}`,
+        priority: -3,
+        must: true,
+      });
+    }
+  }
+  return items;
 }
 
 /**

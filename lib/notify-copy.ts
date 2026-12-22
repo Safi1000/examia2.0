@@ -76,6 +76,19 @@ export function testOpensCopy(seed: string, test: string, time: string): Copy {
   return sure([test, time], copy, { title: "A test opens soon", body: "Quiet room, charged phone. Do your best." });
 }
 
+/**
+ * The last moment to start a test that is already open and still get its full
+ * time. `time` and `closes` are clock times, `need` how long the one test takes.
+ */
+export function testClosesCopy(tests: string[], time: string, closes: string, need: { write: number; upload: number }, tomorrow = false): Copy {
+  const day = tomorrow ? " tomorrow" : "";
+  const copy =
+    tests.length === 1
+      ? { title: `Start your test by ${time}${day}`, body: `${tests[0]} closes at ${closes}. You need ${need.write} minutes${need.upload ? ` to write and ${need.upload} to upload` : ""}.` }
+      : { title: `Start your ${tests.length} tests by ${time}${day}`, body: `The first closes at ${closes}. Start by then to get the full time for each.` };
+  return sure([...tests, time, closes, need.write], copy, { title: "A test closes soon", body: "Open it now to get the full time." });
+}
+
 /** An assignment due within a day. */
 /** New homework set: what it is and when it's due, once. */
 export function newHomeworkCopy(seed: string, title: string, when: string): Copy {
