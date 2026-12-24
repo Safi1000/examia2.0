@@ -109,7 +109,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
           <span className="text-5xl font-bold leading-none tracking-tight tabular-nums text-foreground">{r.mark}</span>{" "}
           <span className="text-lg tabular-nums text-muted-foreground">out of {r.t.max}</span>
           <span className="mt-3 block text-base leading-relaxed text-muted-foreground">
-            <Link href={paperHref(s.slug, r.paper)} className={quiet}>
+            <Link prefetch={false} href={paperHref(s.slug, r.paper)} className={quiet}>
               Paper {r.paper.pv}, {sessionLabel(r.paper.session)}
             </Link>
             {rows.length > 1 ? `, and ${rows.length - 1} other paper${rows.length > 2 ? "s" : ""}` : ""}
@@ -170,7 +170,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
           {exam && timetable && (
             <p className="mt-5 max-w-[62ch] text-base leading-relaxed text-muted-foreground">
               {EXAM_SERIES.name} exam date: <span className="font-semibold tabular-nums text-foreground">{dateLong(exam.date)}</span> ({componentCodes(exam).find((c) => c.startsWith(`${s.code}/`))}, zone 4).{" "}
-              <Link href={timetableHref(timetable)} className={quiet}>
+              <Link prefetch={false} href={timetableHref(timetable)} className={quiet}>
                 All {s.code} exam dates
               </Link>
             </p>
@@ -201,7 +201,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
                     .filter((g) => g.x.y === y)
                     .map((g) => (
                       <li key={sessionKey(g.x)} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-x-6">
-                        <Link href={seriesHref(s.slug, g.x)} className="inline-flex min-h-11 items-center whitespace-nowrap text-base font-semibold text-foreground underline decoration-transparent sm:text-lg underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                        <Link prefetch={false} href={seriesHref(s.slug, g.x)} className="inline-flex min-h-11 items-center whitespace-nowrap text-base font-semibold text-foreground underline decoration-transparent sm:text-lg underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
                           <span className="sm:hidden">
                             {SHORT[g.x.s]} {g.x.y}
                           </span>
@@ -209,7 +209,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
                         </Link>
                         <span className="flex gap-1.5 sm:gap-2">
                           {g.papers.map((p) => (
-                            <Link key={p.key} href={paperHref(s.slug, p)} aria-label={`${cieCode(p)} question paper${p.ms ? " and mark scheme" : ""}`} className={`${chip} min-w-11 justify-center max-sm:px-0`}>
+                            <Link prefetch={false} key={p.key} href={paperHref(s.slug, p)} aria-label={`${cieCode(p)} question paper${p.ms ? " and mark scheme" : ""}`} className={`${chip} min-w-11 justify-center max-sm:px-0`}>
                               <span className="sm:hidden">{p.pv}</span>
                               <span className="hidden sm:inline">{cieCode(p)}</span>
                             </Link>
@@ -255,14 +255,14 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
                 rows={d.series
                   .filter((g) => g.marks.length > 0)
                   .map((g) => [
-                    <Link key="s" href={seriesHref(s.slug, g.x)} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+                    <Link prefetch={false} key="s" href={seriesHref(s.slug, g.x)} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                       {sessionLabel(g.x)}
                     </Link>,
                     g.marks[0].t.max,
                     ...d.variants.map((v) => {
                       const r = g.marks.find((o) => o.paper.pv.slice(-1) === v);
                       return r ? (
-                        <Link key={v} href={paperHref(s.slug, r.paper)} aria-label={`Paper ${r.paper.pv}, ${sessionLabel(g.x)}: grade ${d.grade} ${r.mark} out of ${r.t.max}`} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+                        <Link prefetch={false} key={v} href={paperHref(s.slug, r.paper)} aria-label={`Paper ${r.paper.pv}, ${sessionLabel(g.x)}: grade ${d.grade} ${r.mark} out of ${r.t.max}`} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                           {r.mark}
                         </Link>
                       ) : (
@@ -277,7 +277,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
             </p>
             {thresholds && (
               <p className="mt-5 text-base">
-                <Link href={`/grade-thresholds/${thresholds.slug}`} className={quiet}>
+                <Link prefetch={false} href={`/grade-thresholds/${thresholds.slug}`} className={quiet}>
                   All {s.code} grade thresholds
                 </Link>
               </p>
@@ -294,7 +294,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
             <ol className="grid gap-x-12 sm:grid-cols-2">
               {d.topics.rows.map(({ r, q, series }) => (
                 <li key={r.subNum}>
-                  <Link
+                  <Link prefetch={false}
                     href={r.href}
                     className="group flex min-h-14 items-center justify-between gap-4 py-2.5 transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
@@ -313,10 +313,10 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
               ))}
             </ol>
             <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-base">
-              <Link href={`${hub}/most-repeated-topics`} className={quiet}>
+              <Link prefetch={false} href={`${hub}/most-repeated-topics`} className={quiet}>
                 {d.topics.all > d.topics.rows.length ? `All ${d.topics.all} topics ranked` : "Most repeated topics"}
               </Link>
-              <Link href={`${hub}/topics`} className={quiet}>
+              <Link prefetch={false} href={`${hub}/topics`} className={quiet}>
                 All {s.code} questions by topic
               </Link>
             </p>
@@ -342,7 +342,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
               ))}
             </div>
             <p className="mt-6 text-base">
-              <Link href={`${reportHref(report.r)}#paper-${report.sections[0].index + 1}`} className={quiet}>
+              <Link prefetch={false} href={`${reportHref(report.r)}#paper-${report.sections[0].index + 1}`} className={quiet}>
                 {s.code} examiner report, {reportSeriesLabel(report.r.series)}
               </Link>
             </p>
@@ -351,7 +351,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
                 <h3 className="mt-10 text-base font-semibold text-foreground">Paper {num} in earlier reports</h3>
                 <p className="mt-3 flex flex-wrap gap-2">
                   {d.reports.slice(1).map(({ r, sections }) => (
-                    <Link key={r.series} href={`${reportHref(r)}#paper-${sections[0].index + 1}`} aria-label={`${s.code} Paper ${num} in the ${reportSeriesLabel(r.series)} examiner report`} className={chip}>
+                    <Link prefetch={false} key={r.series} href={`${reportHref(r)}#paper-${sections[0].index + 1}`} aria-label={`${s.code} Paper ${num} in the ${reportSeriesLabel(r.series)} examiner report`} className={chip}>
                       {reportSeriesLabel(r.series)}
                     </Link>
                   ))}
@@ -375,7 +375,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
             <ul className="space-y-1">
               {guides.map((g) => (
                 <li key={g.href}>
-                  <Link href={g.href} className="inline-flex min-h-11 items-center text-lg font-semibold leading-snug text-foreground underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                  <Link prefetch={false} href={g.href} className="inline-flex min-h-11 items-center text-lg font-semibold leading-snug text-foreground underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
                     {g.label}
                   </Link>
                 </li>
@@ -387,18 +387,18 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
         <Section title={`Other ${s.code} papers`}>
           <p className="flex flex-wrap gap-2">
             {others.map((o) => (
-              <Link key={o.num} href={paperNumberHref(s.slug, o.num)} aria-label={`${s.code} Paper ${o.num} past papers`} className={chip}>
+              <Link prefetch={false} key={o.num} href={paperNumberHref(s.slug, o.num)} aria-label={`${s.code} Paper ${o.num} past papers`} className={chip}>
                 Paper {o.num}
                 {o.title ? <span className="ml-2 font-medium text-muted-foreground">{o.title}</span> : null}
               </Link>
             ))}
             {stage && (
-              <Link href={stageHref(s.slug, stage)} aria-label={`${stageName(s, stage)} past papers`} className={chip}>
+              <Link prefetch={false} href={stageHref(s.slug, stage)} aria-label={`${stageName(s, stage)} past papers`} className={chip}>
                 {stageName(s, stage)}
                 <span className="ml-2 font-medium text-muted-foreground">{stagePapers(stage)}</span>
               </Link>
             )}
-            <Link href={hub} className={chip}>
+            <Link prefetch={false} href={hub} className={chip}>
               All {s.code} past papers
             </Link>
           </p>
@@ -409,7 +409,7 @@ export function PaperNumberPage({ s, num, guides = [] }: { s: PastPaperSyllabus;
               </h3>
               <p className="mt-3 flex flex-wrap gap-2">
                 {siblings.map((o) => (
-                  <Link key={o.code} href={paperNumberHref(o.slug, num)} aria-label={`${o.name} Paper ${num} past papers`} className={chip}>
+                  <Link prefetch={false} key={o.code} href={paperNumberHref(o.slug, num)} aria-label={`${o.name} Paper ${num} past papers`} className={chip}>
                     {o.level === "AS and A Level" ? "A Level" : o.level} {o.code}
                   </Link>
                 ))}

@@ -79,7 +79,7 @@ export default async function TopicIndex({ params }: Props) {
                       );
                     return (
                       <li key={e.sub.num}>
-                        <Link href={`${url}/${e.slug}`} className="group flex min-h-14 items-center gap-3 py-3">
+                        <Link prefetch={false} href={`${url}/${e.slug}`} className="group flex min-h-14 items-center gap-3 py-3">
                           <span className="w-10 shrink-0 text-sm tabular-nums text-faint">{e.sub.num}</span>
                           <span className="flex-1 text-base font-semibold text-foreground underline-offset-4 group-hover:underline">{e.sub.name}</span>
                           <span className="hidden shrink-0 text-sm text-faint sm:inline">{[mcq && "Multiple choice", written && "Written"].filter(Boolean).join(" · ")}</span>

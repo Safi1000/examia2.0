@@ -48,7 +48,7 @@ export default async function PastPaperMcqHub() {
                 return (
                   <li key={s.slug}>
                     {count ? (
-                      <Link
+                      <Link prefetch={false}
                         href={`/tools/past-paper-mcq/${s.slug}`}
                         className="row-link flex min-h-16 items-center justify-between gap-4 px-5 py-4 text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold"
                       >

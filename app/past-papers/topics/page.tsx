@@ -44,7 +44,7 @@ export default function TopicsHub() {
                 <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
                   {here.map((s) => (
                     <li key={s.code}>
-                      <Link href={`/past-papers/${s.slug}/topics`} className="group flex min-h-14 items-center justify-between gap-4 py-3">
+                      <Link prefetch={false} href={`/past-papers/${s.slug}/topics`} className="group flex min-h-14 items-center justify-between gap-4 py-3">
                         <span className="text-base font-semibold text-foreground underline-offset-4 group-hover:underline">{s.subject === "Business" && s.level !== "AS and A Level" ? "Business Studies" : s.subject}</span>
                         <span className="shrink-0 text-sm tabular-nums text-faint">{codesLabel(s)}</span>
                       </Link>

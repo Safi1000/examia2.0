@@ -82,7 +82,7 @@ export default function PastPapersHub() {
                     if (!s) return <li key={sub} />;
                     return (
                       <li key={sub} className="md:border-l md:border-hairline">
-                        <Link
+                        <Link prefetch={false}
                           href={`/past-papers/${s.slug}`}
                           className="flex h-full flex-col justify-start rounded-tile border border-hairline px-3 py-3 transition-colors duration-150 hover:border-white/25 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold md:rounded-none md:border-0 md:px-6 md:py-6"
                         >

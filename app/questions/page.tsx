@@ -48,7 +48,7 @@ export default function QuestionsHub() {
             <ul className="space-y-4 text-lg leading-relaxed">
               {g.list.map((q) => (
                 <li key={q.slug}>
-                  <Link href={askedPath(q.slug)} className={row}>
+                  <Link prefetch={false} href={askedPath(q.slug)} className={row}>
                     {q.question}
                   </Link>
                 </li>

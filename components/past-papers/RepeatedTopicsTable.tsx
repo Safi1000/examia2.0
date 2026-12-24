@@ -77,7 +77,7 @@ export function RepeatedTopicsTable({ rows, scopes }: { rows: RepeatRow[]; scope
                 <tr key={r.subNum} className="border-t border-hairline align-top">
                   <td className="py-3 pl-3 pr-1 text-sm tabular-nums text-faint sm:pl-5">{i + 1}</td>
                   <td className="px-2 py-1.5">
-                    <Link href={r.href} className={cn("group flex min-h-11 flex-col justify-center rounded-sm py-1.5", FOCUS)}>
+                    <Link prefetch={false} href={r.href} className={cn("group flex min-h-11 flex-col justify-center rounded-sm py-1.5", FOCUS)}>
                       <span className="text-xs text-faint">
                         {r.topicNum} {r.topicName}
                       </span>

@@ -26,7 +26,7 @@ export function Footer() {
   return (
     <footer className="relative border-t border-hairline bg-gradient-to-b from-transparent to-[rgba(10,11,12,0.6)]">
       <div className="mx-auto flex max-w-6xl flex-col items-center px-5 pb-8 pt-12 text-center">
-        <Link href="/" aria-label="Hamza Teaches home" className="inline-block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
+        <Link prefetch={false} href="/" aria-label="Hamza Teaches home" className="inline-block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
           <Logo className="h-10 opacity-95" />
         </Link>
         <nav aria-label="Footer" className="mt-6">
@@ -38,7 +38,7 @@ export function Footer() {
                     {l.label}
                   </a>
                 ) : (
-                  <Link href={l.href} className={linkCls}>
+                  <Link prefetch={false} href={l.href} className={linkCls}>
                     {l.label}
                   </Link>
                 )}
@@ -49,10 +49,10 @@ export function Footer() {
         <div className="mt-8 flex w-full flex-col items-center justify-between gap-1 border-t border-hairline pb-16 pt-6 text-sm text-faint sm:flex-row sm:pb-2 sm:pr-20">
           <p>© {year} {LANDING.brand}</p>
           <div className="flex items-center gap-6">
-            <Link href="/privacy" className="inline-flex min-h-11 items-center transition-colors hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+            <Link prefetch={false} href="/privacy" className="inline-flex min-h-11 items-center transition-colors hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
               Privacy policy
             </Link>
-            <Link href="/terms" className="inline-flex min-h-11 items-center transition-colors hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+            <Link prefetch={false} href="/terms" className="inline-flex min-h-11 items-center transition-colors hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
               Terms
             </Link>
           </div>

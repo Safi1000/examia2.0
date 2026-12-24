@@ -202,7 +202,7 @@ export function SearchInside({ syllabi, suggestions }: { syllabi: Array<{ code: 
             <ul className="mt-4 divide-y divide-hairline border-y border-hairline">
               {res.hits.map((h) => (
                 <li key={`${h.c}-${h.p}`}>
-                  <Link href={h.u} className="group block py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                  <Link prefetch={false} href={h.u} className="group block py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <span className="text-base font-semibold tabular-nums text-foreground underline-offset-4 group-hover:underline">{h.c}</span>
                       <span className="text-sm tabular-nums text-faint">

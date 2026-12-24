@@ -79,7 +79,7 @@ function Choice({ slug, to, on, label, say }: { slug: string; to: Paper | null; 
       </span>
     );
   return (
-    <Link href={paperHref(slug, to)} className={cn(chip, chipOff)} aria-label={say} title={say}>
+    <Link prefetch={false} href={paperHref(slug, to)} className={cn(chip, chipOff)} aria-label={say} title={say}>
       {label}
     </Link>
   );
@@ -106,7 +106,7 @@ export function PaperPicker({ s, all, p, numbers }: { s: PastPaperSyllabus; all:
       <Row label="Year">
         <div className={group}>
           {older ? (
-            <Link href={paperHref(s.slug, older)} className={cn(arrow, chipOff)} aria-label={`${olderY}, the year before`} title={`${olderY}`}>
+            <Link prefetch={false} href={paperHref(s.slug, older)} className={cn(arrow, chipOff)} aria-label={`${olderY}, the year before`} title={`${olderY}`}>
               <span aria-hidden>‹</span>
             </Link>
           ) : (
@@ -116,7 +116,7 @@ export function PaperPicker({ s, all, p, numbers }: { s: PastPaperSyllabus; all:
             {y}
           </span>
           {newer ? (
-            <Link href={paperHref(s.slug, newer)} className={cn(arrow, chipOff)} aria-label={`${newerY}, the year after`} title={`${newerY}`}>
+            <Link prefetch={false} href={paperHref(s.slug, newer)} className={cn(arrow, chipOff)} aria-label={`${newerY}, the year after`} title={`${newerY}`}>
               <span aria-hidden>›</span>
             </Link>
           ) : (
@@ -175,7 +175,7 @@ export function SessionFiles({ s, all, p }: { s: PastPaperSyllabus; all: Paper[]
       <h2 id="session-h" className="flex flex-wrap items-baseline justify-between gap-x-4 text-base font-semibold text-foreground">
         <span>
           Everything from{" "}
-          <Link href={seriesHref(s.slug, p.session)} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+          <Link prefetch={false} href={seriesHref(s.slug, p.session)} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
             {sessionLabel(p.session)}
           </Link>
         </span>
@@ -216,7 +216,7 @@ export function SessionFiles({ s, all, p }: { s: PastPaperSyllabus; all: Paper[]
         <p className="mt-2 flex flex-wrap gap-x-5">
           {extras.map((x) =>
             x.internal ? (
-              <Link key={x.href} href={x.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+              <Link prefetch={false} key={x.href} href={x.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                 {x.label}
               </Link>
             ) : (

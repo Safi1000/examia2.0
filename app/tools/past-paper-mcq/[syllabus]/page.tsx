@@ -67,7 +67,7 @@ export default async function McqSyllabusPage({ params }: Props) {
           <ul className="pc-surface divide-y divide-hairline overflow-hidden rounded-card">
             {papers.map((p) => (
               <li key={paperSlug(p)}>
-                <Link
+                <Link prefetch={false}
                   href={`/tools/past-paper-mcq/${s.slug}/${paperSlug(p)}`}
                   className="row-link flex min-h-16 items-center justify-between gap-4 px-5 py-4 text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold"
                 >

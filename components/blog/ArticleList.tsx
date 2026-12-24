@@ -67,7 +67,7 @@ export function ArticleList({ articles, dates }: { articles: Article[]; dates: R
       <ul className="mt-6 flex flex-wrap justify-center gap-4 md:mt-8 md:gap-5">
         {articles.map((a) => (
           <li key={a.slug} hidden={!shown.has(a.slug)} className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)]">
-            <Link
+            <Link prefetch={false}
               href={`/blog/${a.slug}`}
               className="pc-surface pc-surface-link group flex h-full flex-col rounded-card p-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold md:p-6"
             >

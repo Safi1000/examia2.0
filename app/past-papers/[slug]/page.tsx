@@ -94,28 +94,28 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
         <h1 className="mt-4 text-4xl font-bold leading-[1.06] tracking-tight text-foreground md:text-5xl">{searchName(s)} past papers</h1>
         <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-base font-semibold">
           {hasTopical(s.code) && (
-            <Link href={`/past-papers/${s.slug}/topics`} className="inline-flex min-h-11 items-center text-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:decoration-foreground">
+            <Link prefetch={false} href={`/past-papers/${s.slug}/topics`} className="inline-flex min-h-11 items-center text-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:decoration-foreground">
               Revise by topic
             </Link>
           )}
           {hasTopical(s.code) && (
-            <Link href={`/past-papers/${s.slug}/most-repeated-topics`} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
+            <Link prefetch={false} href={`/past-papers/${s.slug}/most-repeated-topics`} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
               Most repeated topics
             </Link>
           )}
           {hasStages(s) &&
             STAGES.map((x) => (
-              <Link key={x.id} href={stageHref(s.slug, x)} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
+              <Link prefetch={false} key={x.id} href={stageHref(s.slug, x)} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
                 {x.word} papers only
               </Link>
             ))}
           {(s.next || s.revised) && next && (
-            <Link href={`/syllabus/${next.slug}`} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
+            <Link prefetch={false} href={`/syllabus/${next.slug}`} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
               What changed for 2027
             </Link>
           )}
           {(s.next || s.revised) && (
-            <Link href={`/past-papers/2027-changes#${s.next?.code ?? s.code}`} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
+            <Link prefetch={false} href={`/past-papers/2027-changes#${s.next?.code ?? s.code}`} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
               Old papers and the 2027 changes
             </Link>
           )}
@@ -144,42 +144,42 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
         <Section title="Keep exploring">
           <nav aria-label="Also for this syllabus" className="flex flex-col divide-y divide-hairline border-y border-hairline text-lg">
             {paperNumbers(s.code).map((n) => (
-              <Link key={n.num} href={paperNumberHref(s.slug, n.num)} className={pill}>
+              <Link prefetch={false} key={n.num} href={paperNumberHref(s.slug, n.num)} className={pill}>
                 Every {s.code} Paper {n.num}
                 {n.title ? `: ${n.title}` : ""}
               </Link>
             ))}
             {dates && (
-              <Link href={dates.href} className={pill}>
+              <Link prefetch={false} href={dates.href} className={pill}>
                 {dates.label}
               </Link>
             )}
             {others.map((o) => (
-              <Link key={o.code} href={`/past-papers/${o.slug}`} className={pill}>
+              <Link prefetch={false} key={o.code} href={`/past-papers/${o.slug}`} className={pill}>
                 {o.level === s.level ? o.short : `${o.level === "AS and A Level" ? "A Level" : o.level} ${o.code}`} papers
               </Link>
             ))}
             {reportsFor(s.code)[0] && (
-              <Link href={reportHref(reportsFor(s.code)[0])} className={pill}>
+              <Link prefetch={false} href={reportHref(reportsFor(s.code)[0])} className={pill}>
                 Examiner report: common mistakes by paper
               </Link>
             )}
             {thresholds && (
-              <Link href={`/grade-thresholds/${thresholds.slug}`} className={pill}>
+              <Link prefetch={false} href={`/grade-thresholds/${thresholds.slug}`} className={pill}>
                 Grade thresholds for {thresholds.name}
               </Link>
             )}
             {syllabus && (
-              <Link href={`/syllabus/${syllabus.slug}`} className={pill}>
+              <Link prefetch={false} href={`/syllabus/${syllabus.slug}`} className={pill}>
                 {syllabus.name} syllabus checklist
               </Link>
             )}
             {tool && (
-              <Link href={tool.href} className={pill}>
+              <Link prefetch={false} href={tool.href} className={pill}>
                 {tool.label}
               </Link>
             )}
-            <Link href="/tools/grade-predictor" className={pill}>
+            <Link prefetch={false} href="/tools/grade-predictor" className={pill}>
               Grade predictor
             </Link>
           </nav>

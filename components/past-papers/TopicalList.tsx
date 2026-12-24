@@ -134,10 +134,10 @@ function WrittenCard({ q, night, done, onDone }: { q: TopicalQuestion; night: bo
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold">
-        <Link href={`${q.href}?doc=ms${q.ms ? `&page=${q.ms}` : ""}`} className="inline-flex min-h-11 items-center text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+        <Link prefetch={false} href={`${q.href}?doc=ms${q.ms ? `&page=${q.ms}` : ""}`} className="inline-flex min-h-11 items-center text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
           Mark scheme
         </Link>
-        <Link href={q.href} className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground">
+        <Link prefetch={false} href={q.href} className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground">
           Whole paper
         </Link>
         <button type="button" onClick={onDone} aria-pressed={done} className={cn("ml-auto inline-flex min-h-11 items-center rounded-full px-3", done ? "text-success" : "text-muted-foreground hover:text-foreground")}>
@@ -222,7 +222,7 @@ export function TopicalList({ questions, hasMcq, hasWritten }: { questions: Topi
           {shown.slice(0, limit).map((q) => (
             <li key={q.id} className="pc-surface rounded-card p-4 sm:p-5">
               <p className="mb-3 flex flex-wrap items-center justify-between gap-x-3 text-sm">
-                <Link href={q.href} className="inline-flex min-h-11 items-center font-semibold tabular-nums text-foreground transition-colors duration-150 hover:text-muted-foreground">
+                <Link prefetch={false} href={q.href} className="inline-flex min-h-11 items-center font-semibold tabular-nums text-foreground transition-colors duration-150 hover:text-muted-foreground">
                   {q.c} · Question {q.n}
                 </Link>
                 <span className="tabular-nums text-faint">

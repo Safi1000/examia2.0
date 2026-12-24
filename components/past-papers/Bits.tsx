@@ -21,7 +21,7 @@ export function PastPapersNav({ className }: { className?: string }) {
   return (
     <nav aria-label="Past papers" className={cn("flex gap-1 overflow-x-auto rounded-full border border-hairline bg-card p-1 [scrollbar-width:none]", className)}>
       {items.map((i) => (
-        <Link
+        <Link prefetch={false}
           key={i.href}
           href={i.href}
           aria-current={i.on ? "page" : undefined}

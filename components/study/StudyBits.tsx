@@ -12,7 +12,7 @@ export function Crumbs({ trail }: { trail: Array<{ name: string; href?: string }
         <span key={t.name}>
           {i > 0 && <span aria-hidden className="mx-2">/</span>}
           {t.href ? (
-            <Link href={t.href} className="transition-colors duration-150 hover:text-foreground">
+            <Link prefetch={false} href={t.href} className="transition-colors duration-150 hover:text-foreground">
               {t.name}
             </Link>
           ) : (
@@ -133,18 +133,18 @@ export function TrialBox({
           {tuition && (
             <>
               See what my{" "}
-              <Link href={tuitionPath(tuition.slug)} className={quietLink}>
+              <Link prefetch={false} href={tuitionPath(tuition.slug)} className={quietLink}>
                 {tuition.subject} classes
               </Link>{" "}
               cover, and how the{" "}
             </>
           )}
           {!tuition && <>See how the </>}
-          <Link href="/online-classes" className={quietLink}>
+          <Link prefetch={false} href="/online-classes" className={quietLink}>
             online classes
           </Link>{" "}
           work, with class times for Pakistan and for{" "}
-          <Link href="/online-classes/gulf" className={quietLink}>
+          <Link prefetch={false} href="/online-classes/gulf" className={quietLink}>
             students in the Gulf
           </Link>
           .

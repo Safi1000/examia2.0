@@ -200,7 +200,7 @@ export default async function ExaminerReportPage({ params }: Props) {
                     {papers.map((pp, j) => (
                       <span key={pp.key}>
                         {j > 0 && (j === papers.length - 1 ? " or " : ", ")}
-                        <Link href={reportPaperHref(r, pp)} className={link}>
+                        <Link prefetch={false} href={reportPaperHref(r, pp)} className={link}>
                           {cieCode(pp)}
                         </Link>
                       </span>
@@ -210,7 +210,7 @@ export default async function ExaminerReportPage({ params }: Props) {
                       <>
                         {" "}
                         For more practice on a weak topic,{" "}
-                        <Link href={`/past-papers/${s.slug}/topics`} className={link}>
+                        <Link prefetch={false} href={`/past-papers/${s.slug}/topics`} className={link}>
                           revise {s.code} questions by topic
                         </Link>
                         .
@@ -237,7 +237,7 @@ export default async function ExaminerReportPage({ params }: Props) {
             <ul className="divide-y divide-hairline border-y border-hairline">
               {others.map((o) => (
                 <li key={o.series}>
-                  <Link href={reportHref(o)} className="flex min-h-12 items-center py-3 text-lg font-semibold text-foreground underline-offset-4 hover:underline">
+                  <Link prefetch={false} href={reportHref(o)} className="flex min-h-12 items-center py-3 text-lg font-semibold text-foreground underline-offset-4 hover:underline">
                     {s.code} examiner report, {reportSeriesLabel(o.series)}
                   </Link>
                 </li>

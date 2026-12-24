@@ -80,7 +80,7 @@ export default function ToolsHub() {
             <ul className="pc-surface divide-y divide-hairline overflow-hidden rounded-card">
               {g.tools.map((t) => (
                 <li key={t.href}>
-                  <Link
+                  <Link prefetch={false}
                     href={t.href}
                     className="row-link group flex min-h-16 items-center gap-4 px-5 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold"
                   >

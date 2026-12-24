@@ -101,7 +101,7 @@ export default async function KeyTermPage({ params }: Props) {
             <ul className="mt-4 flex flex-wrap gap-2">
               {uniq.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className={pill}>
+                  <Link prefetch={false} href={l.href} className={pill}>
                     {l.label}
                   </Link>
                 </li>
@@ -124,13 +124,13 @@ export default async function KeyTermPage({ params }: Props) {
             <ul className="mt-4 flex flex-wrap gap-2">
               {others.map((o) => (
                 <li key={o.slug}>
-                  <Link href={`/key-terms/${o.slug}`} className={pill}>
+                  <Link prefetch={false} href={`/key-terms/${o.slug}`} className={pill}>
                     {o.term}
                   </Link>
                 </li>
               ))}
               <li>
-                <Link href="/key-terms" className={pill}>
+                <Link prefetch={false} href="/key-terms" className={pill}>
                   All key terms
                 </Link>
               </li>

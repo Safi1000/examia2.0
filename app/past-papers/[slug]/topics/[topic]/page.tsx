@@ -104,7 +104,7 @@ export default async function TopicPage({ params }: Props) {
             {reading.map((l, i) => (
               <span key={l.href}>
                 {i > 0 && " · "}
-                <Link href={l.href} className="text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+                <Link prefetch={false} href={l.href} className="text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                   {l.label}
                 </Link>
               </span>
@@ -114,7 +114,7 @@ export default async function TopicPage({ params }: Props) {
 
         <nav aria-label="Other topics" className="mt-8 grid gap-3 sm:grid-cols-2">
           {prev ? (
-            <Link href={`${base}/${prev.slug}`} className="pc-surface pc-surface-link flex h-full flex-col rounded-tile px-5 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+            <Link prefetch={false} href={`${base}/${prev.slug}`} className="pc-surface pc-surface-link flex h-full flex-col rounded-tile px-5 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
               <span className="block text-sm tabular-nums text-faint">← {prev.sub.num}</span>
               <span className="mt-0.5 block text-base font-semibold text-foreground">{prev.sub.name}</span>
             </Link>
@@ -122,7 +122,7 @@ export default async function TopicPage({ params }: Props) {
             <span />
           )}
           {next && (
-            <Link href={`${base}/${next.slug}`} className="pc-surface pc-surface-link flex h-full flex-col rounded-tile px-5 py-4 text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+            <Link prefetch={false} href={`${base}/${next.slug}`} className="pc-surface pc-surface-link flex h-full flex-col rounded-tile px-5 py-4 text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
               <span className="block text-sm tabular-nums text-faint">{next.sub.num} →</span>
               <span className="mt-0.5 block text-base font-semibold text-foreground">{next.sub.name}</span>
             </Link>

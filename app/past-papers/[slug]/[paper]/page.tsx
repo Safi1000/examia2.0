@@ -270,7 +270,7 @@ export default async function PaperPage({ params }: Props) {
                     <li key={m}>{m}</li>
                   ))}
                 </ul>
-                <Link href={report.href} className={`mt-3 ${quiet}`}>
+                <Link prefetch={false} href={report.href} className={`mt-3 ${quiet}`}>
                   Read the {report.label}
                 </Link>
               </section>
@@ -311,7 +311,7 @@ export default async function PaperPage({ params }: Props) {
       />
       <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-5 md:pt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href={`/past-papers/${s.slug}`} className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+          <Link prefetch={false} href={`/past-papers/${s.slug}`} className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
             <span aria-hidden>‹</span>
             All {s.short} papers
           </Link>
@@ -362,11 +362,11 @@ export default async function PaperPage({ params }: Props) {
           </h2>
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">{about}</p>
           <p className="mt-3 flex flex-wrap gap-x-6">
-            <Link href={paperNumberHref(s.slug, p.num)} className={quiet}>
+            <Link prefetch={false} href={paperNumberHref(s.slug, p.num)} className={quiet}>
               Every {s.code} Paper {p.num}
             </Link>
             {stage && (
-              <Link href={stageHref(s.slug, stage)} className={quiet}>
+              <Link prefetch={false} href={stageHref(s.slug, stage)} className={quiet}>
                 {stageName(s, stage)} papers
               </Link>
             )}

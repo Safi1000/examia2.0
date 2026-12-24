@@ -80,7 +80,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
           <span className="text-lg tabular-nums text-muted-foreground">out of {r.max}</span>
           <span className="mt-3 block text-base leading-relaxed text-muted-foreground">
             {x ? (
-              <Link href={seriesHref(s.slug, x)} className={quiet}>
+              <Link prefetch={false} href={seriesHref(s.slug, x)} className={quiet}>
                 {r.session}
               </Link>
             ) : (
@@ -169,7 +169,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
                       </p>
                     ) : null}
                     <p className="pt-2">
-                      <Link href={paperNumberHref(s.slug, n.num)} className={quiet}>
+                      <Link prefetch={false} href={paperNumberHref(s.slug, n.num)} className={quiet}>
                         All {n.papers.length} Paper {n.num} papers
                       </Link>
                     </p>
@@ -192,7 +192,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
                     .filter((g) => g.x.y === y)
                     .map((g) => (
                       <li key={sessionKey(g.x)} className="grid items-center gap-x-6 sm:grid-cols-[13.5rem_minmax(0,1fr)]">
-                        <Link href={seriesHref(s.slug, g.x)} className="inline-flex min-h-11 items-center whitespace-nowrap text-base font-semibold text-foreground underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:text-lg">
+                        <Link prefetch={false} href={seriesHref(s.slug, g.x)} className="inline-flex min-h-11 items-center whitespace-nowrap text-base font-semibold text-foreground underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:text-lg">
                           <span className="sm:hidden">
                             {SHORT[g.x.s]} {g.x.y}
                           </span>
@@ -203,7 +203,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
                             <span key={n.num} className="flex items-center gap-1.5 sm:gap-2">
                               <span className="mr-1 whitespace-nowrap text-sm text-faint">Paper {n.num}</span>
                               {n.papers.map((p) => (
-                                <Link key={p.key} href={paperHref(s.slug, p)} aria-label={`${cieCode(p)} question paper${p.ms ? " and mark scheme" : ""}`} className={`${chip} min-w-11 justify-center px-0 sm:px-3`}>
+                                <Link prefetch={false} key={p.key} href={paperHref(s.slug, p)} aria-label={`${cieCode(p)} question paper${p.ms ? " and mark scheme" : ""}`} className={`${chip} min-w-11 justify-center px-0 sm:px-3`}>
                                   {p.pv}
                                 </Link>
                               ))}
@@ -238,7 +238,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
                   const x = seriesOf(session);
                   return [
                     x ? (
-                      <Link key="s" href={seriesHref(s.slug, x)} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+                      <Link prefetch={false} key="s" href={seriesHref(s.slug, x)} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                         {session}
                       </Link>
                     ) : (
@@ -252,7 +252,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
             {stage.id === "a2" && <p className="mt-3 max-w-[68ch] text-sm leading-relaxed text-faint">{weights}</p>}
             {thresholds && (
               <p className="mt-5 text-base">
-                <Link href={`/grade-thresholds/${thresholds.slug}`} className={quiet}>
+                <Link prefetch={false} href={`/grade-thresholds/${thresholds.slug}`} className={quiet}>
                   All {s.code} grade thresholds
                 </Link>
               </p>
@@ -271,7 +271,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
             <ol className="grid gap-x-12 sm:grid-cols-2">
               {d.topics.rows.map(({ r, q, by }) => (
                 <li key={r.subNum}>
-                  <Link
+                  <Link prefetch={false}
                     href={r.href}
                     className="group flex min-h-14 items-center justify-between gap-4 py-2.5 transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
@@ -296,10 +296,10 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
               ))}
             </ol>
             <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-base">
-              <Link href={`${hub}/most-repeated-topics`} className={quiet}>
+              <Link prefetch={false} href={`${hub}/most-repeated-topics`} className={quiet}>
                 Most repeated {s.code} topics, ranked
               </Link>
-              <Link href={`${hub}/topics`} className={quiet}>
+              <Link prefetch={false} href={`${hub}/topics`} className={quiet}>
                 All {s.code} questions by topic
               </Link>
             </p>
@@ -323,7 +323,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
               ))}
             </div>
             <p className="mt-6 text-base">
-              <Link href={`${reportHref(d.report.r)}#paper-${d.report.sections[0].index + 1}`} className={quiet}>
+              <Link prefetch={false} href={`${reportHref(d.report.r)}#paper-${d.report.sections[0].index + 1}`} className={quiet}>
                 {s.code} examiner report, {reportSeriesLabel(d.report.r.series)}
               </Link>
             </p>
@@ -344,7 +344,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
             </ul>
             {timetable && (
               <p className="mt-6 text-base">
-                <Link href={timetableHref(timetable)} className={quiet}>
+                <Link prefetch={false} href={timetableHref(timetable)} className={quiet}>
                   All {s.code} exam dates for {EXAM_SERIES.name}
                 </Link>
               </p>
@@ -366,7 +366,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
             <ul className="space-y-1">
               {articles.map((a) => (
                 <li key={a.slug}>
-                  <Link href={`/blog/${a.slug}`} className="inline-flex min-h-11 items-center text-lg font-semibold leading-snug text-foreground underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                  <Link prefetch={false} href={`/blog/${a.slug}`} className="inline-flex min-h-11 items-center text-lg font-semibold leading-snug text-foreground underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
                     {a.title}
                   </Link>
                 </li>
@@ -377,11 +377,11 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
 
         <Section title={`Other ${s.code} papers`}>
           <p className="flex flex-wrap gap-2">
-            <Link href={stageHref(s.slug, other)} aria-label={`${stageName(s, other)} past papers`} className={chip}>
+            <Link prefetch={false} href={stageHref(s.slug, other)} aria-label={`${stageName(s, other)} past papers`} className={chip}>
               {stageName(s, other)}
               <span className="ml-2 font-medium text-muted-foreground">{stagePapers(other)}</span>
             </Link>
-            <Link href={hub} className={chip}>
+            <Link prefetch={false} href={hub} className={chip}>
               All {s.code} past papers
             </Link>
           </p>
@@ -390,7 +390,7 @@ export async function StagePage({ s, stage }: { s: PastPaperSyllabus; stage: Sta
               <h3 className="mt-10 text-base font-semibold text-foreground">{stage.word} papers in other subjects</h3>
               <p className="mt-3 flex flex-wrap gap-2">
                 {siblings.map((x) => (
-                  <Link key={x.code} href={stageHref(x.slug, stage)} aria-label={`${stageName(x, stage)} past papers`} className={chip}>
+                  <Link prefetch={false} key={x.code} href={stageHref(x.slug, stage)} aria-label={`${stageName(x, stage)} past papers`} className={chip}>
                     {stageName(x, stage)} {x.code}
                   </Link>
                 ))}

@@ -114,15 +114,15 @@ export default async function QuestionPage({ params }: Props) {
       />
       <div className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-5 md:pt-10">
         <nav aria-label="Breadcrumb" className="flex flex-wrap gap-x-2 gap-y-1 text-sm text-muted-foreground">
-          <Link href="/past-papers" className="inline-flex min-h-11 items-center hover:text-foreground">
+          <Link prefetch={false} href="/past-papers" className="inline-flex min-h-11 items-center hover:text-foreground">
             Past papers
           </Link>
           <span aria-hidden className="inline-flex items-center">/</span>
-          <Link href={`/past-papers/${s.slug}`} className="inline-flex min-h-11 items-center hover:text-foreground">
+          <Link prefetch={false} href={`/past-papers/${s.slug}`} className="inline-flex min-h-11 items-center hover:text-foreground">
             {s.short}
           </Link>
           <span aria-hidden className="inline-flex items-center">/</span>
-          <Link href={paperUrl} className="inline-flex min-h-11 items-center hover:text-foreground">
+          <Link prefetch={false} href={paperUrl} className="inline-flex min-h-11 items-center hover:text-foreground">
             {sessionLabel(p.session)} Paper {p.pv}
           </Link>
         </nav>
@@ -151,7 +151,7 @@ export default async function QuestionPage({ params }: Props) {
             <ul aria-label="Topics" className="mt-4 flex flex-wrap gap-2">
               {q.topics.map((t) => (
                 <li key={t.num}>
-                  <Link
+                  <Link prefetch={false}
                     href={t.href}
                     className="inline-flex min-h-9 items-center rounded-full bg-gold-tint px-3.5 text-sm font-medium text-gold transition-colors duration-150 hover:bg-gold/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
@@ -180,11 +180,11 @@ export default async function QuestionPage({ params }: Props) {
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <ShowAllAnswers target={answersId} />
           {q.msPage && (
-            <Link href={`${paperUrl}?doc=ms&page=${q.msPage}`} className={quiet}>
+            <Link prefetch={false} href={`${paperUrl}?doc=ms&page=${q.msPage}`} className={quiet}>
               Open the mark scheme
             </Link>
           )}
-          <Link href={q.qpPage ? `${paperUrl}?page=${q.qpPage}` : paperUrl} className={quiet}>
+          <Link prefetch={false} href={q.qpPage ? `${paperUrl}?page=${q.qpPage}` : paperUrl} className={quiet}>
             {text || hasCrop ? "See it on the original paper" : "Read the question on the paper"}
           </Link>
         </div>
@@ -282,7 +282,7 @@ export default async function QuestionPage({ params }: Props) {
                 </li>
               ))}
             </ul>
-            <Link href={q.report.href} className={`mt-3 text-sm ${quiet}`}>
+            <Link prefetch={false} href={q.report.href} className={`mt-3 text-sm ${quiet}`}>
               From the {q.report.label}
             </Link>
           </section>
@@ -296,7 +296,7 @@ export default async function QuestionPage({ params }: Props) {
             <ul className="mt-3 grid">
               {more.map((m) => (
                 <li key={m.id}>
-                  <Link href={questionHref(m)} className="flex min-h-12 items-center justify-between gap-4 text-foreground hover:underline hover:decoration-hairline-strong hover:underline-offset-4">
+                  <Link prefetch={false} href={questionHref(m)} className="flex min-h-12 items-center justify-between gap-4 text-foreground hover:underline hover:decoration-hairline-strong hover:underline-offset-4">
                     <span>
                       {sessionLabel(m.p.session)} Paper {m.p.pv}, Question {m.n}: {m.name}
                     </span>
@@ -305,7 +305,7 @@ export default async function QuestionPage({ params }: Props) {
                 </li>
               ))}
               <li>
-                <Link href={q.topics[0].href} className={quiet}>
+                <Link prefetch={false} href={q.topics[0].href} className={quiet}>
                   Every past paper question on {q.topics[0].num} {q.topics[0].name}
                 </Link>
               </li>
@@ -314,12 +314,12 @@ export default async function QuestionPage({ params }: Props) {
         )}
 
         <nav aria-label="Other questions on this paper" className="mt-14 flex flex-wrap justify-between gap-4">
-          <Link href={prev ? questionHref(prev) : paperUrl} className="grid min-h-11 gap-0.5 text-foreground">
+          <Link prefetch={false} href={prev ? questionHref(prev) : paperUrl} className="grid min-h-11 gap-0.5 text-foreground">
             <span className="text-sm text-muted-foreground">{prev ? "Previous question" : "Back to"}</span>
             {prev ? `Question ${prev.n}: ${prev.name}` : `The whole paper, ${paperTitle(p)}`}
           </Link>
           {next && (
-            <Link href={questionHref(next)} className="ml-auto grid min-h-11 gap-0.5 text-right text-foreground">
+            <Link prefetch={false} href={questionHref(next)} className="ml-auto grid min-h-11 gap-0.5 text-right text-foreground">
               <span className="text-sm text-muted-foreground">Next question</span>
               Question {next.n}: {next.name}
             </Link>

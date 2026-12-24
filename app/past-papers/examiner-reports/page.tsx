@@ -65,13 +65,13 @@ export default function ExaminerReportsHub() {
                   <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
                     {reportsFor(s.code).map((r) => (
                       <li key={r.series}>
-                        <Link href={reportHref(r)} className="flex min-h-12 items-center py-2.5 text-base font-semibold text-foreground underline-offset-4 hover:underline">
+                        <Link prefetch={false} href={reportHref(r)} className="flex min-h-12 items-center py-2.5 text-base font-semibold text-foreground underline-offset-4 hover:underline">
                           {reportSeriesLabel(r.series)}
                         </Link>
                       </li>
                     ))}
                   </ul>
-                  <Link href={`/past-papers/${s.slug}`} className="mt-3 inline-flex min-h-11 items-center text-sm text-muted-foreground underline decoration-hairline-strong underline-offset-4 hover:text-foreground">
+                  <Link prefetch={false} href={`/past-papers/${s.slug}`} className="mt-3 inline-flex min-h-11 items-center text-sm text-muted-foreground underline decoration-hairline-strong underline-offset-4 hover:text-foreground">
                     {s.short} past papers
                   </Link>
                 </div>

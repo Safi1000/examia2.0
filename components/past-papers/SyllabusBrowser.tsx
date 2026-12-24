@@ -126,7 +126,7 @@ export function SyllabusBrowser({ series, papers }: { series: BrowserSeries[]; p
           <section key={s.id} aria-labelledby={`s-${s.id}`}>
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-hairline pb-3">
               <h2 id={`s-${s.id}`} className="text-xl font-bold text-foreground md:text-2xl">
-                <Link href={s.href} className="underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                <Link prefetch={false} href={s.href} className="underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
                   {s.label}
                 </Link>
               </h2>
@@ -148,7 +148,7 @@ export function SyllabusBrowser({ series, papers }: { series: BrowserSeries[]; p
                 const d = done[p.key];
                 return (
                   <li key={p.key}>
-                    <Link
+                    <Link prefetch={false}
                       href={p.href}
                       className={cn(
                         "row-link group flex min-h-16 items-center gap-4 px-4 py-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold sm:px-5",

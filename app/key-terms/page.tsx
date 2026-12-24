@@ -41,7 +41,7 @@ export default function KeyTermsHub() {
             <ul className="mt-5 space-y-6">
               {KEY_TERMS.filter((t) => t.group === g).map((t) => (
                 <li key={t.slug}>
-                  <Link
+                  <Link prefetch={false}
                     href={`/key-terms/${t.slug}`}
                     className="group block min-h-11 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
                   >

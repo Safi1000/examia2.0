@@ -140,7 +140,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
               <section key={g.num} aria-labelledby={`p-${g.num}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h3 id={`p-${g.num}`} className="text-lg font-bold text-foreground">
-                    <Link
+                    <Link prefetch={false}
                       href={paperNumberHref(s.slug, g.num)}
                       className="underline decoration-transparent underline-offset-[6px] transition-colors duration-150 hover:decoration-hairline-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                     >
@@ -160,7 +160,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
                     const mine = row?.t.grades.find(([grade]) => grade === d.top);
                     return (
                       <li key={p.key}>
-                        <Link
+                        <Link prefetch={false}
                           href={paperHref(s.slug, p)}
                           className="row-link group flex min-h-16 items-center gap-4 px-4 py-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold sm:px-5"
                         >
@@ -214,7 +214,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
               caption={`${s.code} ${label} grade thresholds by paper`}
               head={["Paper", "Out of", ...d.letters, ...(d.lastYear ? [`${d.top} vs ${d.lastYear.y}`] : [])]}
               rows={d.marks.map((r) => [
-                <Link key="p" href={paperHref(s.slug, r.paper)} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+                <Link prefetch={false} key="p" href={paperHref(s.slug, r.paper)} className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                   Paper {r.paper.pv}
                 </Link>,
                 r.t.max,
@@ -229,7 +229,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
             )}
             <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-base">
               {thresholds && (
-                <Link href={`/grade-thresholds/${thresholds.slug}`} className={quiet}>
+                <Link prefetch={false} href={`/grade-thresholds/${thresholds.slug}`} className={quiet}>
                   All {s.code} grade thresholds
                 </Link>
               )}
@@ -256,7 +256,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
               </blockquote>
             )}
             <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-base">
-              <Link href={reportHref(d.report)} className={quiet}>
+              <Link prefetch={false} href={reportHref(d.report)} className={quiet}>
                 Every mistake, paper by paper
               </Link>
               {er && (
@@ -277,7 +277,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
             <ul className="grid gap-x-10 border-t border-hairline sm:grid-cols-2">
               {topTopics.map(({ e, n }) => (
                 <li key={e.slug} className="border-b border-hairline">
-                  <Link
+                  <Link prefetch={false}
                     href={`${hub}/topics/${e.slug}`}
                     className="group flex min-h-14 items-center justify-between gap-4 py-3 transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
@@ -293,10 +293,10 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
               ))}
             </ul>
             <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-base">
-              <Link href={`${hub}/topics`} className={quiet}>
+              <Link prefetch={false} href={`${hub}/topics`} className={quiet}>
                 All {s.code} questions by topic
               </Link>
-              <Link href={`${hub}/most-repeated-topics`} className={quiet}>
+              <Link prefetch={false} href={`${hub}/most-repeated-topics`} className={quiet}>
                 Most repeated topics
               </Link>
             </p>
@@ -324,7 +324,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
           {(d.older || d.newer) && (
             <nav aria-label="Next and previous series" className="grid gap-3 sm:grid-cols-2">
               {d.older ? (
-                <Link href={seriesHref(s.slug, d.older)} className="pc-surface-link group flex min-h-16 items-center justify-between gap-4 rounded-card px-5 py-4">
+                <Link prefetch={false} href={seriesHref(s.slug, d.older)} className="pc-surface-link group flex min-h-16 items-center justify-between gap-4 rounded-card px-5 py-4">
                   <span>
                     <span className="block text-sm text-faint">Older</span>
                     <span className="block text-lg font-semibold text-foreground">{sessionLabel(d.older)}</span>
@@ -335,7 +335,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
                 <span />
               )}
               {d.newer && (
-                <Link href={seriesHref(s.slug, d.newer)} className="pc-surface-link group flex min-h-16 items-center justify-between gap-4 rounded-card px-5 py-4">
+                <Link prefetch={false} href={seriesHref(s.slug, d.newer)} className="pc-surface-link group flex min-h-16 items-center justify-between gap-4 rounded-card px-5 py-4">
                   <span>
                     <span className="block text-sm text-faint">Newer</span>
                     <span className="block text-lg font-semibold text-foreground">{sessionLabel(d.newer)}</span>
@@ -358,7 +358,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
                           {SHORT[o.s]}
                         </span>
                       ) : (
-                        <Link key={o.s} href={seriesHref(s.slug, o)} aria-label={`${s.code} ${sessionLabel(o)} past papers`} className={chip}>
+                        <Link prefetch={false} key={o.s} href={seriesHref(s.slug, o)} aria-label={`${s.code} ${sessionLabel(o)} past papers`} className={chip}>
                           {SHORT[o.s]}
                         </Link>
                       ),
@@ -372,7 +372,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
               <h3 className="mt-10 text-base font-semibold text-foreground">{label} in other subjects</h3>
               <p className="mt-3 flex flex-wrap gap-2">
                 {d.siblings.map((o) => (
-                  <Link key={o.s.code} href={o.href} aria-label={`${o.s.name} ${label} past papers`} className={chip}>
+                  <Link prefetch={false} key={o.s.code} href={o.href} aria-label={`${o.s.name} ${label} past papers`} className={chip}>
                     {o.s.level === s.level ? o.s.short : `${o.s.level === "AS and A Level" ? "A Level" : o.s.level} ${o.s.code}`}
                   </Link>
                 ))}
