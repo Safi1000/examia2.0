@@ -31,6 +31,17 @@ export const CATCH_UP_CHOICES = [
   { hours: 336, label: "2 weeks" },
 ] as const;
 export const catchUpLabel = (hours: number) => CATCH_UP_CHOICES.find((c) => c.hours === hours)?.label ?? `${hours} hours`;
+/**
+ * How far back a window reaches: the classes of the last 2, 3 or 7 days (today
+ * included on top), or 0 for every recording so far.
+ */
+export const REACH_CHOICES = [
+  { days: 2, label: "Last 2 days" },
+  { days: 3, label: "Last 3 days" },
+  { days: 7, label: "Last week" },
+  { days: 0, label: "Everything" },
+] as const;
+export const okDays = (d: unknown): d is number => REACH_CHOICES.some((c) => c.days === d);
 export const okHours = (h: unknown): h is number => CATCH_UP_CHOICES.some((c) => c.hours === h);
 
 /** One student's own catch-up: like the catch-up, for their levels only. */
@@ -38,6 +49,10 @@ export interface StudentRun {
   startedAt: number;
   endsAt: number;
   upTo: string;
+  /** Only classes on or after this date ("Last 3 days"). Unset = every past recording. */
+  from?: string;
+  /** Recordings older than `from` when it started: sent as hidden, so the phone app (which has no `from`) leaves them out too. */
+  skip?: string[];
   /** Every recording it covers (slot keys), so the 15-minute job keeps them open. */
   keys: string[];
   todo: Array<{ k: string; f: string }>;
@@ -70,6 +85,9 @@ export interface CatchUpRun {
   endsAt: number;
   /** Covers recordings from classes on or before this Pakistan date. */
   upTo: string;
+  /** Only classes on or after this date, and the older ones it leaves out (see StudentRun). */
+  from?: string;
+  skip?: string[];
   /** Recordings it applies to when it started. */
   total: number;
   /** Still to open in Drive: slot key and Drive file id. */
@@ -112,6 +130,12 @@ export const tidyStudent = (a: AccessFile, id: string, s: StudentAccess) => {
   else delete a.students[id];
 };
 
+/** The optional reach of a saved window, tidied. */
+const cleanReach = (r: { from?: unknown; skip?: unknown }) => ({
+  ...(typeof r.from === "string" ? { from: r.from } : {}),
+  ...(Array.isArray(r.skip) ? { skip: r.skip.filter((k): k is string => typeof k === "string") } : {}),
+});
+
 function cleanRun(v: unknown): StudentRun | null {
   const r = v as Partial<StudentRun> | null;
   if (!r || typeof r !== "object" || typeof r.endsAt !== "number" || typeof r.upTo !== "string") return null;
@@ -119,6 +143,7 @@ function cleanRun(v: unknown): StudentRun | null {
     startedAt: typeof r.startedAt === "number" ? r.startedAt : 0,
     endsAt: r.endsAt,
     upTo: r.upTo,
+    ...cleanReach(r),
     keys: Array.isArray(r.keys) ? r.keys.filter((k) => typeof k === "string") : [],
     todo: Array.isArray(r.todo) ? r.todo.filter((t) => t && typeof t.k === "string" && typeof t.f === "string") : [],
     failed: r.failed && typeof r.failed === "object" ? r.failed : {},
@@ -136,6 +161,7 @@ export function cleanAccess(v: unknown): AccessFile {
       startedAt: num(c.startedAt),
       endsAt: num(c.endsAt),
       upTo: c.upTo,
+      ...cleanReach(c),
       total: num(c.total),
       todo: Array.isArray(c.todo) ? c.todo.filter((t) => t && typeof t.k === "string" && typeof t.f === "string") : [],
       failed: c.failed && typeof c.failed === "object" ? c.failed : {},
@@ -165,11 +191,13 @@ export interface AccessView {
   /** A catch-up window that is running, or null. */
   catchUpUntil: number | null;
   upTo: string | null;
+  /** The catch-up only covers classes on or after this date. */
+  from?: string | null;
   overrides: Record<string, number>;
   /** In the catch-up, but Google would not open it: never shown as open. */
   hidden: string[];
   /** Students only: their own catch-up, if one is running. */
-  own?: { until: number; upTo: string; hidden: string[] } | null;
+  own?: { until: number; upTo: string; from?: string | null; hidden: string[] } | null;
   /** Students only: Hamza switched their recordings off. */
   off?: boolean;
   /** Students only: false when live classes are off for them (timetable, no Join). */
@@ -187,7 +215,7 @@ export function studentView(a: AccessFile, studentId: string, now: number, inPer
   return {
     off: recOff(s, inPerson, a.group),
     live: liveOn(s, inPerson, a.group),
-    own: run ? { until: run.endsAt, upTo: run.upTo, hidden: [...Object.keys(run.failed), ...run.todo.map((t) => t.k)] } : null,
+    own: run ? { until: run.endsAt, upTo: run.upTo, from: run.from ?? null, hidden: [...Object.keys(run.failed), ...run.todo.map((t) => t.k), ...(run.skip ?? [])] } : null,
   };
 }
 
@@ -203,8 +231,9 @@ export function viewOf(a: AccessFile, now: number): AccessView {
   return {
     catchUpUntil: running?.endsAt ?? null,
     upTo: running?.upTo ?? null,
+    from: running?.from ?? null,
     overrides: a.overrides,
-    hidden: running ? [...Object.keys(running.failed), ...running.todo.map((t) => t.k)] : [],
+    hidden: running ? [...Object.keys(running.failed), ...running.todo.map((t) => t.k), ...(running.skip ?? [])] : [],
   };
 }
 
@@ -218,8 +247,8 @@ export function openUntil(key: string, date: string, normalClose: number, v: Acc
   if (one === 0) return 0; // closed by hand
   let until = normalClose > now ? normalClose : 0;
   if (one && one > now) until = Math.max(until, one);
-  if (v.catchUpUntil && v.catchUpUntil > now && v.upTo && date <= v.upTo && !v.hidden.includes(key)) until = Math.max(until, v.catchUpUntil);
-  if (v.own && v.own.until > now && date <= v.own.upTo && !v.own.hidden.includes(key)) until = Math.max(until, v.own.until);
+  if (v.catchUpUntil && v.catchUpUntil > now && v.upTo && date <= v.upTo && (!v.from || date >= v.from) && !v.hidden.includes(key)) until = Math.max(until, v.catchUpUntil);
+  if (v.own && v.own.until > now && date <= v.own.upTo && (!v.own.from || date >= v.own.from) && !v.own.hidden.includes(key)) until = Math.max(until, v.own.until);
   return until;
 }
 

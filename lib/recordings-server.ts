@@ -149,12 +149,20 @@ const short = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice
 
 // ---- Catch-up window ---------------------------------------------------------
 
+/** Split the recordings at "the last N days" (0 = all): the ones a window covers, and the older ones it leaves out. */
+function reach<T extends { key: string; date: string }>(rows: T[], now: number, days: number) {
+  if (!days) return { inside: rows, extra: {} };
+  const from = addDays(pkDate(now), -days);
+  return { inside: rows.filter((r) => r.date >= from), extra: { from, skip: rows.filter((r) => r.date < from).map((r) => r.key) } };
+}
+
 /**
  * Start "Open all recordings to students for 48 hours". Safe to press twice: a
  * window that is already running is kept as it is (same end time).
  */
-export async function startCatchUp(sb: Sb, now: number, hours = CATCH_UP_HOURS) {
-  const rows = await recordingRows(sb);
+export async function startCatchUp(sb: Sb, now: number, hours = CATCH_UP_HOURS, days = 0) {
+  const { inside: rows, extra } = reach(await recordingRows(sb), now, days);
+  if (days && !rows.length) throw new Error("There are no recordings from those days.");
   return mutateAccess(sb, (a) => {
     if (a.catchUp && a.catchUp.endsAt > now) return;
     if (a.catchUp) a.lastCatchUp = summary(a.catchUp);
@@ -165,9 +173,9 @@ export async function startCatchUp(sb: Sb, now: number, hours = CATCH_UP_HOURS) 
     const failed: Record<string, { f: string; why: string }> = {};
     // A pasted link that isn't a Drive file can't be opened from here.
     for (const r of rows) if (!fileIdOf(r.url)) failed[r.key] = { f: "", why: "Not a Google Drive file link" };
-    a.catchUp = { startedAt: now, endsAt: now + hours * 3_600_000, upTo: pkDate(now), total: rows.length, todo, failed };
-    // "Open all" means all: recordings closed by hand earlier are included again.
-    for (const [k, v] of Object.entries(a.overrides)) if (v === 0) delete a.overrides[k];
+    a.catchUp = { startedAt: now, endsAt: now + hours * 3_600_000, upTo: pkDate(now), ...extra, total: rows.length, todo, failed };
+    // "Open all" means all: recordings closed by hand earlier are included again (only the ones it covers).
+    for (const r of rows) if (a.overrides[r.key] === 0) delete a.overrides[r.key];
   });
 }
 
@@ -444,14 +452,15 @@ export async function setGroup(sb: Sb, kind: "live" | "rec", on: boolean) {
 
 /**
  * "Give past recordings" to one student: every recording of their levels so
- * far, open to them for `hours`. Pressing again restarts it with the new length.
+ * far, or only the classes of the last `days`, open to them for `hours`.
+ * Pressing again replaces it with the new choice.
  */
-export async function startStudent(sb: Sb, studentId: string, now: number, hours: number) {
+export async function startStudent(sb: Sb, studentId: string, now: number, hours: number, days = 0) {
   const who = await studentLevels(sb, studentId);
   if (!who) throw new Error("This student isn't in the portal any more.");
   if (!who.levels.size) throw new Error("This student has no level yet. Add their level and subjects on Students first.");
-  const rows = (await recordingRows(sb)).filter((r) => who.levels.has(r.classId));
-  if (!rows.length) throw new Error("There are no recordings for this student's level yet.");
+  const { inside: rows, extra } = reach((await recordingRows(sb)).filter((r) => who.levels.has(r.classId)), now, days);
+  if (!rows.length) throw new Error(days ? "There are no recordings for this student's level from those days." : "There are no recordings for this student's level yet.");
   return mutateAccess(sb, (a) => {
     const failed: StudentRun["failed"] = {};
     for (const r of rows) if (!fileIdOf(r.url)) failed[r.key] = { f: "", why: "Not a Google Drive file link" };
@@ -459,6 +468,7 @@ export async function startStudent(sb: Sb, studentId: string, now: number, hours
       startedAt: now,
       endsAt: now + hours * 3_600_000,
       upTo: pkDate(now),
+      ...extra,
       keys: rows.map((r) => r.key),
       // Already open to everyone right now: nothing to do in Drive, but still recorded in keys.
       todo: rows.flatMap((r) => {

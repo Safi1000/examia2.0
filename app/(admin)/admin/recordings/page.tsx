@@ -19,8 +19,8 @@ import { panelTitle } from "@/components/admin/surface";
 import { driveFileId, watchLabel } from "@/lib/watch";
 import { LEVEL_LABEL, RECORDING_HOURS, addDays, levelOf, pkDate, slotsOn, useSchedule, type LevelKey } from "@/lib/classes";
 import { useRecordingRows, useTeacherAccess, type RecordingRow, type TeacherResult } from "@/lib/recordings";
-import { CATCH_UP_HOURS, REFRESH_EVERY_DAYS, catchUpLabel, noAccess, openUntil, pkWhen, pkWhenLong } from "@/lib/recording-access";
-import { DurationPicker } from "@/components/admin/StudentRecordings";
+import { CATCH_UP_HOURS, REACH_CHOICES, REFRESH_EVERY_DAYS, catchUpLabel, noAccess, openUntil, pkWhen, pkWhenLong } from "@/lib/recording-access";
+import { DurationPicker, ReachPicker } from "@/components/admin/StudentRecordings";
 import { BulkBar, ConfirmBulk, RowCheck, SelectAll, copyText, outcome, type BulkAction } from "@/components/admin/BulkBar";
 import { useSelection } from "@/lib/use-selection";
 import { useClassChapters } from "@/lib/class-chapters-client";
@@ -198,6 +198,8 @@ export default function RecordingsPage() {
   const [confirmAll, setConfirmAll] = useState(false);
   /** How long a catch-up for everyone lasts (Hamza picks: 1 day to 2 weeks). */
   const [allHours, setAllHours] = useState<number>(CATCH_UP_HOURS);
+  /** Which classes it covers: the last few days, or everything (0). */
+  const [allDays, setAllDays] = useState<number>(3);
   const [refreshAsk, setRefreshAsk] = useState<{ title: string; keys: string[] } | null>(null);
 
   /** Press a batch button until the server says nothing is left (or it stops moving). */
@@ -235,13 +237,13 @@ export default function RecordingsPage() {
 
   async function startAll() {
     setConfirmAll(false);
-    const r = await run("all", () => act("catchup-start", { hours: allHours }, rows.length), keepOpening);
+    const r = await run("all", () => act("catchup-start", { hours: allHours, days: allDays }, allCount), keepOpening);
     if (r && !r.error && r.catchUp) {
       const failed = r.catchUp.failed.length;
       toast(
         failed
           ? `Open to students until ${pkWhen(r.catchUp.endsAt)}. ${failed} couldn't be opened; use "Try the rest again".`
-          : `All ${r.catchUp.total} recordings are open to students until ${pkWhen(r.catchUp.endsAt)}.`,
+          : `${plural(r.catchUp.total, "recording")} ${r.catchUp.total === 1 ? "is" : "are"} open to students until ${pkWhen(r.catchUp.endsAt)}.`,
         failed ? "error" : "success",
       );
     }
@@ -424,6 +426,7 @@ export default function RecordingsPage() {
   const daysSinceRefresh = state?.refreshedAt ? Math.floor((nowMs - state.refreshedAt) / 86_400_000) : null;
   const olderThan30 = rows.filter((r) => r.date <= addDays(today, -REFRESH_EVERY_DAYS) && r.until <= nowMs).map((r) => r.key);
   const endsIfStarted = nowMs + CATCH_UP_HOURS * 3_600_000;
+  const allCount = allDays ? rows.filter((r) => r.date >= addDays(today, -allDays)).length : rows.length;
   const allEnds = nowMs + allHours * 3_600_000;
 
   return (
@@ -518,20 +521,24 @@ export default function RecordingsPage() {
             <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", openNow.length ? "bg-success" : "bg-ink-3/60")} />
             <span>
               {catchUp
-                ? `Every past recording is open to students until ${pkWhenLong(catchUp.endsAt)}`
+                ? `${catchUp.from ? `Recordings from ${dayLabel(catchUp.from)} on are` : "Every past recording is"} open to students until ${pkWhenLong(catchUp.endsAt)}`
                 : openNow.length
                   ? `${plural(openNow.length, "recording")} open to students right now, the other ${closedCount} closed`
                   : `All ${rows.length} recordings are closed to students`}
             </span>
+            {/* The two ways to open older ones stay together on one line. */}
+            <span className="flex flex-wrap items-center gap-x-5">
             {catchUp ? (
               <button type="button" className={quietAction} disabled={!!busy && busy !== "close-all"} onClick={() => void closeAll()}>
                 {busy === "close-all" ? "Closing" : "Close now"}
               </button>
             ) : (
               <button type="button" className={quietAction} disabled={!!busy || !state?.ready} onClick={() => setConfirmAll(true)}>
-                Let students catch up
+                Open for everyone
               </button>
             )}
+            <Link href="/admin/recordings/students" className={cn(quietAction, "inline-flex items-center")}>Give to chosen students</Link>
+            </span>
           </p>
         )}
         {catchUp && (catchUp.waiting > 0 || catchUp.failed.length > 0) && (
@@ -739,15 +746,19 @@ export default function RecordingsPage() {
       <Modal
         open={confirmAll}
         onClose={() => setConfirmAll(false)}
-        title="Let students catch up?"
+        title="Open recordings for everyone?"
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmAll(false)}>Cancel</Button>
-            <Button onClick={() => void startAll()}>Open for {catchUpLabel(allHours)}</Button>
+            <Button disabled={!allCount} onClick={() => void startAll()}>Open for {catchUpLabel(allHours)}</Button>
           </>
         }
       >
         <div className="space-y-3 text-sm text-ink-2">
+          <div>
+            <p className="mb-2 font-semibold text-ink">Which classes</p>
+            <ReachPicker days={allDays} onChange={setAllDays} />
+          </div>
           <div>
             <p className="mb-2 font-semibold text-ink">For how long</p>
             <DurationPicker hours={allHours} onChange={setAllHours} />
@@ -757,11 +768,15 @@ export default function RecordingsPage() {
               Last catch up: {dayLabel(pkDate(state.lastCatchUp.startedAt))} to {pkWhen(state.lastCatchUp.endsAt)}{state.lastCatchUp.opened ? `, ${plural(state.lastCatchUp.opened, "recording")} opened` : ""}.
             </p>
           )}
-          <p>
-            Every current student will be able to open every past recording for their own level and subjects until <span className="font-semibold text-ink">{pkWhenLong(allEnds)}</span> (Pakistan time). Then it closes by itself.
-          </p>
+          {allCount ? (
+            <p>
+              Every current student can open {allDays ? `the recordings from the ${REACH_CHOICES.find((c) => c.days === allDays)!.label.toLowerCase()}` : "every past recording"}, for their own level and subjects, until <span className="font-semibold text-ink">{pkWhenLong(allEnds)}</span> (Pakistan time). Then it closes by itself.
+            </p>
+          ) : (
+            <p className="font-semibold text-ink">There are no recordings from those days.</p>
+          )}
           <p>Past students, removed students and anyone whose recordings are switched off won&apos;t see them. You can close it sooner with &quot;Close now&quot;.</p>
-          <p>Opening {plural(rows.length, "recording")} in Google Drive can take a minute or two. Keep this page open until it says done.</p>
+          <p>Opening {plural(allCount, "recording")} in Google Drive can take a minute or two. Keep this page open until it says done.</p>
         </div>
       </Modal>
 

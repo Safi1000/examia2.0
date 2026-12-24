@@ -133,7 +133,7 @@ export interface TeacherAccess {
   ready: boolean;
   google?: boolean;
   view: AccessView;
-  catchUp: { startedAt: number; endsAt: number; upTo: string; total: number; waiting: number; failed: Array<{ key: string; why: string }> } | null;
+  catchUp: { startedAt: number; endsAt: number; upTo: string; from?: string | null; total: number; waiting: number; failed: Array<{ key: string; why: string }> } | null;
   lastCatchUp: { startedAt: number; endsAt: number; opened: number; failed: number } | null;
   shared: string[];
   stuck: string[];
@@ -149,9 +149,9 @@ export interface StudentState {
   recOn?: boolean;
   /** Live classes by name; unset = follows the in-person setting. */
   live?: boolean;
-  run: { endsAt: number; total: number; waiting: number; failed: number } | null;
+  run: { endsAt: number; from?: string | null; total: number; waiting: number; failed: number } | null;
 }
-export type ActBody = { key?: string; keys?: string[]; hours?: number; studentId?: string; on?: boolean; kind?: "live" | "rec"; inPerson?: string[] };
+export type ActBody = { key?: string; keys?: string[]; hours?: number; /** Only the last few days' classes; 0 or unset = every past recording. */ days?: number; studentId?: string; on?: boolean; kind?: "live" | "rec"; inPerson?: string[] };
 export type TeacherResult = TeacherAccess & {
   closing?: number;
   closed?: boolean;
@@ -178,7 +178,7 @@ function teacherOf(a: AccessFile, nowMs: number): TeacherAccess {
     ready: true,
     google: true,
     view: viewOf(a, nowMs),
-    catchUp: c ? { startedAt: c.startedAt, endsAt: c.endsAt, upTo: c.upTo, total: c.total, waiting: c.todo.length, failed: Object.entries(c.failed).map(([key, v]) => ({ key, why: v.why })) } : null,
+    catchUp: c ? { startedAt: c.startedAt, endsAt: c.endsAt, upTo: c.upTo, from: c.from ?? null, total: c.total, waiting: c.todo.length, failed: Object.entries(c.failed).map(([key, v]) => ({ key, why: v.why })) } : null,
     lastCatchUp: a.lastCatchUp ?? null,
     shared: Object.keys(a.shared),
     stuck: [],
@@ -187,7 +187,7 @@ function teacherOf(a: AccessFile, nowMs: number): TeacherAccess {
     students: Object.fromEntries(
       Object.entries(a.students).map(([id, s]) => {
         const r = s.run && s.run.endsAt > nowMs ? s.run : null;
-        return [id, { off: !!s.off, recOn: !!s.recOn, ...(typeof s.live === "boolean" ? { live: s.live } : {}), run: r ? { endsAt: r.endsAt, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
+        return [id, { off: !!s.off, recOn: !!s.recOn, ...(typeof s.live === "boolean" ? { live: s.live } : {}), run: r ? { endsAt: r.endsAt, from: r.from ?? null, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
       }),
     ),
   };
@@ -202,8 +202,9 @@ function demoAct(action: string, body: ActBody, total: number): TeacherResult {
     a.catchUp = null;
   }
   const extra: Partial<TeacherResult> = {};
+  const reach = body.days ? { from: addDays(pkDate(now), -body.days) } : {};
   if (action === "catchup-start" && !a.catchUp) {
-    a.catchUp = { startedAt: now, endsAt: now + (body.hours ?? CATCH_UP_HOURS) * 3_600_000, upTo: pkDate(now), total, todo: [], failed: {} };
+    a.catchUp = { startedAt: now, endsAt: now + (body.hours ?? CATCH_UP_HOURS) * 3_600_000, upTo: pkDate(now), ...reach, total, todo: [], failed: {} };
     for (const [k, v] of Object.entries(a.overrides)) if (v === 0) delete a.overrides[k];
   }
   if (action === "catchup-close" && a.catchUp) {
@@ -243,7 +244,7 @@ function demoAct(action: string, body: ActBody, total: number): TeacherResult {
       tidyStudent(a, id, s);
     }
   }
-  if (sid && action === "student-open") a.students[sid] = { ...(typeof a.students[sid]?.live === "boolean" ? { live: a.students[sid].live } : {}), recOn: true, run: { startedAt: now, endsAt: now + (body.hours ?? CATCH_UP_HOURS) * 3_600_000, upTo: pkDate(now), keys: Array.from({ length: total }, (_, i) => `demo-${i}`), todo: [], failed: {} } };
+  if (sid && action === "student-open") a.students[sid] = { ...(typeof a.students[sid]?.live === "boolean" ? { live: a.students[sid].live } : {}), recOn: true, run: { startedAt: now, endsAt: now + (body.hours ?? CATCH_UP_HOURS) * 3_600_000, upTo: pkDate(now), ...reach, keys: Array.from({ length: total }, (_, i) => `demo-${i}`), todo: [], failed: {} } };
   if (sid && action === "student-close" && a.students[sid]) {
     delete a.students[sid].run;
     tidyStudent(a, sid, a.students[sid]);
@@ -354,7 +355,7 @@ export function useStudentAccess(studentId?: string | null): AccessView {
         return;
       }
       const j = (await res.json()) as AccessView;
-      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false, chapters: j.chapters });
+      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, from: j.from ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false, chapters: j.chapters });
       rememberLive(studentId, j.live !== false);
     } catch {
       setView((v) => (v.live === undefined ? { ...v, live: true } : v));

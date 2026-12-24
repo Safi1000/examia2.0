@@ -23,7 +23,7 @@ import {
   startCatchUp,
   sweepAccess,
 } from "@/lib/recordings-server";
-import { okHours, viewOf, type AccessFile } from "@/lib/recording-access";
+import { okDays, okHours, viewOf, type AccessFile } from "@/lib/recording-access";
 
 /**
  * Hamza's Recordings page (teacher only).
@@ -31,7 +31,7 @@ import { okHours, viewOf, type AccessFile } from "@/lib/recording-access";
  * GET: the open and closed state (catch-up window, per-recording overrides,
  *      what is still being opened or closed, when links were last refreshed).
  * POST { action, key?, keys? }:
- *   catchup-start     open every recording so far to current students ({ hours }: 1 day to 2 weeks)
+ *   catchup-start     open every recording so far to current students ({ hours }: 1 day to 2 weeks; { days }: only the last few days' classes)
  *   catchup-continue  open the next batch in Drive (the page repeats until done)
  *   catchup-retry     put the ones Google refused back on the list
  *   catchup-close     end the window now, then close sharing in batches
@@ -41,7 +41,7 @@ import { okHours, viewOf, type AccessFile } from "@/lib/recording-access";
  *   move-status       after a change of Google account: how many videos are still in the old one
  *   move              copy the next few into the connected account (keys = ones to skip)
  *   student-set       { studentId, on } recordings on or off for one student
- *   student-open      { studentId, hours } every past recording of their levels, for them only
+ *   student-open      { studentId, hours, days? } past recordings of their levels (all, or the last few days), for them only
  *   student-continue  open the next batch of that in Drive (the page repeats until done)
  *   student-retry     put the ones Google refused back on the list
  *   student-close     end that student's catch-up now
@@ -71,6 +71,7 @@ function summarize(a: AccessFile, now: number) {
           startedAt: c.startedAt,
           endsAt: c.endsAt,
           upTo: c.upTo,
+          from: c.from ?? null,
           total: c.total,
           waiting: c.todo.length,
           failed: Object.entries(c.failed).map(([key, v]) => ({ key, why: v.why })),
@@ -87,7 +88,7 @@ function summarize(a: AccessFile, now: number) {
     students: Object.fromEntries(
       Object.entries(a.students).map(([id, s]) => {
         const r = s.run && s.run.endsAt > now ? s.run : null;
-        return [id, { off: !!s.off, recOn: !!s.recOn, ...(typeof s.live === "boolean" ? { live: s.live } : {}), run: r ? { endsAt: r.endsAt, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
+        return [id, { off: !!s.off, recOn: !!s.recOn, ...(typeof s.live === "boolean" ? { live: s.live } : {}), run: r ? { endsAt: r.endsAt, from: r.from ?? null, total: r.keys.length, waiting: r.todo.length, failed: Object.keys(r.failed).length } : null }];
       }),
     ),
   };
@@ -110,7 +111,7 @@ export async function POST(req: NextRequest) {
   if (!storageReady()) return NextResponse.json({ error: "This isn't set up on the server yet." }, { status: 503, headers: noStore });
   const raw = await req.text().catch(() => "");
   if (raw.length > 20_000) return NextResponse.json({ error: "bad request" }, { status: 413, headers: noStore });
-  let body: { action?: unknown; key?: unknown; keys?: unknown; hours?: unknown; studentId?: unknown; on?: unknown; kind?: unknown } = {};
+  let body: { action?: unknown; key?: unknown; keys?: unknown; hours?: unknown; days?: unknown; studentId?: unknown; on?: unknown; kind?: unknown } = {};
   try {
     body = JSON.parse(raw) as typeof body;
   } catch {}
@@ -121,6 +122,8 @@ export async function POST(req: NextRequest) {
   if (action === "refresh" && !keys.length) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
   if (action.startsWith("student-") && !isId(body.studentId)) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
   if ((action === "student-open" || (action === "catchup-start" && body.hours !== undefined)) && !okHours(body.hours)) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
+  if (body.days !== undefined && !okDays(body.days)) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
+  const days = (body.days as number | undefined) ?? 0;
   if (action === "group-set" && (typeof body.on !== "boolean" || (body.kind !== "live" && body.kind !== "rec"))) return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
   if ((action === "student-set" || action === "student-live") && typeof body.on !== "boolean") return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
   const studentId = body.studentId as string;
@@ -144,7 +147,7 @@ export async function POST(req: NextRequest) {
     switch (action) {
       case "catchup-start": {
         if (!token) return NextResponse.json({ error: "Google isn't connected. Connect it at the bottom of the Classes page first." }, { status: 409, headers: noStore });
-        const a = await startCatchUp(sb, now, okHours(body.hours) ? body.hours : undefined);
+        const a = await startCatchUp(sb, now, okHours(body.hours) ? body.hours : undefined, days);
         return NextResponse.json(summarize(a, now), { headers: noStore });
       }
       case "catchup-continue":
@@ -188,7 +191,7 @@ export async function POST(req: NextRequest) {
       case "group-set":
         return NextResponse.json(summarize(await setGroup(sb, body.kind as "live" | "rec", body.on as boolean), now), { headers: noStore });
       case "student-open":
-        await startStudent(sb, studentId, now, body.hours as number);
+        await startStudent(sb, studentId, now, body.hours as number, days);
         return NextResponse.json(summarize(await continueStudent(sb, token!, studentId, now), now), { headers: noStore });
       case "student-continue":
         return NextResponse.json(summarize(await continueStudent(sb, token!, studentId, now), now), { headers: noStore });

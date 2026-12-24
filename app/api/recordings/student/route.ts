@@ -76,6 +76,7 @@ export async function GET(req: NextRequest) {
       {
         catchUpUntil: v.catchUpUntil,
         upTo: v.upTo,
+        from: v.from ?? null,
         overrides: Object.fromEntries(Object.entries(v.overrides).filter(([k]) => keep(k))),
         hidden: v.hidden.filter(keep),
         own: me.own ? { ...me.own, hidden: me.own.hidden.filter(keep) } : null,

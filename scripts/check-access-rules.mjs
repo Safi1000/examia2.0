@@ -3,7 +3,7 @@
  * Run: node --experimental-strip-types scripts/check-access-rules.mjs
  * Pure rules only: no network, no database.
  */
-import { GROUP_DEFAULT, cleanAccess, emptyAccess, liveOn, openUntil, recOff, studentView, tidyStudent, viewOf } from "../lib/recording-access.ts";
+import { GROUP_DEFAULT, cleanAccess, emptyAccess, liveOn, openUntil, recOff, studentHold, studentView, tidyStudent, viewOf } from "../lib/recording-access.ts";
 
 let failed = 0;
 let ran = 0;
@@ -89,6 +89,22 @@ eq("group recordings off, one student on by name: they see it", openUntil(key, "
 const ownRun = { ...emptyAccess(), group: { live: false, rec: false }, students: { p: { recOn: true, run: run(now + 9000) } } };
 eq("their own past recordings run works while the group is off", openUntil(key, "2026-12-01", 0, viewFor(ownRun, "p", true), now), now + 9000);
 eq("a normal 2 day window is closed for a switched off student", openUntil(key, "2026-12-08", now + 5000, viewFor(recOffAll, "p", true), now), 0);
+
+// ---- Only the last few days ------------------------------------------------------------------
+const old = "2026-12-01|c|s";
+const fresh = "2026-12-08|c|s";
+const few = { from: "2026-12-06", skip: [old] };
+const fewRun = cleanAccess(JSON.parse(JSON.stringify({ ...emptyAccess(), students: { o: { recOn: true, run: { ...run(now + 9000), ...few, keys: [fresh] } } } })));
+eq("the reach survives a save and load", [fewRun.students.o.run.from, fewRun.students.o.run.skip], [few.from, few.skip]);
+eq("last few days: a recent class opens for that student", openUntil(fresh, "2026-12-08", 0, viewFor(fewRun, "o", false), now), now + 9000);
+eq("last few days: an older class stays closed for them", openUntil(old, "2026-12-01", 0, viewFor(fewRun, "o", false), now), 0);
+eq("last few days: nobody else gets the recent class", openUntil(fresh, "2026-12-08", 0, viewFor(fewRun, "x", false), now), 0);
+eq("last few days: the phone app is told to hide the older class", viewFor(fewRun, "o", false).own.hidden, [old]);
+eq("last few days: only the covered video is held open in Drive", [studentHold(fewRun, fresh, now), studentHold(fewRun, old, now)], [now + 9000, 0]);
+const fewAll = cleanAccess(JSON.parse(JSON.stringify({ ...base, catchUp: { ...base.catchUp, ...few } })));
+eq("for everyone, last few days: recent opens, older stays closed", [openUntil(fresh, "2026-12-08", 0, viewFor(fewAll, "o", false), now) > now, openUntil(old, "2026-12-01", 0, viewFor(fewAll, "o", false), now)], [true, 0]);
+eq("for everyone, last few days: the phone app is told to hide the older class", viewFor(fewAll, "o", false).hidden, [old]);
+eq("a window saved before this change still covers everything", openUntil(old, "2026-12-01", 0, viewFor(ownRun, "p", true), now), now + 9000);
 
 console.log(failed ? `\n${failed} of ${ran} FAILED` : `OK    ${ran} access rule checks passed`);
 process.exit(failed ? 1 : 0);
