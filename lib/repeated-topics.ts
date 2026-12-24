@@ -18,7 +18,7 @@
  */
 import tags from "@/lib/past-paper-tags.json";
 import meta from "@/lib/past-paper-meta.json";
-import { papersFor, sessionKey, paperNumbers, type PastPaperSyllabus } from "@/lib/past-papers";
+import { papersFor, sessionKey, paperNumbers, spokenName, type PastPaperSyllabus } from "@/lib/past-papers";
 import { topicalFor } from "@/lib/topical";
 import { fitDescription, titleCase } from "@/lib/topic-seo";
 
@@ -180,10 +180,9 @@ export function ranked(rows: RepeatRow[], scope: string): RepeatRow[] {
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const years = (d: RepeatedTopics) => (d.firstYear === d.lastYear ? `${d.firstYear}` : `${d.firstYear} to ${d.lastYear}`);
 
-/** "7707 Most Repeated Topics: Counted From Every Past Paper", 60 characters at most. */
+/** "O Level Accounting 7707 Most Repeated Topics in Past Papers", 60 characters at most. */
 export function repeatedTitle(s: PastPaperSyllabus): string {
-  const c = s.next ? `${s.code}/${s.next.code}` : s.code;
-  const options = [`${c} Most Repeated Topics: Counted From Every Past Paper`, `${c} Most Repeated Topics: Counted From Past Papers`, `${c} Most Repeated Topics in Past Papers`, `${s.code} Most Repeated Topics`];
+  const options = [`${spokenName(s)} ${s.code} Most Repeated Topics in Past Papers`, `${s.short} Most Repeated Topics in Past Papers`, `${s.short} Most Repeated Topics`];
   return options.find((t) => t.length <= 60) ?? options[options.length - 1];
 }
 

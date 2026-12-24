@@ -19,6 +19,7 @@ import {
   sessionKey,
   sessionLabel,
   sessionsFor,
+  spokenName,
   thresholdsFor,
   type Paper,
   type PastPaperSyllabus,
@@ -150,16 +151,14 @@ export function yearSpan(code: string): { from: number; to: number } | null {
 
 const codeWord = (s: PastPaperSyllabus) => (s.next ? `${s.code} and ${s.next.code}` : s.code);
 
-/** "7707 Past Papers 2022 to 2026: Papers and Mark Schemes", shortened when it would pass 60 characters. */
+/** "O Level Accounting Past Papers and Mark Schemes (7707)": words first, code last, 60 characters at most. */
 export function hubTitle(s: PastPaperSyllabus): string {
-  const y = yearSpan(s.code);
-  const years = y ? (y.from === y.to ? `${y.to}` : `${y.from} to ${y.to}`) : "";
+  const name = spokenName(s);
   const tries = [
-    `${codeWord(s)} Past Papers ${years}: Papers and Mark Schemes`,
-    `${s.code} Past Papers ${years}: Papers and Mark Schemes`,
-    `${s.code} Past Papers ${years} and Mark Schemes`,
-    `${s.name} Past Papers`,
-  ].map((x) => x.replace(/\s+/g, " ").trim());
+    `${name} Past Papers and Mark Schemes (${codeWord(s)})`,
+    `${name} Past Papers and Mark Schemes (${s.code})`,
+    `${name} Past Papers (${s.code})`,
+  ];
   return tries.find((x) => x.length <= 60) ?? tries[tries.length - 1];
 }
 

@@ -117,6 +117,12 @@ export const sessionBySlug = (code: string, slug: string) => sessionsFor(code).f
 export type FileType = "qp" | "ms" | "in" | "er" | "gt";
 /** "2281_s25_qp_12" */
 export const fileName = (code: string, s: PaperSession, type: FileType, pv?: string) => `${code}_${sessionKey(s)}_${type}${pv ? `_${pv}` : ""}`;
+/**
+ * "IGCSE Accounting", "A Level Business": the words students type when they don't know the code.
+ * Google titles on the past paper pages always carry these as well as the code (Hamza, 25 Dec 2026).
+ */
+export const spokenName = (s: PastPaperSyllabus) => `${s.level === "AS and A Level" ? "A Level" : s.level} ${s.short.replace(s.code, "").trim()}`;
+
 export const pdfUrl = (name: string) => `/papers/pdf/${name}.pdf`;
 export const pageUrl = (name: string, n: number) => `/papers/img/${name}/${n}.jpg`;
 export const pageCount = (name: string) => M.n[name] ?? 0;

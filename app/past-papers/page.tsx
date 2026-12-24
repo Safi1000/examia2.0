@@ -8,7 +8,7 @@ import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { PaperSearch } from "@/components/past-papers/PaperSearch";
 import { ContinueStrip } from "@/components/past-papers/ContinueStrip";
 import { YEAR_RANGE, PAPER_LEVELS, PAST_PAPER_SYLLABI, changeNote } from "@/lib/past-papers";
-import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
+import { breadcrumbLd, faqLd } from "@/lib/seo";
 import "@/components/landing/public-calm.css";
 
 const title = `Past Papers ${YEAR_RANGE}: O Level, IGCSE and A Level`;
@@ -16,7 +16,7 @@ const description =
   `Every O Level, IGCSE and A Level Accounting, Business and Economics past paper, ${YEAR_RANGE}, with mark schemes. Practise timed, MCQs marked instantly.`;
 
 export const metadata: Metadata = {
-  title: fitTitle(`Past Papers ${YEAR_RANGE} with Mark Schemes`),
+  title: "Accounting, Business, Economics Past Papers: IGCSE, O/A Level",
   description,
   alternates: { canonical: "/past-papers" },
   openGraph: { title, description, url: "/past-papers", type: "website", images: ["/opengraph-image"] },

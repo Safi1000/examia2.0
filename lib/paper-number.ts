@@ -170,17 +170,13 @@ export function stagedTitle(d: PaperNumberData): string {
   return t.startsWith(d.stage) ? t : `${d.stage} ${t}`.trim();
 }
 
-/** "9706 Paper 3 Past Papers: A Level Financial Accounting", within 60 characters. */
+/** "A Level Accounting Paper 3 Past Papers (9706)", within 60 characters. The description carries the paper's own name. */
 export function paperNumberTitle(s: PastPaperSyllabus, num: string): string {
   const d = paperNumberData(s, num);
-  const base = `${s.code} Paper ${num} Past Papers`;
-  const level = d.stage ?? s.level;
-  const bare = d.stage && d.title?.startsWith(d.stage) ? d.title.slice(d.stage.length).trim() : (d.title ?? "");
+  const base = `${d.stage ?? s.level} ${subjectWord(s)} Paper ${num} Past Papers`;
   const options = [
-    bare && !bare.includes(s.subject) ? `${base}: ${level} ${subjectWord(s)} ${bare}` : "",
-    bare ? `${base}: ${level} ${bare}` : "",
-    bare ? `${base}: ${bare}` : "",
-    `${base} and Mark Schemes`,
+    d.allMs ? `${base} and Mark Schemes (${s.code})` : "",
+    `${base} (${s.code})`,
   ].filter(Boolean);
   return options.find((o) => o.length <= 60) ?? options.at(-1)!;
 }

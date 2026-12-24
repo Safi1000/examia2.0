@@ -132,14 +132,13 @@ export function seriesFor(s: PastPaperSyllabus): PaperSession[] {
   return sessionsFor(s.code).filter((x) => all.some((p) => same(p.session, x)));
 }
 
-/** "9706 May/June 2025 Past Papers and Mark Schemes (s25)", within 60 characters. */
+/** "Accounting 9706 May/June 2025 Past Papers and Mark Schemes", within 60 characters. The description carries "(s25)". */
 export function seriesTitle(s: PastPaperSyllabus, x: PaperSession): string {
-  const base = `${s.code} ${sessionLabel(x)}`;
-  const k = sessionKey(x);
+  // Short months ("Oct/Nov") leave room for the subject.
+  const base = `${s.short} ${sessionLabel(x).replace("October/November", "Oct/Nov").replace("February/March", "Feb/March")}`;
   const options = [
-    `${base} Past Papers and Mark Schemes (${k})`,
-    `${base} Past Papers, Mark Schemes (${k})`,
     `${base} Past Papers and Mark Schemes`,
+    `${base} Past Papers, Mark Schemes`,
     `${base} Past Papers`,
   ];
   return options.find((o) => o.length <= 60) ?? options.at(-1)!;
