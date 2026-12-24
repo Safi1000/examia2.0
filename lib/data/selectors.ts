@@ -208,27 +208,27 @@ export function announcementAudience(db: Database, cohortId: string | null): Stu
 
 /**
  * Was this homework set for this student? Its cohort, its level and subject when
- * set, and not due before they started there. The rule the Homework page's
+ * set (the subjects they take at that level, so A2 Business with AS Accounting
+ * never brings A2 Accounting), and not due before they started there. The rule the Homework page's
  * hand-in list and lib/attention.ts use, as one pure helper for other pages.
  */
 export function homeworkSetFor(
   db: Pick<Database, "activities">,
-  s: Pick<Student, "id" | "createdAt" | "cohortId" | "classIds" | "subjectIds">,
+  s: Pick<Student, "id" | "createdAt" | "cohortId" | "classIds" | "subjectIds" | "levelSubjects">,
   a: { cohortId: string | null; classId?: string | null; subjectId?: string | null; dueAt: string },
 ): boolean {
   return (
     a.cohortId === s.cohortId &&
     startedMs(db, s, a.classId, a.subjectId) < +new Date(a.dueAt) &&
-    (!a.classId || s.classIds.includes(a.classId)) &&
-    (!a.subjectId || s.subjectIds.includes(a.subjectId))
+    takesLevelSubject(s, a.classId ?? null, a.subjectId ?? null)
   );
 }
 
-/** Work a student is set: nothing whose deadline had passed before they joined (unless they handed it in). */
+/** Work a student is set: only the subjects they take at that level, and nothing whose deadline had passed before they joined (unless they handed it in). */
 export function assignmentsForStudent(db: Database, student: Student) {
   const since = joinedMs(student);
   return db.assignments.filter(
-    (a) => +new Date(a.dueAt) > since || db.assignmentSubmissions.some((s) => s.assignmentId === a.id && s.studentId === student.id),
+    (a) => (+new Date(a.dueAt) > since && takesLevelSubject(student, a.classId, a.subjectId)) || db.assignmentSubmissions.some((s) => s.assignmentId === a.id && s.studentId === student.id),
   );
 }
 

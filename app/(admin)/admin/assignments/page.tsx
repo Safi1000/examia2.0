@@ -23,6 +23,7 @@ import { displayName } from "@/lib/display-name";
 import { messageWhen } from "@/lib/reminders";
 import { useNow } from "@/hooks/useNow";
 import { SOON_MS, isPending, owedFor } from "@/lib/homework";
+import { takesLevelSubject } from "@/lib/levels";
 import { SetHomework } from "@/components/admin/SetHomework";
 import { useAuth } from "@/lib/auth-context";
 import { staffLog, useIsStaff } from "@/lib/staff";
@@ -379,8 +380,7 @@ export default function AdminAssignmentsPage() {
             !isTestAccount(s) &&
             !archivedCohortIds(db).has(s.cohortId) &&
             s.cohortId === form.cohortId &&
-            (!form.classId || s.classIds.includes(form.classId)) &&
-            (!form.subjectId || s.subjectIds.includes(form.subjectId)),
+            takesLevelSubject(s, form.classId || null, form.subjectId || null),
         ).length
       : 0,
   };

@@ -1,7 +1,8 @@
 import type { Assignment, Student } from "@/types";
 import type { Database } from "@/lib/data/seed";
-import { archivedCohortIds, startedMs, studentById } from "@/lib/data/selectors";
+import { archivedCohortIds, homeworkSetFor, studentById } from "@/lib/data/selectors";
 import { isTestAccount } from "@/lib/display-name";
+import { takesLevelSubject } from "@/lib/levels";
 import { LEVEL_LABEL, levelOf, nextClassStart } from "@/lib/timetable";
 
 /** A class later today is too soon for homework set now: the deadline is the lesson after it. */
@@ -15,11 +16,8 @@ export function owedFor(db: Database, a: Assignment, off = archivedCohortIds(db)
       !off.has(s.cohortId) &&
       // Hamza's own test account never shows as owing homework.
       !isTestAccount(s) &&
-      a.cohortId === s.cohortId &&
-      // Joined after the deadline: this homework was never theirs to hand in.
-      startedMs(db, s, a.classId, a.subjectId) < +new Date(a.dueAt) &&
-      (!a.classId || s.classIds.includes(a.classId)) &&
-      (!a.subjectId || s.subjectIds.includes(a.subjectId)) &&
+      // Its cohort, the subjects they take at that level, and not due before they joined.
+      homeworkSetFor(db, s, a) &&
       !handed.has(s.id),
   );
 }
@@ -39,7 +37,7 @@ export function classPicks(db: Database, cohortId: string | null = null): ClassP
   return cohorts.flatMap((co) =>
     db.classes.flatMap((c) =>
       db.subjects.flatMap((s) => {
-        const students = db.students.filter((x) => !isTestAccount(x) && x.cohortId === co.id && x.classIds.includes(c.id) && x.subjectIds.includes(s.id)).length;
+        const students = db.students.filter((x) => !isTestAccount(x) && x.cohortId === co.id && takesLevelSubject(x, c.id, s.id)).length;
         const level = levelOf(c);
         const label = `${level ? LEVEL_LABEL[level] : c.name} ${s.name.replace(/ Studies$/, "")}${cohorts.length > 1 ? `, ${co.name}` : ""}`;
         return students ? [{ key: `${co.id}|${c.id}|${s.id}`, label, cohortId: co.id, classId: c.id, subjectId: s.id, students }] : [];
