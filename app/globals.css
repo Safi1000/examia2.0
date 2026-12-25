@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Hamza's teaching tablet (Tab S10 Ultra: 924 wide held tall, 1480 held wide). A finger or pen screen only,
+   so a laptop never picks these up. hooks/useTablet.ts gives the same answer to code. */
+@custom-variant tab (@media (any-pointer: coarse) and (min-width: 768px));
+@custom-variant tab-tall (@media (any-pointer: coarse) and (min-width: 768px) and (max-width: 1099.98px));
+@custom-variant tab-wide (@media (any-pointer: coarse) and (min-width: 1100px));
+
 /*
   ============================================================================
   ALMANAC — design token system (single source of truth for color + type).
@@ -980,6 +986,21 @@ nav[aria-label="Breadcrumb"] a {
    web-only parts such as the marketing chrome and browser print buttons stay hidden. See lib/in-app.ts. */
 html[data-app] .web-only {
   display: none !important;
+}
+/* The app draws its own tab bar over the bottom of the teacher pages. Anything pinned to the bottom of the screen
+   sits above it with var(--app-dock, 0px). A newer app gives the exact height for every page, and says data-app-bar="0"
+   where it draws no bar (a tablet). */
+html[data-app][data-teacher]:not([data-app-bar]) {
+  --app-dock: 76px;
+}
+/* The marking screen is exactly one screen tall and leaves its own room for the app's bar, so the space the app adds
+   under every other page would only push it up. */
+html[data-app] main[data-full-screen] {
+  padding-bottom: 0 !important;
+}
+/* The teacher pages' own phone bar, under the app's: only one of the two shows. */
+html[data-app]:not([data-app-bar="0"]) [data-quick] {
+  display: none;
 }
 
 /* A staff member's console: anything marked owner-only is not shown to them (see lib/staff.ts).

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useDataReady, useDatabase } from "@/lib/data/store";
-import { useSessionTimeout } from "@/hooks/useSessionTimeout";
+import { TEACHER_TOUCH, useSessionTimeout, useTeacherPage } from "@/hooks/useSessionTimeout";
 import { useToast } from "@/components/toast";
 import { AdminFilterProvider, useAdminFilter } from "@/lib/admin-filter";
 import { AdminLogin } from "@/components/admin/AdminLogin";
@@ -82,6 +82,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     document.documentElement.setAttribute("data-ta", "");
     return () => document.documentElement.removeAttribute("data-ta");
   }, [ta]);
+  useTeacherPage(isAdmin);
   useDocumentTitle(isAdmin ? pageTitle(pathname, TITLES, "Teacher console") : "Console sign in: Hamza Teaches");
 
   useSessionTimeout(
@@ -94,6 +95,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     },
     ta ? STAFF_IDLE_MS : IDLE_MS,
     isAdmin,
+    // Writing on the board, or in another tab, counts as use too: a page left open behind the board
+    // used to sign Hamza out in the middle of a class.
+    ta ? undefined : TEACHER_TOUCH,
   );
 
   // Only while the console itself is showing: signed out with the menu open,
@@ -233,12 +237,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
           </header>
 
-          <main id="admin-main" tabIndex={-1} className={cn("flex-1 outline-none", !marking && "pb-28 md:pb-0")}><ScheduleGate fresh>{children}</ScheduleGate></main>
+          <main id="admin-main" tabIndex={-1} data-full-screen={marking || undefined} className={cn("flex-1 outline-none", !marking && "pb-28 md:pb-0")}><ScheduleGate fresh>{children}</ScheduleGate></main>
         </div>
 
         {/* Phones: the four everyday jobs at the thumb; everything else under More. */}
         {!marking && !/^\/admin\/whiteboard/.test(pathname) && (
-          <nav aria-label="Quick" className="fixed inset-x-3 bottom-3 z-40 md:hidden" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
+          <nav aria-label="Quick" data-quick={ta ? undefined : ""} className="fixed inset-x-3 bottom-3 z-40 md:hidden" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
             <ul className="surface grid rounded-card p-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
               {tabs.map(({ href, label, I }) => {
                 // Marking a paper is still the Marking tab.

@@ -188,6 +188,14 @@ export function logMessage(store: { markReminderSent(studentId: string, kind: st
   setTimeout(() => store.markReminderSent(studentId, audience === "parent" ? MSG_PARENT : MSG_STUDENT, ref), 0);
 }
 
+/**
+ * Was this message to the student opened since that moment? The log keeps one row a day for each
+ * kind, and sending again moves its time, so a class passes its own start: a reminder for the
+ * student's earlier class never counts for the next one.
+ */
+export const sentSince = (db: Pick<Database, "remindersSent">, studentId: string, what: string, sinceMs: number) =>
+  (byStudent(db.remindersSent).get(studentId) ?? []).some((r) => r.kind === MSG_STUDENT && r.ref.startsWith(`${what}:`) && +new Date(r.sentAt) >= sinceMs);
+
 /** "Tue 18 Nov" in Pakistan time. */
 export const sentDay = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Karachi" });
 

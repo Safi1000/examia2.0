@@ -65,7 +65,7 @@ export function MarkDock({ items, at, onAt, onMark, onWhy, disabled, mustSayWhy,
   }, []);
 
   return (
-    <section aria-label="Marks" className="shrink-0 bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+    <section aria-label="Marks" className="shrink-0 bg-surface pb-[calc(max(0.5rem,env(safe-area-inset-bottom))+var(--app-dock,0px))] pt-2">
       {items.length > 1 && (
         <div ref={row} className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none]">
           {items.map((x) => {

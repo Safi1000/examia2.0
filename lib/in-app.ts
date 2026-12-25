@@ -18,6 +18,14 @@ export function inApp(): boolean {
 /** Server side: true when the request's user-agent header comes from the phone app. */
 export const inAppUA = (userAgent: string | null | undefined) => !!userAgent?.includes(APP_UA);
 
+/**
+ * The app keeps the whiteboard on a tab of its own, so one board stays open while Hamza looks something up.
+ * These ask the app to switch. False: a browser, or an app from before it could, so the page does its usual thing.
+ */
+type AppTabs = Window & { __htBoard?: () => boolean; __htConsole?: () => boolean };
+export const openBoardTab = (): boolean => typeof window !== "undefined" && !!(window as AppTabs).__htBoard?.();
+export const leaveBoardTab = (): boolean => typeof window !== "undefined" && !!(window as AppTabs).__htConsole?.();
+
 const noSubscribe = () => () => {};
 
 /** inApp() for components: false while hydrating, then the real answer (no mismatch). */

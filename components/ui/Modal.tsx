@@ -3,9 +3,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui/Button";
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+// What counts as "something was changed": typing in a box or picking a file (input and change events),
+// and a tap on anything that switches on or off. A button that changes the work in another way says so with data-changes.
+const CHANGES = "[aria-pressed],[role=radio],[role=checkbox],[role=switch],[role=option],[data-changes]";
 
 // Every open dialog, oldest first. Only the one on top answers Escape and
 // holds the Tab key, so a confirm box opened over a form closes on its own.
@@ -61,6 +66,12 @@ function openerOutside(panel: HTMLElement | null): HTMLElement | null {
  * settles away) and, on phones, the sheet can be dragged down by its top to
  * close. It follows the finger, resists when pulled up, and springs back if
  * let go early.
+ *
+ * keepOpenWhenChanged: for windows that hold typed work. Once something inside
+ * was typed or picked, a touch outside does nothing, and the X, Escape, a pull
+ * down and Cancel ask first. Pass true, or true only while there is something to
+ * lose. For Cancel to ask too, give `footer` as a function and use the close it
+ * hands you: footer={(close) => <Button onClick={close}>Cancel</Button>}.
  */
 export function Modal({
   open,
@@ -70,14 +81,16 @@ export function Modal({
   children,
   footer,
   size = "md",
+  keepOpenWhenChanged = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string;
   children: React.ReactNode;
-  footer?: React.ReactNode;
+  footer?: React.ReactNode | ((close: () => void) => React.ReactNode);
   size?: "sm" | "md" | "lg";
+  keepOpenWhenChanged?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -86,9 +99,12 @@ export function Modal({
   // Stays on screen for a moment after `open` turns false, so the way out can play.
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
+  // keepOpenWhenChanged: "Close without saving?" is on screen.
+  const [asking, setAsking] = useState(false);
   if (open && (!mounted || closing)) {
     setMounted(true);
     setClosing(false);
+    setAsking(false);
   }
   if (!open && mounted && !closing) setClosing(true);
   const closingRef = useRef(false);
@@ -109,6 +125,17 @@ export function Modal({
     panel.style.transform = "";
     panel.style.transition = "";
   }, [closing]);
+
+  // Something was typed or picked since it opened (only asked about with keepOpenWhenChanged).
+  const touched = useRef(false);
+  useEffect(() => {
+    if (open) touched.current = false;
+  }, [open]);
+  const holds = () => keepOpenWhenChanged && touched.current;
+  const requestClose = () => (holds() ? setAsking(true) : onClose());
+  const noteChange = () => {
+    touched.current = true;
+  };
 
   // Drag to close (phones, touch or pen only).
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
@@ -158,10 +185,10 @@ export function Modal({
   // Keep the latest onClose without making it an effect dependency — otherwise
   // a new inline onClose each parent render would re-run the effect and steal
   // focus back to the panel on every keystroke in a field inside the modal.
-  const onCloseRef = useRef(onClose);
+  const onCloseRef = useRef(requestClose);
   useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
+    onCloseRef.current = requestClose;
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -219,7 +246,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className={cn("fixed inset-0 z-50 flex items-end justify-center sm:items-center", closing && "pointer-events-none")}
+      className={cn("fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:pb-[var(--app-dock,0px)]", closing && "pointer-events-none")}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -228,7 +255,7 @@ export function Modal({
       <div
         ref={backdropRef}
         className={cn("absolute inset-0 bg-black/60", closing ? "animate-fade-out" : "animate-fade-in")}
-        onClick={onClose}
+        onClick={() => !holds() && onClose()}
         aria-hidden
       />
       <div
@@ -239,7 +266,7 @@ export function Modal({
           // Solid on every screen size (no glass).
           // Phones: a sheet that rises from the bottom. Wider: a card that settles in place.
           closing ? "max-sm:animate-sheet-down sm:animate-scale-out" : "max-sm:animate-sheet-up sm:animate-scale-in",
-          "sm:max-h-[88dvh] sm:rounded-xl",
+          "sm:max-h-[calc(88dvh-var(--app-dock,0px))] sm:rounded-xl",
           sizeClass,
         )}
       >
@@ -258,7 +285,7 @@ export function Modal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close dialog"
             className="-mr-2 -mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-surface-2 hover:text-ink active:bg-surface-2"
           >
@@ -268,13 +295,50 @@ export function Modal({
           </button>
         </div>
         {/* overscroll-contain: reaching the end of the dialog never drags the page behind it (iOS). */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        <div
+          className={cn(
+            "flex-1 overflow-y-auto overscroll-contain px-5 py-4",
+            // Phone sheet with no buttons under it: its own end clears the app's tab bar.
+            !footer && "max-sm:pb-[max(1rem,calc(var(--app-dock,0px)+0.5rem))]",
+          )}
+          onInputCapture={noteChange}
+          onChangeCapture={noteChange}
+          onClickCapture={(e) => {
+            if ((e.target as HTMLElement).closest(CHANGES)) noteChange();
+          }}
+        >
+          {children}
+        </div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-paper/50 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-            {footer}
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-paper/50 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] max-sm:pb-[max(0.875rem,env(safe-area-inset-bottom),calc(var(--app-dock,0px)+0.5rem))]">
+            {typeof footer === "function" ? footer(requestClose) : footer}
           </div>
         )}
       </div>
+      {keepOpenWhenChanged && (
+        <Modal
+          open={open && asking}
+          onClose={() => setAsking(false)}
+          title="Close without saving?"
+          size="sm"
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setAsking(false);
+                  onClose();
+                }}
+              >
+                Close without saving
+              </Button>
+              <Button onClick={() => setAsking(false)}>Keep editing</Button>
+            </>
+          }
+        >
+          <p className="text-sm text-ink-2">What you changed here will be lost.</p>
+        </Modal>
+      )}
     </div>,
     document.body,
   );

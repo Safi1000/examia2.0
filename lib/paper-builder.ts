@@ -156,7 +156,8 @@ export function sourceLabel(id: string): string {
   return `Q${p.n} · ${p.code}/${p.pv} ${SERIES_NAME[p.s]} ${p.y}`;
 }
 
-const LABEL_RE = /Q(\d{1,3}) · (\d{4})\/(\d{2}) (February\/March|May\/June|October\/November) (\d{4})/g;
+// Written with a middle dot or, in newer ones, a comma: both are read.
+const LABEL_RE = /Q(\d{1,3})(?: ·|,) (\d{4})\/(\d{2}) (February\/March|May\/June|October\/November) (\d{4})/g;
 
 /** Every past paper question named in a prompt or an instructions line. */
 export function idsInText(text: string | null | undefined): string[] {

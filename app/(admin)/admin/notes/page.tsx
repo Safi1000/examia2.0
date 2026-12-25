@@ -15,6 +15,7 @@ import { BulkBar, ConfirmBulk, NameList, RowCheck, SelectAll, outcome, plural, t
 import { useSelection } from "@/lib/use-selection";
 import { uploadNote, notesConfigured } from "@/lib/cloudinary";
 import { cn } from "@/lib/cn";
+import { useInApp } from "@/lib/in-app";
 import { DEMO } from "@/lib/demo";
 import { setTitleOverride } from "@/hooks/usePageTitle";
 import {
@@ -96,7 +97,7 @@ const slotIn = (book: NoteBook, note: Note) => {
 /** Every place a note can sit in a book: whole units and chapters. */
 function SlotSelect({ book, value, onChange, label }: { book: NoteBook; value: string; onChange: (v: string) => void; label: string }) {
   return (
-    <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="h-10 text-sm">
+    <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="h-10 text-sm any-pointer-coarse:h-11">
       <option value="">Not a chapter (shows under More notes)</option>
       {book.units.map((u) => (
         <optgroup key={u.num} label={`Unit ${u.num}: ${u.name}`}>
@@ -375,7 +376,7 @@ export default function NotesPage() {
           <BookView key={activeBook.key} db={db} opt={activeBook} actions={actions} onUpload={(slot) => setUpload({ book: activeBook.key, slot })} onRead={(n) => setViewing({ id: n.id, title: n.title })} />
         </>
       ) : (
-        <AllNotes db={db} store={store} opts={opts} q={q} actions={actions} />
+        <AllNotes db={db} store={store} opts={opts} q={q} actions={actions} onRead={(n) => setViewing({ id: n.id, title: n.title })} />
       )}
 
       {upload && <UploadModal db={db} store={store} opts={opts} preset={upload} onClose={() => setUpload(null)} onIndexed={(id) => setSearchable((s) => (s ? new Set([...s, id]) : s))} />}
@@ -444,6 +445,8 @@ function NoteActions({
 }) {
   const staff = useIsStaff();
   const hidden = isHidden(note.fileType);
+  // The app has no tabs to open one in.
+  const app = useInApp();
   // One three-dot menu instead of a row of buttons. Staff read notes only.
   return (
     <div className="flex items-center gap-1">
@@ -453,7 +456,7 @@ function NoteActions({
         label={`More for ${note.title}`}
         items={[
           { label: "Read", onSelect: onRead },
-          { label: "Open in a new tab", onSelect: () => void window.open(`/admin/notes?note=${encodeURIComponent(note.id)}`, "_blank", "noopener") },
+          ...(app ? [] : [{ label: "Open in a new tab", onSelect: () => void window.open(`/admin/notes?note=${encodeURIComponent(note.id)}`, "_blank", "noopener") }]),
           ...(staff
             ? []
             : [
@@ -464,6 +467,23 @@ function NoteActions({
         ]}
       />
     </div>
+  );
+}
+
+/** A note's name and the line under it: a tap reads it here, a Cmd, Ctrl or middle click opens it in its own tab. */
+function NoteLink({ note, onRead, className, children }: { note: Note; onRead: (n: Note) => void; className?: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={`/admin/notes?note=${encodeURIComponent(note.id)}`}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        onRead(note);
+      }}
+      className={cn("rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand", className)}
+    >
+      {children}
+    </a>
   );
 }
 
@@ -487,22 +507,13 @@ function BookView({ db, opt, actions, onUpload, onRead }: { db: Db; opt: BookOpt
   const row = (n: Note, label: string, sub?: string) => (
     <div key={n.id} className={cn("flex items-center gap-3 rounded-tile px-3 py-1.5 transition-colors duration-150 hover:bg-white/[0.03] max-md:flex-wrap max-md:gap-y-0", isHidden(n.fileType) && "opacity-60")}>
       <span className="w-11 shrink-0 text-sm tabular-nums text-ink-3">{label}</span>
-      {/* The row itself reads the note; a Cmd, Ctrl or middle click opens it in its own tab. */}
-      <a
-        href={`/admin/notes?note=${encodeURIComponent(n.id)}`}
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-          e.preventDefault();
-          onRead(n);
-        }}
-        className="min-w-0 flex-1 max-md:basis-[calc(100%-3.5rem)] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand"
-      >
+      <NoteLink note={n} onRead={onRead} className="min-w-0 flex-1 max-md:basis-[calc(100%-3.5rem)]">
         <span className="block text-base font-semibold text-ink">{n.title}</span>
         <span className="block text-sm text-ink-3">
           {sub ? `${sub}, uploaded ` : "Uploaded "}
           {day(n)}
         </span>
-      </a>
+      </NoteLink>
       {/* Phones: who read it and the menu sit on their own line under the title, so the title keeps its width. */}
       <div className="max-md:w-full max-md:pl-[2.875rem]">{actions(n)}</div>
     </div>
@@ -581,12 +592,14 @@ function AllNotes({
   opts,
   q,
   actions,
+  onRead,
 }: {
   db: Db;
   store: Store;
   opts: BookOpt[];
   q: string;
   actions: (n: Note) => React.ReactNode;
+  onRead: (n: Note) => void;
 }) {
   // Staff read notes: no ticking, hiding, sharing or deleting.
   const staff = useIsStaff();
@@ -773,10 +786,12 @@ function AllNotes({
                     {!staff && <RowCheck id={n.id} checked={sel.isSelected(n.id)} onToggle={sel.toggle} label={`Select ${n.title}`} />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold text-ink">{n.title}</p>
-                    <p className="text-sm text-ink-3">
-                      {n.fileName} · {new Date(n.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                    </p>
+                    <NoteLink note={n} onRead={onRead} className="block">
+                      <span className="block text-base font-semibold text-ink">{n.title}</span>
+                      <span className="block text-sm text-ink-3">
+                        {n.fileName} · {new Date(n.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                    </NoteLink>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {!assigned && (
                         <Badge tone="warning">

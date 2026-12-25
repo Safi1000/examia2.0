@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Answer, Question } from "@/types";
 import type { Database } from "@/lib/data/seed";
 import { useDatabase } from "@/lib/data/store";
@@ -195,6 +195,9 @@ function Sheet({
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState("");
   const total = (mix?.mcq ?? 0) + (mix?.written ?? 0);
+  // A built set counts as work even when nothing on the form was tapped (opened from a class, with everything
+  // already chosen): the window hears of it as a change, so a stray touch beside it can't throw the set away.
+  const formBody = useRef<HTMLDivElement>(null);
   const ready = !!family && !!cohortId && picked.size > 0 && total > 0 && !!closes && (mode === "homework" || !!opens);
 
   async function build() {
@@ -218,6 +221,8 @@ function Sheet({
         setError("No questions on these topics yet. Add a topic.");
         return;
       }
+      formBody.current?.dispatchEvent(new Event("input", { bubbles: true }));
+      setSwapFailed(null);
       setReview(questions);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't work. Try again.");
@@ -229,12 +234,14 @@ function Sheet({
   // ---- Review: every question as the student will see it ------------------
   const [review, setReview] = useState<BuiltQuestion[] | null>(null);
   const [swapping, setSwapping] = useState<string | null>(null);
+  // Said inside that question's own card: under the whole list it was screens away from the finger.
+  const [swapFailed, setSwapFailed] = useState<{ id: string; why: string } | null>(null);
   const [finishing, setFinishing] = useState(false);
 
   async function swap(q: BuiltQuestion) {
     if (!family || !review || !cls) return;
     setSwapping(q.id);
-    setError("");
+    setSwapFailed(null);
     try {
       const { question } = await paperBuilder<{ question: BuiltQuestion | null }>({
         action: "swap",
@@ -246,11 +253,11 @@ function Sheet({
         seen: classHistoryIds(db, cohortId, cls.id),
         seed: newSeed(),
       });
-      if (!question) setError("There's no other question on that topic. Remove it, or keep it.");
+      if (!question) setSwapFailed({ id: q.id, why: "There's no other question on that topic. Remove it, or keep it." });
       // Labelled with its own topic (always one Hamza ticked).
       else setReview(review.map((x) => (x.id === q.id ? question : x)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setSwapFailed({ id: q.id, why: e instanceof Error ? e.message : "That didn't work. Try again." });
     } finally {
       setSwapping(null);
     }
@@ -279,6 +286,7 @@ function Sheet({
       <Modal
         open
         onClose={() => !finishing && onClose()}
+        keepOpenWhenChanged={!finishing}
         size="lg"
         title="Check the questions"
         description={
@@ -306,13 +314,13 @@ function Sheet({
                 index={i}
                 mode={mode}
                 swapping={swapping === q.id}
+                failed={swapFailed?.id === q.id ? swapFailed.why : null}
                 busy={swapping !== null}
                 onSwap={() => void swap(q)}
                 onRemove={() => setReview(review.filter((x) => x.id !== q.id))}
               />
             ))}
           </ol>
-          {error && <p role="alert" className="text-sm text-error">{error}</p>}
         </div>
       </Modal>
     );
@@ -324,17 +332,19 @@ function Sheet({
       open
       // While the draft is being built, closing would still make it a moment later.
       onClose={() => !building && onClose()}
+      // Once a subject is picked, a touch beside the window does nothing, and the cross, Escape and Cancel ask first.
+      keepOpenWhenChanged={!!family && !building}
       size="lg"
       title="From past papers"
       description={mode === "test" ? "Real Cambridge questions, built into a draft test you check before publishing." : "Real Cambridge questions, attached to a homework you check before posting."}
-      footer={
+      footer={(close) => (
         <>
-          <Button variant="secondary" onClick={onClose} disabled={building}>Cancel</Button>
+          <Button variant="secondary" onClick={close} disabled={building}>Cancel</Button>
           <Button onClick={() => void build()} disabled={!ready} loading={building}>Build and check</Button>
         </>
-      }
+      )}
     >
-      <div className="space-y-7 pb-1">
+      <div ref={formBody} className="space-y-7 pb-1">
         {/* 1. Class */}
         <section aria-labelledby="pp-class" className="space-y-3">
           <h3 id="pp-class" className="label-quiet text-ink-3">Class</h3>
@@ -360,7 +370,7 @@ function Sheet({
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h3 id="pp-topics" className="label-quiet text-ink-3">Topics</h3>
               {topics && (
-                <div className="flex items-center gap-1 text-sm">
+                <div data-changes className="flex items-center gap-1 text-sm">
                   {coveredSubs.length > 0 && <TextButton onClick={() => setPicked(new Set(coveredSubs.map((s) => s.num)))}>Covered so far</TextButton>}
                   <TextButton onClick={() => setPicked(new Set(usable.map((s) => s.num)))}>All</TextButton>
                   <TextButton onClick={() => setPicked(new Set())}>None</TextButton>
@@ -435,7 +445,7 @@ function Sheet({
         {family && topics && mix && (
           <section aria-labelledby="pp-mix" className="space-y-3">
             <h3 id="pp-mix" className="label-quiet text-ink-3">Questions</h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div data-changes className="grid gap-3 sm:grid-cols-2">
               {hasMcq && <Stepper label="Multiple choice" hint={mode === "test" ? "Marked automatically" : "Students write the letter"} value={mix.mcq} max={30} onChange={(v) => setMix({ ...mix, mcq: v })} />}
               <Stepper label={mode === "test" ? "Photo answer" : "Written questions"} hint={mode === "test" ? "Photo answers you mark, with the mark scheme beside them" : "Whole questions from Paper 2"} value={mix.written} max={6} onChange={(v) => setMix({ ...mix, written: v })} />
             </div>
@@ -565,6 +575,7 @@ function ReviewItem({
   index,
   mode,
   swapping,
+  failed,
   busy,
   onSwap,
   onRemove,
@@ -573,6 +584,8 @@ function ReviewItem({
   index: number;
   mode: "test" | "homework";
   swapping: boolean;
+  /** Why the last Swap on this question changed nothing. */
+  failed: string | null;
   busy: boolean;
   onSwap: () => void;
   onRemove: () => void;
@@ -606,6 +619,7 @@ function ReviewItem({
           </button>
         </span>
       </div>
+      {failed && <p role="alert" className="mt-1 text-right text-sm text-error">{failed}</p>}
       {/* Where it came from: for Hamza only. */}
       <p className="mt-1 text-sm text-ink-3">{q.label}{q.kind === "written" && q.marks === null ? " · marks to type in the draft" : ""}</p>
       <div className="mt-3 rounded-tile bg-paper/40 p-3 sm:p-4">

@@ -52,6 +52,9 @@ export default function AttendancePage() {
   const [sweepAsk, setSweepAsk] = useState<{ status: AttendanceStatus; ids: string[]; classId: string | null; date: string } | null>(null);
   const [lastSweep, setLastSweep] = useState<{ status: AttendanceStatus; count: number; classId: string | null; date: string; undo: () => void } | null>(null);
 
+  // A mark tapped off by a second tap: its row says so, with Undo, until they are marked again.
+  const [cleared, setCleared] = useState<{ studentId: string; date: string; label: string; undo: () => void } | null>(null);
+
   // Paused (on a break, fees due) and left (finished or dropped out). A left student is always paused too.
   const access = useAccess();
   const pausedIds = access.paused;
@@ -122,7 +125,7 @@ export default function AttendancePage() {
         {/* The date and its two arrows stay together as one control, whatever the screen width. */}
         <div className="flex shrink-0 items-center gap-2">
           {mode === "daily" && (
-            <button type="button" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day" className="flex h-10 w-10 shrink-0 max-md:h-11 max-md:w-11 items-center justify-center rounded-full border border-field text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink max-md:h-11 max-md:w-11">
+            <button type="button" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day" className="flex h-10 w-10 shrink-0 max-md:h-11 max-md:w-11 items-center justify-center rounded-full border border-field text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink max-md:h-11 max-md:w-11 any-pointer-coarse:h-11 any-pointer-coarse:w-11">
               <Icon.ChevronLeft className="h-4 w-4" />
             </button>
           )}
@@ -137,7 +140,7 @@ export default function AttendancePage() {
             aria-label={mode === "daily" ? "Date" : "Month"}
           />
           {mode === "daily" && (
-            <button type="button" disabled={date >= todayISO()} onClick={() => setDate(addDays(date, 1))} aria-label="Next day" className="flex h-10 w-10 shrink-0 max-md:h-11 max-md:w-11 items-center justify-center rounded-full border border-field text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-40 max-md:h-11 max-md:w-11">
+            <button type="button" disabled={date >= todayISO()} onClick={() => setDate(addDays(date, 1))} aria-label="Next day" className="flex h-10 w-10 shrink-0 max-md:h-11 max-md:w-11 items-center justify-center rounded-full border border-field text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-40 max-md:h-11 max-md:w-11 any-pointer-coarse:h-11 any-pointer-coarse:w-11">
               <Icon.ChevronRight className="h-4 w-4" />
             </button>
           )}
@@ -254,6 +257,12 @@ export default function AttendancePage() {
       if (status === "present") doSweep(ask);
       else setSweepAsk(ask);
     };
+    // A tap marks; a second tap on the lit mark takes it off again.
+    const tapMark = (s: (typeof students)[number], mark: ReturnType<typeof markOf>, opt: (typeof STATUS)[number]) => {
+      if (mark?.status !== opt.value) return store.setAttendance(s.id, mark ? mark.classId : classId, date, opt.value);
+      const putBack = store.clearAttendance(mark.id);
+      setCleared({ studentId: s.id, date, label: opt.label, undo: () => { putBack(); setCleared(null); } });
+    };
     const undoable = lastSweep && lastSweep.classId === classId && lastSweep.date === date ? lastSweep : null;
 
     return (
@@ -281,7 +290,7 @@ export default function AttendancePage() {
             <span>
               {undoable.count} {undoable.count === 1 ? "student" : "students"} marked {undoable.status} for this day.
             </span>
-            <button type="button" onClick={undoable.undo} className="min-h-10 font-semibold text-ink underline underline-offset-4">
+            <button type="button" onClick={undoable.undo} className="min-h-10 any-pointer-coarse:min-h-11 font-semibold text-ink underline underline-offset-4">
               Undo
             </button>
           </p>
@@ -291,7 +300,16 @@ export default function AttendancePage() {
             <div key={s.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 transition-colors hover:bg-white/[0.02]", paused && "opacity-60")}>
               <span className="min-w-36 flex-1">
                 <span className="block truncate text-base font-semibold text-ink">{displayName(s.username)}</span>
-                <span className="block text-sm tabular-nums text-ink-3">
+                {/* In the row itself, so nothing moves under the finger. */}
+                {cleared && !mark && cleared.studentId === s.id && cleared.date === date && (
+                  <span role="status" className="block text-sm text-ink-2">
+                    {cleared.label} taken off.{" "}
+                    <button type="button" onClick={cleared.undo} aria-label={`Undo: ${displayName(s.username)} ${cleared.label.toLowerCase()}`} className="-mx-3 -my-3 px-3 py-3 font-semibold text-ink underline underline-offset-4">
+                      Undo
+                    </button>
+                  </span>
+                )}
+                <span className={cn("block text-sm tabular-nums text-ink-3", cleared && !mark && cleared.studentId === s.id && cleared.date === date && "hidden")}>
                   {paused
                     ? `Paused${access.reasons[s.id] ? `, ${reasonLabel(access.reasons[s.id])}` : ""}. Not counted.`
                     : join
@@ -310,7 +328,7 @@ export default function AttendancePage() {
                   <button
                     key={opt.value}
                     type="button"
-                    onClick={() => store.setAttendance(s.id, mark ? mark.classId : classId, date, opt.value)}
+                    onClick={() => tapMark(s, mark, opt)}
                     aria-pressed={mark?.status === opt.value}
                     aria-label={`${opt.label}: ${displayName(s.username)}`}
                     className={cn(

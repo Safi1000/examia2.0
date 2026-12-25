@@ -10,7 +10,7 @@ import { archivedCohortIds, canBeSwept } from "@/lib/data/selectors";
 import { isInPersonStudent } from "@/lib/in-person";
 import { useIsStaff } from "@/lib/staff";
 import { studentClassStarted } from "@/lib/portal-messages";
-import { introNeeded, logMessage } from "@/lib/sent-log";
+import { introNeeded, logMessage, sentSince } from "@/lib/sent-log";
 import { usePausedIds } from "@/lib/paused";
 import { awayUntilMap } from "@/lib/reminders";
 import { displayName, isTestAccount } from "@/lib/display-name";
@@ -448,12 +448,14 @@ export default function ClassesPage() {
                               const href = w.phone
                                 ? `https://wa.me/${w.phone.replace(/\D/g, "")}?text=${encodeURIComponent(studentClassStarted({ id: w.id, username: w.username, intro: introNeeded(db, w.id, "student"), subject: s.subject }))}`
                                 : null;
+                              // Reminded for this class already: a quiet line, still tappable (the same as Today's closing tests).
+                              const reminded = sentSince(db, w.id, "class_started", s.startMs);
                               return href ? (
-                                <a key={w.id} href={href} target="_blank" rel="noopener noreferrer" onClick={() => logMessage(portal, w.id, "student", "class_started")} className="inline-flex min-h-9 items-center rounded-full border border-border-strong px-3 text-sm font-semibold text-ink transition-colors hover:border-ink-3 hover:bg-surface-2 max-md:min-h-11">
-                                  Remind {displayName(w.username)}
+                                <a key={w.id} href={href} target="_blank" rel="noopener noreferrer" onClick={() => logMessage(portal, w.id, "student", "class_started")} className={cn("inline-flex min-h-9 items-center rounded-full border border-border-strong px-3 text-sm font-semibold transition-colors hover:border-ink-3 hover:bg-surface-2 max-md:min-h-11 any-pointer-coarse:min-h-11", reminded ? "text-ink-3" : "text-ink")}>
+                                  {reminded ? `${displayName(w.username)}, reminded` : `Remind ${displayName(w.username)}`}
                                 </a>
                               ) : (
-                                <span key={w.id} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-sm text-ink-3 max-md:min-h-11" title="No number saved">
+                                <span key={w.id} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-sm text-ink-3 max-md:min-h-11 any-pointer-coarse:min-h-11" title="No number saved">
                                   {displayName(w.username)}
                                 </span>
                               );
@@ -464,7 +466,7 @@ export default function ClassesPage() {
                       {isOpen && (
                         <div className="space-y-3 border-t border-hairline bg-surface-2/40 px-5 py-4 sm:px-6">
                           {(s.cancelled || phase === "later") && date >= today && (
-                            <label className="flex min-h-11 items-center gap-2 text-sm text-ink-2 md:min-h-0">
+                            <label className="flex min-h-11 items-center gap-2 text-sm text-ink-2 md:min-h-0 any-pointer-coarse:min-h-11">
                               <input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} className="h-4 w-4 accent-[var(--color-brand)]" />
                               Tell the students in this class if I change it
                             </label>
@@ -546,7 +548,7 @@ export default function ClassesPage() {
                               <div data-owner>
                                 <Link
                                   href={`/admin/assignments?set=papers&class=${s.classId}&subject=${s.subjectId}`}
-                                  className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline max-md:h-11"
+                                  className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline max-md:h-11 any-pointer-coarse:h-11"
                                 >
                                   <Icon.Plus className="h-4 w-4" /> Set homework for this class
                                 </Link>
@@ -621,7 +623,7 @@ export default function ClassesPage() {
               type="button"
               disabled={working}
               onClick={() => setNoneHeld(true)}
-              className="mt-4 block h-10 text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline max-md:h-11"
+              className="mt-4 block h-10 text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline max-md:h-11 any-pointer-coarse:h-11"
             >
               None of these classes happened
             </button>
@@ -1074,7 +1076,7 @@ function TeachTogether({
       </div>
       <p className="text-sm text-ink-3">Both classes share one Meet link and one recording for this day. Each level keeps its own register, tests and homework.</p>
       {canSlide && (
-        <label className="flex min-h-11 items-start gap-2 text-sm text-ink-2 md:min-h-0">
+        <label className="flex min-h-11 items-start gap-2 text-sm text-ink-2 md:min-h-0 any-pointer-coarse:min-h-11">
           <input type="checkbox" checked={slideOn} onChange={(e) => setSlideOn(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--color-brand)]" />
           <span>
             Move the {after.length === 1 ? "class" : `${after.length} classes`} after this {Math.abs(shift)} minutes {shift < 0 ? "earlier" : "later"}:{" "}
@@ -1223,7 +1225,7 @@ function ExtraClass({
   const f = cn("h-10 rounded-field border border-field bg-surface px-2.5 text-sm text-ink", touchField);
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-4 inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline max-md:h-11">
+      <button type="button" onClick={() => setOpen(true)} className="mt-4 inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline max-md:h-11 any-pointer-coarse:h-11">
         <Icon.Plus className="h-4 w-4" /> Add an extra class on this day
       </button>
     );

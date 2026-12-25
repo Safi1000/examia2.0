@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Student } from "@/types";
 import { StudentLinksError, useDatabase, useStore } from "@/lib/data/store";
-import { useAdminFilter } from "@/lib/admin-filter";
+import { useAdminFilter, useStickyFilter } from "@/lib/admin-filter";
 import { cohortById } from "@/lib/data/selectors";
 import { SpeakFeed } from "@/components/admin/SpeakCard";
 import { useNow } from "@/hooks/useNow";
@@ -114,6 +114,8 @@ export default function RosterPage() {
   };
   const [editing, setEditing] = useState<Student | "new" | null>(null);
   const [form, setForm] = useState({ inPerson: false, username: "", email: "", whatsapp: "", phone: "", photoUrl: "", cohortId: "", tempPassword: "", classIds: [] as string[], subjectIds: [] as string[], levelSubjects: {} as Record<string, string[]> });
+  // The form as it opened: closing asks first only while something in it is different.
+  const [formBefore, setFormBefore] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // The just-added student's login, for the ready-made welcome message.
@@ -152,6 +154,11 @@ export default function RosterPage() {
   const leftOf = access.left;
   // The quick look: the student whose row was tapped.
   const [peek, setPeek] = useState<string | null>(null);
+  /** The quick look's arrows: the list follows, so the open student is always in sight behind it. */
+  const moveTo = (id: string) => {
+    setPeek(id);
+    requestAnimationFrame(() => document.querySelector(`[data-student="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }));
+  };
   // Bulk work: tick students, then act on them all in one go.
   const [bulkClass, setBulkClass] = useState("");
   const [bulkCohort, setBulkCohort] = useState("");
@@ -176,13 +183,15 @@ export default function RosterPage() {
   const inPersonIds = useMemo(() => tagged(db), [db]);
   const [bulkTag, setBulkTag] = useState<"" | "in" | "out">("");
   // Filter chips: nothing picked in a row means all of it.
-  const [modes, setModes] = useState<string[]>([]);
-  const [levelIds, setLevelIds] = useState<string[]>([]);
-  const [subjectIds, setSubjectIds] = useState<string[]>([]);
-  const [statuses, setStatuses] = useState<string[]>([]);
+  // Kept while Hamza opens a student and comes back, like the search.
+  const [modes, setModes] = useStickyFilter("roster.taught");
+  const [levelIds, setLevelIds] = useStickyFilter("roster.level");
+  const [subjectIds, setSubjectIds] = useStickyFilter("roster.subject");
+  const [statuses, setStatuses] = useStickyFilter("roster.status");
   const filtered = modes.length + levelIds.length + subjectIds.length + statuses.length > 0;
   // Hamza only: sort by the same "needs you" ranking as Today, or by a figure (lowest first).
-  const [sortBy, setSortBy] = useState<"name" | "needs" | "attendance" | "homework" | "average">("name");
+  const [sortKept, setSortKept] = useStickyFilter("roster.sort");
+  const sortBy = (sortKept[0] ?? "name") as "name" | "needs" | "attendance" | "homework" | "average";
   const nowMs = useNow();
   const tick = Math.floor(nowMs / 300_000) * 300_000;
 
@@ -457,10 +466,14 @@ export default function RosterPage() {
     setBulkSubjects((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
   }
 
+  function openForm(start: typeof form) {
+    setForm(start);
+    setFormBefore(JSON.stringify(start));
+  }
   function openNew() {
     if (staff) return;
     setEditing("new");
-    setForm({ inPerson: false, username: "", email: "", whatsapp: "", phone: "", photoUrl: "", cohortId: cohortId ?? db.cohorts.find((c) => c.active)?.id ?? db.cohorts[0]?.id ?? "", tempPassword: genPassword(), classIds: [], subjectIds: [], levelSubjects: {} });
+    openForm({ inPerson: false, username: "", email: "", whatsapp: "", phone: "", photoUrl: "", cohortId: cohortId ?? db.cohorts.find((c) => c.active)?.id ?? db.cohorts[0]?.id ?? "", tempPassword: genPassword(), classIds: [], subjectIds: [], levelSubjects: {} });
     setError(null);
   }
   // "Edit details" on a student's own page opens their edit box here (?edit=id).
@@ -483,7 +496,7 @@ export default function RosterPage() {
   function openEdit(s: Student) {
     if (staff) return;
     setEditing(s);
-    setForm({ inPerson: inPersonIds.has(s.id), username: s.username, email: s.email ?? "", whatsapp: s.whatsapp ?? "", phone: s.phone ?? "", photoUrl: s.photoUrl ?? "", cohortId: s.cohortId, tempPassword: "", classIds: [...s.classIds], subjectIds: [...s.subjectIds], levelSubjects: Object.fromEntries(s.classIds.map((c) => [c, [...(s.levelSubjects?.[c] ?? s.subjectIds)]])) });
+    openForm({ inPerson: inPersonIds.has(s.id), username: s.username, email: s.email ?? "", whatsapp: s.whatsapp ?? "", phone: s.phone ?? "", photoUrl: s.photoUrl ?? "", cohortId: s.cohortId, tempPassword: "", classIds: [...s.classIds], subjectIds: [...s.subjectIds], levelSubjects: Object.fromEntries(s.classIds.map((c) => [c, [...(s.levelSubjects?.[c] ?? s.subjectIds)]])) });
     setError(null);
   }
   async function save() {
@@ -611,7 +624,7 @@ export default function RosterPage() {
               // The comma stays glued to its name, so a line never starts with one.
               <span key={s.id}>
                 <span className="whitespace-nowrap">
-                  <button type="button" onClick={() => openEdit(s)} className="font-semibold text-ink underline decoration-warning/60 underline-offset-4 hover:decoration-warning pointer-coarse:inline-block pointer-coarse:py-2.5">
+                  <button type="button" onClick={() => openEdit(s)} className="font-semibold text-ink underline decoration-warning/60 underline-offset-4 hover:decoration-warning any-pointer-coarse:inline-block any-pointer-coarse:py-3">
                     {displayName(s.username)}
                   </button>
                   {i < all.length - 1 && ","}
@@ -635,7 +648,7 @@ export default function RosterPage() {
             {noParent.slice(0, 8).map((s, i, all) => (
               <span key={s.id}>
                 <span className="whitespace-nowrap">
-                  <button type="button" onClick={() => openEdit(s)} className="font-semibold text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-ink-3 pointer-coarse:inline-block pointer-coarse:py-2.5">
+                  <button type="button" onClick={() => openEdit(s)} className="font-semibold text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-ink-3 any-pointer-coarse:inline-block any-pointer-coarse:py-3">
                     {displayName(s.username)}
                   </button>
                   {i < all.length - 1 && ","}
@@ -676,7 +689,7 @@ export default function RosterPage() {
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <Input compact type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search students…" wrapperClassName="w-full sm:w-80" aria-label="Search students" />
         {drift && view === "current" && (
-          <Select compact aria-label="Sort students" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} wrapperClassName="w-full sm:w-56">
+          <Select compact aria-label="Sort students" value={sortBy} onChange={(e) => setSortKept([e.target.value])} wrapperClassName="w-full sm:w-56">
             <option value="name">By name</option>
             <option value="needs">Speak to today first</option>
             <option value="attendance">Attendance, lowest first</option>
@@ -752,7 +765,7 @@ export default function RosterPage() {
               ? db.classes.filter((c) => s.classIds.includes(c.id)).map((c) => c.id).map((cid) => `${db.classes.find((x) => x.id === cid)?.name ?? ""}: ${(s.levelSubjects?.[cid] ?? s.subjectIds).map(nameOf).filter(Boolean).join(", ")}`)
               : null;
             return (
-              <div key={s.id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-white/[0.02] sm:flex-nowrap sm:items-center">
+              <div key={s.id} data-student={s.id} className="flex scroll-mb-28 scroll-mt-24 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-white/[0.02] sm:flex-nowrap sm:items-center">
                 <span data-owner className="pt-2.5 sm:pt-0">
                   <RowCheck id={s.id} checked={sel.isSelected(s.id)} onToggle={sel.toggle} label={`Select ${displayName(s.username)}`} />
                 </span>
@@ -828,7 +841,7 @@ export default function RosterPage() {
                       href={`https://wa.me/${waDigits(s.phone)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex h-10 w-10 items-center justify-center rounded-full transition-colors max-md:h-11 max-md:w-11 text-ink-3 hover:bg-surface-2 hover:text-ink"
+                      className="flex h-10 w-10 items-center justify-center rounded-full transition-colors max-md:h-11 max-md:w-11 any-pointer-coarse:h-11 any-pointer-coarse:w-11 text-ink-3 hover:bg-surface-2 hover:text-ink"
                       aria-label={`WhatsApp ${displayName(s.username)}`}
                       title={`WhatsApp ${displayName(s.username)}: ${s.phone}`}
                     >
@@ -841,7 +854,7 @@ export default function RosterPage() {
                     (s.whatsapp ? (
                       <Link
                         href={`/admin/roster/${s.id}?report=1`}
-                        className="flex h-10 w-10 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink max-md:h-11 max-md:w-11"
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink max-md:h-11 max-md:w-11 any-pointer-coarse:h-11 any-pointer-coarse:w-11"
                         aria-label={`Monthly report for ${displayName(s.username)}`}
                         title={`Monthly report, sent to ${s.whatsapp}`}
                       >
@@ -851,14 +864,14 @@ export default function RosterPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(s)}
-                        className="flex h-10 w-10 items-center justify-center rounded-full text-ink-3/50 transition-colors hover:bg-surface-2 hover:text-ink max-md:h-11 max-md:w-11"
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-ink-3/50 transition-colors hover:bg-surface-2 hover:text-ink max-md:h-11 max-md:w-11 any-pointer-coarse:h-11 any-pointer-coarse:w-11"
                         aria-label={`Add the parent's WhatsApp for ${displayName(s.username)}, for the monthly report`}
                         title="Add the parent's WhatsApp first"
                       >
                         <Icon.Doc className="h-5 w-5" />
                       </button>
                     ))}
-                  <button onClick={() => openEdit(s)} className="flex h-10 w-10 items-center justify-center rounded-full transition-colors max-md:h-11 max-md:w-11 text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label={`Edit ${displayName(s.username)}`}>
+                  <button onClick={() => openEdit(s)} className="flex h-10 w-10 items-center justify-center rounded-full transition-colors max-md:h-11 max-md:w-11 any-pointer-coarse:h-11 any-pointer-coarse:w-11 text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label={`Edit ${displayName(s.username)}`}>
                     <Icon.Edit className="h-5 w-5" />
                   </button>
                   <RowMenu label={`More for ${displayName(s.username)}`} items={[
@@ -991,7 +1004,7 @@ export default function RosterPage() {
       <StudentQuickLook
         studentId={peek}
         order={ids}
-        onMove={setPeek}
+        onMove={moveTo}
         onClose={() => setPeek(null)}
         staff={staff}
         access={access}
@@ -1016,12 +1029,13 @@ export default function RosterPage() {
         onClose={() => !saving && setEditing(null)}
         title={editing === "new" ? "Add student" : "Edit student"}
         size="md"
-        footer={
+        keepOpenWhenChanged={!saving && JSON.stringify(form) !== formBefore}
+        footer={(close) => (
           <>
-            <Button variant="secondary" onClick={() => setEditing(null)} disabled={saving}>Cancel</Button>
+            <Button variant="secondary" onClick={close} disabled={saving}>Cancel</Button>
             <Button loading={saving} onClick={() => void save()}>{editing === "new" ? "Add" : "Save"}</Button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <Input label="Username" value={form.username} onChange={(e) => { setForm({ ...form, username: e.target.value }); setError(null); }} required autoCapitalize="none" autoCorrect="off" spellCheck={false} />
@@ -1086,6 +1100,7 @@ export default function RosterPage() {
               {form.photoUrl && (
                 <button
                   type="button"
+                  data-changes
                   onClick={() => setForm({ ...form, photoUrl: "" })}
                   className="min-h-11 text-sm font-semibold text-ink-3 transition-colors hover:text-error"
                 >
@@ -1147,7 +1162,7 @@ export default function RosterPage() {
             </label>
             <div className="flex gap-2">
               <Input value={form.tempPassword} onChange={(e) => setForm({ ...form, tempPassword: e.target.value })} className="flex-1" aria-label={editing === "new" ? "Temporary password" : "New password"} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} />
-              <Button type="button" variant="secondary" onClick={() => setForm({ ...form, tempPassword: genPassword() })}>Generate</Button>
+              <Button type="button" variant="secondary" data-changes onClick={() => setForm({ ...form, tempPassword: genPassword() })}>Generate</Button>
             </div>
             <p className="mt-1.5 text-sm text-ink-3">
               {editing === "new"

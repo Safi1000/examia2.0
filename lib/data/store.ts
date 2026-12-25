@@ -3539,13 +3539,52 @@ class Store {
       if (idx >= 0) d.attendanceDays[idx] = row;
       else d.attendanceDays.push(row);
     });
-    this.run(
+    const saved = Promise.resolve(
       supabase().from("attendance_days").upsert(
         { id, student_id: studentId, class_id: classId, on_date: date, status },
         { onConflict: "student_id,class_id,on_date" },
       ),
-      "setAttendance",
     );
+    this.markSaves.set(id, saved);
+    this.run(saved, "setAttendance");
+  }
+
+  /** The latest save of each mark tapped here, so taking one off waits for it and can't be overtaken. */
+  private markSaves = new Map<string, Promise<unknown>>();
+
+  /**
+   * Take one mark off again: that student is back to not marked for the day.
+   * Returns an undo that puts the same mark back, unless they were marked by
+   * hand since (then it says false and leaves the newer mark alone).
+   */
+  clearAttendance(id: string): () => boolean {
+    const row = this.state.attendanceDays.find((a) => a.id === id);
+    if (!row) return () => false;
+    this.note(`attendance:${row.classId}:${row.date}`, `took off an attendance mark for ${row.date}`);
+    this.commit((d) => {
+      d.attendanceDays = d.attendanceDays.filter((a) => a.id !== id);
+    });
+    const gone = (this.markSaves.get(id) ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => supabase().from("attendance_days").delete().eq("id", id));
+    this.run(gone, "clearAttendance");
+    return () => {
+      if (this.state.attendanceDays.some((a) => a.studentId === row.studentId && a.date === row.date && a.classId === row.classId)) return false;
+      this.commit((d) => {
+        d.attendanceDays.push(row);
+      });
+      const back = gone
+        .catch(() => undefined)
+        .then(() =>
+          supabase().from("attendance_days").upsert(
+            { id, student_id: row.studentId, class_id: row.classId, on_date: row.date, status: row.status },
+            { onConflict: "student_id,class_id,on_date" },
+          ),
+        );
+      this.markSaves.set(id, back);
+      this.run(back, "undoClearAttendance");
+      return true;
+    };
   }
 
   /**

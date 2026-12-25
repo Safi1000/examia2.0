@@ -459,11 +459,11 @@ export default function RecordingsPage() {
         });
         if (!results.length) return null;
         return <details key={r.key} className="my-4 rounded-tile border border-border p-4">
-          <summary className="cursor-pointer font-semibold">{r.levelName} {r.subject}, {lesson.title}: {results.filter(x => x.result?.score === 3).length} of {results.length} got 3 of 3</summary>
+          <summary className="cursor-pointer font-semibold tab:min-h-11 tab:content-center">{r.levelName} {r.subject}, {lesson.title}: {results.filter(x => x.result?.score === 3).length} of {results.length} got 3 of 3</summary>
           <p className="my-3 text-sm text-ink-2">Students who opened the recording or tried the practice check. Latest attempt only.</p>
           {results.map(({ st, opened, result }) => (
             <div key={st.id} className="flex flex-wrap justify-between gap-2 py-2">
-              <Link href={`/admin/roster/${st.id}`} className="underline">{displayName(st.username)}</Link>
+              <Link href={`/admin/roster/${st.id}`} className="underline tab:inline-flex tab:min-h-11 tab:items-center">{displayName(st.username)}</Link>
               <span>{opened ? "Opened" : "Not opened"}, {checkLabel(result?.score)}{result ? ` Tries: ${result.tries}` : ""}</span>
             </div>
           ))}
@@ -929,8 +929,8 @@ function RecordingItem({
       {who && opened.length > 0 && (
         <ul className="space-y-1 px-3 pb-3 pl-[8.5rem] text-sm max-sm:pl-3">
           {opened.map(({ st, sec }) => (
-            <li key={st.id} className="flex max-w-md items-baseline justify-between gap-3">
-              <Link href={`/admin/roster/${st.id}`} className="min-w-0 truncate font-semibold text-ink-2 hover:text-ink">{displayName(st.username)}</Link>
+            <li key={st.id} className="flex max-w-md items-baseline justify-between gap-3 tab:items-center">
+              <Link href={`/admin/roster/${st.id}`} className="min-w-0 truncate font-semibold text-ink-2 hover:text-ink tab:min-h-11 tab:content-center">{displayName(st.username)}</Link>
               <span className={cn("shrink-0 tabular-nums", sec ? "font-semibold text-ink" : "text-ink-3")}>{sec ? watchLabel(sec) : "opened, no time counted"}</span>
             </li>
           ))}

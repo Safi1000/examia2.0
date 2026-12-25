@@ -577,7 +577,7 @@ export default function AdminTestsPage() {
                       )}
                     </div>
                     <h3 className="mt-1.5 text-base font-semibold tracking-[-0.01em] text-ink">
-                      <Link href={`/admin/tests/${t.id}`} className="underline-offset-4 hover:underline">{t.title}</Link>
+                      <Link href={`/admin/tests/${t.id}`} className="relative underline-offset-4 hover:underline any-pointer-coarse:before:absolute any-pointer-coarse:before:inset-x-0 any-pointer-coarse:before:-inset-y-3 any-pointer-coarse:before:content-['']">{t.title}</Link>
                     </h3>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm tabular-nums text-ink-3">
                       {/* The level, so the AS and O Level versions of a test tell apart. */}

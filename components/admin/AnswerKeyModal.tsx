@@ -105,7 +105,8 @@ export function AnswerKeyModal({
     canvas.toBlob((b) => b && download(b, "png"), "image/png");
   };
 
-  // Print opens the browser's own dialog, where "Save as PDF" makes the PDF.
+  // Print opens the browser's own dialog, where "Save as PDF" makes the PDF. The app has no such window,
+  // so the button is hidden there (web-only); Marking sheet PDF and Save as picture work in both.
   const printKey = () => {
     const win = window.open("", "_blank", "width=720,height=900");
     if (!win) {
@@ -132,7 +133,7 @@ ol{list-style:none;padding:0;margin:0;columns:4;column-gap:32px}li{font-size:18p
           <Button variant="secondary" size="sm" onClick={() => void copy()} disabled={!rows.length}>Copy</Button>
           <Button variant="secondary" size="sm" onClick={saveText} disabled={!rows.length}>Save as text</Button>
           <Button variant="secondary" size="sm" onClick={savePicture} disabled={!rows.length}>Save as picture</Button>
-          <Button size="sm" variant={onMarkingSheet ? "secondary" : "primary"} onClick={printKey} disabled={!rows.length}>Print or PDF</Button>
+          <Button size="sm" className="web-only" variant={onMarkingSheet ? "secondary" : "primary"} onClick={printKey} disabled={!rows.length}>Print or PDF</Button>
           {onMarkingSheet && <Button size="sm" onClick={onMarkingSheet}>Marking sheet PDF</Button>}
         </div>
       }

@@ -7029,7 +7029,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
         <button
           type="button"
           onClick={() => setToolsHidden(false)}
-          className={`${PANEL} ${PRESS} absolute bottom-3 left-3 flex h-11 items-center gap-2 rounded-full pl-4 pr-3 text-[13px] font-semibold transition-opacity duration-300 ${quiet ? "opacity-0" : "opacity-[0.72]"}`}
+          className={`${PANEL} ${PRESS} absolute bottom-[calc(0.75rem+var(--app-dock,0px))] left-3 flex h-11 items-center gap-2 rounded-full pl-4 pr-3 text-[13px] font-semibold transition-opacity duration-300 ${quiet ? "opacity-0" : "opacity-[0.72]"}`}
         >
           Show tools
           <kbd className="flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] bg-[var(--bd-on)] px-1 font-sans text-[10.5px] font-semibold">H</kbd>

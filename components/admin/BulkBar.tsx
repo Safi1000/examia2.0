@@ -218,7 +218,7 @@ export function BulkBar({
       role="region"
       aria-label="Selected rows"
       data-toast-avoid
-      className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-30 mt-3 md:bottom-4"
+      className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-30 mt-3 md:bottom-[calc(var(--app-dock,0px)+1rem)]"
     >
       <div className="rounded-card border border-hairline-strong bg-surface-2 px-3 py-2 shadow-[var(--shadow-lg)] animate-fade-up xl:flex xl:items-center xl:gap-2">
         {/* Phone and tablet: the count and Clear on top, the actions below. Wide laptop: one line. */}

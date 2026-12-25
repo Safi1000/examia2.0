@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Student, Submission, Test } from "@/types";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { useAdminFilter } from "@/lib/admin-filter";
 import { useNow } from "@/hooks/useNow";
+import { useTablet } from "@/hooks/useTablet";
 import { useToast } from "@/components/toast";
 import { cohortById, eligibleStudents, testById, archivedCohortIds, isArchivedTest, isAwaitingMarking } from "@/lib/data/selectors";
 import { gradeSubmission } from "@/lib/grading";
@@ -186,6 +187,20 @@ export default function TodayPage() {
     const id = requestAnimationFrame(() => window.location.hash === "#attention" && setOpenTile("attention"));
     return () => cancelAnimationFrame(id);
   }, []);
+  // On the tablet an opened list can start at the foot of the screen with not one name showing.
+  // Then the page moves up, so what was tapped sits under the top bar with its list below it.
+  const tablet = useTablet();
+  const tilesRef = useRef<HTMLDivElement>(null), listRef = useRef<HTMLDivElement>(null), restRef = useRef<HTMLButtonElement>(null);
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    // Once for each opening: turning the tablet never moves the page by itself.
+    if (!tablet || shown.current === openTile) return;
+    shown.current = openTile;
+    const list = listRef.current;
+    if (!openTile || !list || list.getBoundingClientRect().top < window.innerHeight * 0.55) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    (openTile === "rest" ? restRef : tilesRef).current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+  }, [openTile, tablet]);
   // The class at a glance: everyone in the next class, with their marks by question part.
   const classStudents = useMemo(() => (heroClass ? studentsInSlot(db, heroClass, data.students) : []), [db, data.students, heroClass]);
   const classTests = useMemo(() => (heroClass ? recentTests(db, heroClass.subject, tick) : []), [db, heroClass, tick]);
@@ -340,11 +355,11 @@ export default function TodayPage() {
                         // Reminded today (saved with the message log, so every device shows it): a quiet tick, still tappable.
                         const reminded = db.remindersSent.some((r) => r.studentId === s.id && (r.kind === MSG_STUDENT || r.kind === MSG_PARENT) && r.ref === `test_closing:${todayPk}`);
                         return link ? (
-                          <a key={s.id} href={link} target="_blank" rel="noopener noreferrer" onClick={() => logMessage(store, s.id, s.phone ? "student" : "parent", "test_closing")} className={cn("inline-flex min-h-9 items-center rounded-full border border-border-strong px-3 text-sm font-semibold transition-colors hover:border-ink-3 hover:bg-surface-2 max-md:min-h-11", reminded ? "text-ink-3" : "text-ink")}>
+                          <a key={s.id} href={link} target="_blank" rel="noopener noreferrer" onClick={() => logMessage(store, s.id, s.phone ? "student" : "parent", "test_closing")} className={cn("inline-flex min-h-9 items-center rounded-full border border-border-strong px-3 text-sm font-semibold transition-colors hover:border-ink-3 hover:bg-surface-2 max-md:min-h-11 any-pointer-coarse:min-h-11", reminded ? "text-ink-3" : "text-ink")}>
                             {reminded ? `${nameOf(s)}, reminded` : `Remind ${nameOf(s)}`}
                           </a>
                         ) : (
-                          <span key={s.id} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-sm text-ink-3" title="No number saved">
+                          <span key={s.id} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-sm text-ink-3 tab:min-h-11" title="No number saved">
                             {nameOf(s)}
                           </span>
                         );
@@ -353,7 +368,7 @@ export default function TodayPage() {
                         <button
                           type="button"
                           onClick={() => setAllMissing((v) => [...v, test.id])}
-                          className="inline-flex min-h-9 items-center rounded-full px-3 text-sm font-semibold text-ink-2 transition-colors hover:text-ink max-md:min-h-11"
+                          className="inline-flex min-h-9 items-center rounded-full px-3 text-sm font-semibold text-ink-2 transition-colors hover:text-ink max-md:min-h-11 any-pointer-coarse:min-h-11"
                         >
                           Show {missing.length - 12} more
                         </button>
@@ -427,7 +442,7 @@ export default function TodayPage() {
         </Card>
       ))}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div ref={tilesRef} className="grid scroll-mt-20 grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.filter((t) => t.id === openTile || !["All done", "Nobody today", "No tests"].includes(t.note)).map((t) => (
           <button key={t.id} type="button" aria-expanded={openTile === t.id} onClick={() => setOpenTile(openTile === t.id ? null : t.id)} className={cn(panelLink, "flex flex-col items-start gap-1 p-4 text-left sm:p-5", openTile === t.id && "bg-surface-2")}>
             <span className="text-base font-semibold text-ink">{t.title}</span>
@@ -436,13 +451,13 @@ export default function TodayPage() {
           </button>
         ))}
       </div>
-      {openTile && openTile !== "rest" && <div className="mt-4 space-y-4">{tiles.find((t) => t.id === openTile)?.body}</div>}
+      {openTile && openTile !== "rest" && <div ref={listRef} className="mt-4 space-y-4">{tiles.find((t) => t.id === openTile)?.body}</div>}
 
-      <button type="button" aria-expanded={openTile === "rest"} onClick={() => setOpenTile(openTile === "rest" ? null : "rest")} className="mt-3 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-ink-3 hover:text-ink">
+      <button ref={restRef} type="button" aria-expanded={openTile === "rest"} onClick={() => setOpenTile(openTile === "rest" ? null : "rest")} className="mt-3 inline-flex min-h-11 scroll-mt-20 items-center px-1 text-sm font-semibold text-ink-3 hover:text-ink">
         {openTile === "rest" ? "Show less" : "Show everything else"}
       </button>
       {openTile === "rest" && (
-        <div className="space-y-4">
+        <div ref={listRef} className="space-y-4">
       {/* At a glance */}
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (

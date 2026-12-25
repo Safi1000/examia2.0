@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Question, Test } from "@/types";
 import { useDatabase, useStore } from "@/lib/data/store";
@@ -170,6 +170,18 @@ export default function TestEditorPage() {
     setRetrying(null);
     toast(ok ? "Question saved." : "Still not saved. Check your internet and try again.", ok ? "success" : "error");
   }
+
+  // The arrow just tapped, and how high on the screen it was. Once its question has moved, the page scrolls
+  // by the same distance, so the same arrow is still under the finger for the next tap.
+  const tapped = useRef<{ arrow: HTMLButtonElement; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const t = tapped.current;
+    if (!t?.arrow.isConnected) return;
+    tapped.current = null;
+    window.scrollBy({ top: t.arrow.getBoundingClientRect().top - t.top, behavior: "instant" });
+    // Moving a row in the page takes the keyboard's place away from its button: put it back.
+    if (!t.arrow.disabled) t.arrow.focus({ preventScroll: true });
+  }, [questions]);
 
   if (!test || !form) {
     return (
@@ -344,11 +356,12 @@ export default function TestEditorPage() {
     );
   }
 
-  function move(index: number, dir: -1 | 1) {
+  function move(index: number, dir: -1 | 1, arrow: HTMLButtonElement) {
     const next = [...questions];
     const target = index + dir;
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
+    tapped.current = { arrow, top: arrow.getBoundingClientRect().top };
     store.reorderQuestions(id, next.map((q) => q.id));
   }
 
@@ -604,7 +617,7 @@ export default function TestEditorPage() {
             {questions.length === 0 ? (
               <EmptyState icon={<Icon.Doc />} title="No questions yet" message="Add a question or import from the bank." />
             ) : (
-              <ul className="-mx-5 -my-4 divide-y divide-hairline">
+              <ul className="-mx-5 -my-4 divide-y divide-hairline [overflow-anchor:none]">
                 {questions.map((q, i) => (
                   <li
                     key={q.id}
@@ -630,10 +643,10 @@ export default function TestEditorPage() {
                         )}
                       </div>
                       <div className="-mr-1 flex shrink-0 items-center">
-                        <button onClick={() => move(i, -1)} disabled={i === 0} className="flex h-11 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-30" aria-label={`Move question ${i + 1} up`}>
+                        <button onClick={(e) => move(i, -1, e.currentTarget)} disabled={i === 0} className="flex h-11 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-30" aria-label={`Move question ${i + 1} up`}>
                           <Icon.ChevronLeft className="h-4 w-4 rotate-90" />
                         </button>
-                        <button onClick={() => move(i, 1)} disabled={i === questions.length - 1} className="flex h-11 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-30" aria-label={`Move question ${i + 1} down`}>
+                        <button onClick={(e) => move(i, 1, e.currentTarget)} disabled={i === questions.length - 1} className="flex h-11 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-30" aria-label={`Move question ${i + 1} down`}>
                           <Icon.ChevronRight className="h-4 w-4 rotate-90" />
                         </button>
                         <button onClick={() => { setEditingQ(q); setQModalOpen(true); }} className="flex h-11 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink" aria-label={`Edit question ${i + 1}`}>

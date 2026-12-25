@@ -266,7 +266,7 @@ function OneClass({ c, file, onSave }: { c: SortClass; file: ChaptersFile; onSav
         })}
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-5 mt-8 flex flex-wrap items-center gap-x-5 gap-y-1 bg-bg/90 px-5 py-4 backdrop-blur max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:py-3 sm:-mx-8 sm:px-8">
+      <div className="sticky bottom-[var(--app-dock,0px)] z-10 -mx-5 mt-8 flex flex-wrap items-center gap-x-5 gap-y-1 bg-bg/90 px-5 py-4 backdrop-blur max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:py-3 sm:-mx-8 sm:px-8">
         <Button
           loading={busy}
           disabled={sorted && !mine}

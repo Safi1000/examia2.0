@@ -314,7 +314,7 @@ function Body({
         </section>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-paper/50 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-paper/50 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom),calc(var(--app-dock,0px)+0.5rem))]">
         <Link href={`/admin/roster/${s.id}`} className={buttonClasses({ size: "sm" })}>
           Open full page
         </Link>

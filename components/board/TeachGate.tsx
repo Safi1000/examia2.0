@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
+import { useTeacherPage, useTeacherTouch } from "@/hooks/useSessionTimeout";
 import { supabase } from "@/lib/supabase";
 import { DEMO } from "@/lib/demo";
 
@@ -20,6 +21,8 @@ export function TeachGate({ children }: { children: React.ReactNode }) {
   // The room could not be worked out yet (no connection): say so instead of a blank screen.
   const [waiting, setWaiting] = useState(false);
   const isAdmin = session?.role === "admin";
+  useTeacherTouch(isAdmin);
+  useTeacherPage(isAdmin);
 
   useEffect(() => {
     if (!isAdmin) return;

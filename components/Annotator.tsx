@@ -54,11 +54,12 @@ function rememberPen() {
     localStorage.setItem(PEN_KEY, String(Date.now()));
   } catch {}
 }
-/** The last tool, colour, size and stamp value on this device: the pen view opens where you left it. */
+/** The last tool, colour, size, stamp value and page size on this device: the pen view opens where you left it. */
 const TOOLS_KEY = "annot_tools";
 const TOOL_LIST: Tool[] = ["pen", "tick", "cross", "mark", "text", "erase"];
-function keptTools(): { tool: Tool; color: string; size: number; markValue: number } {
-  const out = { tool: "pen" as Tool, color: COLORS[0], size: 1, markValue: 1 };
+const ZOOMS = [1, 1.5, 2];
+function keptTools(): { tool: Tool; color: string; size: number; markValue: number; zoom: number } {
+  const out = { tool: "pen" as Tool, color: COLORS[0], size: 1, markValue: 1, zoom: 1 };
   try {
     const k = JSON.parse(localStorage.getItem(TOOLS_KEY) ?? "{}") as Record<string, unknown>;
     // The rubber and Type are never where a fresh opening starts: a first stroke would rub out,
@@ -67,6 +68,7 @@ function keptTools(): { tool: Tool; color: string; size: number; markValue: numb
     if (COLORS.includes(k.color as string)) out.color = k.color as string;
     if (typeof k.size === "number") out.size = SIZES.reduce((a, b) => (Math.abs(b - (k.size as number)) < Math.abs(a - (k.size as number)) ? b : a));
     if (typeof k.markValue === "number" && Number.isFinite(k.markValue) && k.markValue >= 0) out.markValue = Math.min(99, Math.round(k.markValue));
+    if (ZOOMS.includes(k.zoom as number)) out.zoom = k.zoom as number;
   } catch {}
   return out;
 }
@@ -300,14 +302,15 @@ export function AnnotatorModal({
   const [color, setColor] = useState(kept.color);
   const [size, setSize] = useState(kept.size);
   const [markValue, setMarkValue] = useState(kept.markValue);
+  // Beside the question paper: how wide a page is drawn, kept for the next paper too.
+  const [zoom, setZoom] = useState(kept.zoom);
   useEffect(() => {
     try {
-      localStorage.setItem(TOOLS_KEY, JSON.stringify({ tool, color, size, markValue }));
+      localStorage.setItem(TOOLS_KEY, JSON.stringify({ tool, color, size, markValue, zoom }));
     } catch {}
-  }, [tool, color, size, markValue]);
+  }, [tool, color, size, markValue, zoom]);
   const [page, setPage] = useState(startAt);
-  // Beside the question paper: how wide a page is drawn, and whether a finger writes (only offered until a pen is used).
-  const [zoom, setZoom] = useState(1);
+  // Beside the question paper: whether a finger writes (only offered until a pen is used).
   const [finger, setFinger] = useState(false);
   // The S Pen's side button pressed in the air switches to the rubber and back, as on the whiteboard
   // (Android keeps strokes that start with the button held to itself; where they do arrive, holding rubs out).
@@ -995,6 +998,12 @@ function EditablePage({
       finishDraft();
       return;
     }
+    // The same when the open comment is on another page: leaving its box puts it down, and no new one opens here.
+    const typing = document.activeElement;
+    if (typing instanceof HTMLInputElement && typing.closest("[data-annot-scroll]")) {
+      typing.blur();
+      return;
+    }
     // Fingers scroll instead of drawing once the pen is in play. The browser
     // can't do it for us: touch-action has to stay `none` or Chrome steals a
     // slow downward pen stroke and scrolls with it instead.
@@ -1201,6 +1210,8 @@ function EditablePage({
             readOnly ? "pointer-events-none" : "touch-none",
             !readOnly && (tool === "erase" ? "cursor-pointer" : "cursor-crosshair"),
           )}
+          // The browser's own mousedown after the tap would take the focus back and close the comment box at once.
+          onMouseDown={tool === "text" ? (e) => e.preventDefault() : undefined}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}

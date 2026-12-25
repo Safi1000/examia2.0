@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
+import { inApp, openBoardTab, useInApp } from "@/lib/in-app";
 import { levelName, clock, span, type DaySlot } from "@/lib/timetable";
 
 /** "Start class": the one thing Hamza needs as a class comes up. */
 export function StartCard({ slot, url, nowMs, children }: { slot: DaySlot; url: string | null; nowMs: number; /** The class at a glance; gone once the class starts, so students never see it on a shared screen. */ children?: React.ReactNode }) {
   const live = nowMs >= slot.startMs;
+  const app = useInApp();
   const mins = Math.max(1, Math.round((slot.startMs - nowMs) / 60_000));
   // The one gold-tinted card in the console: the class that is about to start.
   return (
@@ -31,6 +33,9 @@ export function StartCard({ slot, url, nowMs, children }: { slot: DaySlot; url: 
             target="_blank"
             rel="noreferrer"
             onClick={() => {
+              // The app is on the tablet, where Hamza writes: its own Board tab comes forward behind Meet, never the
+              // laptop's sharing board. (An older app can't switch tabs by itself: this page then stays as it is.)
+              if (inApp()) return void setTimeout(openBoardTab, 300);
               // One tap: Meet opens in a new tab, and this tab becomes the board, ready to share.
               setTimeout(() => window.location.assign("/teach/present"), 300);
             }}
@@ -38,7 +43,7 @@ export function StartCard({ slot, url, nowMs, children }: { slot: DaySlot; url: 
           >
             Start class <Icon.ChevronRight className="h-4 w-4" />
           </a>
-          <p className="text-xs text-ink-3">Opens Meet, and turns this tab into the board to share.</p>
+          <p className="text-xs text-ink-3">{app ? "Opens Meet. Come back here for the board." : "Opens Meet, and turns this tab into the board to share."}</p>
         </div>
       ) : (
         <div className="flex max-w-[18rem] flex-col items-start gap-2 sm:items-end">

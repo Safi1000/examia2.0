@@ -507,7 +507,7 @@ function StudentDetail() {
           {(allHomework ? data.homework : data.homework.slice(0, 8)).map(({ a, state }) => (
             <div key={a.id} className="flex items-center justify-between gap-3 px-5 py-3">
               <div className="min-w-0">
-                <Link href={`/admin/assignments?open=${a.id}`} className="block truncate text-base font-semibold text-ink underline-offset-4 hover:underline">{a.title}</Link>
+                <Link href={`/admin/assignments?open=${a.id}`} className="block truncate text-base font-semibold text-ink underline-offset-4 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:py-2.5">{a.title}</Link>
                 <p className="text-sm tabular-nums text-ink-3">Due {formatTimestamp(a.dueAt)}</p>
               </div>
               {state === "in" ? (

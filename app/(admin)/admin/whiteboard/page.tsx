@@ -2,6 +2,7 @@
 
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Card } from "@/components/ui";
+import { openBoardTab, useInApp } from "@/lib/in-app";
 
 /**
  * Whiteboard for class: one board on two devices. Draw, type and add pictures
@@ -9,6 +10,7 @@ import { Card } from "@/components/ui";
  * the tablet never has to join Meet (saves its battery and Wi-Fi).
  */
 export default function WhiteboardPage() {
+  const app = useInApp();
   const steps = [
     {
       n: "1",
@@ -36,7 +38,9 @@ export default function WhiteboardPage() {
             <p className="mt-1 flex-1 text-sm text-ink-2">{s.body}</p>
             <a
               href={s.href}
-              target="_blank"
+              // In the app a new tab would leave for the browser, which has a sign in of its own: the board opens here instead.
+              target={app && s.n === "1" ? undefined : "_blank"}
+              onClick={(e) => s.n === "1" && openBoardTab() && e.preventDefault()}
               rel="noreferrer"
               // One gold button per view: the tablet board leads, the laptop one is quieter.
               className={

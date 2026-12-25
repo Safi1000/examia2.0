@@ -78,6 +78,8 @@ const nextConfig: NextConfig = {
   // Starting Points was removed: old links go to the homepage.
   async redirects() {
     return [
+      // The app's Mark tab still asks for this address (a paper being marked is /admin/grading/<id> and is not touched).
+      { source: "/admin/grading", destination: "/admin/submissions", permanent: false },
       // 13 Dec 2026: eight city pages were the same text with the city name swapped (Google calls that
       // doorway pages), so they were folded into the Pakistan page. Karachi, Lahore and Islamabad stay.
       ...["faisalabad", "multan", "peshawar", "sialkot", "gujranwala", "hyderabad", "quetta", "abbottabad"].map((city) => ({ source: `/online-classes/${city}`, destination: "/online-classes/pakistan", permanent: true })),
