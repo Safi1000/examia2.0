@@ -105,7 +105,30 @@ export function cleanSchedule(v: unknown): Schedule | null {
         ? { joint: { level: e.joint.level, subject: e.joint.subject, ...(e.joint.lead ? { lead: true } : {}) } }
         : {}),
     }));
-  return { termStarts: x.termStarts, days, slots: slots as WeekSlot[], exceptions: withMakeUps(slots as WeekSlot[], exceptions as Exception[]) };
+  return { termStarts: x.termStarts, days, slots: slots as WeekSlot[], exceptions: withBreaks(days, slots as WeekSlot[], withMakeUps(slots as WeekSlot[], exceptions as Exception[])) };
+}
+
+/**
+ * Weeks off, first and last day included. Every weekly class in them is off, so
+ * nobody is reminded of it, marked absent for it or offered it on the booking
+ * form. A class Hamza adds or moves on one of those days still runs.
+ */
+export const BREAKS: Array<{ from: string; to: string }> = [
+  // Winter break, classes resume Monday 4 January (Hamza, 25 Dec 2026).
+  { from: "2026-12-25", to: "2027-01-03" },
+];
+/** Is this day inside a week off? A class put back on there is saved as an extra class: clearing its change leaves it off. */
+export const inBreak = (date: string) => BREAKS.some((b) => date >= b.from && date <= b.to);
+function withBreaks(days: number[], slots: WeekSlot[], exceptions: Exception[]): Exception[] {
+  const out = [...exceptions];
+  for (const b of BREAKS)
+    for (let d = b.from; d <= b.to; d = addDays(d, 1))
+      for (const s of slots) {
+        if (!(s.days ?? days).includes(weekday(d))) continue;
+        if (out.some((e) => e.date === d && e.level === s.level && e.subject === s.subject)) continue;
+        out.push({ date: d, level: s.level, subject: s.subject, cancelled: true });
+      }
+  return out;
 }
 
 /**
@@ -148,8 +171,8 @@ export const getSchedule = () => active;
 export const scheduleLoaded = () => loaded;
 export function setSchedule(s: Schedule | null) {
   const base = s ?? DEFAULT_SCHEDULE;
-  // Make-up days set in code apply whichever way the timetable arrived.
-  active = { ...base, exceptions: withMakeUps(base.slots, base.exceptions) };
+  // Make-up days and weeks off set in code apply whichever way the timetable arrived.
+  active = { ...base, exceptions: withBreaks(base.days, base.slots, withMakeUps(base.slots, base.exceptions)) };
   loaded = true;
   listeners.forEach((l) => l());
 }

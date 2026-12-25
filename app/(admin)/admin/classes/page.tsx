@@ -25,6 +25,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { panel } from "@/components/admin/surface";
 import {
+  inBreak,
   LEVEL_LABEL,
   jointLabel,
   levelName,
@@ -474,7 +475,13 @@ export default function ClassesPage() {
                               variant="secondary"
                               loading={working}
                               onClick={() =>
-                                void changeDay(s.level, s.subject, s.extra ? { extra: true, start: s.start, end: s.end } : null, "Class is back on.")
+                                void changeDay(
+                                  s.level,
+                                  s.subject,
+                                  // In a week off it is saved as an extra class: clearing the change would leave the break's own cancel.
+                                  s.extra || inBreak(date) ? { extra: true, start: s.start, end: s.end } : null,
+                                  "Class is back on.",
+                                )
                               }
                             >
                               Put this class back on
