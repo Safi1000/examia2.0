@@ -5,7 +5,9 @@ import { supabase } from "@/lib/supabase";
 import { DEMO } from "@/lib/demo";
 import { useDatabase } from "@/lib/data/store";
 import type { Database } from "@/lib/data/seed";
-import { addDays, levelOf, pkDate, slotKey, subjectOf } from "@/lib/timetable";
+import { addDays, levelOf, pkDate, slotKey, slotsForStudent, subjectOf } from "@/lib/timetable";
+import { missedCloses, missedDates, missedOf } from "@/lib/missed-class";
+import { joinedMs } from "@/lib/data/selectors";
 import { CATCH_UP_HOURS, GROUP_DEFAULT, cleanAccess, noAccess, splitKey, studentView, tidyStudent, viewOf, type AccessFile, type AccessView, type GroupAccess } from "@/lib/recording-access";
 import { inPersonIds } from "@/lib/in-person";
 import { demoChaptersView } from "@/lib/class-chapters-client";
@@ -343,7 +345,12 @@ export function useStudentAccess(studentId?: string | null): AccessView {
       const now = Date.now();
       const a = demoAccess(now);
       const mine = studentId ? studentView(a, studentId, now, demoInPerson) : {};
-      setView({ ...viewOf(a, now), ...mine, chapters: demoChaptersView(db, db.classes.map((c) => c.id)) });
+      // The preview has no Join taps: whatever the sample register doesn't mark present was missed.
+      const st = db.students.find((s) => s.id === studentId);
+      const present = new Set(db.attendanceDays.filter((d) => d.studentId === studentId && d.status !== "absent").map((d) => `${d.classId ?? ""}|${d.date}`));
+      const missed = st && !demoInPerson ? missedOf(missedDates(now).flatMap((d) => slotsForStudent(db, st, d)), { joined: new Set(), present, since: joinedMs(st) }, now).filter((s) => a.overrides[slotKey(s)] !== 0) : [];
+      const base = viewOf(a, now);
+      setView({ ...base, ...mine, overrides: { ...base.overrides, ...Object.fromEntries(missed.map((s) => [slotKey(s), missedCloses(s.endMs)])) }, missed: missed.map(slotKey), chapters: demoChaptersView(db, db.classes.map((c) => c.id)) });
       rememberLive(studentId, mine.live !== false);
       return;
     }
@@ -355,7 +362,7 @@ export function useStudentAccess(studentId?: string | null): AccessView {
         return;
       }
       const j = (await res.json()) as AccessView;
-      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, from: j.from ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false, chapters: j.chapters });
+      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, from: j.from ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false, missed: j.missed ?? [], chapters: j.chapters });
       rememberLive(studentId, j.live !== false);
     } catch {
       setView((v) => (v.live === undefined ? { ...v, live: true } : v));

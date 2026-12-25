@@ -11,6 +11,7 @@ import type { Database } from "@/lib/data/seed";
 import { useSchedule, LEVEL_LABEL, levelName, RECORDING_HOURS, getSchedule, addDays, isClassDay, levelOf, pkDate, slotKey, slotsForStudent, slotsOn, span, useClassLinks } from "@/lib/classes";
 import { anythingOpen, useRecordingRows, useStudentAccess, type RecordingRow } from "@/lib/recordings";
 import { openUntil } from "@/lib/recording-access";
+import { missedDates } from "@/lib/missed-class";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { checkFor, checkPatch } from "@/lib/recording-check";
@@ -24,7 +25,7 @@ import { subjectsAtLevel } from "@/lib/levels";
 import { PageHeader, SectionTitle } from "@/components/student/PortalKit";
 import { segmentGroup, segmentItem } from "@/components/ui/Segmented";
 import { buttonClasses } from "@/components/ui/Button";
-import { formatRelative } from "@/lib/time";
+import { formatRelative, formatWhen } from "@/lib/time";
 import { chapterLine, chapterRows, hasChapters, labelAt, noChapters, REVISION, type ChapterLabel } from "@/lib/class-chapters";
 import { RecordingsByChapter, type ChapterRec } from "@/components/student/RecordingsByChapter";
 
@@ -127,9 +128,10 @@ export function ClassesView({ only }: { only?: "recordings" }) {
     if (autoOpened.current || !recordings.length || typeof window === "undefined") return;
     const want = new URLSearchParams(window.location.search).get("watch");
     if (!want) return;
-    autoOpened.current = true;
+    // An older class they missed only joins the list once its access has loaded: wait for it.
     const r = recordings.find((x) => x.key === want);
     if (!r?.url) return;
+    autoOpened.current = true;
     updateProfile(watchPatch(want, 0));
     const fileId = driveFileId(r.url);
     // iPhone and iPad: straight to Google Drive, which plays the whole class.
@@ -258,6 +260,7 @@ export function ClassesView({ only }: { only?: "recordings" }) {
         rowsReady={rowsReady}
         nowMs={nowMs}
         watched={watched}
+        missed={new Set(access.missed ?? [])}
         onWatch={watch}
         page={!!only}
       />
@@ -293,7 +296,9 @@ const SOON_MS = 6 * 3_600_000;
 export function openRecordings(db: Database, student: Student | null, links: ClassLinks, access: Access, olderRows: RecordingRow[], nowMs: number): RecordingItem[] {
   if (!student || access.off) return [];
   const today = pkDate(nowMs);
-  const from = addDays(today, -3);
+  // A class they missed stays open to them for a week, so its day still has to be known here.
+  const missed = new Set(access.missed ?? []);
+  const from = missed.size ? missedDates(nowMs)[0] : addDays(today, -3);
   const olderOpen = anythingOpen(access, nowMs);
   // Each of my classes, and when it ended (its recording closes 48 hours later).
   const ended = new Map<string, number>();
@@ -318,7 +323,8 @@ export function openRecordings(db: Database, student: Student | null, links: Cla
     for (const r of olderRows) {
       if (out.has(r.key) || r.date > today || !mine(r.classId, r.subjectId)) continue;
       const closesAt = openUntil(r.key, r.date, 0, access, nowMs);
-      if (closesAt > nowMs) out.set(r.key, { ...r, closesAt, endMs: 0, ...describe(r.classId, r.subjectId) });
+      // endMs 0 marks a catch-up Hamza opened; a missed class is one of the recent ones.
+      if (closesAt > nowMs) out.set(r.key, { ...r, closesAt, endMs: missed.has(r.key) ? (ended.get(r.key) ?? 0) : 0, ...describe(r.classId, r.subjectId) });
     }
   }
   // Newest first: by date, then the later class that day, then by subject.
@@ -399,6 +405,7 @@ function RecordingList({
   rowsReady,
   nowMs,
   watched,
+  missed,
   onWatch,
   page,
 }: {
@@ -415,6 +422,8 @@ function RecordingList({
   rowsReady: boolean | null;
   nowMs: number;
   watched: Set<string>;
+  /** The classes they weren't in: open to them for a week, and said so on the row. */
+  missed: Set<string>;
   onWatch: (e: React.MouseEvent, key: string, url: string, title: string, sub: string) => void;
 }) {
   const [subject, setSubject] = useState<string | null>(null);
@@ -491,6 +500,7 @@ function RecordingList({
                 {soon && <span className="font-semibold text-error">closes {formatRelative(new Date(r.closesAt).toISOString(), nowMs)}</span>}
               </span>
             ) : null}
+            {!seen && !soon && missed.has(r.key) && <span className="block text-sm text-ink-2 tabular-nums">Missed. Open until {formatWhen(new Date(r.closesAt).toISOString())}</span>}
           </span>
           {seen ? (
             <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-ink-3">

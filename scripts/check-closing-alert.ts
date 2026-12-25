@@ -3,7 +3,7 @@
  * testClosesCopy). Run from site/:
  *   JITI_ALIAS="{\"@/\":\"$PWD/\"}" npx jiti ./scripts/check-closing-alert.ts < /dev/null
  */
-import { alertAt, startTimes, type Sitting } from "@/lib/last-start";
+import { alertAt, sittingEnds, startTimes, type Sitting } from "@/lib/last-start";
 import { testClosesCopy } from "@/lib/notify-copy";
 
 const T = (d: string) => `2026-12-${d}:00+05:00`;
@@ -30,6 +30,17 @@ is("closes 9 am", plan(t("a", "09T18:00", "10T09:00")), "a 10 08:10/09 21:30");
 is("closes 9:30 am", plan(t("a", "09T18:00", "10T09:30")), "a 10 08:40/10 08:00");
 is("opened overnight, closes 9 am", plan(t("a", "10T00:00", "10T09:00")), "a 10 08:10/10 00:30");
 is("each start in a group", JSON.stringify(Object.values(startTimes([t("a", "10T15:30", "10T19:30"), t("b", "10T15:30", "10T19:30")])[0].starts).map(say).sort()), '["10 17:50","10 18:40"]');
+// The two deadlines of one sitting: a late start loses writing time, never the upload time.
+const ends = (start: string, closes: string, durationMinutes: number, uploadMinutes: number, photos = true) => {
+  const e = sittingEnds({ startedMs: +new Date(T(start)), closesMs: +new Date(T(closes)), durationMinutes, uploadMinutes, photos });
+  return `${say(e.writeEnd)} / ${say(e.uploadEnd)}`;
+};
+is("started in good time", ends("10T18:00", "10T20:30", 45, 10), "10 18:45 / 10 18:55");
+is("started late, 40 minutes left", ends("10T19:50", "10T20:30", 45, 10), "10 20:20 / 10 20:30");
+is("started late, no photos", ends("10T19:50", "10T20:30", 45, 10, false), "10 20:30 / none");
+is("no upload time set", ends("10T19:50", "10T20:30", 45, 0), "10 20:30 / none");
+is("exactly enough time", ends("10T19:35", "10T20:30", 45, 10), "10 20:20 / 10 20:30");
+is("ten minutes left: all upload", ends("10T20:20", "10T20:30", 45, 10), "10 20:20 / 10 20:30");
 console.log();
 for (const c of [
   testClosesCopy(["Demand and supply"], "6:40 PM", "7:30 PM", { write: 40, upload: 10 }),

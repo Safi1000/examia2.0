@@ -7,7 +7,7 @@ import type { Database } from "@/lib/data/seed";
 import type { Note } from "@/types";
 import { NOTE_BOOKS, levelOfName, matchChapter, subjectOfName } from "@/lib/notes-library";
 import { addDays, levelOf, pkDate, subjectOf } from "@/lib/timetable";
-import { KNOWN_STARTS, REVISION, bookByKey, chapterInfo, chaptersOf, chaptersView, cleanChapters, emptyChapters, notesOff, notesOn, setStart, type ChaptersFile, type ChaptersView } from "@/lib/class-chapters";
+import { KNOWN_STARTS, REVISION, bookByKey, chapterInfo, chaptersOf, chaptersView, cleanChapters, emptyChapters, notesOff, notesOn, setStart, sortBook, type ChaptersFile, type ChaptersView } from "@/lib/class-chapters";
 
 /**
  * The browser side of class chapters: Hamza's Recordings page reads and
@@ -63,12 +63,16 @@ export function demoChaptersView(db: Pick<Database, "classes" | "subjects">, cla
 
 export type ChapterAct =
   | { action: "start"; book: string; date: string; ch: string; key?: string }
-  | { action: "one"; key: string; ch: string | null };
+  | { action: "one"; key: string; ch: string | null }
+  | { action: "confirm"; book: string; rows: Array<{ key: string; ch: string | null }> }
+  | { action: "show"; on: boolean };
 
 /** Hamza's Recordings page: the chapters file, and one call per change (shown at once, saved behind). */
 export function useClassChapters() {
   const [file, setFile] = useState<ChaptersFile | null>(null);
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
+    setFailed(false);
     if (DEMO) {
       setFile(demoChapters());
       return;
@@ -77,7 +81,10 @@ export function useClassChapters() {
       const res = await fetch("/api/class-chapters", { headers: await authHeader(), cache: "no-store" });
       const j = (await res.json()) as { file: ChaptersFile | null };
       if (res.ok) setFile(j.file ? cleanChapters(j.file) : emptyChapters());
-    } catch {}
+      else setFailed(true);
+    } catch {
+      setFailed(true);
+    }
   }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -92,6 +99,10 @@ export function useClassChapters() {
       if (a.action === "start") {
         if (a.key) delete next.one[a.key];
         setStart(next, a.book, a.date, a.ch, "tap");
+      } else if (a.action === "confirm") sortBook(next, a.book, a.rows, pkDate(Date.now()));
+      else if (a.action === "show") {
+        if (a.on) next.show = true;
+        else delete next.show;
       } else if (a.ch === null) delete next.one[a.key];
       else next.one[a.key] = a.ch;
       setFile(next);
@@ -119,7 +130,7 @@ export function useClassChapters() {
     },
     [file],
   );
-  return { file, act, reload: load };
+  return { file, failed, act, reload: load };
 }
 
 // ---- Notes switched on or off ---------------------------------------------------------

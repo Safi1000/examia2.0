@@ -20,6 +20,19 @@ const AFTER_OPENING = 30 * MIN;
 
 export const sittingMinutes = (t: { durationMinutes: number; uploadMinutes?: number; photos: boolean }) => t.durationMinutes + (t.photos ? (t.uploadMinutes ?? 0) : 0);
 
+/**
+ * One sitting's two deadlines. Writing ends after its own minutes, or early
+ * enough before the test closes that the upload time still fits: someone who
+ * starts late loses writing time, never the minutes to send their pages (a
+ * paper with no upload time at all went in empty, Dec 2026). `uploadEnd` is
+ * null when there is nothing to upload or no upload time was set.
+ */
+export function sittingEnds(t: { startedMs: number; closesMs: number; durationMinutes: number; uploadMinutes?: number; photos: boolean }): { writeEnd: number; uploadEnd: number | null } {
+  const upload = t.photos ? (t.uploadMinutes ?? 0) * MIN : 0;
+  const writeEnd = Math.min(t.startedMs + t.durationMinutes * MIN, t.closesMs - upload);
+  return { writeEnd, uploadEnd: upload ? Math.min(writeEnd + upload, t.closesMs) : null };
+}
+
 /** One start time, and the tests that have to fit after it. */
 export interface StartBy {
   ids: string[];

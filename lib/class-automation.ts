@@ -14,9 +14,11 @@ import {
   type Schedule,
 } from "@/lib/timetable";
 import { loadSchedule } from "@/lib/schedule-server";
-import { loadAutomation, saveAutomation } from "@/lib/automation";
-import { heldOpen, mutateAccess, readAccess, sweepAccess } from "@/lib/recordings-server";
-import { RECORDINGS_ROOT, accessToken, autoRecord, classEventId, bestRecordingId, closeLinkSharing, createClassEvent, type MeetExtras, deleteEvent, fileIdOf, findRecording, getEvent, moveEvent, recordingIdsOf } from "@/lib/google";
+import { classRoll, loadAutomation, saveAutomation } from "@/lib/automation";
+import { missedCloses } from "@/lib/missed-class";
+import { anyoneMissed } from "@/lib/missed-class-server";
+import { heldOpen, holdForMissed, mutateAccess, readAccess, sweepAccess } from "@/lib/recordings-server";
+import { RECORDINGS_ROOT, accessToken, autoRecord, classEventId, bestRecordingId, closeLinkSharing, createClassEvent, type MeetExtras, deleteEvent, fileIdOf, findRecording, getEvent, moveEvent, openLinkSharing, recordingIdsOf } from "@/lib/google";
 
 /** For this long after a class ends, a longer second video replaces the one first saved. */
 const SWAP_HOURS = 12;
@@ -38,7 +40,9 @@ const slotsOn: typeof allSlotsOn = (db, date) => allSlotsOn(db, date).filter((s)
  *     is moved to "Hamza Teaches recordings / level / subject" in Drive,
  *     shared "anyone with the link" and added for students.
  *  3. 48 hours after the class ends, link sharing is switched off again, so
- *     students can't save it for later. Anyone Hamza shared the folder with
+ *     students can't save it for later, unless someone missed the class: they
+ *     get a week, so it stays open until then (lib/missed-class.ts; the
+ *     portal shows it to them only). Anyone Hamza shared the folder with
  *     by email (late joiners) still has access.
  *  4. Every class link today is set to record by itself (Meet's own "record
  *     automatically"), so recording starts when Hamza joins. If Google won't
@@ -162,6 +166,8 @@ export async function runClassAutomation(sb: SupabaseClient, now = Date.now(), f
     const sub = subject ? subjectOf(subject) : null;
     return lvl && sub ? [RECORDINGS_ROOT, LEVEL_LABEL[lvl].replace(" / ", " and "), sub] : [RECORDINGS_ROOT, "Other"];
   };
+  // Who sits each class, read once and only when a recording reaches its 48 hours.
+  let roll: Awaited<ReturnType<typeof classRoll>> | null = null;
   for (const row of (rows ?? []) as LinkRow[]) {
     // No Calendar event (a class Google didn't make): only a recording pasted by hand, closed at 48 hours like the rest.
     if (!row.event_id && (!row.recording_url || ledUrls.has(row.recording_url))) continue;
@@ -183,8 +189,27 @@ export async function runClassAutomation(sb: SupabaseClient, now = Date.now(), f
       if (row.recording_url) {
         // Past its 48 hours: close the link (retried for a few hours).
         if (now >= closesAt && now < closesAt + 6 * 3_600_000) {
-          if (heldOpen(access, key(row.on_date, row.class_id, row.subject_id), row.on_date, now)) continue;
           const id = fileIdOf(row.recording_url);
+          const k = key(row.on_date, row.class_id, row.subject_id);
+          if (id && access?.overrides[k] !== 0) {
+            if ((access?.shared[k]?.until ?? 0) > now) continue;
+            // Every class sharing this file (taught together), since anyone in any of them may have missed it.
+            // A failed read throws here: the recording stays open and the next run, 15 minutes on, asks again.
+            roll ??= await classRoll(sb, { skipInPerson: true });
+            let missed = false;
+            for (const r of (rows ?? []) as LinkRow[]) {
+              if (missed || !r.recording_url || fileIdOf(r.recording_url) !== id) continue;
+              const cls = { date: r.on_date, classId: r.class_id, subjectId: r.subject_id };
+              missed = await anyoneMissed(sb, cls, roll(r.class_id, [r.subject_id], startMs));
+            }
+            if (missed) {
+              // Usually open already; one Meet saved late was filed without being opened.
+              await openLinkSharing(token, id);
+              await holdForMissed(sb, id, missedCloses(endMs));
+              continue;
+            }
+          }
+          if (heldOpen(access, k, row.on_date, now)) continue;
           if (id) await closeLinkSharing(token, id);
         }
         // Recording stopped and started again gives the class two videos, and the

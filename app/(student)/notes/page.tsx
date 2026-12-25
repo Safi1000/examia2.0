@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { useAuth } from "@/lib/auth-context";
 import { studentById } from "@/lib/data/selectors";
@@ -18,6 +18,7 @@ import { shelvesFor, type Shelf } from "@/lib/note-shelves";
 import { DEMO } from "@/lib/demo";
 import { readPositions, type NotePos } from "@/lib/notes-library";
 import { quizPatch, quizSlotFor } from "@/lib/note-quiz";
+import { chapterHref } from "@/lib/chapter-page";
 import { loadPdfJs, pdfPagesText, searchInsideNotes, type NoteHit } from "@/lib/notes-client";
 
 const NEW_MS = 7 * 864e5;
@@ -388,11 +389,14 @@ const EXTRAS_FIRST = 2;
 /**
  * One subject, read like a contents page: each unit is a heading, its ready
  * chapters are plain rows under it, and the ones still to come fold into one
- * quiet line. Everything that isn't a chapter (the subject's other notes and
+ * quiet line. A chapter row opens that chapter's own page (its note, classes,
+ * questions and marks together). Everything that isn't a chapter (the subject's other notes and
  * the notes for everyone) is one short "Extras" list at the end. No boxes.
  */
 function ShelfView({ shelf, extras, positions, nowMs, onOpen }: { shelf: Shelf; extras: Note[]; positions: Record<string, NotePos>; nowMs: number; onOpen: (o: Opened) => void }) {
   const book = shelf.book;
+  const router = useRouter();
+  const openChapter = (num: string) => router.push(chapterHref(shelf.key, num));
   // A chapter is ready when it has its own note, or its whole unit is in one note.
   const covered = (u: { num: string }, c: string) => shelf.byChapter.has(c) || shelf.byChapter.has(`U${u.num}`);
   // The chapters still to come fold into one line; a unit with nothing out yet starts folded.
@@ -426,7 +430,7 @@ function ShelfView({ shelf, extras, positions, nowMs, onOpen }: { shelf: Shelf; 
                 if (!notes && unitNotes.length)
                   return (
                     <li key={num}>
-                      <button type="button" onClick={() => onOpen({ id: unitNotes[0].id, title: unitNotes[0].title })} className={cn(foldRow, "text-base")}>
+                      <button type="button" onClick={() => openChapter(num)} className={cn(foldRow, "text-base")}>
                         <span className="w-11 shrink-0 text-sm tabular-nums text-ink-3">{num}</span>
                         <span className="min-w-0 flex-1 leading-snug text-ink-2">{name}</span>
                         <span className="shrink-0 text-sm text-ink-3">In unit notes</span>
@@ -434,11 +438,13 @@ function ShelfView({ shelf, extras, positions, nowMs, onOpen }: { shelf: Shelf; 
                     </li>
                   );
                 if (!notes) return null;
-                return notes.map((n, k) => (
-                  <li key={n.id}>
-                    <NoteRow num={k === 0 ? num : ""} title={k === 0 ? name : n.title} note={n} pos={positions[n.id]} fresh={fresh(n)} onOpen={() => onOpen({ id: n.id, title: n.title })} />
+                // One row for the chapter, however many notes it has: the one they are part way through, else the newest.
+                const n = notes.find((x) => positions[x.id] && positions[x.id].page < positions[x.id].pages) ?? notes.find((x) => !positions[x.id]) ?? notes[0];
+                return (
+                  <li key={num}>
+                    <NoteRow num={num} title={name} note={n} pos={positions[n.id]} fresh={fresh(n)} onOpen={() => openChapter(num)} />
                   </li>
-                ));
+                );
               })}
               {soon.length > 0 && (
                 <li>
@@ -530,7 +536,7 @@ function NoteRow({
       }}
       onPointerMove={(e) => e.pointerType !== "mouse" && drop()}
       onPointerCancel={drop}
-      aria-label={`Read ${title}`}
+      aria-label={`Open ${title}`}
       className="row-link -mx-3 flex min-h-12 w-[calc(100%+1.5rem)] items-center gap-3 rounded-tile px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand"
     >
       {num !== "" || !showDate ? <span className="w-11 shrink-0 text-sm tabular-nums text-ink-3">{num}</span> : null}

@@ -174,6 +174,19 @@ export default function StudentAssignmentsPage() {
   );
 }
 
+/** One file up, with two quiet tries more before it counts as failed (phone data drops for a moment). */
+async function sendPage(f: File, onProgress: (p: number) => void): Promise<string[]> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await uploadAsImages(f, onProgress);
+    } catch (e) {
+      if (attempt === 2) throw e;
+      onProgress(0);
+      await new Promise((r) => setTimeout(r, attempt === 0 ? 1_500 : 4_000));
+    }
+  }
+}
+
 function AssignmentCard({
   assignment,
   studentId,
@@ -267,6 +280,14 @@ function AssignmentCard({
 
   // Pages that uploaded but didn't save (the hand-in itself failed).
   const [unsaved, setUnsaved] = useState<string[] | null>(null);
+  // Pages that never went up. The photos themselves stay here: one taken straight
+  // from the camera is often nowhere else on the phone, so "add it again" lost it.
+  const [unsent, setUnsent] = useState<{ files: File[]; replace: boolean } | null>(null);
+  function sendAgain() {
+    if (!unsent) return;
+    setUnsent(null);
+    void addFiles(unsent.files, unsent.replace);
+  }
   async function saveAgain() {
     if (!unsaved) return;
     setUploading(true);
@@ -294,6 +315,7 @@ function AssignmentCard({
     // The full page list once the photos are up, kept if saving it fails, so a
     // weak signal at that last step never means uploading everything again.
     let list: string[] | null = null;
+    let failed: File[] = [];
     try {
       const parts = accepted.map(() => 0);
       // Two at a time: ten photos at once on phone data often stalled and failed together.
@@ -302,7 +324,7 @@ function AssignmentCard({
       const worker = async () => {
         while (next < accepted.length) {
           const i = next++;
-          results[i] = await uploadAsImages(accepted[i], (p) => {
+          results[i] = await sendPage(accepted[i], (p) => {
             parts[i] = p;
             setProgress(parts.reduce((a, b) => a + b, 0) / parts.length);
           }).then(
@@ -314,20 +336,23 @@ function AssignmentCard({
       };
       await Promise.all([worker(), worker()]);
       const pages = results.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
-      const failed = results.length - results.filter((r) => r.status === "fulfilled").length;
+      failed = accepted.filter((_, i) => results[i].status === "rejected");
       if (!pages.length) throw new Error("Nothing uploaded. Check your internet and try again.");
-      if (failed) toast(failed === 1 ? "1 file didn't upload. Add it again." : `${failed} files didn't upload. Add them again.`, "error");
-      list = [...(replace ? [] : (mine?.fileUrls ?? [])), ...pages];
+      list = [...(replace ? [] : (unsaved ?? mine?.fileUrls ?? [])), ...pages];
       onHandIn?.(assignment.id);
       await store.submitAssignment(assignment.id, studentId, list);
       setUnsaved(null);
       // Replacing one wrong photo is a fix, not a finish: a toast says it is done.
+      // Pages still to send: no finish yet, the note under the button says what is left.
+      if (failed.length) return;
       if (replace) toast("Replaced.", "success");
       else setFinished(list.length);
     } catch (err) {
       if (list) setUnsaved(list);
       toast(err instanceof Error ? err.message : "Upload failed. Try again.", "error");
     } finally {
+      // What arrived is in place already, so the rest is added to it, never swapped in.
+      if (failed.length) setUnsent((cur) => ({ files: [...(cur?.files ?? []), ...failed], replace: replace && !list }));
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
     }
@@ -473,6 +498,21 @@ function AssignmentCard({
             <Button variant="secondary" className="mt-3" onClick={() => void saveAgain()}>
               <Icon.Refresh className="h-4 w-4" /> Try again
             </Button>
+          </div>
+        )}
+        {unsent && !unsaved && !uploading && (
+          <div role="alert" className="mt-3 rounded-tile border border-warning/35 bg-warning-soft p-4">
+            <p className="text-sm text-ink">
+              {unsent.files.length === 1 ? "1 page didn\u2019t upload. It\u2019s" : `${unsent.files.length} pages didn\u2019t upload. They\u2019re`} still here, so stay on this page. Check your internet, then tap Send again.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={sendAgain}>
+                <Icon.Refresh className="h-4 w-4" /> Send again
+              </Button>
+              <Button variant="ghost" onClick={() => setUnsent(null)}>
+                Leave {unsent.files.length === 1 ? "it" : "them"} out
+              </Button>
+            </div>
           </div>
         )}
         {mine?.feedback && <p className="mt-2 text-sm text-ink-3">I&apos;ve already replied. If you add pages, message me so I see them.</p>}

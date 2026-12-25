@@ -325,6 +325,19 @@ export function createSeed(now: number = Date.now()): Database {
       testCode: "ECO-DS01", status: "active", createdAt: iso(-1 * DAY),
       questions: [photoQ("Answer all questions in the attached paper.", "The interaction of demand and supply", 40, 0)],
     },
+    // Home's two test lines (lib/home-rows.ts): one opening tomorrow evening, one that closed without a paper.
+    {
+      id: "te_tomorrow", title: "Sole traders test", subject: "Accounting", durationMinutes: 45, uploadMinutes: 10,
+      cohortId: "co_autumn", classId: "cl_as", subjectId: "sj_acc", opensAt: iso(26 * HR), closesAt: iso(30 * HR),
+      testCode: "ACC-ST01", status: "active", createdAt: iso(-1 * DAY),
+      questions: [photoQ("Answer all questions in the attached paper.", "Sole traders", 40, 0)],
+    },
+    {
+      id: "te_missed", title: "Marketing mix test", subject: "Business Studies", durationMinutes: 40, uploadMinutes: 0,
+      cohortId: "co_autumn", classId: "cl_as", subjectId: "sj_bus", opensAt: iso(-1 * DAY - 6 * HR), closesAt: iso(-1 * DAY),
+      testCode: "BUS-MM01", status: "closed", createdAt: iso(-3 * DAY),
+      questions: [textQ("Explain one way a business can use price to win new customers.", "Marketing", 5, 0)],
+    },
   ];
 
   // ---- Submissions (generated for closed tests) --------------------------

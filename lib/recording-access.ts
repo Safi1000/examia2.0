@@ -10,6 +10,9 @@
  *   3. its own "Open for 48 hours" from the Recordings page.
  *   4. a catch-up for ONE student ("Give past recordings" on the Recordings
  *      page): every recording of that student's levels up to that day.
+ *   5. a class ONE student missed: a week from the end of that class, for that
+ *      student only (lib/missed-class.ts). It reaches their pages and the
+ *      phone app as an ordinary override, so both already understand it.
  * "Close now" on one recording beats all of these until it is opened again.
  * A student whose recordings are switched off (students.off) sees none at all,
  * in any window: the portal hides them (in-person students, mostly).
@@ -106,9 +109,10 @@ export interface AccessFile {
   /**
    * Recordings whose link sharing the site opened for a window (not their
    * normal 48 hours), with the Drive file id: closed again by the scheduled
-   * job once nothing keeps them open. `tries` counts failed closes.
+   * job once nothing keeps them open. `tries` counts failed closes. `until`:
+   * kept open that long for whoever missed the class (lib/missed-class.ts).
    */
-  shared: Record<string, { f: string; tries?: number }>;
+  shared: Record<string, { f: string; tries?: number; until?: number }>;
   /** When older recordings last got new links. */
   refreshedAt: number | null;
   /** Per student (by student id): recordings off, or their own catch-up. */
@@ -169,7 +173,7 @@ export function cleanAccess(v: unknown): AccessFile {
   }
   if (x.lastCatchUp && typeof x.lastCatchUp === "object") out.lastCatchUp = x.lastCatchUp;
   if (x.overrides && typeof x.overrides === "object") for (const [k, n] of Object.entries(x.overrides)) if (typeof n === "number") out.overrides[k] = n;
-  if (x.shared && typeof x.shared === "object") for (const [k, s] of Object.entries(x.shared)) if (s && typeof s.f === "string") out.shared[k] = { f: s.f, ...(s.tries ? { tries: num(s.tries) } : {}) };
+  if (x.shared && typeof x.shared === "object") for (const [k, s] of Object.entries(x.shared)) if (s && typeof s.f === "string") out.shared[k] = { f: s.f, ...(s.tries ? { tries: num(s.tries) } : {}), ...(s.until ? { until: num(s.until) } : {}) };
   out.refreshedAt = typeof x.refreshedAt === "number" ? x.refreshedAt : null;
   if (x.students && typeof x.students === "object")
     for (const [id, v] of Object.entries(x.students)) {
@@ -202,6 +206,8 @@ export interface AccessView {
   off?: boolean;
   /** Students only: false when live classes are off for them (timetable, no Join). */
   live?: boolean;
+  /** Students only: the classes they missed that are open to them for the week (their times are in `overrides`). */
+  missed?: string[];
   /** Students only: each recording's chapter (lib/class-chapters.ts). */
   chapters?: ChaptersView;
 }

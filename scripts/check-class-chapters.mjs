@@ -96,5 +96,52 @@ eq("clean keeps good", C.cleanChapters({ starts: { "as-economics": [{ d: "2026-1
   one: { "2026-12-01|a|b": "rev" },
 });
 
+// Sorting a whole class in one go.
+{
+  const k = (d) => `${d}|c1|s1`;
+  const g = C.emptyChapters();
+  g.one[k("2026-12-02")] = "2.1"; // an old one off setting for a class in the list
+  g.one["2026-12-02|c9|s9"] = "2.1"; // another class: never touched
+  g.starts[E] = [{ d: "2026-11-03", ch: "9.9", by: "tap" }, { d: "2027-01-05", ch: "4.1", by: "tap" }];
+  C.sortBook(
+    g,
+    E,
+    [
+      { key: k("2026-12-10"), ch: "3.3" },
+      { key: k("2026-11-02"), ch: null },
+      { key: k("2026-11-03"), ch: "3.1" },
+      { key: k("2026-11-04"), ch: "3.1" },
+      { key: k("2026-12-02"), ch: "rev" },
+      { key: k("2026-12-03"), ch: "3.1" },
+      { key: k("2026-12-09"), ch: "3.2" },
+      { key: k("2026-12-11"), ch: null },
+    ],
+    "2026-12-26",
+  );
+  eq("sorted: starts only where the chapter changes, later starts kept", g.starts[E].map((s) => [s.d, s.ch]), [["2026-11-03", "3.1"], ["2026-12-09", "3.2"], ["2026-12-10", "3.3"], ["2027-01-05", "4.1"]]);
+  eq("sorted: before the first chapter stays unsorted", C.chapterAt(g, E, "2026-11-02"), null);
+  eq("sorted: revision class on its own", C.chapterOfClass(g, E, k("2026-12-02"), "2026-12-02"), { ch: "rev", own: true });
+  eq("sorted: old one off setting is replaced", C.chapterOfClass(g, E, k("2026-12-03"), "2026-12-03"), { ch: "3.1", own: false });
+  eq("sorted: other classes untouched", g.one["2026-12-02|c9|s9"], "2.1");
+  eq("sorted: an empty one carries on", C.chapterAt(g, E, "2026-12-11"), "3.3");
+  eq("sorted: the built in start no longer counts", C.startsFor(g, E).some((s) => s.ch === "3.2" && s.d !== "2026-12-09"), false);
+  eq("sorted: day is remembered", g.ok, { [E]: "2026-12-26" });
+  eq("students: closed until the switch is on", C.chaptersOpenTo(g, E), false);
+  g.show = true;
+  eq("students: open once sorted and switched on", C.chaptersOpenTo(g, E), true);
+  eq("students: a class not sorted stays closed", C.chaptersOpenTo(g, "as-business"), false);
+  const pairs = [
+    { classId: "c1", subjectId: "s1", level: "AS", subject: "Economics" },
+    { classId: "c1", subjectId: "s2", level: "AS", subject: "Business" },
+  ];
+  eq("students: view holds only sorted classes", Object.keys(C.studentChaptersView(g, pairs).starts), ["c1|s1"]);
+  const told = C.taughtSoFar(g);
+  eq("what each class covered: sorted, in order, with names", [told[E].sorted, told[E].now, told[E].chapters.map((c) => c.ch), !!told[E].chapters[0].name], [true, "4.1", ["3.1", "3.2", "3.3", "4.1"], true]);
+  eq("what each class covered: a likely place is marked not sorted", told["as-business"]?.sorted, false);
+  eq("what each class covered: no recording keys in it", JSON.stringify(told).includes("|"), false);
+  eq("saved copy keeps the day and the switch", [C.cleanChapters(JSON.parse(JSON.stringify(g))).ok, C.cleanChapters(g).show], [{ [E]: "2026-12-26" }, true]);
+  eq("a bad file: odd days and switches are dropped", [C.cleanChapters({ ok: { [E]: "soon", nope: "2026-12-26" }, show: "yes" }).ok, C.cleanChapters({ show: "yes" }).show], [undefined, undefined]);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

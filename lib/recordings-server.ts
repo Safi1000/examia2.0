@@ -207,7 +207,7 @@ export async function continueCatchUp(sb: Sb, token: string, now: number, budget
     const handled = new Set([...done, ...Object.keys(failed)]);
     x.catchUp.todo = x.catchUp.todo.filter((t) => !handled.has(t.k));
     Object.assign(x.catchUp.failed, failed);
-    for (const k of done) x.shared[k] = { f: fileOf.get(k)! };
+    for (const k of done) x.shared[k] = track(x, k, fileOf.get(k)!);
   });
 }
 
@@ -243,8 +243,23 @@ export async function openOne(sb: Sb, token: string, key: string, now: number) {
   return mutateAccess(sb, (a) => {
     for (const k of keysOf) {
       a.overrides[k] = now + CATCH_UP_HOURS * 3_600_000;
-      a.shared[k] = { f };
+      a.shared[k] = track(a, k, f);
     }
+  });
+}
+
+/** A recording this file opened, remembered so it is closed later. A week held for someone who missed the class stays held. */
+const track = (a: AccessFile, k: string, f: string) => ({ f, ...(a.shared[k]?.until ? { until: a.shared[k].until } : {}) });
+
+/**
+ * The 48 hours are up but someone missed this class: keep the file open until
+ * their week is over (lib/missed-class.ts). A class taught together shares
+ * the file, so every class using it is kept.
+ */
+export async function holdForMissed(sb: Sb, f: string, until: number) {
+  const keys = (await recordingRows(sb)).filter((r) => fileIdOf(r.url) === f).map((r) => r.key);
+  return mutateAccess(sb, (a) => {
+    for (const k of keys) if (a.overrides[k] !== 0) a.shared[k] = { f, until: Math.max(until, a.shared[k]?.until ?? 0) };
   });
 }
 
@@ -331,8 +346,8 @@ export async function sweepAccess(sb: Sb, token: string, now: number, budgetMs =
   for (const [k, s] of Object.entries(a.shared)) {
     if (Date.now() - start > budgetMs) break;
     if (openUntil(k, splitKey(k).date, normal(k), view, now) > now) continue;
-    // One student's own catch-up still needs it (unless it was closed by hand).
-    if (a.overrides[k] !== 0 && studentHold(a, k, now) > now) continue;
+    // One student's own catch-up still needs it, or someone who missed the class (unless it was closed by hand).
+    if (a.overrides[k] !== 0 && (studentHold(a, k, now) > now || (s.until ?? 0) > now)) continue;
     // Still in its own 48 hours: those are the normal automation's to close.
     if (a.overrides[k] !== 0 && normal(k) > now) {
       closed.push(k); // just stop tracking it here
@@ -360,7 +375,7 @@ export async function sweepAccess(sb: Sb, token: string, now: number, budgetMs =
       tidyStudent(x, id, st);
     }
   });
-  const stillHeld = (k: string) => openUntil(k, splitKey(k).date, normal(k), viewOf(after, now), now) > now || (after.overrides[k] !== 0 && studentHold(after, k, now) > now);
+  const stillHeld = (k: string) => openUntil(k, splitKey(k).date, normal(k), viewOf(after, now), now) > now || (after.overrides[k] !== 0 && (studentHold(after, k, now) > now || (after.shared[k]?.until ?? 0) > now));
   return { access: after, closed: closed.length, stuck: stuck.length, left: Object.keys(after.shared).filter((k) => !stillHeld(k)).length };
 }
 
@@ -506,7 +521,7 @@ export async function continueStudent(sb: Sb, token: string, studentId: string, 
     const handled = new Set([...done, ...Object.keys(failed)]);
     r.todo = r.todo.filter((t) => !handled.has(t.k));
     Object.assign(r.failed, failed);
-    for (const k of done) x.shared[k] = { f: fileOf.get(k)! };
+    for (const k of done) x.shared[k] = track(x, k, fileOf.get(k)!);
   });
 }
 

@@ -32,6 +32,7 @@ const PAGES: Array<[string, string]> = [
   ["Classes", "/admin/classes"],
   ["Recordings", "/admin/recordings"],
   ["Student access", "/admin/recordings/students"],
+  ["Sort recordings by chapter", "/admin/recordings/chapters"],
   ["Whiteboard", "/admin/whiteboard"],
   ["Tests", "/admin/tests"],
   ["Marking", "/admin/submissions"],

@@ -435,6 +435,9 @@ export default function RecordingsPage() {
         title="Recordings"
         actions={
           <span className="flex flex-wrap items-center gap-1">
+            <Link href="/admin/recordings/chapters" className={buttonClasses({ variant: "ghost", size: "sm" })}>
+              Sort by chapter
+            </Link>
             <Link href="/admin/recordings/students" className={buttonClasses({ variant: "ghost", size: "sm" })}>
               Student access
             </Link>

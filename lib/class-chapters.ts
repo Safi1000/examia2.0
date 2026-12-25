@@ -40,6 +40,10 @@ export interface ChaptersFile {
   starts: Record<string, ChapterStart[]>;
   /** Per recording (slot key "date|class|subject"): set on its own. */
   one: Record<string, string>;
+  /** Per notes book: the day Hamza went through its classes and said the sorting is right. */
+  ok?: Record<string, string>;
+  /** Hamza's own switch: students can see the chapters of the books that are sorted. */
+  show?: boolean;
 }
 
 export const emptyChapters = (): ChaptersFile => ({ v: 1, starts: {}, one: {} });
@@ -61,6 +65,11 @@ export function cleanChapters(v: unknown): ChaptersFile {
       if (tidy.length) out.starts[book] = sortStarts(tidy);
     }
   if (x.one && typeof x.one === "object") for (const [k, c] of Object.entries(x.one)) if (okCh(c) && /^\d{4}-\d{2}-\d{2}\|/.test(k)) out.one[k] = c;
+  if (x.ok && typeof x.ok === "object") {
+    const ok = Object.fromEntries(Object.entries(x.ok).filter(([k, d]) => NOTE_BOOKS.some((b) => b.key === k) && typeof d === "string" && DATE.test(d)));
+    if (Object.keys(ok).length) out.ok = ok;
+  }
+  if (x.show === true) out.show = true;
   return out;
 }
 
@@ -121,10 +130,10 @@ export function nextChapter(book: NoteBook, num: string | null): ChapterInfo | n
   return at >= 0 ? all[at + 1] ?? null : null;
 }
 
-/** The file's starts for a book, with the known ones underneath. */
+/** The file's starts for a book, with the known ones underneath (until Hamza has sorted the book: then only the file counts). */
 export function startsFor(f: ChaptersFile, bookKey: string): ChapterStart[] {
   const own = f.starts[bookKey] ?? [];
-  const known = KNOWN_STARTS[bookKey] ?? [];
+  const known = f.ok?.[bookKey] ? [] : (KNOWN_STARTS[bookKey] ?? []);
   if (!known.length) return own;
   const days = new Set(own.map((s) => s.d));
   return sortStarts([...known.filter((s) => !days.has(s.d)), ...own]);
@@ -159,6 +168,53 @@ export function setStart(f: ChaptersFile, bookKey: string, date: string, ch: str
   }
   if (!f.starts[bookKey].length) delete f.starts[bookKey];
 }
+
+/**
+ * Hamza went through a book's classes and said they are right: the whole list
+ * becomes the book's chapter starts in one go. Classes before the first known
+ * chapter stay unsorted; a class with no chapter after that carries on from the
+ * one before it, as everywhere else. Later starts than the last class are kept.
+ */
+export function sortBook(f: ChaptersFile, bookKey: string, rows: Array<{ key: string; ch: string | null }>, today: string) {
+  const list = rows.map((r) => ({ ...r, d: r.key.split("|")[0] })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  if (!list.length) return;
+  const last = list[list.length - 1].d;
+  const later = (f.starts[bookKey] ?? []).filter((s) => s.d > last);
+  const starts: ChapterStart[] = [];
+  let now: string | null = null;
+  for (const r of list) {
+    delete f.one[r.key];
+    if (r.ch === REVISION) f.one[r.key] = REVISION;
+    else if (r.ch && r.ch !== now) {
+      starts.push({ d: r.d, ch: r.ch, by: "tap" });
+      now = r.ch;
+    }
+  }
+  const all = sortStarts([...starts, ...later]);
+  if (all.length) f.starts[bookKey] = all;
+  else delete f.starts[bookKey];
+  f.ok = { ...f.ok, [bookKey]: today };
+}
+
+/**
+ * What each class has covered: its chapters in order, with the day each began.
+ * The one record the tools read before writing notes, tests or homework, so
+ * nobody has to ask Hamza again. No students and no recordings in it.
+ */
+export function taughtSoFar(f: ChaptersFile) {
+  const out: Record<string, { sorted: boolean; now: string; chapters: Array<{ ch: string; name: string; from: string }> }> = {};
+  for (const b of NOTE_BOOKS) {
+    const chapters = startsFor(f, b.key).flatMap((s) => {
+      const c = chapterInfo(b, s.ch);
+      return c ? [{ ch: c.num, name: c.name, from: s.d }] : [];
+    });
+    if (chapters.length) out[b.key] = { sorted: !!f.ok?.[b.key], now: chapters[chapters.length - 1].ch, chapters };
+  }
+  return out;
+}
+
+/** Whether students may see this book's chapters: Hamza sorted it, and the switch is on. */
+export const chaptersOpenTo = (f: ChaptersFile, bookKey: string) => (CHAPTERS_FOR_STUDENTS || f.show === true) && !!f.ok?.[bookKey];
 
 /**
  * Notes for these chapters were switched on (or published) for students
@@ -231,10 +287,10 @@ export interface ChaptersView {
 export const noChapters: ChaptersView = { starts: {}, one: {} };
 
 /**
- * Chapters for students. Off for now (Hamza, 11 Dec): only the teacher
- * Recordings page shows chapters while the sorting is checked. Students get no
- * chapter names and no By chapter view. Turn on here: the site and the app both
- * follow, since the app gets chapters from the site.
+ * Chapters for students. Off here (Hamza, 11 Dec): Hamza turns them on with the
+ * switch on the Sort by chapter page (the file's `show`), and only the books
+ * already sorted are shown (chaptersOpenTo). The site and the app both follow,
+ * since the app gets chapters from the site.
  */
 export const CHAPTERS_FOR_STUDENTS = false;
 
@@ -271,6 +327,16 @@ export function chaptersView(
   }
   return out;
 }
+
+/** The same view with only the books students may see (sorted, and the switch on). */
+export const studentChaptersView = (f: ChaptersFile, pairs: Parameters<typeof chaptersView>[1]) =>
+  chaptersView(
+    f,
+    pairs.filter((p) => {
+      const book = bookOf(p.level, p.subject);
+      return !!book && chaptersOpenTo(f, book.key);
+    }),
+  );
 
 /**
  * Each recording's chapter and its class number in that chapter (Class 1,

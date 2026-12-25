@@ -2,9 +2,11 @@ import { checkFor, needsCatchUp } from "@/lib/recording-check";
 import type { Profile } from "@/lib/profile";
 import webpush from "web-push";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { RECORDING_HOURS, liveSlotsOn, pkDate, setSchedule } from "@/lib/timetable";
+import { addDays, liveSlotsOn, pkDate, setSchedule, slotKey } from "@/lib/timetable";
+import { missedCloses, missedDates, missedOf } from "@/lib/missed-class";
+import { heldForMissed } from "@/lib/missed-class-server";
 import { loadSchedule, loadScheduleForSave } from "@/lib/schedule-server";
-import { assignmentCopy, awayCopy, classCopy, newHomeworkCopy, recordingCopy, resultCopy, studyCopy, testClosesCopy, testOpensCopy } from "@/lib/notify-copy";
+import { assignmentCopy, awayCopy, classCopy, missedClassCopy, newHomeworkCopy, recordingCopy, resultCopy, studyCopy, testClosesCopy, testOpensCopy } from "@/lib/notify-copy";
 import { alertDue, sittingMinutes, startTimes, type Sitting } from "@/lib/last-start";
 import { cleanLevels, type LevelSubjects } from "@/lib/levels";
 import { isTestAccount } from "@/lib/display-name";
@@ -16,7 +18,8 @@ import { GROUP_DEFAULT, liveOn } from "@/lib/recording-access";
  *
  *  1. Only these: results out, test opens in 30 min, an hour before the last moment to start an
  *     open test and still get its full time (lib/last-start.ts), new homework set (once),
- *     homework due within 24 h (not handed in), and their first class of the day starting
+ *     homework due within 24 h (not handed in), a class they missed (the next afternoon, and
+ *     once more before its recording closes for them), and their first class of the day starting
  *     (one a day, sent in the 15 minutes before it starts).
  *  2. Never the same thing twice (notify_log is the memory).
  *  3. At most 2 a day per student (Pakistan day); class reminders don't count, and a test about
@@ -541,7 +544,10 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
     ...(await classItems(sb, students, now, 20)),
     ...studyItems(students, profiles, now),
     // Nudges that chase a student are for online students only.
-    ...(await recordingItems(sb, students.filter((s) => !s.inPerson), profiles, now)),
+    ...(await recordingItems(sb, students.filter((s) => !s.inPerson), profiles, now).catch((e) => {
+      console.error("[push] missed classes", e);
+      return [] as Item[];
+    })),
     ...(await awayItems(sb, students.filter((s) => !s.inPerson && !s.test), now).catch((e) => {
       console.error("[push] away", e);
       return [] as Item[];
@@ -835,25 +841,35 @@ function studyItems(students: Reach[], profiles: Map<string, StudentProfile>, no
   return items;
 }
 
+/** From 3 pm the day after: school is over and the first class hasn't started. */
+const MISSED_HOUR = 15;
+
 /**
- * A class recording closing within 5 hours (24 for a lesson check) (they stay open RECORDING_HOURS), for students in that class who
- * didn't join it and haven't opened the recording yet. Once per recording.
+ * Catching up on a class they weren't in (lib/missed-class.ts), for whoever
+ * hasn't opened its recording yet. Two reminders at most for each class:
+ *  - the next day from 3 pm (a second day if that one was full), all of that
+ *    day's missed classes in one message;
+ *  - within 5 hours of it closing for them (24 for a lesson check), a week after
+ *    the class.
+ * Only for a recording that is really open to them.
  */
 async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: Map<string, StudentProfile>, now: number): Promise<Item[]> {
-  const today = pkDate(now);
-  const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(now - 864e5);
-  // Recordings stay open 48 hours, so a class from two days ago can still be closing.
-  const twoDaysAgo = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(now - 2 * 864e5);
-  const [{ data: links }, { data: classes }, { data: subjects }, { data: joins }, { data: cc }, { data: cs }] = await Promise.all([
-    sb.from("class_links").select("on_date,class_id,subject_id,recording_url").in("on_date", [twoDaysAgo, yesterday, today]).not("recording_url", "is", null),
+  setSchedule(await loadSchedule(sb));
+  const dates = missedDates(now);
+  const [{ data: links }, { data: classes }, { data: subjects }, joins, marks, { data: cc }, { data: cs }, access] = await Promise.all([
+    sb.from("class_links").select("on_date,class_id,subject_id,recording_url").gte("on_date", dates[0]).not("recording_url", "is", null),
     sb.from("classes").select("id,name"),
     sb.from("subjects").select("id,name"),
     allRows((a, b) =>
-      sb.from("class_joins").select("student_id,on_date,class_id,subject_id").in("on_date", [twoDaysAgo, yesterday, today]).order("on_date").order("student_id").order("class_id").order("subject_id").range(a, b),
+      sb.from("class_joins").select("student_id,on_date,class_id,subject_id").gte("on_date", dates[0]).order("on_date").order("student_id").order("class_id").order("subject_id").range(a, b),
     ),
+    allRows((a, b) => sb.from("attendance_days").select("id,student_id,on_date,class_id").gte("on_date", dates[0]).neq("status", "absent").order("id").range(a, b)),
     sb.from("cohort_classes").select("cohort_id,class_id"),
     sb.from("cohort_subjects").select("cohort_id,subject_id"),
+    readAccess(sb),
   ]);
+  // Read in full or not at all: a lost page of Joins would tell someone who came that they missed it.
+  if (joins.error || marks.error) throw new Error(joins.error?.message ?? marks.error?.message);
   // Their own level and subjects, else their cohort's (same rule as the portal).
   const cohortClasses = new Map<string, Set<string>>();
   for (const r of cc ?? []) cohortClasses.set(r.cohort_id, (cohortClasses.get(r.cohort_id) ?? new Set()).add(r.class_id));
@@ -864,43 +880,62 @@ async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: M
     classes: (classes ?? []).map((c) => ({ id: c.id as string, name: c.name as string, createdAt: "" })),
     subjects: (subjects ?? []).map((x) => ({ id: x.id as string, name: x.name as string, createdAt: "" })),
   };
-  const joined = new Set((joins ?? []).map((j) => `${j.student_id}|${j.on_date}|${j.class_id}|${j.subject_id}`));
+  const recorded = new Set(links.map((l) => `${l.on_date}|${l.class_id}|${l.subject_id}`));
+  const slots = dates.flatMap((d) => liveSlotsOn(db, d)).filter((s) => recorded.has(slotKey(s)) && heldForMissed(access, s, now));
+  const group = (rows: Row[] | null, val: (r: Row) => string) => {
+    const m = new Map<string, Set<string>>();
+    for (const r of rows ?? []) m.set(r.student_id, (m.get(r.student_id) ?? new Set()).add(val(r)));
+    return m;
+  };
+  const joinedBy = group(joins.data, (j) => `${j.on_date}|${j.class_id}|${j.subject_id}`);
+  const presentBy = group(marks.data, (m) => `${m.class_id ?? ""}|${m.on_date}`);
+  const hour = pkHour(new Date(now));
+  const dayName = (d: string) => new Date(`${d}T12:00:00+05:00`).toLocaleDateString("en-GB", { weekday: "long" });
+  const till = (ms: number) => new Date(ms).toLocaleString("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
   const items: Item[] = [];
-  for (const l of links) {
-    const slot = liveSlotsOn(db, l.on_date as string).find((x) => x.classId === l.class_id && x.subjectId === l.subject_id);
-    if (!slot) continue;
-    const closes = slot.endMs + RECORDING_HOURS * 3_600_000;
-    const lesson = checkFor(slot);
-    if (closes <= now || closes - now > (lesson ? 24 : 5) * 3_600_000) continue;
-    const key = `${l.on_date}|${l.class_id}|${l.subject_id}`;
-    for (const s of students) {
-      const lv = s.classes.size ? s.classes : (cohortClasses.get(s.cohortId ?? "") ?? new Set<string>());
-      const sbj = s.subjects.size ? s.subjects : (cohortSubjects.get(s.cohortId ?? "") ?? new Set<string>());
-      const atLevel = s.levels[l.class_id as string]?.length ? new Set(s.levels[l.class_id as string]) : sbj;
-      if (!lv.has(l.class_id as string) || (atLevel.size && !atLevel.has(l.subject_id as string))) continue;
-      if (profiles.get(s.id)?.notifyRecordings === false) continue;
-      if (joined.has(`${s.id}|${key}`) || !needsCatchUp(profiles.get(s.id) ?? {}, key, !!lesson)) continue;
-      // One recording reminder per student: the first closing; any others ride along in its refs.
-      const existing = items.find((x) => x.studentId === s.id);
-      if (existing) {
-        existing.refs.push(`rec:${key}`);
-        continue;
-      }
+  for (const s of students) {
+    const profile = profiles.get(s.id) ?? {};
+    // Switched off by them, or their recordings are switched off by Hamza.
+    if (profile.notifyRecordings === false || access.students[s.id]?.off) continue;
+    const lv = s.classes.size ? s.classes : (cohortClasses.get(s.cohortId ?? "") ?? new Set<string>());
+    const sbj = s.subjects.size ? s.subjects : (cohortSubjects.get(s.cohortId ?? "") ?? new Set<string>());
+    const mine = slots.filter((x) => {
+      const atLevel = s.levels[x.classId]?.length ? new Set(s.levels[x.classId]) : sbj;
+      return lv.has(x.classId) && (!atLevel.size || atLevel.has(x.subjectId));
+    });
+    const waiting = missedOf(mine, { joined: joinedBy.get(s.id) ?? new Set(), present: presentBy.get(s.id) ?? new Set(), since: s.createdAt ? Date.parse(s.createdAt) : 0 }, now).filter((x) =>
+      needsCatchUp(profile, slotKey(x), !!checkFor(x)),
+    );
+    // Closing first: a class about to go matters more than yesterday's.
+    const last = waiting.filter((x) => missedCloses(x.endMs) - now <= (checkFor(x) ? 24 : 5) * 3_600_000).sort((a, b) => a.endMs - b.endMs);
+    if (last.length) {
+      const x = last[0];
+      const lesson = checkFor(x);
       items.push({
         studentId: s.id,
         kind: "recordings",
-        refs: [`rec:${key}`],
-        ...(lesson ? {
-          title: slot.subject + " catch up",
-          body: lesson.title + ": 3 quick questions are waiting for you before the recording closes.",
-        } : recordingCopy(
-          `${s.id}${key}`,
-          slot.subject,
-          new Date(`${l.on_date}T12:00:00+05:00`).toLocaleDateString("en-GB", { weekday: "long" }),
-          new Date(closes).toLocaleString("en-GB", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit", hour12: true }),
-        )),
+        // One reminder: the first closing; any others ride along in its refs.
+        refs: last.map((y) => `rec:${slotKey(y)}`),
+        ...(lesson
+          ? { title: `${x.subject} catch up`, body: `${lesson.title}: 3 quick questions are waiting for you before the recording closes.` }
+          : recordingCopy(`${s.id}${slotKey(x)}`, x.subject, dayName(x.date), till(missedCloses(x.endMs)))),
         url: lesson ? "/recordings" : "/classes",
-        tag: `rec-${key}`,
+        tag: `rec-${slotKey(x)}`,
+        priority: 1,
+      });
+    }
+    if (hour < MISSED_HOUR) continue;
+    // Yesterday's, or the day before's if yesterday's two notifications were used up: one day in one message.
+    for (const d of [addDays(pkDate(now), -1), addDays(pkDate(now), -2)]) {
+      const those = waiting.filter((x) => x.date === d).sort((a, b) => a.startMs - b.startMs);
+      if (!those.length) continue;
+      items.push({
+        studentId: s.id,
+        kind: "recordings",
+        refs: those.map((y) => `missed:${slotKey(y)}`),
+        ...missedClassCopy([...new Set(those.map((y) => y.subject as string))], dayName(d), till(Math.min(...those.map((y) => missedCloses(y.endMs))))),
+        url: those.length === 1 ? `/classes?watch=${encodeURIComponent(slotKey(those[0]))}` : "/recordings",
+        tag: `missed-${d}`,
         priority: 1,
       });
     }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LEVEL_SHORT } from "@/lib/notes-library";
 import { ProgressRing } from "@/components/student/PortalKit";
+import { chapterHref } from "@/lib/chapter-page";
 import { topicalFor, type BookProgress, type TopicalIndex } from "@/lib/syllabus-progress";
 
 let cached: TopicalIndex | null = null;
@@ -95,7 +96,9 @@ export function SyllabusCard({ books, index }: { books: BookProgress[]; index: T
                       return (
                         <li key={c.num} className="flex min-h-10 items-center gap-3 text-sm">
                           <span className="w-10 shrink-0 tabular-nums text-ink-3">{c.num}</span>
-                          <span className="min-w-0 flex-1 truncate text-ink">{c.name}</span>
+                          <Link href={chapterHref(b.key, c.num)} className="flex min-h-11 min-w-0 flex-1 items-center text-ink hover:underline">
+                            <span className="truncate">{c.name}</span>
+                          </Link>
                           {t ? (
                             <Link href={t.href} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-ink-2 hover:text-ink hover:underline">
                               {t.count} {t.count === 1 ? "question" : "questions"}

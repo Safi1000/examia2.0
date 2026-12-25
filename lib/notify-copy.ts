@@ -67,6 +67,22 @@ export function recordingCopy(seed: string, subject: string, day: string, closes
   return sure([subject, day, closes], copy, { title: "A class recording is up", body: "It’s on your Classes page." });
 }
 
+/**
+ * The afternoon after a class they weren't in. "If you missed": someone may
+ * have sat with a friend, and a reminder must never be wrong about that.
+ */
+export function missedClassCopy(subjects: string[], day: string, closes: string): Copy {
+  const names = subjects.length > 1 ? `${subjects.slice(0, -1).join(", ")} and ${subjects[subjects.length - 1]}` : subjects[0];
+  return sure(
+    [...subjects, day, closes],
+    {
+      title: subjects.length > 1 ? `${names} recordings are up` : `${names} recording is up`,
+      body: `If you missed ${day}’s class${subjects.length > 1 ? "es" : ""}, watch ${subjects.length > 1 ? "them" : "it"} on your Classes page. Open for you till ${closes}.`,
+    },
+    { title: "A class recording is up", body: "If you missed a class, it’s on your Classes page." },
+  );
+}
+
 /** A test opening within the next half hour. */
 export function testOpensCopy(seed: string, test: string, time: string): Copy {
   const copy = pick(seed, [

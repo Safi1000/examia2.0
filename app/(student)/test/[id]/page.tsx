@@ -17,7 +17,8 @@ import { QuestionView, type AnswerChange } from "@/components/student/QuestionVi
 import { useUploadsInProgress } from "@/lib/upload-tracker";
 import { Button, Modal, Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
-import { formatWhen, formatCountdown, testWindow } from "@/lib/time";
+import { formatClock, formatWhen, formatCountdown, testWindow } from "@/lib/time";
+import { sittingEnds } from "@/lib/last-start";
 import { useTestSafety } from "@/hooks/useTestSafety";
 import { useDocumentTitle } from "@/hooks/usePageTitle";
 import { serverNow, syncServerClock, useClockOffset } from "@/lib/server-clock";
@@ -312,9 +313,10 @@ function ReadyScreen({ test, nowMs, busy, onBegin }: { test: Test; nowMs: number
   const photos = test.questions.some((q) => q.type === "photo");
   const uploadMins = photos ? test.uploadMinutes : 0;
   const [agreed, setAgreed] = useState(false);
-  const minsToClose = Math.max(0, Math.floor((new Date(test.closesAt).getTime() - nowMs) / 60_000));
-  const minutes = Math.min(test.durationMinutes, minsToClose);
-  const short = minsToClose < test.durationMinutes;
+  // Starting late takes minutes off the writing; the upload time is kept whole.
+  const { writeEnd } = sittingEnds({ startedMs: nowMs, closesMs: new Date(test.closesAt).getTime(), durationMinutes: test.durationMinutes, uploadMinutes: test.uploadMinutes, photos });
+  const minutes = Math.max(0, Math.floor((writeEnd - nowMs) / 60_000));
+  const short = minutes < test.durationMinutes;
   const marks = test.questions.reduce((n, q) => n + q.marks, 0);
   const closes = formatWhen(test.closesAt);
   const facts = [
@@ -344,9 +346,9 @@ function ReadyScreen({ test, nowMs, busy, onBegin }: { test: Test; nowMs: number
         <li className="flex gap-3">
           <Icon.Clock className="mt-1 h-4 w-4 shrink-0 text-ink-3" />
           {minutes <= 0 ? (
-            <span>This test closes in under a minute, so there isn&apos;t time to start it. If you missed it, message me.</span>
+            <span>This test closes at {closes}, so there isn&apos;t time left to {uploadMins ? "write and upload" : "start"} it. Message me and I&apos;ll sort it out.</span>
           ) : short ? (
-            <span>The test closes at {closes}, so you get <b className="text-ink">{minutes} minutes</b> instead of {test.durationMinutes}.</span>
+            <span>The test closes at {closes}, so you get <b className="text-ink">{minutes} {minutes === 1 ? "minute" : "minutes"}</b> to write instead of {test.durationMinutes}.</span>
           ) : (
             <span>The clock starts when you tap Begin, not before.</span>
           )}
@@ -529,23 +531,16 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
 
   // Two deadlines: the writing time, then an optional upload window after it.
   // The paper comes off the screen at `writeEndMs` and only the upload box is
-  // left until `uploadEndMs`, when the attempt submits itself.
-  const writeEndMs = useMemo(() => {
-    if (!test) return null;
-    const byDuration = new Date(boot.startedAt).getTime() + test.durationMinutes * 60_000;
-    const byClose = new Date(test.closesAt).getTime();
-    return Math.min(byDuration, byClose);
-  }, [test, boot.startedAt]);
-
+  // left until `uploadEndMs`, when the attempt submits itself. A late start
+  // shortens the writing, never the upload (lib/last-start.ts).
   // Photo answers are the only thing there is to upload, so the window is
   // pointless on a paper without one.
   const hasPhotoQuestion = !!test?.questions.some((q) => q.type === "photo");
-  const uploadEndMs = useMemo(() => {
-    if (!test || writeEndMs == null) return null;
-    if (!test.uploadMinutes || !hasPhotoQuestion) return null;
-    const end = Math.min(writeEndMs + test.uploadMinutes * 60_000, new Date(test.closesAt).getTime());
-    return end > writeEndMs ? end : null;
-  }, [test, writeEndMs, hasPhotoQuestion]);
+  const ends = test
+    ? sittingEnds({ startedMs: new Date(boot.startedAt).getTime(), closesMs: new Date(test.closesAt).getTime(), durationMinutes: test.durationMinutes, uploadMinutes: test.uploadMinutes, photos: hasPhotoQuestion })
+    : null;
+  const writeEndMs = ends?.writeEnd ?? null;
+  const uploadEndMs = ends?.uploadEnd ?? null;
 
   const [uploading, setUploading] = useState(false);
   // Answer photos still on their way up, and when time ran out while they were.
@@ -985,6 +980,17 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
   const pagesIn = photoAnswers.reduce((n, x) => n + x.pages, 0);
   const emptyPhotos = photoAnswers.filter((x) => !x.pages).map((x) => x.n);
 
+  /**
+   * The Pens down button. With one photo question left to fill, the same tap
+   * opens the camera (its box is already drawn underneath), so no seconds go on
+   * finding it. With several, they land at the top and pick the question.
+   */
+  function startPhotos() {
+    setPensDown(false);
+    globalThis.scrollTo({ top: 0 });
+    if (photoAnswers.length === 1 && !pagesIn) document.querySelector<HTMLInputElement>('#upload-boxes input[type="file"]')?.click();
+  }
+
   // By question, never by position: the paper can change under a sitting.
   function change(question: Question, next: AnswerChange) {
     // Nothing typed after time is up: the paper is already on its way. (A
@@ -1071,8 +1077,8 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
           <h2 id="pens-down" className="text-title-lg font-extrabold tracking-[-0.025em] text-white">Pens down. Upload now.</h2>
           <p role="timer" aria-label="Time left to upload" className="mt-6 text-[clamp(5rem,28vw,9rem)] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{formatCountdown(remaining)}</p>
           <p className="mt-6 max-w-xs text-lg font-semibold">This timer has started and it won&apos;t stop.</p>
-          <p className="mt-2 max-w-xs text-base">At zero your paper goes in as it is. A page that isn&apos;t uploaded can&apos;t be marked.</p>
-          <Button ref={pensRef} size="lg" className="mt-8 min-w-60" onClick={() => { setPensDown(false); globalThis.scrollTo({ top: 0 }); }}>
+          <p className="mt-2 max-w-xs text-base">At {uploadEndMs != null ? formatClock(uploadEndMs) : "zero"} your paper goes in as it is. A page that isn&apos;t uploaded can&apos;t be marked.</p>
+          <Button ref={pensRef} size="lg" className="mt-8 min-w-60" onClick={startPhotos}>
             <Icon.Camera className="h-5 w-5" /> Take photos now
           </Button>
         </div>
@@ -1080,8 +1086,8 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
 
       <div className="mx-auto w-full max-w-2xl flex-1 px-5 py-6">
         {uploading ? (
-          <div className="animate-fade-up space-y-6">
-            <UploadDeadline remaining={remaining} pages={pagesIn} busy={photosBusy > 0} missing={emptyPhotos} />
+          <div id="upload-boxes" className="animate-fade-up space-y-6">
+            <UploadDeadline remaining={remaining} at={uploadEndMs} pages={pagesIn} busy={photosBusy > 0} missing={emptyPhotos} />
             {test.questions.map((qq, i) =>
               qq.type === "photo" ? (
                 <QuestionView
@@ -1219,11 +1225,11 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
 }
 
 /** Upload time: the clock as big as it gets, what is in so far, and what is still to do. */
-function UploadDeadline({ remaining, pages, busy, missing }: { remaining: number; pages: number; busy: boolean; missing: number[] }) {
+function UploadDeadline({ remaining, at, pages, busy, missing }: { remaining: number; at: number | null; pages: number; busy: boolean; missing: number[] }) {
   const last = remaining <= 60;
   return (
     <div className={cn("rounded-card p-5 text-center", last ? "bg-[#A80F0F] text-white" : "border border-error/50 bg-error-soft text-ink")}>
-      <p className={cn("text-lg font-bold", !last && "text-error")}>{last ? "Last minute. Hand in now." : "Upload and hand in before zero"}</p>
+      <p className={cn("text-lg font-bold", !last && "text-error")}>{last ? "Last minute. Hand in now." : at != null ? `Upload and hand in by ${formatClock(at)}` : "Upload and hand in before zero"}</p>
       <p aria-hidden className="mt-1 text-[clamp(3.5rem,20vw,5.5rem)] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{formatCountdown(remaining)}</p>
       <p role="status" className="mt-3 text-base font-semibold">
         {busy ? "Your photos are uploading. Keep this screen open." : pages === 0 ? "Nothing uploaded yet." : missing.length ? `Still nothing for question ${missing.join(", ")}.` : `${pages} ${pages === 1 ? "page" : "pages"} uploaded, but not handed in yet.`}

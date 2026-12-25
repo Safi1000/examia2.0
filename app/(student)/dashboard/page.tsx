@@ -10,7 +10,9 @@ import { createPortal } from "react-dom";
 import { useAuth } from "@/lib/auth-context";
 import { useNow } from "@/hooks/useNow";
 import { useDatabase } from "@/lib/data/store";
-import { joinedMs, studentById } from "@/lib/data/selectors";
+import { joinedMs, studentById, testsForStudent } from "@/lib/data/selectors";
+import { comingTestRows, missedClassRows, missedTestRows } from "@/lib/home-rows";
+import { missedOf } from "@/lib/missed-class";
 import { headlineAttendance } from "@/components/student/AttendanceCard";
 import { dueFor } from "@/lib/due";
 import { gradeSubmission } from "@/lib/grading";
@@ -48,7 +50,7 @@ import { overallTarget } from "@/components/student/targets";
 import { SectionTitle } from "@/components/student/PortalKit";
 import type { Database } from "@/lib/data/seed";
 import type { Student } from "@/types";
-import { JOIN_EARLY_MIN, RECORDING_HOURS, addDays, clockHere, pkDate, slotKey, slotsForStudent, useClassLinks, useSchedule, type DaySlot } from "@/lib/classes";
+import { JOIN_EARLY_MIN, addDays, clockHere, levelOf, pkDate, slotKey, slotsForStudent, useClassLinks, useSchedule, type DaySlot } from "@/lib/classes";
 
 // The focus timer loads only when a Home button opens it.
 const FocusMode = dynamic(() => import("@/components/student/FocusMode"), { ssr: false });
@@ -84,7 +86,7 @@ export default function DashboardPage() {
   // The last few days' class links and this student's own joins (they can only read their own),
   // for a class recording still open from a class they weren't in. Read once, not polled.
   const todayPk = pkDate(nowMs);
-  const { links: recLinks, joins: myJoins } = useClassLinks(addDays(todayPk, -3), todayPk, true, false);
+  const { links: recLinks, joins: myJoins, joinsOk } = useClassLinks(addDays(todayPk, -3), todayPk, true, false);
   // Hamza can switch a student's recordings off (in-person students, mostly): then Home never offers one.
   const recAccess = useStudentAccess(session?.studentId ?? null);
   // Older recordings Hamza has opened for them (a catch-up), for the count on the Recordings row.
@@ -144,8 +146,8 @@ export default function DashboardPage() {
       return t ? [{ key: `r-${x.id}`, href: `/results/${t.id}`, title: t.title, meta: `Result out: ${shownPercent(gradeSubmission(t, x).percent)}%`, cta: "See result", quiet: true }] : [];
     });
 
-  // Class recordings still open (2 days after class) from a class they didn't join and haven't
-  // opened: one row each, with Watch opening the player on Classes straight away.
+  // Classes they missed and haven't watched stay on the list while the recording is open to
+  // them (a week, lib/missed-class.ts), with Watch opening the player on Classes straight away.
   const watched = new Set(profile.watched ?? []);
   // The Recordings row under the hero: always there, saying what is waiting (Dec 2026: students could not find recordings).
   const recOpen = openRecordings(db, student, recLinks, recAccess, recOlder, nowMs);
@@ -160,55 +162,48 @@ export default function DashboardPage() {
         : recOpen.length
         ? "All opened"
         : "Each one shows up after class";
-  const joinedKeys = new Set(myJoins.filter((j) => j.studentId === student.id).map((j) => slotKey(j)));
-  const presentDays = new Set(db.attendanceDays.filter((a) => a.studentId === student.id && a.status !== "absent").map((a) => `${a.classId ?? ""}|${a.date}`));
-  const recLink = new Map(recLinks.filter((l) => l.recordingUrl).map((l) => [slotKey(l), l]));
-  const recordingTodo = Array.from({ length: 4 }, (_, i) => addDays(todayPk, -i))
-    .flatMap((d) => slotsForStudent(db, student, d))
-    .filter((sl) => {
-      const key = slotKey(sl);
-      const closes = sl.endMs + RECORDING_HOURS * 3_600_000;
-      return (
-        !recAccess.off &&
-        sl.endMs <= nowMs &&
-        closes > nowMs &&
-        sl.startMs >= joinedMs(student) &&
-        recLink.has(key) &&
-        needsCatchUp(profile, key, !!checkFor(sl)) &&
-        !joinedKeys.has(key) &&
-        !presentDays.has(`${sl.classId}|${sl.date}`) &&
-        !presentDays.has(`|${sl.date}`)
-      );
-    })
-    .sort((a, b) => a.endMs - b.endMs)
-    .map((sl) => {
-      const closes = sl.endMs + RECORDING_HOURS * 3_600_000;
-      return {
-        key: `rec-${slotKey(sl)}`,
-        href: checkFor(sl) ? "/recordings" : `/classes?watch=${encodeURIComponent(slotKey(sl))}`,
-        // The chapter is the name when it is known; the subject stays in the line under it.
-        title: (() => {
-          const c = labelAt(recAccess.chapters ?? noChapters, { key: slotKey(sl), date: sl.date, classId: sl.classId, subjectId: sl.subjectId });
-          return c && c.ch !== REVISION ? c.name : `${sl.subject} class recording`;
-        })(),
-        meta: `${(() => {
-          const c = labelAt(recAccess.chapters ?? noChapters, { key: slotKey(sl), date: sl.date, classId: sl.classId, subjectId: sl.subjectId });
-          return c && c.ch !== REVISION ? `${sl.subject.replace(/ Studies$/, "")} ${c.ch} recording. ` : "";
-        })()}Class on ${new Date(sl.startMs).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Asia/Karachi" })}, open until ${new Date(closes).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true })}`,
-        cta: checkFor(sl) ? "Catch up" : "Watch",
-      };
-    });
+  // Missed: what the server says (a week back), and the last few days worked out here, so a failed answer hides nothing.
+  const missedKeys = new Set([
+    ...(recAccess.missed ?? []),
+    ...(joinsOk
+      ? missedOf(
+          Array.from({ length: 4 }, (_, i) => addDays(todayPk, -i)).flatMap((d) => slotsForStudent(db, student, d)),
+          {
+            joined: new Set(myJoins.filter((j) => j.studentId === student.id).map((j) => slotKey(j))),
+            present: new Set(db.attendanceDays.filter((a) => a.studentId === student.id && a.status !== "absent").map((a) => `${a.classId ?? ""}|${a.date}`)),
+            since: joinedMs(student),
+          },
+          nowMs,
+        ).map((sl) => slotKey(sl))
+      : []),
+  ]);
+  const classRows = missedClassRows(
+    recOpen
+      .map((r) => {
+        const level = levelOf({ name: db.classes.find((c) => c.id === r.classId)?.name ?? "" });
+        const lesson = !!level && !!checkFor({ date: r.date, level, subject: r.subject });
+        const c = labelAt(recAccess.chapters ?? noChapters, r);
+        return { ...r, lesson, chapter: c && c.ch !== REVISION ? c.name : undefined };
+      })
+      .filter((r) => missedKeys.has(r.key) && needsCatchUp(profile, r.key, r.lesson)),
+    nowMs,
+  );
 
   const subjectOf = (id?: string | null) => (id ? db.subjects.find((x) => x.id === id)?.name : undefined);
-  type Todo = { key: string; href: string; title: string; meta: string; cta: string; /** A shorter word for phones, where the row is tight. */ ctaShort?: string; quiet?: boolean; /** Said in red: the last moment to start with the full time. */ urgent?: boolean; focus?: { kind: "test" | "homework"; subject?: string; id: string } };
+  type Todo = { key: string; href: string; title: string; meta: string; cta: string; /** A shorter word for phones, where the row is tight. */ ctaShort?: string; quiet?: boolean; /** Said in red: the last moment to start with the full time. */ urgent?: boolean; /** Opens outside the portal. */ outside?: boolean; focus?: { kind: "test" | "homework"; subject?: string; id: string } };
   const startBy = new Map(startTimes(tests.open.map((t) => ({ id: t.id, opensAt: t.opensAt, closesAt: t.closesAt, minutes: sittingMinutes({ ...t, photos: t.questions.some((q) => q.type === "photo") }) }))).flatMap((g) => Object.entries(g.starts)));
+  // The test missed in the last three days, and the one coming in the next two.
+  const missedTests = missedTestRows(db, student, nowMs);
+  const comingTests = comingTestRows(testsForStudent(db, student), nowMs);
   const todo: Todo[] = [
     ...tests.open.map((t) => ({ key: t.id, href: `/test/${t.id}`, title: t.title, ...closingMeta(t.closesAt, startBy.get(t.id), nowMs), cta: "Start", focus: { kind: "test" as const, subject: t.subject, id: t.id } })),
+    ...missedTests,
+    ...comingTests,
     // Straight to that homework on the Homework page, not the top of the list.
     ...overdue.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework, overdue since ${formatWhen(a.dueAt)}`, cta: "Hand in work", ctaShort: "Hand in", focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
     // Homework due in the next 3 days counts as to do, the same rule as the Homework tab's number; later homework stays on the list, quietly.
     ...dueSoon.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework, due ${formatRelative(a.dueAt, nowMs)}`, cta: "Hand in work", ctaShort: "Hand in", quiet: +new Date(a.dueAt) - nowMs >= 3 * 86_400_000, focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
-    ...recordingTodo,
+    ...classRows,
     // The topic being fixed: once its result has been opened, and again when its second go is ready.
     ...(fix ? [{ key: "fix", href: `/results/${fix.test}?fix=1`, title: fix.topic, meta: fixState(fix, nowMs) === "again" ? `${fix.goes.length === 1 ? "Second" : "Third"} go, ${fix.kind === "mcq" ? "5 new questions" : "1 new question"}` : `Fix this next, ${fix.kind === "mcq" ? "5 questions" : "1 question"}`, cta: "Start" }] : []),
     ...newResults.filter((x) => !fixes.some((f) => x.href === `/results/${f.test}`)),
@@ -220,7 +215,9 @@ export default function DashboardPage() {
   const classOn = recAccess.live === true && slotsForStudent(db, student, pkDate(nowMs)).some((sl) => nowMs >= sl.startMs - JOIN_EARLY_MIN * 60_000 && nowMs < sl.endMs);
   // On exam eve the hero's "Ten minute last look" is the gold one; with nothing due,
   // the hero's next step is. Otherwise one gold button on the list: the most urgent item.
-  const caughtUp = todo.length === 0;
+  // A test still to open or already closed is news, not something to do now.
+  const news = new Set([...missedTests, ...comingTests].map((x) => x.key));
+  const caughtUp = todo.every((x) => news.has(x.key));
   const heroGold = !classOn && (eve?.kind === "eve" || (caughtUp && !eve));
   const lead = classOn || heroGold ? undefined : todo.find((x) => !x.quiet)?.key;
   const name = displayName(student.username).split(" ")[0];
@@ -244,7 +241,7 @@ export default function DashboardPage() {
               <>
                 <HeroGreeting name={name} />
                 {caughtUp ? (
-                  <CaughtUpStep db={db} student={student} books={books} perf={perf} nowMs={nowMs} nextTest={tests.next ? formatWhen(tests.next.opensAt) : null} gold={!classOn} />
+                  <CaughtUpStep db={db} student={student} books={books} perf={perf} nowMs={nowMs} nextTest={tests.next && !comingTests.length ? formatWhen(tests.next.opensAt) : null} gold={!classOn} />
                 ) : (
                   <p className="mt-3 max-w-[40ch] text-base leading-relaxed text-pretty text-ink-2">{status}</p>
                 )}
@@ -267,7 +264,7 @@ export default function DashboardPage() {
         {todo.length > 0 && (
           <section aria-labelledby="todo-title" className="md:order-3">
             <SectionTitle id="todo-title" count={toDoCount}>
-              {todo.some((x) => x.focus) ? "To do" : "New for you"}
+              {todo.some((x) => x.focus || news.has(x.key)) ? "To do" : "New for you"}
             </SectionTitle>
             <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
               {todo.map((x) => (
@@ -280,6 +277,7 @@ export default function DashboardPage() {
                 >
                   <Link
                     href={x.href}
+                    {...(x.outside ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                     className="line-clamp-2 break-words text-base font-semibold text-ink [grid-area:title] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand"
                   >
                     {x.title}

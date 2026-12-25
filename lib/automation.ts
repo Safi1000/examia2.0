@@ -94,6 +94,11 @@ async function catalogue(sb: SupabaseClient) {
  * `subjectIds` empty means any subject of that level.
  */
 export async function studentsIn(sb: SupabaseClient, classId: string, subjectIds: string[], opts: { skipInPerson?: boolean; addedBy?: number } = {}): Promise<string[]> {
+  return (await classRoll(sb, opts))(classId, subjectIds, opts.addedBy);
+}
+
+/** The same, read once for several classes: ask it for each class. */
+export async function classRoll(sb: SupabaseClient, opts: { skipInPerson?: boolean } = {}): Promise<(classId: string, subjectIds: string[], addedBy?: number) => string[]> {
   // Paged (one plain read stops at 1,000 rows), and a failed read stops the job
   // instead of quietly working from half a list.
   const reads = await Promise.all([
@@ -123,12 +128,12 @@ export async function studentsIn(sb: SupabaseClient, classId: string, subjectIds
   const ownS = group(ss, "student_id", "subject_id");
   const cohC = group(cc, "cohort_id", "class_id");
   const cohS = group(cs, "cohort_id", "subject_id");
-  return (students ?? [])
+  return (classId, subjectIds, addedBy) => (students ?? [])
     .filter((s) => !(s.cohort_id && off.has(s.cohort_id)) && !inPerson.has(s.id as string))
     // Nor does Hamza's own test account: auto-absent never marks it.
     .filter((s) => !(opts.skipInPerson && isTestAccount({ username: s.username as string })))
     // `addedBy`: only students already on the portal by then (auto-absent never marks a class from before they joined).
-    .filter((s) => opts.addedBy === undefined || !(+new Date(s.created_at as string) > opts.addedBy))
+    .filter((s) => addedBy === undefined || !(+new Date(s.created_at as string) > addedBy))
     .filter((s) => {
       const classes = ownC.get(s.id)?.size ? ownC.get(s.id)! : (cohC.get(s.cohort_id ?? "") ?? new Set<string>());
       if (!classes.has(classId)) return false;
