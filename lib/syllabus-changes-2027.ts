@@ -167,8 +167,7 @@ export const SYLLABUS_CHANGES_2027: SubjectChanges[] = [
       body: "Paper 2 has not changed, and Cambridge says the reworded objectives test the same knowledge and skills. Every topic except the two new ones has old 7707 and 0452 questions filed under it. Old Paper 1s have 35 questions; the 2027 paper has 40. The ratios have been updated, so check ratio answers against the formulas in the new syllabus.",
     },
     reading: [
-      { href: "/blog/o-level-accounting-7707-syllabus-2027", label: "7707 for 2027: what changed and what stays the same" },
-      { href: "/blog/igcse-accounting-0452-syllabus-2027-changes", label: "0452 for 2027: every change listed" },
+      { href: "/blog/o-level-accounting-7707-syllabus-2027", label: "7707 and 0452 for 2027: every change listed" },
       { href: "/blog/7707-0452-specimen-paper-2027", label: "The 2027 specimen paper, question by question" },
       { href: "/blog/igcse-o-level-accounting-ethics-technology-sustainability-0452-7707", label: "The new topics: ethics, technology and sustainability" },
     ],
@@ -240,8 +239,7 @@ export const SYLLABUS_CHANGES_2027: SubjectChanges[] = [
       body: "Old 2281 and 0455 questions are filed under the new topic numbers, so most of your practice carries straight over. Skip old questions that are only about something on the removed list above. Some of those topics are cut back, not gone: you still need the definition of deflation, trade unions and their bargaining power over wages, mergers, and how a PPC shifts when an economy grows. Old Paper 1s have 30 questions and old Paper 2s are out of 90; the 2027 papers are 40 questions and 80 marks.",
     },
     reading: [
-      { href: "/blog/o-level-economics-2281-syllabus-2027-changes", label: "2281 for 2027: what changes and what to do about it" },
-      { href: "/blog/igcse-economics-0455-syllabus-2027-changes", label: "0455 for 2027: every change listed" },
+      { href: "/blog/o-level-economics-2281-syllabus-2027-changes", label: "2281 and 0455 for 2027: every change listed" },
       { href: "/blog/2281-0455-specimen-paper-2027", label: "The 2027 specimen paper, question by question" },
     ],
   },

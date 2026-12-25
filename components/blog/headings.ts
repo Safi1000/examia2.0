@@ -34,7 +34,8 @@ export function headingsFromSource(source: string): Array<{ id: string; text: st
   for (const m of body.matchAll(/^##\s+(.+?)\s*$/gm)) {
     const text = m[1]
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-      .replace(/[`*_~]/g, "")
+      .replace(/(?<!\\)[`*_~]/g, "")
+      .replace(/\\([`*_~])/g, "$1")
       .trim();
     if (text) out.push({ id: headingId(text), text });
   }

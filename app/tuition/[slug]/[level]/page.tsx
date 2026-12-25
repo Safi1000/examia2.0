@@ -170,8 +170,7 @@ export default async function LevelTuitionPage({ params }: Props) {
   const levels = LEVEL_SLUG_LEVELS[p.slug];
   const articles = (await allArticles()).filter(
     (a) =>
-      !["private-candidate-pakistan-2027-registration", "cambridge-grade-thresholds-explained"].includes(a.slug) &&
-      ((a.subject === s.subject && levels.includes(a.level)) || codes.some((c) => new RegExp(`\\b${c}\\b`).test(a.code))),
+      (a.subject === s.subject && levels.includes(a.level)) || codes.some((c) => new RegExp(`\\b${c}\\b`).test(a.code)),
   );
 
   const t = (l: LevelName) => times.find((x) => x.level === l)?.time;

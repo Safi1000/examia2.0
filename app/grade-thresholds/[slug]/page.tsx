@@ -38,11 +38,11 @@ const CHANGES_2027: Record<string, { note: string; href: string }> = {
   },
   "0450": {
     note: "IGCSE Business Studies 0450 is replaced by IGCSE Business 0264 for 2027 exams. These are the last 0450 thresholds, and the best guide to 0264 until Cambridge publishes its first.",
-    href: "/blog/igcse-business-0450-justify-evaluate-questions",
+    href: "/blog/igcse-o-level-business-application-marks",
   },
   "7115": {
     note: "O Level Business Studies 7115 is replaced by O Level Business 7081 from June 2027. These are the last 7115 thresholds, and the best guide to 7081 until Cambridge publishes its first.",
-    href: "/blog/o-level-business-7115-syllabus-explained",
+    href: "/blog/igcse-business-0264-o-level-7081-changes-2027-parents",
   },
   "7707": {
     note: "From 2027, Paper 1 is out of 40, so use the percentage column as your target; the paper split below uses the 2026 papers.",
@@ -433,7 +433,7 @@ export default async function ThresholdSyllabusPage({ params }: Props) {
           </ul>
           <p className="mt-6 text-base text-muted-foreground">
             Why there is no fixed percentage for an A:{" "}
-            <Link href="/blog/cambridge-grade-thresholds-explained" className="font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+            <Link href="/blog/a-level-a-star-marks-9706-9708-9609" className="font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
               grade thresholds explained
             </Link>
             .

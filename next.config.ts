@@ -81,6 +81,15 @@ const nextConfig: NextConfig = {
       // 13 Dec 2026: eight city pages were the same text with the city name swapped (Google calls that
       // doorway pages), so they were folded into the Pakistan page. Karachi, Lahore and Islamabad stay.
       ...["faisalabad", "multan", "peshawar", "sialkot", "gujranwala", "hyderabad", "quetta", "abbottabad"].map((city) => ({ source: `/online-classes/${city}`, destination: "/online-classes/pakistan", permanent: true })),
+      // 25 Dec 2026: overlapping articles were combined, so each old address goes to the page that now holds it.
+      ...[
+        ["igcse-economics-0455-syllabus-2027-changes", "/blog/o-level-economics-2281-syllabus-2027-changes"],
+        ["igcse-accounting-0452-syllabus-2027-changes", "/blog/o-level-accounting-7707-syllabus-2027"],
+        ["o-level-business-7115-syllabus-explained", "/blog/igcse-business-0264-o-level-7081-changes-2027-parents"],
+        ["igcse-business-0450-justify-evaluate-questions", "/blog/igcse-o-level-business-application-marks"],
+        ["cambridge-grade-thresholds-explained", "/blog/a-level-a-star-marks-9706-9708-9609"],
+        ["private-candidate-pakistan-2027-registration", "/private-candidates/pakistan"],
+      ].map(([from, destination]) => ({ source: `/blog/${from}`, destination, permanent: true })),
       // Practice was folded into Topics.
       { source: "/past-papers/practice", destination: "/past-papers/topics", permanent: true },
       { source: "/past-papers/:slug/practice", destination: "/past-papers/:slug/topics", permanent: true },

@@ -74,7 +74,8 @@ export function Cross({
     parts.push(
       <g key="ctl">
         <line x1={OX} y1={yy} x2={RIGHT - 24} y2={yy} strokeWidth={2.4} style={{ stroke: C.gold }} />
-        <Txt x={RIGHT - 24} y={yy - 7} color={C.gold} anchor="end" size={12} weight={700}>{controlLabel ?? (control === "max" ? "Maximum price" : "Minimum price")}</Txt>
+        {/* A minimum sits above the crossing, where the supply line runs over the bar: its name goes underneath. */}
+        <Txt x={RIGHT - 24} y={control === "max" ? yy - 7 : yy + 17} color={C.gold} anchor="end" size={12} weight={700}>{controlLabel ?? (control === "max" ? "Maximum price" : "Minimum price")}</Txt>
       </g>,
       bar(yy, control === "max" ? "Shortage" : "Surplus"),
     );

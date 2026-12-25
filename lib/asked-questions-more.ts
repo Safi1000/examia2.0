@@ -489,7 +489,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
     ],
     faq: [
       { q: "Is there a lot of maths in Economics?", a: "Some: percentages, reading graphs and simple calculations like elasticity. The [elasticity calculator](/tools/elasticity-calculator) shows the working." },
-      { q: "Why are Economics grade thresholds sometimes high?", a: "Thresholds depend on how hard each paper was. Read [grade thresholds explained](/blog/cambridge-grade-thresholds-explained)." },
+      { q: "Why are Economics grade thresholds sometimes high?", a: "Thresholds depend on how hard each paper was. Read [grade thresholds explained](/blog/a-level-a-star-marks-9706-9708-9609)." },
     ],
     related: ["accounting-vs-business-vs-economics", "is-accounting-hard", "is-business-hard"],
   },
@@ -514,7 +514,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       {
         title: "What are application marks?",
         paras: [
-          "Marks for using the case: the business's product, its figures, its problem. The [application marks article](/blog/igcse-o-level-business-application-marks) shows how to earn them, and the [justify and evaluate article](/blog/igcse-business-0450-justify-evaluate-questions) covers the final parts.",
+          "Marks for using the case: the business's product, its figures, its problem. The [application marks article](/blog/igcse-o-level-business-application-marks) shows how to earn them and how to write the final parts.",
         ],
       },
       {

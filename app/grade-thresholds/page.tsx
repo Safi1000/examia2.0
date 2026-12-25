@@ -117,7 +117,7 @@ export default function GradeThresholdsHub() {
 
         <RelatedLinks
           links={[
-            { href: "/blog/cambridge-grade-thresholds-explained", label: "Cambridge grade thresholds explained" },
+            { href: "/blog/a-level-a-star-marks-9706-9708-9609", label: "Marks for an A* and how grade thresholds work" },
             { href: "/past-papers", label: "Past papers with mark schemes" },
             { href: "/syllabus", label: "Cambridge syllabus checklists" },
           ]}

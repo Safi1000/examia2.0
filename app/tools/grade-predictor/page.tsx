@@ -57,8 +57,7 @@ export default function GradePredictorPage() {
           className="mt-0"
           links={[
             { href: "/grade-thresholds", label: "Cambridge grade thresholds" },
-            { href: "/blog/cambridge-grade-thresholds-explained", label: "Cambridge grade thresholds explained" },
-            { href: "/blog/a-level-a-star-marks-9706-9708-9609", label: "Marks for an A* in A Level Accounting, Business and Economics" },
+            { href: "/blog/a-level-a-star-marks-9706-9708-9609", label: "Marks for an A* and how grade thresholds work" },
             { href: "/past-papers", label: "Past papers with mark schemes" },
           ]}
         />

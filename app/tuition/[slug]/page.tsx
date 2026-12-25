@@ -101,10 +101,7 @@ export default async function TuitionPage({ params }: Props) {
   const faq = [...commonFaq(s.subject, codes), ...(s.faq ?? [])];
   const week = weekFor(s.subject);
   const shots = (s.reviewShots ?? []).map((src) => SHOTS.find((x) => x.src === src)).filter((x) => !!x);
-  // Subject articles, leaving out the two that are about every subject (registration, thresholds).
-  const articles = (await allArticles()).filter(
-    (a) => a.subject === s.subject && !["private-candidate-pakistan-2027-registration", "cambridge-grade-thresholds-explained"].includes(a.slug),
-  );
+  const articles = (await allArticles()).filter((a) => a.subject === s.subject);
 
   return (
     <MarketingShell heroCta>

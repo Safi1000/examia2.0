@@ -55,6 +55,12 @@ const SOURCES = [
     label: "Cambridge, June AS and A Level results earlier from 2027",
   },
   { href: "https://www.cambridgeinternational.org/Images/746006-key-dates-for-november-2026-series-international-.pdf", label: "Cambridge November 2026 key dates" },
+  { href: "https://www.cambridgeinternational.org/Images/718211-2027-2029-syllabus.pdf", label: "Cambridge O Level Business 7081 syllabus" },
+  { href: "https://www.cambridgeinternational.org/Images/718123-2027-2029-syllabus.pdf", label: "Cambridge IGCSE Business 0264 syllabus" },
+  {
+    href: "https://www.cambridgeinternational.org/Images/723192-carry-forward-regulations-supplement.pdf",
+    label: "Cambridge carry forward rules",
+  },
 ];
 
 const FAQ = [
@@ -172,6 +178,50 @@ export default function PrivateCandidatesPakistan() {
         </Section>
 
         <Section
+          id="codes"
+          title="Which syllabus code do I enter for 2027?"
+          intro={
+            <p>
+              Business has new codes from 2027. Nobody at a school checks your entry when you are on your own, so match these against SRS.
+            </p>
+          }
+        >
+          <Table
+            caption="Syllabus codes for 2027"
+            head={["Qualification", "Accounting", "Economics", "Business"]}
+            rows={[
+              ["O Level", "7707", "2281", "7081, was 7115"],
+              ["IGCSE", "0452", "0455", "0264, was 0450"],
+              ["AS and A Level", "9706", "9708", "9609"],
+            ]}
+          />
+          <p className="mt-5 text-lg leading-relaxed text-body">
+            Cambridge accepts private candidates for all nine. They are written papers with no coursework. If you are entering any other
+            subject, check in SRS that it is open to you first. For each subject choose O Level or
+            IGCSE, because Cambridge does not let you enter both in the same session. If a university or employer asked for one of them, enter
+            that one. I explain the new Business codes in{" "}
+            <Link href="/blog/igcse-business-0264-o-level-7081-changes-2027-parents" className={inLink}>
+              Business 0264 and 7081 from 2027
+            </Link>
+            .
+          </p>
+          <h3 className="mt-8 text-xl font-semibold text-foreground">Can I sit AS first and finish A Level later?</h3>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
+            <li>Yes. You can carry your AS marks forward, or sit all four papers in one session.</li>
+            <li>AS marks last 13 months and can be used twice. An AS from June 2026 works up to June 2027, and one from November 2026 up to November 2027.</li>
+            <li>If your AS is older than that, you sit all four papers again.</li>
+            <li>
+              The marks you need for each grade can differ between the two routes. See{" "}
+              <Link href="/blog/a-level-a-star-marks-9706-9708-9609" className={inLink}>
+                how many marks an A* needs
+              </Link>
+              .
+            </li>
+            <li>Check the entry with the British Council before you pay for the second part.</li>
+          </ul>
+        </Section>
+
+        <Section
           id="deadlines"
           title="When is the registration deadline?"
           intro={
@@ -247,6 +297,14 @@ export default function PrivateCandidatesPakistan() {
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">
             Registering is not enough on its own. The fee must be paid by the deadline.
           </p>
+          <h3 className="mt-8 text-xl font-semibold text-foreground">Check these before you pay</h3>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
+            <li>The session is the one you want: May / June 2027 or October / November 2027.</li>
+            <li>Every syllabus code is right, above all Business: 7081 for O Level or 0264 for IGCSE.</li>
+            <li>Your name and date of birth match your ID exactly.</li>
+            <li>You know which stage you are paying in, normal or late, and the fee SRS shows for it.</li>
+            <li>You are paying a few days early, and you will keep your proof of payment and registration summary.</li>
+          </ul>
         </Section>
 
         <Section id="documents" title="What documents do I need?">
@@ -349,6 +407,10 @@ export default function PrivateCandidatesPakistan() {
             and the{" "}
             <Link href="/tools/grade-predictor" className={inLink}>
               grade predictor
+            </Link>
+            . To see how many weeks you have left, use the{" "}
+            <Link href="/tools/exam-countdown" className={inLink}>
+              exam countdown
             </Link>
             .
           </p>
