@@ -3,6 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell, FaqList } from "@/components/landing/MarketingShell";
 import "@/components/landing/public-calm.css";
+import { Dates } from "@/components/blog/kit/Infographics";
 import { Crumbs, Section, Table, TrialBox } from "@/components/study/StudyBits";
 import { articleLd, breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
 
@@ -234,12 +235,25 @@ export default function PrivateCandidatesPakistan() {
             </p>
           }
         >
+          <div className="mb-9">
+          <Dates
+            items={[
+              ["18 January", "Ask for modified papers"],
+              ["4 February", "Normal deadline: register and pay", "g"],
+              ["15 February", "Ask for access arrangements"],
+              ["17 March", "Late deadline, costs more"],
+              ["28 July", "AS and A Level results"],
+              ["17 August", "O Level and IGCSE results"],
+            ]}
+            caption="May / June 2027 with the British Council in Pakistan. All dates are in 2027."
+          />
+          </div>
           <Table
             caption="British Council Pakistan deadlines"
             head={["Session", "Normal deadline", "Late stage"]}
             rows={[
-              ["May / June 2027", "Thursday 4 February 2027", "Wednesday 17 March 2027 (late stage 1)"],
-              ["October / November 2026", "6 August 2026 (passed)", "3 September 2026, late stage and retakes (passed)"],
+              ["May / June 2027", "4 February 2027", "17 March 2027"],
+              ["October / November 2026", "6 August 2026 (passed)", "3 September 2026 (passed)"],
             ]}
           />
           <h3 className="mt-8 text-xl font-semibold text-foreground">Can I register late?</h3>

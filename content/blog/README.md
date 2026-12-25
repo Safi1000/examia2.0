@@ -35,7 +35,7 @@ Pictures drawn the way they must look in the exam: original curves grey, the cha
 - `<Statement title="Income statement" sub="for the year ended 30 June 2026" rows={[["Revenue", "", "48 000"], ["Less Cost of sales", "", "", "h"], ["Opening inventory", "3 000", "", "i"], ["Gross profit", "", "20 000", "s"], ["Profit for the year", "", "4 500", "t"]]} />` a statement in exam layout: two money columns; style h heading, i indented, si line above the inner figure, s line above the outer figure, t final total.
 - `<Sum rows={[["July, paid last year", "750"]]} gold={[3]} total={["Rent for the year", "$9 000"]} />` a short working; `gold` picks out row numbers.
 - `<Formula name="Current ratio" top="Current assets" bottom="Current liabilities" />`; add `times="100"` for a percentage, `note="..."` for a line under it.
-- `<MonthStrip months="Jul Aug ... Jun" marks="p n n n n n n n n n g g" p="Paid last year" n="Paid this year" g="Not paid yet: accrual" />` one letter per month.
+- `<MonthStrip months="Jul Aug ... Jun" marks="p n n n n n n n n n g g" p="Paid last year" n="Paid this year" g="Not paid yet: accrual" />` one letter per month: `p` dark, `n` grey, `g` dashed gold for something missing, `c` solid gold for the months that count.
 - `<Quadrant cols={["Late", "Early"]} rows={["Expense", "Income"]} cells={[{ title, note, tag, gold }, ...4]} />` a two by two idea.
 
 **Any subject**
@@ -44,5 +44,19 @@ Pictures drawn the way they must look in the exam: original curves grey, the cha
 - `<Pair>` with two `<Half title="...">text</Half>`: two things side by side.
 - `<Mistakes>` with `<Mistake wrong="..." right="..." source="0455 June 2025" />` rows: examiner report mistakes as wrong and right pairs.
 - `<Answer>text</Answer>` after a practice question: hidden until the student taps "Show answer".
+
+**Infographics (added 25 Dec 2026, `kit/Infographics.tsx`)**
+
+Use one where a reader would otherwise have to picture it: a comparison, a split of marks, a change over time. Never repeat a table as a picture without a new point. Real figures only.
+
+- `<Bars rows={[["ARR", 10, "10 papers", "g"], ["NPV", 4, "4 papers"]]} max={13} />` compare a few numbers; `"g"` picks one out in gold. `line={25} lineLabel="Guessing"` measures every bar against a value.
+- `<Lines label="..." y="Running total, $000" xs={[0, 1, 2]} series={[["Line A", [-100, -70, 10], "g"], ["Line B", [-100, -50, 20]]]} />` a value over time. `from={100}` starts the scale somewhere other than 0. `label` is what a screen reader says.
+- `<Marks rows={[["Part (d)", "kkaannee", "8 marks"]]} />` one tile per mark: `k` knowledge, `a` application, `n` analysis, `e` evaluation.
+- `<Marked title="..." parts={[["Sentence.", "k"], ["Next part,", "a"]]} />` a full answer with each mark beside the words that earn it.
+- `<Papers rows={[["Paper 2 from 2027", "80 marks", [["Question 1", 20, "g"], ["Section B", 20]]]]} />` the shape of a paper, each block as wide as its marks. Leave a label `""` when a block is under about a tenth of the paper, and name it in the caption.
+- `<Split rows={[["Profit", 46000], ["Less salary", -9000], ["Residual profit", 37000, "t"]]} shares={[["Sana", 22200], ["Omar", 14800]]} />` how one amount becomes another; `"t"` is a running total.
+- `<Decide ask="..." left={["Yes", "Do this", "why"]} right={["No", "Do that", "why"]} />` one question, two answers.
+- `<Range min={60} max={85} rows={[["9706", [71.6, 78.8], 78.8]]} />` where a grade line has fallen, one dot for each session.
+- `<Dates items={[["4 February", "Normal deadline", "g"]]} />` what happens when.
 
 Leave a blank line before and after each block. Keep the FAQ as plain headings and text (Google reads it).

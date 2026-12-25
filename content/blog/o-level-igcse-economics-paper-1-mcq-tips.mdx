@@ -1,7 +1,7 @@
 export const meta = {
-  title: "O Level and IGCSE Economics Paper 1: how to beat the MCQs (2281 and 0455)",
+  title: "O Level and IGCSE Economics Paper 1: topics, traps and MCQ method",
   description:
-    "Paper 1 facts from the Cambridge syllabus, a method for each MCQ type, a minute-by-minute time plan and the traps that catch students in 2281 and 0455.",
+    "2281 and 0455 Paper 1 for 2027 is 40 MCQs in 1 hour. The topics set most in 32 real papers, the questions candidates got wrong, and a method for each.",
   subject: "Economics",
   level: "O Level / IGCSE",
   code: "O Level 2281 · IGCSE 0455",
@@ -11,163 +11,362 @@ export const meta = {
   updated: "2026-12-25",
 };
 
-Paper 1 is 30% of your Economics grade, and it is the one paper where you cannot write your way to partial credit. Each question is right or wrong. The good news is that MCQs reward method more than memory. Students who lose marks here usually knew the economics. They misread a word, rushed a calculation or fell for an option that was nearly right. Below is the method I teach for each question type.
+From 2027, Paper 1 for O Level Economics 2281 and IGCSE Economics 0455 is 40 multiple choice questions in 1 hour, worth 30% of the grade. I went through the 32 different papers from March 2022 to June 2026, and the examiner reports on 20 of them. Below are the topics that carry the most marks, the questions candidates got wrong, and what to do with each kind.
 
-## Paper 1 facts (checked against the Cambridge syllabuses)
+| | Paper 1 from 2027, both codes |
+|---|---|
+| Questions | 40, answer all, options A to D |
+| Time | 1 hour, so 90 seconds a question |
+| Marks | 40, one for each correct answer |
+| Skills | Half knowledge and understanding, half analysis. No evaluation |
+| Content | The whole syllabus, with calculations and diagrams |
+| Calculator | Allowed |
 
-O Level 2281 and IGCSE 0455 have the same Paper 1 structure. The format changes for exams from 2027, so check which one applies to you.
+Up to 2026 it was 30 questions in 45 minutes. The pace is the same, so the old papers are still the right practice. Some old questions are on topics that have gone: my [2027 changes article](/blog/o-level-economics-2281-syllabus-2027-changes) lists the ones to skip.
 
-| | Exams in 2026 | Exams from 2027 |
+**Which papers are shared?** June Papers 11 and 12, and November Papers 12 and 13, are the same questions with the same answers for 2281 and 0455. March papers, June Paper 13 and November Paper 11 are 0455 only.
+
+## Which topics carry the most questions?
+
+I counted the 957 questions on my past papers by topic pages, giving each one its main topic. A question shared by two variants counts in both. The last column is the [2027 specimen paper](/blog/2281-0455-specimen-paper-2027).
+
+<Bars
+  rows={[
+    ["4 Government and the macroeconomy", 7.3, "7.3", "g"],
+    ["3 Microeconomic decision makers", 6.9, "6.9", "g"],
+    ["2 The allocation of resources", 5.9, "5.9"],
+    ["6 International trade and globalisation", 4.0, "4.0"],
+    ["1 The basic economic problem", 3.2, "3.2"],
+    ["5 Economic development", 2.6, "2.6"],
+  ]}
+  caption="Average number of questions in a paper of 30, March 2022 to June 2026."
+/>
+
+| Syllabus section | Questions in 32 papers | Specimen, out of 40 |
+|---|---:|---:|
+| 1 The basic economic problem | 101 | 3 |
+| 2 The allocation of resources | 190 | 8 |
+| 3 Microeconomic decision makers | 222 | 10 |
+| 4 Government and the macroeconomy | 233 | 12 |
+| 5 Economic development | 83 | 4 |
+| 6 International trade and globalisation | 128 | 3 |
+
+**On average sections 3 and 4 make up almost half of a paper, and they are more than half of the specimen.** The busiest single topics are workers and wages (53 questions, in 29 of the 32 papers), fiscal policy (44, in 29 papers), costs, revenue and objectives of firms (41, in 29 papers) and inflation (41, in 31 papers).
+
+The paper also runs roughly in syllabus order. Section 1 questions sit at question 3 on average, section 3 at 13, section 4 at 20 and section 6 at 28. When a question looks strange, its place in the paper is a clue to its topic.
+
+## Which questions did candidates find hardest?
+
+These eight had the lowest scores in the reports I read. In at least one of the two codes, every one of them scored below 25%, which is what random guessing would give.
+
+<Bars
+  rows={[
+    ["Consumer goods now or later", 8, "8%"],
+    ["Growth rate or output", 9, "9%"],
+    ["Prices or the inflation rate", 14, "14%"],
+    ["Which price rises most", 15, "15%"],
+    ["Why allow a monopoly", 18, "18%"],
+    ["What is in secondary income", 19, "19%"],
+    ["Same revenue, so what is PED", 20, "20%"],
+    ["Unemployment rises: what else happens", 21, "21%"],
+  ]}
+  max={40}
+  line={25}
+  lineLabel="25%: what you would get by guessing"
+  caption="Candidates who chose the right answer, lowest code shown. The order is the same as the table below."
+/>
+
+| Question | Got it right | What went wrong |
 |---|---|---|
-| Questions | 30, answer all | 40, answer all |
-| Time | 45 minutes | 1 hour |
-| Marks | 30 | 40 |
-| Weighting | 30% of the qualification | 30% of the qualification |
-| Skills tested | AO1 knowledge and understanding, AO2 analysis (50% each) | AO1 and AO2 (50% each) |
-| Calculator | Allowed | Allowed |
+| June 2024 Paper 12 Q3 | 8% (2281) | Asked which mix **now** gives the most consumer goods **in the future**. The key is all capital goods. Half chose a point with mostly consumer goods |
+| November 2022 Paper 12 Q19 | 9% (2281), 14% (0455) | Read a chart of growth rates as if it showed output |
+| March 2022 Paper 12 Q23 | 14% (0455) | 60% said prices were unchanged because the inflation rate was |
+| November 2023 Paper 12 Q6 | 15% (2281) | Demand rises: which good's price rises most? 46% chose the most elastic supply. It is the least elastic |
+| November 2023 Paper 13 Q15 | 18% (2281) | Why allow a monopoly? To fund research and development. 31% chose new firms entering |
+| November 2023 Paper 13 Q30 | 19% (2281) | What is in secondary income? 38% chose exports of goods and services |
+| November 2023 Paper 12 Q7 | 20% (2281) | Price falls, revenue stays the same, so PED is 1. 30% chose zero and 30% chose between 0 and 1 |
+| November 2022 Paper 12 Q23 | 21% (2281), 33% (0455) | Rising unemployment goes with falling growth **and** falling inflation. Most chose rising inflation |
 
-Three more facts from the paper itself:
+In all, the 20 reports pick out 106 different questions as among the least well answered. The topics behind the most of them are inflation (9), price elasticity of demand (8), production and productivity (8), the current account (7) and costs (7). At least 37 of the 106 use a diagram, graph, chart or table, about 1 in 3. Across all the papers it is just over 1 in 5.
 
-- Each question has **four options, A, B, C and D**.
-- **Each correct answer scores one mark.** A wrong answer scores zero, the same as a blank. So never leave a question blank.
-- Questions come from **all six sections** of the syllabus (2026 syllabus), and they may include calculations and diagrams.
+The March 2026 report says candidates were stronger on microeconomics than macroeconomics.
 
-Paper 1 has no evaluation (AO3) marks. Every question tests whether you know a concept precisely and can apply it. That is why precise definitions matter so much here.
+## How do you answer each kind of question?
 
-### Your pace
+The method in each part below is mine. The evidence is from the papers and reports.
 
-Both versions give you **90 seconds per question** (45 minutes for 30, or 60 minutes for 40). Many questions take 30 seconds. That leaves time for the diagrams and calculations, as long as you do not get stuck.
+### A rate that is really asking about a level
+
+This is the most expensive trap in Paper 1. A growth rate that falls from 4% to 1% still means output went up. Output falls only when the rate is **below zero**. Prices and the inflation rate work the same way.
+
+Turn the rates into an index. Here are my own figures, starting from 100:
+
+| Year | Growth rate | Output index | What happened to output |
+|---|---:|---:|---|
+| 1 | 2% | 102.0 | Rose |
+| 2 | 4% | 106.1 | Rose, at the fastest rate |
+| 3 | 1% | 107.1 | Still rose. **Highest output** |
+| 4 | −2% | 105.0 | Fell |
+| 5 | 1% | 106.0 | Rose, but not back to year 3 |
+
+<Pair>
+<Half title="The growth rate">
+
+<Lines
+  label="Growth rate for years 1 to 5: 2, 4, 1, minus 2 and 1 per cent. It peaks in year 2."
+  y="Growth rate"
+  unit="%"
+  xs={[1, 2, 3, 4, 5]}
+  series={[["", [2, 4, 1, -2, 1]]]}
+/>
+
+</Half>
+<Half title="Output itself">
+
+<Lines
+  label="Output index for years 1 to 5: 102, 106.1, 107.1, 105 and 106. It peaks in year 3."
+  y="Output index"
+  from={100}
+  xs={[1, 2, 3, 4, 5]}
+  series={[["", [102, 106.1, 107.1, 105, 106], "g"]]}
+/>
+
+</Half>
+</Pair>
+
+The highest rate is in year 2 and the highest output is in year 3. You do not need the decimals in the exam. Write "up, up, up, down, up" above the chart, then judge the sizes.
+
+March 2023 Paper 12 Q24 set the inflation version for 0455. Half the candidates said prices were at their highest in the first year, because the rate was.
+
+### A shift or a movement along the curve
+
+Ask one question first: **did the good's own price change?** If yes, it is a movement. If something else changed, it is a shift.
+
+<MoveVsShift />
+
+- **June 2022 Paper 12 Q6** asked what shifts demand to the right. The most popular answer for 2281 was a fall in the good's own price (53%), which is a movement. Only 33% chose the cheaper complement. For 0455 it was 39% and 47%.
+- **June 2024 Paper 12 Q5** turned it round and asked what causes an **extension** in demand. The key is a lower cost of production, because supply shifts and the price falls. Only 37% of 2281 candidates got it.
+- **June 2023 Paper 11 Q9** asked about a movement along the **supply** curve. The cause is a shift in demand, here from higher incomes. The most popular answer in both codes was higher wages for farm workers, which shifts supply.
+
+So "extend" and "contract" mean movement. "Increase" and "decrease" mean shift.
+
+### Elasticity and revenue
+
+Ignore the minus sign and compare the number with 1.
+
+| Size of PED | Demand is | Price rises | Price falls |
+|---|---|---|---|
+| Less than 1 | Inelastic | Revenue rises | Revenue falls |
+| Exactly 1 | Unitary | Revenue same | Revenue same |
+| More than 1 | Elastic | Revenue falls | Revenue rises |
+
+In June 2025 Paper 13 Q7 the PED was −2.0 and 57% of 0455 candidates called it inelastic. The report suggests the negative sign confused them. In March 2025 Paper 12 Q7, also −2.0, 28% thought a 10% price cut would raise demand by 5%: that is 10 divided by 2, when it should be 2 × 10% = 20%.
+
+Practise turning the formula round too.
+
+### A gap on a diagram
+
+When a price or wage is moved away from equilibrium, read **both** curves at the **new** price. The gap runs from one curve to the other. The old equilibrium no longer matters.
+
+<Cross x="Quantity of labour" y="Wage rate" control="min" controlLabel="New wage" caption="Unemployment is the whole gap at the new wage: from the demand curve to the supply curve." />
+
+June 2024 Paper 11 Q11 asked for the unemployment after a union won a wage rise. The two most popular answers, 61% of 2281 candidates together, measured from the original equilibrium and got only part of the gap. Only 27% took all of it.
+
+### Costs
+
+Write the four letters TC, FC, VC and Q before you read the options. Find what you were given, then do **both** steps: take away the fixed cost, then divide by output.
+
+Here is one with my own figures. A bakery has fixed costs of $60. Its total cost of making 20 cakes is $260. What is its average variable cost?
+
+<Sum rows={[["Total cost of 20 cakes", "$260"], ["Less fixed cost", "($60)"], ["Total variable cost", "$200"]]} gold={[3]} total={["$200 ÷ 20 cakes", "$10"]} />
+
+Two wrong options are easy to predict: $13 (total cost ÷ 20, the average **total** cost) and $200 (stopping before you divide). That is what happened in June 2023 Paper 11 Q15. About a third got it right in each code. 34% of 2281 candidates gave the average total cost, and 25% stopped at total variable cost.
+
+If the fixed cost is not stated, look at the cost when output is zero.
+
+Turning a method like this into a habit across all six sections is what my [O Level and IGCSE Economics classes](/tuition/economics/o-level-igcse) are for.
 
 <BookingBox />
 
-## A method for each question type
+### Policy questions
 
-### 1. Calculation questions
+First name whose account it is. The government's budget and the country's current account are different things.
 
-Write the formula in the margin **before** you touch the numbers. Then calculate, and only then look at the options. The wrong options are usually the answers you get from a common slip, so if you look first, a wrong one will look familiar.
+<Pair>
+<Half title="Government budget">
+Tax revenue in, government spending out. A rise in taxes cuts a budget deficit.
+</Half>
+<Half title="Current account">
+Trade in goods, trade in services, primary income and secondary income. Fewer imports or more exports cut a deficit.
+</Half>
+</Pair>
 
-Typical slips the wrong options are built from:
+In March 2025 Paper 12 Q30, 27% of 0455 candidates tried to reduce a **current account** surplus by cutting **government spending**. The key was a bigger import quota. A quota is a limit, so a bigger quota lets more imports in and a smaller quota keeps them out.
 
-- Dividing the wrong way round (price change over quantity change for elasticity).
-- Using the change in units instead of the **percentage** change.
-- Answering for one year when the question asks for several.
+Then write the chain, one arrow at a time, and stop when you reach the words in the question. If interest rates fall, borrowing gets cheaper, spending rises, and prices tend to rise. So lower interest rates help jobs and growth, not price stability. June 2024 Paper 11 Q19 tested exactly that: 37% chose lower unemployment and 36% chose price stability.
 
-That last one is real. In the June 2024 O Level paper (2281/11), Question 2 asked for an opportunity cost over five years. The Cambridge examiner report says only 39 per cent chose the correct answer, and 41 per cent picked the figure for one year.
+If a table has a short run and a long run column, write two chains. Spending on training raises demand now and productivity later (March 2026 Paper 12 Q21).
 
-### 2. Diagram questions
+### One word that decides the answer
 
-Do not try to read a diagram in your head. Use the question paper:
+The June 2024 report tells candidates to read each question "taking note of any bold text". At least 57 of the 957 questions ask what is **not** true or **least** likely, and the specimen has five. Circle the word, then write T or F beside each option.
 
-1. Mark the **original** equilibrium.
-2. Decide which curve moves, and draw the new one.
-3. Mark the **new** equilibrium.
-4. Only now read the options.
+| The word | Question | What happened |
+|---|---|---|
+| not | November 2022 Paper 11 Q8: not a market failure | 39% chose external costs, which **is** a market failure. 35% were right (0455) |
+| must | November 2022 Paper 13 Q13: what must be true if real income fell | 56% chose higher income tax, which only **might** cause it. 32% were right (2281) |
+| main purpose | November 2022 Paper 12 Q8: a toll road built to cut congestion | 52% chose revenue from the toll. 23% were right (2281) |
+| occupational | June 2025 Paper 12 Q2: why a miner cannot change job | 58% chose staying near family, which is geographical. 34% chose no relevant skills (0455) |
+| relative | June 2025 Paper 12 Q10: the biggest relative pay gap | 46% chose the biggest gap in money. 45% chose the biggest gap as a share (0455) |
+| five years | June 2024 Paper 11 Q2: opportunity cost of a five year choice | 47% gave one year's figure. 39% were right (2281) |
 
-The trap is mixing an old point with a new one. In the same June 2024 paper, Question 11 showed a trade union raising the wage rate on a labour market diagram, and asked how much unemployment it caused. The report says 27 per cent answered correctly. The two most popular wrong answers measured from the original equilibrium, L0, instead of taking the whole gap from L1 to L2.
+## Which terms do candidates get wrong?
 
-### 3. "NOT" and "most likely" questions
+<Mistakes>
+<Mistake wrong="Capital means the money put into a firm" right="Capital is a made resource used to produce, such as a factory or a machine." source="2281 November 2023 Paper 12 Q3: 59% chose money, 30% the factory" />
+<Mistake wrong="Healthcare and education are public goods" right="They are merit goods. Public goods, such as defence and law and order, are ones nobody can be kept from using, and one person's use leaves no less for others." source="June 2022 Paper 12 Q16: 55% (2281) and 51% (0455) added health and education" />
+<Mistake wrong="A free good is anything you do not pay for" right="A free good uses up no scarce resources, like sunlight. Free samples and free state healthcare still use them." source="Options in June 2024 Paper 11 Q1" />
+<Mistake wrong="Inflation going from 2% to 4% is a 2% rise" right="It is a rise of 2 percentage points. The rate itself has doubled." />
+<Mistake wrong="Fewer workers means lower labour productivity" right="Productivity is output per worker. Fewer workers with a bigger output means it rose." source="2281 June 2024 Paper 11 Q12: 59% said it fell, 35% were right" />
+<Mistake wrong="Unemployment reduces a country's factors of production" right="The workers are still there, only unused. A smaller population does reduce them." source="0455 March 2026 Paper 12 Q1: a common wrong answer" />
+<Mistake wrong="Lenders gain from inflation" right="Borrowers gain, because the money they pay back is worth less." source="2281 November 2023 Paper 13 Q23: 48% chose lenders, 34% borrowers" />
+<Mistake wrong="A measure of value is a store of wealth or a medium of exchange" right="Measuring value is money's job as a unit of account." source="2281 June 2024 Paper 12 Q15: 40% correct" />
+<Mistake wrong="A credit card or a cheque is a form of money" right="Cambridge accepts coins, bank notes and bank accounts." source="0455 June 2025 Paper 11 Q10, removed from the marks because it listed both" />
+</Mistakes>
 
-Words that change the meaning of a question are printed in bold. The June 2024 examiner report for 2281 tells candidates to read each item carefully, "taking note of any bold text".
+## Does Cambridge repeat Paper 1 questions?
 
-For a **NOT** question, turn it into a true or false test. Write T or F next to A, B, C and D. Three will be true. The answer is the odd one out.
+Yes, sometimes. I found at least ten that came back two to just over three years later, word for word or nearly so. That is a small share of 957, so use it as a reason to practise, not a way to predict the paper.
 
-For a **most likely** question, follow the chain of cause and effect one step at a time, and write it down as arrows: interest rate falls → borrowing cheaper → spending rises. More than one option may be possible. You want the one that follows most directly from the change.
+| First set | Came back | Topic |
+|---|---|---|
+| March 2023 Paper 12 Q2 | June 2026 Paper 12 Q3 | Opportunity cost of leisure |
+| March 2023 Paper 12 Q8 | June 2026 Paper 12 Q7 | PED and a cigarette tax |
+| March 2023 Paper 12 Q27 | June 2026 Paper 12 Q22 | When a recession begins |
+| March 2023 Paper 12 Q30 | June 2026 Paper 11 Q30 | Current account balance |
+| March 2023 Paper 12 Q25 | June 2026 Paper 13 Q26 | Population change |
+| June 2023 Paper 11 Q12 | June 2025 Paper 13 Q10 | Interest rates and saving |
+| June 2023 Paper 11 Q29 | June 2025 Paper 12 Q27 | Exchange rate and an export price |
+| November 2022 Paper 11 Q25 | June 2025 Paper 11 Q25 | The HDI |
+| November 2022 Paper 13 Q5 | June 2025 Paper 12 Q6 | Market demand curve |
+| June 2022 Paper 12 Q8 | June 2025 Paper 13 Q5 | Surplus and shortage of rice |
 
-### 4. Definition questions
+Look at the first four rows. March papers are set only for 0455, yet those questions came back in papers that 2281 candidates sat too. **If you take 2281, do the March 0455 papers as well.**
 
-These look easy, so students answer them too fast. The wrong options are usually close to the right idea but miss one part of it. June 2024 Paper 11 opened with a simple question, "What is a free good?" The options included free samples of a new product and health services provided by the state, which cost the user nothing but still use scarce resources. The answer was sunlight. A free good has no opportunity cost, which is different from a good that costs the buyer nothing.
+## How should you use the hour?
 
-Learn each syllabus definition word for word. When two options look similar, ask which word makes one of them wrong.
+This is my plan for 40 questions.
 
-## Practise on these (my own questions)
+| Minutes | What to do |
+|---|---|
+| 0 to 40 | First pass. Answer what you can and circle the rest |
+| 40 to 52 | Second pass on the circled ones. Cross out options you can prove wrong |
+| 52 to 57 | Choose an answer for anything still open |
+| 57 to 60 | Check the answer sheet: one mark in each row, in the right row |
 
-These are questions I wrote in the Paper 1 style. Try each one before reading the answer.
+<Tip title="Skipped a question?">
+Shade the sheet as you go. Each time you skip one, check that the next answer goes in the next numbered row. One slip early on can move every answer after it.
+</Tip>
 
-**Question A.** The price of a good rises from $4 to $5. Quantity demanded falls from 200 units to 170 units. What is the price elasticity of demand?
+## Practice questions
 
-A −0.6  
-B −1.67  
-C −0.15  
-D −30
+These are my own. Try each one before you open the answer.
 
-**Answer: A.** Percentage change in quantity = −30 ÷ 200 × 100 = −15%. Percentage change in price = 1 ÷ 4 × 100 = 25%. PED = −15 ÷ 25 = −0.6. Option B divides the wrong way round. Option D uses the change in units (−30 ÷ 1).
+**Question 1.** A country's inflation rate is 6% in year 1, 3% in year 2 and 1% in year 3. What happened to the price level?
 
-**Question B.** Which of the following would **NOT** shift the demand curve for rice to the right?
+A It fell in years 2 and 3  
+B It was highest in year 1  
+C It was highest in year 3  
+D It was unchanged in year 3
+
+<Answer>
+**C.** Every rate is above zero, so prices rose every year. They rose more slowly, but they never fell. A and B read the rate as the price level.
+</Answer>
+
+**Question 2.** The PED for a cinema ticket is −1.5. The cinema raises its price by 10%. What happens?
+
+A Quantity demanded falls by 15% and revenue falls  
+B Quantity demanded falls by 15% and revenue rises  
+C Quantity demanded falls by 6.7% and revenue rises  
+D Quantity demanded falls by 1.5% and revenue falls
+
+<Answer>
+**A.** 1.5 × 10% = 15%. The size is more than 1, so demand is elastic, and a higher price cuts revenue. C divides 10 by 1.5. D forgets to multiply by the 10%.
+</Answer>
+
+**Question 3.** In a labour market 420 people are employed at the equilibrium wage. A minimum wage is set above it. Firms now want 340 workers and 500 people want to work. How many are unemployed?
+
+A 80  
+B 160  
+C 340  
+D 500
+
+<Answer>
+**B.** 500 − 340 = 160, the whole gap at the new wage. A measures from the old equilibrium: 420 − 340, or 500 − 420.
+</Answer>
+
+**Question 4.** A firm's total cost is $90 when it makes nothing and $390 when it makes 30 units. What is its average variable cost at 30 units?
+
+A $3  
+B $10  
+C $13  
+D $300
+
+<Answer>
+**B.** The cost at zero output is the fixed cost, $90. Total variable cost is $390 − $90 = $300, and $300 ÷ 30 = $10. A is average fixed cost, C is average total cost, and D stops before dividing.
+</Answer>
+
+**Question 5.** What would **not** shift the demand curve for rice to the right?
 
 A an increase in population  
 B a rise in the price of wheat, a substitute  
 C a fall in the price of rice  
 D a successful advertising campaign for rice
 
-**Answer: C.** A change in the good's own price causes a movement along the demand curve, not a shift. A, B and D are all true causes of a rightward shift, so C is the odd one out.
+<Answer>
+**C.** A change in the price of rice itself is a movement along the curve. A, B and D all shift demand to the right.
+</Answer>
 
-**Question C.** A government sets a maximum price for flour below the equilibrium price. At the maximum price, quantity demanded is 900 tonnes and quantity supplied is 600 tonnes. What is the result?
+**Question 6.** A country has exports of goods of $90 million and imports of goods of $120 million. Its net services are $25 million, net primary income is −$15 million and net secondary income is $10 million. What is its current account balance?
 
-A a surplus of 300 tonnes  
-B a shortage of 300 tonnes  
-C a shortage of 900 tonnes  
-D no change, because the maximum price is below equilibrium
+A a deficit of $30 million  
+B a deficit of $10 million  
+C a deficit of $5 million  
+D a surplus of $10 million
 
-**Answer: B.** Below equilibrium, demand is greater than supply, so there is a shortage equal to the gap: 900 − 600 = 300 tonnes. Option D mixes up the rule: a maximum price only has an effect when it is set **below** equilibrium.
+<Answer>
+**B.** Goods: 90 − 120 = −30. Then −30 + 25 − 15 + 10 = −10. A stops at goods, and C stops at goods and services.
+</Answer>
 
-**Question D.** What is opportunity cost?
+## What should you practise first?
 
-A the money price paid for a product  
-B the next best alternative forgone  
-C the value of all the alternatives forgone  
-D the cost of producing one more unit
+1. Sit a full paper from the [2281 Paper 1 page](/past-papers/o-level-economics-2281/paper-1) or the [0455 Paper 1 page](/past-papers/igcse-economics-0455/paper-1) in 45 minutes. For the 2027 length, add ten questions from another paper and take an hour.
+2. Mark it with the [past paper MCQ checker](/tools/past-paper-mcq).
+3. Put every wrong answer in one of four boxes: did not know it, misread it, calculation slip, or fell for a near miss.
+4. After three papers, work on the fullest box first.
 
-**Answer: B.** Option C is the classic near miss. Opportunity cost is the single next best alternative, not every alternative.
+Short of time? The [where am I losing marks check](/losing-marks) uses ten real Paper 1 questions and shows the two topics costing you the most.
 
-**Question E.** A central bank lowers its rate of interest. What is most likely to happen?
+## FAQ
 
-A consumer borrowing falls  
-B the exchange rate rises  
-C total (aggregate) demand increases  
-D the rate of inflation falls
+### Is there negative marking in Economics Paper 1?
 
-**Answer: C.** Cheaper borrowing raises consumer spending and investment, so total demand rises. A lower interest rate usually makes the currency less attractive to savers, so B is the wrong direction. Higher demand tends to push inflation up, not down, so D is wrong too.
+No. A wrong answer and a blank both score nothing, so answer every question. The cover of June 2026 Paper 12 says it directly: "A mark will not be deducted for a wrong answer."
 
-## The traps that catch good students
+### What mark do you need for an A in Paper 1?
 
-| Trap | What to do |
-|---|---|
-| Shift vs movement | A change in the good's own price is always a movement along the curve. |
-| Percentage vs percentage points | Inflation rising from 2% to 4% is a rise of 2 percentage points, but a 100% increase in the rate. |
-| GDP vs GDP per head | Living standards questions usually need **per head**. |
-| Factor vs reward | Labour is a factor. Wages are its reward. Read which one the question asks for. |
-| Absolute words | Options with "always" or "never" are often wrong, because economic effects depend on conditions. |
+From November 2025 to June 2026 an A took 22 to 26 out of 30, depending on the paper. In June 2026 it was 23 on Paper 11 and 22 on Paper 12 in both codes. Papers from 2027 are out of 40, so they will have new thresholds. Every session is on my [2281 grade thresholds page](/grade-thresholds/o-level-economics-2281).
 
-## A time plan you can follow
+### Is Paper 1 the same for O Level 2281 and IGCSE 0455?
 
-**Exams in 2026 (45 minutes, 30 questions)**
+The format is the same, and the 2027 specimen papers have the same questions. Some variants in real sessions are also identical, as set out near the top of this page.
 
-| Time | What to do |
-|---|---|
-| 0 to 30 minutes | First pass. Answer every question you can do quickly. Circle the hard ones and move on. |
-| 30 to 40 minutes | Second pass on the circled questions. Use elimination. |
-| 40 to 43 minutes | Make a final choice on anything still open. No blanks. |
-| 43 to 45 minutes | Check the answer sheet: one mark per row, in the right row. |
+### How many Paper 1 questions have a diagram or a table?
 
-**Exams from 2027 (1 hour, 40 questions)**
+At least 215 of the 957 questions from March 2022 to June 2026, close to 7 in each paper of 30.
 
-| Time | What to do |
-|---|---|
-| 0 to 40 minutes | First pass. Circle the hard ones. |
-| 40 to 52 minutes | Second pass with elimination. |
-| 52 to 57 minutes | Final choices. No blanks. |
-| 57 to 60 minutes | Check the answer sheet. |
+### Do you need to learn formulas for Paper 1?
 
-<Tip>
-Shade the answer sheet as you go, not all at the end. One skipped row near the start can shift every answer after it by one line. Each time you circle and skip a question, check that your next answer goes into the next numbered row.
-</Tip>
+Yes. Know PED, PES, the average costs, total revenue, the unemployment rate, labour productivity and GDP per head. Work out the answer before you look at the options.
 
-## How to practise
-
-Do one past Paper 1 under timed conditions each week. The [2281 past papers](/past-papers/o-level-economics-2281) and [0455 past papers](/past-papers/igcse-economics-0455) are sorted by session, and the [past paper MCQ checker](/tools/past-paper-mcq) marks your answers for you. When you mark it, sort every wrong answer into one of four boxes: did not know the content, misread the question, calculation slip, or fell for a near miss. After three papers, one box will be much bigger than the others. That tells you exactly what to fix next.
-
-Short on time this week? Try the [where am I losing marks check](/losing-marks): ten real Cambridge Paper 1 questions, marked straight away, with the two topics costing you the most.
-
-If the same box keeps filling up, book a trial lesson with me and bring your marked papers. I will go through the pattern with you.
-
-Sources: [Cambridge O Level Economics 2281 syllabus for 2026](https://www.cambridgeinternational.org/Images/697295-2026-syllabus.pdf), [2281 syllabus for 2027 to 2029](https://www.cambridgeinternational.org/Images/718206-2027-2029-syllabus.pdf), [Cambridge IGCSE Economics 0455 syllabus for 2026](https://www.cambridgeinternational.org/Images/697154-2026-syllabus.pdf), [0455 syllabus for 2027 to 2029](https://www.cambridgeinternational.org/Images/718148-2027-2029-syllabus.pdf), [2281 June 2024 Paper 11](https://www.cambridgeinternational.org/Images/570431-june-2024-question-paper-11.pdf), [2281 June 2024 examiner report](https://www.cambridgeinternational.org/Images/570420-june-2024-examiner-report.pdf).
+Sources: [Cambridge O Level Economics 2281 syllabus for 2027 to 2029](https://www.cambridgeinternational.org/Images/718206-2027-2029-syllabus.pdf) and [Cambridge IGCSE Economics 0455 syllabus for 2027 to 2029](https://www.cambridgeinternational.org/Images/718148-2027-2029-syllabus.pdf); the 2027 specimen Paper 1 and its mark scheme; all 32 different Paper 1 question papers from March 2022 to June 2026 and their mark schemes; 0455 examiner reports for March, June and November 2022, March and June 2023, March and June 2025 and March 2026; 2281 examiner reports for June and November 2022, June and November 2023 and [June 2024](https://www.cambridgeinternational.org/Images/570420-june-2024-examiner-report.pdf); grade threshold tables for November 2025, March 2026 and June 2026.

@@ -109,13 +109,13 @@ export function Quadrant({ cols, rows, cells, label }: { cols: [string, string];
  * period, dark), n (this period, grey), g (the one to notice, gold outline).
  * The three legend lines name what p, n and g mean.
  */
-export function MonthStrip({ months, marks, p, n, g }: { months: string; marks: string; p?: string; n?: string; g?: string }) {
+export function MonthStrip({ months, marks, p, n, g, c }: { months: string; marks: string; p?: string; n?: string; g?: string; c?: string }) {
   const ms = months.split(/\s+/).filter(Boolean);
   const ks = marks.replace(/\s+/g, "").split("");
-  const fill = (k: string) => (k === "g" ? "" : k === "p" ? "bg-[#2c3136]" : "bg-[#5b6770]");
+  const fill = (k: string) => (k === "g" ? "" : k === "c" ? "bg-gold" : k === "p" ? "bg-[#2c3136]" : "bg-[#5b6770]");
   // Inline so no page wide border rule can grey it out.
   const line = (k: string) => (k === "g" ? { border: "2px dashed var(--color-gold)" } : undefined);
-  const legend = ([["p", p], ["n", n], ["g", g]] as const).filter(([, t]) => t);
+  const legend = ([["p", p], ["n", n], ["g", g], ["c", c]] as const).filter(([, t]) => t);
   return (
     <figure className="mt-7">
       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${ms.length}, minmax(0, 1fr))` }}>

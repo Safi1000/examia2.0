@@ -4,6 +4,7 @@ import Link from "next/link";
 import { headingId, textOf } from "@/components/blog/headings";
 import { Cross, Elasticity, FourShifts, MoveVsShift, PPC } from "@/components/blog/kit/Diagrams";
 import { DrawSteps } from "@/components/blog/kit/DrawSteps";
+import { Bars, Dates, Decide, Lines, Marked, Marks, Papers, Range, Split } from "@/components/blog/kit/Infographics";
 import { Answer, Big, Formula, Half, Mistake, Mistakes, MonthStrip, Pair, Quadrant, Statement, Step, Steps, Sum, TAccount } from "@/components/blog/kit/Blocks";
 
 /**
@@ -64,6 +65,7 @@ const components: MDXComponents = {
   // The diagram kit (components/blog/kit). How to use each: content/blog/README.md.
   Cross, MoveVsShift, FourShifts, PPC, DrawSteps, Elasticity,
   Mistakes, Mistake, Answer, Steps, Step, Big, Pair, Half, Quadrant, MonthStrip, Sum, TAccount, Formula, Statement,
+  Bars, Dates, Decide, Lines, Marked, Marks, Papers, Range, Split,
 };
 
 export function useMDXComponents(): MDXComponents {

@@ -37,7 +37,7 @@ export default function Page() {
       h1="Investment appraisal calculator: payback, ARR and NPV"
       intro="Enter the investment and the cash inflows each year. You get payback, the accounting rate of return and net present value, each with the method behind it."
       subject="Business"
-      level="AS Level"
+      level="A2 Level"
       faq={FAQ}
       related={[{ href: "/blog/a-level-business-9609-investment-appraisal", label: "Investment appraisal worked example (9609)" }, { href: "/grade-thresholds/a-level-business-9609", label: "A Level Business 9609 grade thresholds" }, topicLink("9609", "10.3")].filter((l) => l !== null)}
       how={
