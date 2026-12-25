@@ -8,7 +8,7 @@ import type { Student } from "@/types";
 import { StudentLinksError, useDatabase, useStore } from "@/lib/data/store";
 import { useAdminFilter } from "@/lib/admin-filter";
 import { cohortById } from "@/lib/data/selectors";
-import { AT_RISK, NEEDS_YOU, buildAttention } from "@/lib/attention";
+import { SpeakFeed } from "@/components/admin/SpeakCard";
 import { useNow } from "@/hooks/useNow";
 import { useToast } from "@/components/toast";
 import { isValidPhone, normalizePhone, waDigits } from "@/lib/phone";
@@ -35,7 +35,7 @@ import { ImportStudents } from "@/components/admin/ImportStudents";
 import { newPassword } from "@/lib/password";
 import { fixPhone } from "@/lib/import-students";
 import { displayName, isTestAccount } from "@/lib/display-name";
-import { leftLabel, pausesOf, reasonLabel } from "@/lib/paused";
+import { leftLabel, reasonLabel } from "@/lib/paused";
 
 type RosterView = "current" | "archive" | "left";
 
@@ -186,28 +186,16 @@ export default function RosterPage() {
   const nowMs = useNow();
   const tick = Math.floor(nowMs / 300_000) * 300_000;
 
+  // Hamza only: the names on Today's list (SpeakFeed), for the dot, the filter and the sort.
+  const [speakIds, setSpeakIds] = useState<string[]>([]);
+
   // Hamza only (staff never see who is slipping): attendance this month, homework
-  // done and test average per current student, the same sums as the student's
-  // own page, and Today's "needs you" score for the dot, the filter and the sort.
+  // done and test average per current student, the same sums as the student's own page.
   const drift = useMemo(() => {
     if (staff) return null;
     const current = db.students.filter((s) => !off.has(s.cohortId) && !leftOf[s.id] && !isTestAccount(s));
-    const figures = studentFigures(db, current, tick);
-    // As on Today: online students who aren't paused.
-    const online = current.filter((s) => !inPersonIds.has(s.id) && !pausedIds.has(s.id));
-    const { all } = buildAttention(db, {
-      students: online,
-      tests: db.tests.filter((t) => t.status !== "draft"),
-      nowMs: tick,
-      checked: {},
-      profiles: {},
-      profilesReady: false,
-      activity: null,
-      recordings: [],
-      pausesOf,
-    });
-    return { figures, score: new Map(all.map((r) => [r.student.id, r.score])) };
-  }, [staff, db, off, inPersonIds, tick, leftOf, pausedIds]);
+    return { figures: studentFigures(db, current, tick) };
+  }, [staff, db, off, tick, leftOf]);
 
   const students = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -229,7 +217,7 @@ export default function RosterPage() {
       .filter((s) => {
         if (!statuses.length || view === "left") return true;
         const paused = pausedIds.has(s.id);
-        return (statuses.includes("active") && !paused) || (statuses.includes("paused") && paused) || (statuses.includes("needs") && (drift?.score.get(s.id) ?? 0) >= NEEDS_YOU);
+        return (statuses.includes("active") && !paused) || (statuses.includes("paused") && paused) || (statuses.includes("needs") && speakIds.includes(s.id));
       })
       .filter((s) => {
         if (!q) return true;
@@ -240,7 +228,11 @@ export default function RosterPage() {
       })
       .sort((a, b) => {
         if (view === "left") return (leftOf[b.id]?.at ?? "").localeCompare(leftOf[a.id]?.at ?? "") || a.username.localeCompare(b.username);
-        if (view === "current" && drift && sortBy === "needs") return (drift.score.get(b.id) ?? 0) - (drift.score.get(a.id) ?? 0) || a.username.localeCompare(b.username);
+        if (view === "current" && drift && sortBy === "needs") {
+          // The list's own order, then everyone else by name.
+          const at = (id: string) => (speakIds.includes(id) ? speakIds.indexOf(id) : speakIds.length);
+          return at(a.id) - at(b.id) || a.username.localeCompare(b.username);
+        }
         if (view === "current" && drift && sortBy !== "name") {
           const x = figureOf(a.id);
           const y = figureOf(b.id);
@@ -248,7 +240,7 @@ export default function RosterPage() {
         }
         return a.username.localeCompare(b.username);
       });
-  }, [db.students, cohortId, search, view, off, modes, inPersonIds, sortBy, drift, staff, levelIds, subjectIds, statuses, pausedIds, leftOf]);
+  }, [db.students, cohortId, search, view, off, modes, inPersonIds, sortBy, drift, speakIds, staff, levelIds, subjectIds, statuses, pausedIds, leftOf]);
 
   // Counted once for the whole list: counting per row re-read every submission
   // for every student on each keystroke in the search box or the form.
@@ -589,6 +581,7 @@ export default function RosterPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+      {!staff && <SpeakFeed onList={setSpeakIds} />}
       {bulk && !staff && <ImportStudents open onClose={() => setBulk(false)} defaultCohort={cohortId ?? db.cohorts.find((c) => c.active)?.id ?? ""} />}
       {sent && (
         <LoginDetails open studentId={sent.id} kind={sent.kind ?? "welcome"} onClose={() => setSent(null)} username={sent.username} password={sent.password} phone={sent.phone} parent={sent.parent} />
@@ -685,7 +678,7 @@ export default function RosterPage() {
         {drift && view === "current" && (
           <Select compact aria-label="Sort students" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} wrapperClassName="w-full sm:w-56">
             <option value="name">By name</option>
-            <option value="needs">Needs attention first</option>
+            <option value="needs">Speak to today first</option>
             <option value="attendance">Attendance, lowest first</option>
             <option value="homework">Homework, lowest first</option>
             <option value="average">Average, lowest first</option>
@@ -708,7 +701,7 @@ export default function RosterPage() {
             options={[
               { value: "active", label: "Active" },
               { value: "paused", label: "Paused" },
-              ...(drift && view === "current" ? [{ value: "needs", label: "Needs you" }] : []),
+              ...(drift && view === "current" ? [{ value: "needs", label: "Speak to today" }] : []),
             ]}
             selected={statuses}
             onChange={setStatuses}
@@ -751,7 +744,6 @@ export default function RosterPage() {
             const released = releasedCount.get(s.id) ?? 0;
             const fig = view === "current" ? drift?.figures.get(s.id) : undefined;
             const gone = leftOf[s.id];
-            const score = view === "current" ? (drift?.score.get(s.id) ?? 0) : 0;
             const classNames = s.classIds.map((cid) => db.classes.find((x) => x.id === cid)?.name).filter(Boolean);
             const subjectNames = s.subjectIds.map((sid) => db.subjects.find((x) => x.id === sid)?.name).filter(Boolean);
             const nameOf = (sid: string) => db.subjects.find((x) => x.id === sid)?.name;
@@ -793,10 +785,8 @@ export default function RosterPage() {
                       ) : (
                         pausedIds.has(s.id) && <Badge tone="warning" className="shrink-0">Paused{access.reasons[s.id] ? ` · ${reasonLabel(access.reasons[s.id])}` : ""}</Badge>
                       )}
-                      {/* Hamza only: one quiet dot when Today's "needs you" score says so, red when at risk of leaving. */}
-                      {score >= NEEDS_YOU && (
-                        <span role="img" aria-label={score >= AT_RISK ? "At risk of leaving" : "Needs you"} title={score >= AT_RISK ? "At risk of leaving" : "Needs you"} className={`h-2 w-2 shrink-0 rounded-full ${score >= AT_RISK ? "bg-error" : "bg-warning"}`} />
-                      )}
+                      {/* Hamza only: one quiet dot for the names on Today's list. */}
+                      {view === "current" && speakIds.includes(s.id) && <span role="img" aria-label="Speak to today" title="Speak to today" className="h-2 w-2 shrink-0 rounded-full bg-warning" />}
                     </p>
                     <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-ink-2">
                       {cohort && <CohortDot color={cohort.color} />}

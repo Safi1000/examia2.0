@@ -197,7 +197,7 @@ export function phoneLabel(kind: string, ref: string): string {
     case "classes":
       return ref.startsWith("start:") ? "Phone: class starting" : "Phone: class change";
     case "tests":
-      return "Phone: test opening";
+      return ref.startsWith("close:") ? "Phone: test closing" : ref.startsWith("gone:") ? "Phone: missed test" : "Phone: test opening";
     case "assignments":
       return ref.startsWith("due:") ? "Phone: homework due" : "Phone: new homework";
     case "results":
@@ -208,6 +208,8 @@ export function phoneLabel(kind: string, ref: string): string {
       return "Phone: recording closing";
     case "news":
       return "Phone: announcement";
+    case "day":
+      return "Phone: message for the day";
     case "nudge":
       return "Phone: come back nudge";
     default:

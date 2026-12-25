@@ -6,6 +6,7 @@ import type { Database } from "@/lib/data/seed";
 import { extensionFor } from "@/lib/data/selectors";
 import { supabase } from "@/lib/supabase";
 import { DEMO } from "@/lib/demo";
+import { isReopenAsk } from "@/lib/reopen-ask";
 
 /** A sitting counts as live this long past its writing and upload time (a slow hand in, a late photo). */
 const GRACE_MS = 5 * 60_000;
@@ -55,7 +56,8 @@ export function useSittingNow(db: Database, tests: Test[], active: boolean, nowM
   const starts: Start[] = [
     ...(fetched?.ids === ids ? fetched.starts : []),
     ...db.activities
-      .filter((a) => a.type === "test_started" && a.testId && a.studentId)
+      // Asking for a missed test again is logged with the same type (lib/reopen-ask.ts): not a start.
+      .filter((a) => a.type === "test_started" && a.testId && a.studentId && !isReopenAsk(a))
       .map((a) => ({ testId: a.testId!, studentId: a.studentId!, at: +new Date(a.createdAt) })),
   ];
   for (const t of tests) {

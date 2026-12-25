@@ -12,9 +12,9 @@ import { useInApp } from "@/lib/in-app";
 /**
  * "Phone notifications" card in Settings.
  *
- * Kept quiet on purpose (rules live in lib/push-server.ts): never twice, at
- * most 2 a day, 2 hours apart unless a class or test is starting, nothing
- * between 10 pm and 8 am. Each kind can be switched off here.
+ * Kept quiet on purpose (rules live in lib/push-server.ts): one message for
+ * the day at 2:30 pm, the few that can't wait at their own moment, never
+ * twice, nothing between 10 pm and 8 am. Each kind can be switched off here.
  */
 
 const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
@@ -22,8 +22,8 @@ const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 type Prefs = { results: boolean; tests: boolean; assignments: boolean };
 const KINDS: Array<{ key: keyof Prefs; label: string; hint: string }> = [
   { key: "results", label: "Results", hint: "When I release your marks" },
-  { key: "tests", label: "Tests", hint: "30 minutes before a test opens" },
-  { key: "assignments", label: "Homework", hint: "When I set it, and the day before it's due if you haven't handed it in" },
+  { key: "tests", label: "Tests", hint: "In your 2:30 PM message, and an hour before the last time to start" },
+  { key: "assignments", label: "Homework", hint: "In your 2:30 PM message, until you hand it in" },
 ];
 
 function keyBytes(base64: string) {
@@ -144,7 +144,7 @@ export function NotificationSettings({ studentId }: { studentId: string }) {
     <section aria-labelledby="notify-title">
       <SectionTitle
         id="notify-title"
-        sub="Only what matters, never at night. At most 2 a day, plus class reminders."
+        sub="One message at 2:30 PM with what the day holds, and the few that can't wait. Never at night."
         action={
           status === "on" ? (
             <Button variant="secondary" size="sm" loading={busy} onClick={() => void turnOff()}>

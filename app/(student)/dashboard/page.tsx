@@ -1,7 +1,5 @@
 "use client";
 
-import { checkFor, needsCatchUp } from "@/lib/recording-check";
-
 import Link from "next/link";
 import { MorphTo, useFirstOpen } from "@/components/PageMorph";
 import dynamic from "next/dynamic";
@@ -10,26 +8,21 @@ import { createPortal } from "react-dom";
 import { useAuth } from "@/lib/auth-context";
 import { useNow } from "@/hooks/useNow";
 import { useDatabase } from "@/lib/data/store";
-import { joinedMs, studentById, testsForStudent } from "@/lib/data/selectors";
-import { comingTestRows, missedClassRows, missedTestRows } from "@/lib/home-rows";
-import { missedOf } from "@/lib/missed-class";
+import { studentById } from "@/lib/data/selectors";
+import { needsDoing, useTodo } from "@/hooks/useTodo";
+import { useReopenAsk } from "@/hooks/useReopenAsk";
 import { headlineAttendance } from "@/components/student/AttendanceCard";
-import { dueFor } from "@/lib/due";
-import { gradeSubmission } from "@/lib/grading";
 import { AnnouncementsPanel } from "@/components/student/AnnouncementsPanel";
 import { ClassNow } from "@/components/student/ClassNow";
 import { NotifyCard } from "@/components/student/NotifyCard";
 import { TopicChip } from "@/components/student/TopicChip";
 import { Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
-import { formatClock, formatRelative, formatWhen } from "@/lib/time";
-import { sittingMinutes, startTimes } from "@/lib/last-start";
+import { formatRelative, formatWhen } from "@/lib/time";
 import { buildStudyPlan, type PlanWeek, type StudyPlan } from "@/lib/study-plan";
 import { examDateLabel, nextExam, paperName, type ExamPaper } from "@/lib/exam-dates";
 import { EXAM_EVE_COPY, examEveNow, eveTakeaways, type ExamEve } from "@/lib/exam-eve";
 import { performanceSnapshot, sameSubject, shownPercent, weakTopics, type Snapshot } from "@/lib/performance";
-import { fixForHome, fixState } from "@/lib/fix-loop";
-import { useFixes } from "@/lib/fix-store";
 import { DailyFive, dailyFiveAnsweredToday, openDailyFive, useDailyFiveStatus } from "@/components/student/DailyFive";
 import { paperCodeFor, syllabusProgress, topicalFor, type BookProgress } from "@/lib/syllabus-progress";
 import { useTopicalIndex } from "@/components/student/SyllabusCard";
@@ -40,9 +33,6 @@ import { studentSubjects } from "@/components/student/Welcome";
 import { displayName } from "@/lib/display-name";
 import { cn } from "@/lib/cn";
 import { DEMO } from "@/lib/demo";
-import { anythingOpen, useRecordingRows, useStudentAccess } from "@/lib/recordings";
-import { openRecordings, pendingRecordings } from "@/components/student/ClassesView";
-import { REVISION, labelAt, noChapters } from "@/lib/class-chapters";
 import { NavIcon } from "@/components/nav/NavIcons";
 import { FocusOnThis } from "@/components/student/FocusOnThis";
 import { IslandHeader } from "@/components/student/IslandHeader";
@@ -50,7 +40,7 @@ import { overallTarget } from "@/components/student/targets";
 import { SectionTitle } from "@/components/student/PortalKit";
 import type { Database } from "@/lib/data/seed";
 import type { Student } from "@/types";
-import { JOIN_EARLY_MIN, addDays, clockHere, levelOf, pkDate, slotKey, slotsForStudent, useClassLinks, useSchedule, type DaySlot } from "@/lib/classes";
+import { JOIN_EARLY_MIN, addDays, clockHere, pkDate, slotKey, slotsForStudent, useSchedule, type DaySlot } from "@/lib/classes";
 
 // The focus timer loads only when a Home button opens it.
 const FocusMode = dynamic(() => import("@/components/student/FocusMode"), { ssr: false });
@@ -83,19 +73,9 @@ export default function DashboardPage() {
   const nowMs = useNow();
   useSchedule(); // re-render when the timetable loads, so the class check below is current
   const student = session?.studentId ? studentById(db, session.studentId) : null;
-  // The last few days' class links and this student's own joins (they can only read their own),
-  // for a class recording still open from a class they weren't in. Read once, not polled.
-  const todayPk = pkDate(nowMs);
-  const { links: recLinks, joins: myJoins, joinsOk } = useClassLinks(addDays(todayPk, -3), todayPk, true, false);
-  // Hamza can switch a student's recordings off (in-person students, mostly): then Home never offers one.
-  const recAccess = useStudentAccess(session?.studentId ?? null);
-  // Older recordings Hamza has opened for them (a catch-up), for the count on the Recordings row.
-  const { rows: recOlder } = useRecordingRows(!!student && anythingOpen(recAccess, nowMs));
-
-  const due = useMemo(() => (student ? dueFor(db, student, nowMs) : null), [db, student, nowMs]);
-  const fixes = useFixes();
-  const fix = fixForHome(fixes, nowMs);
-  const tests = { open: due?.openTests ?? [], next: due?.nextTest ?? null };
+  // The to do list, shared with the alerts page.
+  const work = useTodo(student, nowMs);
+  const ask = useReopenAsk();
 
   // Plan and performance are the heavy sums on Home: work them
   // out once per data change (or every 5 minutes), not on every tick.
@@ -106,10 +86,11 @@ export default function DashboardPage() {
     return { plan: buildStudyPlan(db, student, at), perf: performanceSnapshot(db, student), books: syllabusProgress(db, student) };
   }, [db, student, hourBucket]);
 
-  if (!student || !heavy.plan) return null;
+  if (!student || !work || !heavy.plan) return null;
 
-  const dueSoon = due?.dueSoon ?? [];
-  const overdue = due?.overdue ?? [];
+  const { todo, due, recAccess, recLine, missedTests, comingTests } = work;
+  const { dueSoon, overdue } = due;
+  const tests = { open: due.openTests, next: due.nextTest };
 
   const { plan, perf, books } = heavy;
   // This month's attendance (last month's until three classes are marked), the same figure Progress shows, and syllabus covered.
@@ -137,78 +118,7 @@ export default function DashboardPage() {
         ? `Nothing due. Next test opens ${formatWhen(tests.next.opensAt)}.`
         : "You're all caught up.";
 
-  // Results out in the last 3 days sit at the end of the list, quietly.
-  const newResults = db.submissions
-    .filter((x) => x.studentId === student.id && x.status === "released" && x.releasedAt && nowMs - +new Date(x.releasedAt) < 3 * 86_400_000)
-    .sort((a, b) => +new Date(b.releasedAt!) - +new Date(a.releasedAt!))
-    .flatMap((x) => {
-      const t = db.tests.find((tt) => tt.id === x.testId);
-      return t ? [{ key: `r-${x.id}`, href: `/results/${t.id}`, title: t.title, meta: `Result out: ${shownPercent(gradeSubmission(t, x).percent)}%`, cta: "See result", quiet: true }] : [];
-    });
-
-  // Classes they missed and haven't watched stay on the list while the recording is open to
-  // them (a week, lib/missed-class.ts), with Watch opening the player on Classes straight away.
-  const watched = new Set(profile.watched ?? []);
-  // The Recordings row under the hero: always there, saying what is waiting (Dec 2026: students could not find recordings).
-  const recOpen = openRecordings(db, student, recLinks, recAccess, recOlder, nowMs);
-  // The count is the last few days' classes only: a catch-up Hamza opened can hold months of them.
-  const recLeft = recOpen.filter((r) => r.endMs > 0 && !watched.has(r.key)).length;
-  const recLine = recLeft
-    ? `${recLeft} to watch`
-    : pendingRecordings(db, student, recLinks, nowMs).length
-      ? "Today\u2019s is on its way"
-      : recOpen.some((r) => r.endMs === 0)
-        ? "Past classes are open for you"
-        : recOpen.length
-        ? "All opened"
-        : "Each one shows up after class";
-  // Missed: what the server says (a week back), and the last few days worked out here, so a failed answer hides nothing.
-  const missedKeys = new Set([
-    ...(recAccess.missed ?? []),
-    ...(joinsOk
-      ? missedOf(
-          Array.from({ length: 4 }, (_, i) => addDays(todayPk, -i)).flatMap((d) => slotsForStudent(db, student, d)),
-          {
-            joined: new Set(myJoins.filter((j) => j.studentId === student.id).map((j) => slotKey(j))),
-            present: new Set(db.attendanceDays.filter((a) => a.studentId === student.id && a.status !== "absent").map((a) => `${a.classId ?? ""}|${a.date}`)),
-            since: joinedMs(student),
-          },
-          nowMs,
-        ).map((sl) => slotKey(sl))
-      : []),
-  ]);
-  const classRows = missedClassRows(
-    recOpen
-      .map((r) => {
-        const level = levelOf({ name: db.classes.find((c) => c.id === r.classId)?.name ?? "" });
-        const lesson = !!level && !!checkFor({ date: r.date, level, subject: r.subject });
-        const c = labelAt(recAccess.chapters ?? noChapters, r);
-        return { ...r, lesson, chapter: c && c.ch !== REVISION ? c.name : undefined };
-      })
-      .filter((r) => missedKeys.has(r.key) && needsCatchUp(profile, r.key, r.lesson)),
-    nowMs,
-  );
-
-  const subjectOf = (id?: string | null) => (id ? db.subjects.find((x) => x.id === id)?.name : undefined);
-  type Todo = { key: string; href: string; title: string; meta: string; cta: string; /** A shorter word for phones, where the row is tight. */ ctaShort?: string; quiet?: boolean; /** Said in red: the last moment to start with the full time. */ urgent?: boolean; /** Opens outside the portal. */ outside?: boolean; focus?: { kind: "test" | "homework"; subject?: string; id: string } };
-  const startBy = new Map(startTimes(tests.open.map((t) => ({ id: t.id, opensAt: t.opensAt, closesAt: t.closesAt, minutes: sittingMinutes({ ...t, photos: t.questions.some((q) => q.type === "photo") }) }))).flatMap((g) => Object.entries(g.starts)));
-  // The test missed in the last three days, and the one coming in the next two.
-  const missedTests = missedTestRows(db, student, nowMs);
-  const comingTests = comingTestRows(testsForStudent(db, student), nowMs);
-  const todo: Todo[] = [
-    ...tests.open.map((t) => ({ key: t.id, href: `/test/${t.id}`, title: t.title, ...closingMeta(t.closesAt, startBy.get(t.id), nowMs), cta: "Start", focus: { kind: "test" as const, subject: t.subject, id: t.id } })),
-    ...missedTests,
-    ...comingTests,
-    // Straight to that homework on the Homework page, not the top of the list.
-    ...overdue.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework, overdue since ${formatWhen(a.dueAt)}`, cta: "Hand in work", ctaShort: "Hand in", focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
-    // Homework due in the next 3 days counts as to do, the same rule as the Homework tab's number; later homework stays on the list, quietly.
-    ...dueSoon.map((a) => ({ key: a.id, href: `/assignments#a-${a.id}`, title: a.title, meta: `Homework, due ${formatRelative(a.dueAt, nowMs)}`, cta: "Hand in work", ctaShort: "Hand in", quiet: +new Date(a.dueAt) - nowMs >= 3 * 86_400_000, focus: { kind: "homework" as const, subject: subjectOf(a.subjectId), id: a.id } })),
-    ...classRows,
-    // The topic being fixed: once its result has been opened, and again when its second go is ready.
-    ...(fix ? [{ key: "fix", href: `/results/${fix.test}?fix=1`, title: fix.topic, meta: fixState(fix, nowMs) === "again" ? `${fix.goes.length === 1 ? "Second" : "Third"} go, ${fix.kind === "mcq" ? "5 new questions" : "1 new question"}` : `Fix this next, ${fix.kind === "mcq" ? "5 questions" : "1 question"}`, cta: "Start" }] : []),
-    ...newResults.filter((x) => !fixes.some((f) => x.href === `/results/${f.test}`)),
-  ];
-  const toDoCount = todo.filter((x) => !x.quiet).length;
+  const toDoCount = todo.filter(needsDoing).length;
   // A class about to start or running shows its gold Join button on the class
   // card: then that is the one gold action on Home, and everything else stays outlined.
   // Only a student who can join has a class to drop everything for.
@@ -278,6 +188,7 @@ export default function DashboardPage() {
                   <Link
                     href={x.href}
                     {...(x.outside ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    onClick={x.ask ? () => ask(x.ask!) : undefined}
                     className="line-clamp-2 break-words text-base font-semibold text-ink [grid-area:title] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand"
                   >
                     {x.title}
@@ -380,12 +291,6 @@ function YourClasses({ db, student, nowMs }: { db: Database; student: Student; n
       </ul>
     </section>
   );
-}
-
-/** A test's line on the list. In the hour before the last start that still gives the full time, that time leads. */
-function closingMeta(closesAt: string, startBy: number | undefined, nowMs: number): { meta: string; urgent?: boolean } {
-  if (startBy === undefined || nowMs < startBy - 3_600_000 || nowMs > startBy) return { meta: `Test, closes ${formatRelative(closesAt, nowMs)}` };
-  return { meta: `Start by ${formatClock(startBy)}. Closes at ${formatClock(+new Date(closesAt))}.`, urgent: true };
 }
 
 /** The part of the day, for the greeting and the header picture. */

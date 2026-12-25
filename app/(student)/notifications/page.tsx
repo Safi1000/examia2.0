@@ -1,7 +1,9 @@
 "use client";
 
-import { NotificationsView } from "@/components/notifications/NotificationsView";
+import { useRouter } from "next/navigation";
+import { StudentAlerts } from "@/components/notifications/StudentAlerts";
 
 export default function StudentNotificationsPage() {
-  return <NotificationsView />;
+  const router = useRouter();
+  return <StudentAlerts go={(href) => router.push(href)} />;
 }

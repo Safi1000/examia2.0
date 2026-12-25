@@ -11,15 +11,13 @@ import { useToast } from "@/components/toast";
 import { cohortById, eligibleStudents, testById, archivedCohortIds, isArchivedTest, isAwaitingMarking } from "@/lib/data/selectors";
 import { gradeSubmission } from "@/lib/grading";
 import { displayName, isTestAccount } from "@/lib/display-name";
-import { pausesOf, usePausedIds } from "@/lib/paused";
+import { usePausedIds } from "@/lib/paused";
 import { parentTestClosing, studentTestClosing } from "@/lib/portal-messages";
-import { useStudentProfiles } from "@/lib/student-profiles";
-import { useActivity } from "@/lib/activity-admin";
+import { useAttention } from "@/hooks/useAttention";
 import { isInPersonStudent } from "@/lib/in-person";
-import { buildAttention, NEEDS_YOU, recordingReport } from "@/lib/attention";
+import { AlertResults } from "@/components/admin/AlertResults";
 import { AttentionList, type AttentionAct } from "@/components/admin/AttentionList";
-import { usePushDevices } from "@/lib/push-devices";
-import { AWAY_UNTIL, CONTACT_PARENT, CONTACT_STUDENT, awayUntilMap, messageWhen } from "@/lib/reminders";
+import { AWAY_UNTIL, CONTACT_PARENT, CONTACT_STUDENT, messageWhen } from "@/lib/reminders";
 import { ClassBrief } from "@/components/admin/brief/ClassBrief";
 import { Face } from "@/components/admin/brief/parts";
 import { kidOf, recentTests, studentsInSlot, testKeys, usualRange } from "@/lib/class-brief";
@@ -65,16 +63,10 @@ export default function TodayPage() {
   const { toast } = useToast();
   const { cohortId } = useAdminFilter();
   const nowMs = useNow();
-  const profiles = useStudentProfiles(); // Groundwork cards, recordings opened, the list below
-  const profilesReady = Object.keys(profiles).length > 0;
+  // Who to speak to, what the phone alerts led to, and the joins and profiles behind them (the same on every page).
+  const { attention, speak, totals, joins: weekJoins, joinsOk, profiles, pushOn, loading } = useAttention();
   const todayPk = pkDate(nowMs);
   const { links: classLinks } = useClassLinks(todayPk, todayPk);
-  // The last week's recordings and joins, for "missed a class and hasn't opened the recording" (no polling: once, and when the tab comes back).
-  // Joins go back three weeks: absences are counted per subject, and a run of misses can be longer than a week.
-  const weekAgo = addDays(todayPk, -7);
-  const { links: weekLinks, joins: weekJoins, ready: weekReady, joinsOk } = useClassLinks(addDays(todayPk, -21), todayPk, true, false);
-  // Last time on the portal, for "not on the portal for 7 days".
-  const activity = useActivity(addDays(todayPk, -14), db);
   useSchedule(); // re-render when the timetable loads or changes
   const heroClass = liveSlotsOn(db, todayPk).find((s) => nowMs < s.endMs); // all day, so the class at a glance is there whenever Hamza looks
   // Before the start card shows: when (and which level) the next class is, up to a week ahead.
@@ -93,22 +85,6 @@ export default function TodayPage() {
             : new Date(`${nextClass.date}T12:00:00+05:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Karachi" })
       }, ${clock(nextClass.start)}`
     : null;
-  // "Checked" is saved with the reminder log, so it holds on the laptop and
-  // the tablet alike (older ticks made on this device still count).
-  const [localChecked] = useState<Record<string, number>>(() => {
-    try {
-      return typeof window === "undefined" ? {} : (JSON.parse(localStorage.getItem("ht_checked") ?? "{}") as Record<string, number>);
-    } catch {
-      return {};
-    }
-  });
-  const checked = useMemo(() => {
-    const m: Record<string, number> = { ...localChecked };
-    // A parent message sent (or marked done) from "Tell parents" counts as checked here too, so the two lists never offer the same message.
-    const told = new Set(["checked", "absent_streak", "missed_test", "low_score"]);
-    for (const r of db.remindersSent) if (told.has(r.kind)) m[r.studentId] = Math.max(m[r.studentId] ?? 0, +new Date(r.sentAt));
-    return m;
-  }, [db.remindersSent, localChecked]);
   // Tests whose full "not handed in" list has been opened (a big class would bury the page otherwise).
   const [allMissing, setAllMissing] = useState<string[]>([]);
   // Every button on the list hides the student for a week ("checked"); Message and Parent also
@@ -134,9 +110,6 @@ export default function TodayPage() {
     }
     if (a.kind === "spoke" || a.kind === "parent_knows") toast(`${who} is hidden for a week.`, "success", undo);
   };
-  // Who has phone reminders on: the rest get a "No phone reminders" chip.
-  const pushOn = usePushDevices(db.students.map((s) => s.id));
-
   // The heavy sums below follow the clock in 5-minute steps, not every 30 s tick.
   const tick = Math.floor(nowMs / 300_000) * 300_000;
   // Paused students are left out of every list here until resumed.
@@ -178,31 +151,6 @@ export default function TodayPage() {
         return { test: t, eligible, missing: eligible.filter((s) => !done.has(s.id)) };
       });
 
-    // Students who need Hamza today (lib/attention.ts has every rule and threshold).
-    // Hamza's rules (2026-11-09) still hold: grade targets never put a student here.
-    const recordings = recordingReport(db, {
-      links: weekLinks,
-      joins: weekJoins,
-      profiles,
-      students,
-      from: weekAgo,
-      to: todayPk,
-      nowMs: tick,
-    });
-    const attention = buildAttention(db, {
-      students,
-      tests: live,
-      nowMs: tick,
-      checked,
-      profiles,
-      profilesReady,
-      activity: activity.data,
-      recordings: weekReady ? recordings : [],
-      joins: weekJoins,
-      awayUntil: awayUntilMap(db),
-      joinsOk,
-      pausesOf,
-    });
     const hasResults = db.submissions.some((x) => x.status === "released" && studentIds.has(x.studentId));
 
     const monthAgo = tick - 30 * DAY;
@@ -216,8 +164,8 @@ export default function TodayPage() {
 
     const weak = weakTopics(db, cohortId).map((w) => ({ ...w, available: retestQuestions(db, w.subject, w.name).length }));
 
-    return { toMark, toReply, closing, attention, avg30, weak, studentCount: students.length, hasResults, students };
-  }, [db, cohortId, tick, checked, profiles, profilesReady, weekLinks, weekJoins, weekReady, weekAgo, todayPk, activity.data, pausedIds, joinsOk]);
+    return { toMark, toReply, closing, avg30, weak, studentCount: students.length, hasResults, students };
+  }, [db, cohortId, tick, pausedIds]);
 
   const cohortName = cohortId ? cohortById(db, cohortId)?.name : null;
 
@@ -246,7 +194,7 @@ export default function TodayPage() {
   const classKids = heroClass
     ? classStudents
         .map((s) => {
-          const row = data.attention.problems.find((r) => r.student.id === s.id);
+          const row = attention.problems.find((r) => r.student.id === s.id);
           return { score: row?.score ?? 0, kid: kidOf(db, s, { subject: heroClass.subject, subjectId: heroClass.subjectId, classId: s.classIds.includes(heroClass.classId) ? heroClass.classId : undefined, nowMs: tick, hand: hands[s.id], lists: parts, reasons: row?.reasons.filter((r) => !r.kind.startsWith("homework")).map((r) => r.label) }) };
         })
         .sort((a, b) => b.score - a.score || Number(!!b.kid.speak) - Number(!!a.kid.speak) || a.kid.name.localeCompare(b.kid.name))
@@ -267,11 +215,10 @@ export default function TodayPage() {
 
   const stats = [
     { label: "Average, last 30 days", value: data.avg30 === null ? "None yet" : `${data.avg30}%`, href: "/admin/analytics", note: null as string | null },
-    { label: "New this week", value: data.attention.newcomers.length, href: "/admin/roster", note: null as string | null },
+    { label: "New this week", value: attention.newcomers.length, href: "/admin/roster", note: null as string | null },
   ];
 
   // Behind the four tiles: the same lists as before, one opened at a time.
-  const checkOn = data.attention.problems.filter((r) => r.score >= NEEDS_YOU);
   const missingNow = [...new Map(data.closing.flatMap((c) => c.missing).map((s) => [s.id, s])).values()];
   const faceOf = (s: Student) => ({ id: s.id, name: nameOf(s), photo: s.photoUrl });
   const tiles: Array<{ id: string; title: string; note: string; faces: Student[]; body: React.ReactNode }> = [
@@ -342,18 +289,24 @@ export default function TodayPage() {
     },
     {
       id: "attention",
-      title: "Check on",
-      note: checkOn.length ? `${checkOn.length} ${checkOn.length === 1 ? "student" : "students"}` : "Nobody today",
-      faces: checkOn.map((r) => r.student),
+      title: "Speak to",
+      note: speak.top.length ? `${speak.top.length} ${speak.top.length === 1 ? "student" : "students"}` : "Nobody today",
+      faces: speak.top.map((r) => r.student),
       body: (
-        <AttentionList
-          data={data.attention}
-          studentCount={data.studentCount}
-          nowMs={nowMs}
-          loadingMore={!profilesReady || weekReady === null || (activity.data === null && !activity.error)}
-          pushOn={pushOn}
-          onAct={onAct}
-        />
+        <>
+          <AttentionList
+            data={attention}
+            speak={speak}
+            gold={!heroClass}
+            studentCount={data.studentCount}
+            nowMs={nowMs}
+            loadingMore={loading}
+            pushOn={pushOn}
+            onAct={onAct}
+          />
+          <AlertResults totals={totals} />
+          <NotifyCoverage />
+        </>
       ),
     },
     {
@@ -490,7 +443,6 @@ export default function TodayPage() {
       </button>
       {openTile === "rest" && (
         <div className="space-y-4">
-          <NotifyCoverage />
       {/* At a glance */}
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (

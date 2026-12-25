@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AT_RISK, type AttentionResult, type AttentionRow } from "@/lib/attention";
+import { alertLine, speakLine, type AttentionResult, type AttentionRow, type ReasonKind, type SpeakRow } from "@/lib/attention";
 import { displayName } from "@/lib/display-name";
 import { pkDate } from "@/lib/timetable";
 import {
@@ -25,12 +25,30 @@ import { SentHistory } from "@/components/admin/SentHistory";
 import { useTeacherNotes } from "@/lib/teacher-notes";
 import { NoteEditor, NOTE_LABEL } from "@/components/admin/StudentNote";
 import { useToast } from "@/components/toast";
-import { Badge, Card } from "@/components/ui";
+import { Card, Icon } from "@/components/ui";
+import { Face } from "@/components/admin/brief/parts";
 import { buttonClasses } from "@/components/ui/Button";
 import { panelTitle } from "@/components/admin/surface";
 
-/** The top of the list: the few students most worth a message today. The rest wait one tap away. */
-const TOP = 5;
+/** "Small things" in a few words, by the most common reasons there. */
+const SMALL_WORDS: Record<ReasonKind, string> = {
+  homework_late: "late homework",
+  groundwork: "no focus time",
+  low_score: "a low mark",
+  homework_missing: "homework missing",
+  missed_test: "a missed test",
+  recording: "a missed class",
+  signin: "not on the portal",
+  absent_streak: "missed classes",
+  no_class_yet: "no class yet",
+};
+function smallSummary(rows: AttentionRow[]): string {
+  const n = new Map<ReasonKind, number>();
+  for (const r of rows) for (const k of new Set(r.reasons.map((x) => x.kind))) n.set(k, (n.get(k) ?? 0) + 1);
+  const words = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => SMALL_WORDS[k]);
+  const line = words.join(", ");
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
 /** "Not spoken to lately" shows this many before its own Show all. */
 const ROTATION_TOP = 3;
 
@@ -81,21 +99,26 @@ function parentMessage(r: AttentionRow, intro: boolean): { text: string; what: s
 export type AttentionAct = { kind: "student" | "parent"; what?: string } | { kind: "spoke" | "parent_knows" } | { kind: "away"; until: string };
 
 /**
- * Today's list of students who need Hamza, kept short on purpose: new students
- * to welcome, then the five heaviest real risks, with smaller things and the
- * rest one tap away, then a few not spoken to lately. Each row suggests one
- * next step (the student, then the parent, then a call). Message, Parent and
- * Done hide a student for a week, unless something heavier happens.
+ * Who to speak to today: five names at most (lib/attention speakTo, the same
+ * names on every page), each with what happened in a sentence and the one
+ * message to send (the student, then the parent, then a call). Everything else
+ * for a student is under More; everyone else is one tap away. A message or
+ * Done hides a student for a week, unless something heavier happens.
  */
 export function AttentionList({
   data,
+  speak,
+  gold,
   studentCount,
   nowMs,
   loadingMore,
   pushOn,
   onAct,
 }: {
-  data: Pick<AttentionResult, "problems" | "minor" | "rotation" | "newcomers" | "away" | "followUp">;
+  data: Pick<AttentionResult, "rotation" | "away" | "followUp">;
+  speak: { top: SpeakRow[]; rest: SpeakRow[] };
+  /** The first message is the page's one gold button (not while a class card has it). */
+  gold: boolean;
   studentCount: number;
   nowMs: number;
   /** Groundwork, activity or recordings still loading: a few reasons may still appear. */
@@ -104,7 +127,8 @@ export function AttentionList({
   pushOn: Set<string> | null;
   onAct: (studentId: string, act: AttentionAct) => void;
 }) {
-  const { problems, minor, rotation, newcomers, away, followUp } = data;
+  const { rotation, away, followUp } = data;
+  const { top, rest } = speak;
   // The reminder log: whether a message is one of the first two to that person.
   const db = useDatabase();
   const { toast } = useToast();
@@ -112,14 +136,12 @@ export function AttentionList({
   const [showRest, setShowRest] = useState(false);
   const [showRotation, setShowRotation] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [doneFor, setDoneFor] = useState<string | null>(null);
+  const [moreFor, setMoreFor] = useState<string | null>(null);
   const today = pkDate(nowMs);
   const [awayDate, setAwayDate] = useState("");
 
-  const top = problems.slice(0, TOP);
-  const rest = [...problems.slice(TOP), ...minor];
   const rot = showRotation ? rotation : rotation.slice(0, ROTATION_TOP);
-  const nothing = !newcomers.length && !problems.length && !minor.length && !rotation.length;
+  const nothing = !top.length && !rest.length && !rotation.length;
 
   const closeNote = (saved: boolean) => {
     setEditing(null);
@@ -127,10 +149,10 @@ export function AttentionList({
   };
   const act = (id: string, a: AttentionAct) => {
     onAct(id, a);
-    setDoneFor(null);
+    setMoreFor(null);
   };
 
-  const row = (r: AttentionRow) => {
+  const row = (r: SpeakRow, first = false) => {
     const s = r.student;
     const name = displayName(s.username) || s.username;
     const sMsg = studentMessage(r, nowMs, introNeeded(db, s.id, "student"));
@@ -139,9 +161,12 @@ export function AttentionList({
     const parentLink = waTo(s.whatsapp, pMsg.text);
     const callLink = telTo(s.whatsapp);
     const note = notes[s.id]?.text;
-    // The suggested next step leads (outlined); the others stay quiet beside it.
+    // The suggested next step is the row's one button; the others wait under More.
     const step = r.next.step === "student" && !studentLink ? "parent" : r.next.step;
-    const lead = (k: "student" | "parent" | "call") => buttonClasses({ variant: step === k ? "secondary" : "ghost", size: "sm" });
+    const open = moreFor === s.id;
+    // Unknown while it loads: then no row is marked. The automatic alerts reach nobody without them.
+    const alerts = alertLine(r, !!pushOn && !pushOn.has(s.id));
+    const hello = r.isNew && !r.reasons.length;
     const ladder =
       r.next.since && r.next.step === "parent"
         ? `Messaged ${name} on ${shortDate(r.next.since)}, no change since. The parent is next.`
@@ -149,126 +174,113 @@ export function AttentionList({
           ? `Messaged the parent on ${shortDate(r.next.since)}, no change since. Time for a call.`
           : null;
     const options: Array<{ k: "student" | "parent" | "call"; href: string | null; label: string; external: boolean }> = [
-      { k: "student", href: studentLink, label: "Message", external: true },
-      { k: "parent", href: parentLink, label: "Parent", external: true },
+      { k: "student", href: studentLink, label: hello ? "Say hello" : "Message", external: true },
+      { k: "parent", href: parentLink, label: "Message parent", external: true },
       { k: "call", href: step === "call" ? callLink : null, label: "Call parent", external: false },
     ];
     // The suggested step first, then the usual order.
     const buttons = options
       .filter((o) => o.href)
       .sort((a, b) => Number(b.k === step) - Number(a.k === step))
-      .map((o) => (
+      .map((o, i) => (
         <a
           key={o.k}
           href={o.href!}
           {...(o.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           onClick={() => onAct(s.id, o.k === "student" ? { kind: "student", what: sMsg.what } : { kind: "parent", what: o.k === "call" ? undefined : pMsg.what })}
-          className={lead(o.k)}
+          aria-label={`${o.label}: ${name}`}
+          className={buttonClasses({ variant: i ? "ghost" : first && gold ? "primary" : "secondary", size: "sm" })}
         >
           {o.label}
         </a>
       ));
     return (
-      <li key={s.id} className="py-3.5">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
-          <div className="min-w-0 flex-1 basis-64">
-            <Link href={`/admin/roster/${s.id}`} className="inline-flex items-center text-base font-semibold text-ink underline-offset-4 hover:underline pointer-coarse:min-h-11">
-              {name}
-            </Link>
-            <div className="mt-1.5 flex pointer-coarse:mt-0 flex-wrap gap-1.5">
-              {r.newSinceCheck && <Badge tone="warning">New since you checked</Badge>}
-              {r.score >= AT_RISK && <Badge tone="error">At risk of leaving</Badge>}
-              {r.isNew && <Badge tone="brand">Joined {shortDate(Date.parse(s.createdAt))}</Badge>}
-              {r.reasons.map((x) => (
-                <Badge key={x.label}>{x.label}</Badge>
-              ))}
-              {r.rotation && <Badge>{r.daysSinceCheck === null ? "Not spoken to yet" : `Not spoken to in ${r.daysSinceCheck} days`}</Badge>}
-              {r.rotation && r.doingWell && <Badge tone="success">Doing well</Badge>}
-              {/* The automatic nudges can't reach them: a WhatsApp from you is the only one they'll get. */}
-              {pushOn && !pushOn.has(s.id) && <Badge>No phone reminders</Badge>}
-            </div>
-            {r.good && <p className="mt-1.5 text-sm text-ink-2">{r.good}</p>}
-            {ladder && <p className="mt-1.5 text-sm text-ink-2">{ladder}</p>}
-            {/* Rows under "Not spoken to lately" already say how long it has been in their tag: only the note is added. */}
-            {r.rotation ? (
-              note && <p className="mt-1 truncate text-sm text-ink-3" title={note}>Note: {note}</p>
-            ) : (
-              <p className="mt-1 truncate text-sm text-ink-3">
-                {r.lastChecked ? `Last checked in ${shortDate(r.lastChecked)}` : "Not checked in yet"}
-                {note && <span title={note}> · Note: {note}</span>}
-              </p>
-            )}
-            <SentHistory studentId={s.id} nowMs={nowMs} />
-          </div>
-          {/* Quiet buttons on every row: gold stays for the page's one main action. */}
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {buttons}
-            {!studentLink && !parentLink && (
-              // Opens the student's details form, where the parent's WhatsApp number goes.
-              <Link href={`/admin/roster?edit=${s.id}`} className="inline-flex min-h-11 items-center px-1 text-sm text-ink-3 transition-colors hover:text-ink">
-                Add parent&apos;s number
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setDoneFor((cur) => (cur === s.id ? null : s.id));
-                setAwayDate("");
-              }}
-              aria-expanded={doneFor === s.id}
-              className={buttonClasses({ variant: "ghost", size: "sm" })}
-            >
-              Done
-            </button>
-            {notesLoaded && (
-              <button
-                type="button"
-                onClick={() => setEditing((cur) => (cur === s.id ? null : s.id))}
-                aria-expanded={editing === s.id}
-                className={buttonClasses({ variant: "ghost", size: "sm" })}
-                aria-label={`${note ? "Edit" : "Add"} private note for ${name}`}
-              >
-                Note
-              </button>
-            )}
-          </div>
+      <li key={s.id} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 py-3.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]">
+        <Face k={{ name, photo: s.photoUrl }} size={40} />
+        <div className="min-w-0">
+          <Link href={`/admin/roster/${s.id}`} className="inline-flex items-center text-base font-semibold text-ink underline-offset-4 hover:underline pointer-coarse:min-h-11">
+            {name}
+          </Link>
+          <p className="text-sm text-ink-2">{speakLine(r)}</p>
+          {(ladder ?? alerts) && <p className="mt-0.5 text-sm text-ink-3">{ladder ?? alerts}</p>}
         </div>
-        {doneFor === s.id && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-field bg-surface-2/40 p-3">
-            <button type="button" onClick={() => act(s.id, { kind: "spoke" })} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-              Spoke to them
-            </button>
-            <button type="button" onClick={() => act(s.id, { kind: "parent_knows" })} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-              Parent knows
-            </button>
-            <span className="inline-flex flex-wrap items-center gap-2">
-              <label htmlFor={`away-${s.id}`} className="text-sm text-ink-2">
-                Away until
-              </label>
-              <input
-                id={`away-${s.id}`}
-                type="date"
-                min={today}
-                value={awayDate}
-                onChange={(e) => setAwayDate(e.target.value)}
-                className="h-10 rounded-field border border-border-strong bg-transparent px-3 text-sm text-ink pointer-coarse:h-11"
-              />
-              <button
-                type="button"
-                disabled={!/^\d{4}-\d{2}-\d{2}$/.test(awayDate) || awayDate < today}
-                onClick={() => act(s.id, { kind: "away", until: awayDate })}
-                className={buttonClasses({ variant: "secondary", size: "sm" })}
-              >
-                Save
+        <div className="flex flex-wrap items-center gap-2 max-sm:col-start-2 max-sm:mt-2.5 sm:self-start">
+          {buttons[0] ?? (
+            // Opens the student's details form, where the parent's WhatsApp number goes.
+            <Link href={`/admin/roster?edit=${s.id}`} className={buttonClasses({ variant: "ghost", size: "sm" })}>
+              Add parent&apos;s number
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setMoreFor(open ? null : s.id);
+              setEditing(null);
+              setAwayDate("");
+            }}
+            aria-expanded={open}
+            aria-label={`${open ? "Less" : "More"} for ${name}`}
+            className={buttonClasses({ variant: "ghost", size: "sm" })}
+          >
+            {open ? "Less" : "More"}
+          </button>
+        </div>
+        {open && (
+          <div className="col-span-full mt-3 rounded-field bg-surface-2/40 p-3 sm:col-start-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {buttons.slice(1)}
+              <button type="button" onClick={() => act(s.id, { kind: "spoke" })} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                Spoke to them
               </button>
-            </span>
-            <p className="w-full text-sm text-ink-3">Spoke to them and Parent knows hide {name} for a week. Away keeps them off this list, the parent reminders and the automatic nudge until that day.</p>
-          </div>
-        )}
-        {editing === s.id && (
-          <div className="mt-3 max-w-xl">
-            <p className="mb-1.5 label-quiet text-ink-3">{NOTE_LABEL}</p>
-            <NoteEditor studentId={s.id} onDone={closeNote} autoFocus />
+              <button type="button" onClick={() => act(s.id, { kind: "parent_knows" })} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                Parent knows
+              </button>
+              {notesLoaded && (
+                <button
+                  type="button"
+                  onClick={() => setEditing((cur) => (cur === s.id ? null : s.id))}
+                  aria-expanded={editing === s.id}
+                  className={buttonClasses({ variant: "ghost", size: "sm" })}
+                  aria-label={`${note ? "Edit" : "Add"} private note for ${name}`}
+                >
+                  Note
+                </button>
+              )}
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <label htmlFor={`away-${s.id}`} className="text-sm text-ink-2">
+                  Away until
+                </label>
+                <input
+                  id={`away-${s.id}`}
+                  type="date"
+                  min={today}
+                  value={awayDate}
+                  onChange={(e) => setAwayDate(e.target.value)}
+                  className="h-10 rounded-field border border-border-strong bg-transparent px-3 text-sm text-ink pointer-coarse:h-11"
+                />
+                <button
+                  type="button"
+                  disabled={!/^\d{4}-\d{2}-\d{2}$/.test(awayDate) || awayDate < today}
+                  onClick={() => act(s.id, { kind: "away", until: awayDate })}
+                  className={buttonClasses({ variant: "secondary", size: "sm" })}
+                >
+                  Save
+                </button>
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-ink-3">Spoke to them and Parent knows hide {name} for a week. Away keeps them off this list, the parent reminders and the automatic nudge until that day.</p>
+            {editing === s.id ? (
+              <div className="mt-3 max-w-xl">
+                <p className="mb-1.5 label-quiet text-ink-3">{NOTE_LABEL}</p>
+                <NoteEditor studentId={s.id} onDone={closeNote} autoFocus />
+              </div>
+            ) : (
+              note && <p className="mt-2 text-sm text-ink-2">Note: {note}</p>
+            )}
+            {r.good && <p className="mt-2 text-sm text-ink-2">{r.good}.</p>}
+            {alerts && ladder && <p className="mt-2 text-sm text-ink-3">{alerts}</p>}
+            {r.lastChecked && <p className="mt-2 text-sm text-ink-3">Last checked in {shortDate(r.lastChecked)}.</p>}
+            <SentHistory studentId={s.id} nowMs={nowMs} />
           </div>
         )}
       </li>
@@ -280,12 +292,7 @@ export function AttentionList({
   return (
     <Card id="attention" className="min-w-0 scroll-mt-24 p-5 sm:p-6 lg:col-span-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className={panelTitle}>Students who need you today</h2>
-        {studentCount > 0 && problems.length > 0 && (
-          <span className="text-sm tabular-nums text-ink-3">
-            {problems.length} to check on, of {studentCount} students
-          </span>
-        )}
+        <h2 className={panelTitle}>{top.length > 1 ? `Speak to these ${top.length} today` : top.length ? "Speak to this student today" : "Speak to today"}</h2>
       </div>
       {loadingMore && !nothing && <p className="mt-1 text-sm text-ink-3">Still checking focus time, recordings and portal visits.</p>}
       {followUp && (followUp.cameBack.length > 0 || followUp.stillAway.length > 0) && (
@@ -308,44 +315,45 @@ export function AttentionList({
         </p>
       ) : (
         <div className="mt-3">
-          {newcomers.length > 0 && (
-            <>
-              {section("New this week: say hello")}
-              <ul className="divide-y divide-hairline">
-                {newcomers.map((r) => (
-                  row(r)
-                ))}
-              </ul>
-            </>
-          )}
-          {(top.length > 0 || newcomers.length > 0) && section("Needs you")}
           {top.length === 0 ? (
-            <p className="py-2 text-base text-ink-2">Nobody looks like they are drifting right now.</p>
+            <p className="py-2 text-base text-ink-2">Nobody needs a word right now.</p>
           ) : (
             <ul className="divide-y divide-hairline">
-              {top.map((r) => (
-                row(r)
+              {top.map((r, i) => (
+                row(r, i === 0)
               ))}
             </ul>
           )}
-          {rest.length > 0 &&
-            (showRest ? (
-              <ul className="divide-y divide-hairline border-t border-hairline">
-                {rest.map((r) => (
-                  row(r)
-                ))}
-              </ul>
-            ) : (
-              <button type="button" onClick={() => setShowRest(true)} className="mt-1 min-h-11 text-sm font-semibold text-ink-2 hover:text-ink">
-                {rest.length} more with smaller things
+          {rest.length > 0 && (
+            <>
+              <p className="label-quiet mt-5 text-ink-3">Everyone else</p>
+              <button
+                type="button"
+                onClick={() => setShowRest((v) => !v)}
+                aria-expanded={showRest}
+                className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-field px-2 text-left text-base text-ink-2 transition-colors hover:bg-white/[0.025] hover:text-ink"
+              >
+                <span className="min-w-0 truncate">{smallSummary(rest)}</span>
+                <span className="inline-flex shrink-0 items-center gap-2 text-sm tabular-nums text-ink-3">
+                  {rest.length}
+                  <Icon.ChevronRight className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${showRest ? "-rotate-90" : "rotate-90"}`} aria-hidden />
+                </span>
               </button>
-            ))}
+              {showRest && (
+                <ul className="divide-y divide-hairline">
+                  {rest.map((r) => (
+                    row(r)
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
           {rotation.length > 0 && (
             <>
               {section("Not spoken to lately")}
               <ul className="divide-y divide-hairline">
                 {rot.map((r) => (
-                  row(r)
+                  row({ ...r, unanswered: [] })
                 ))}
               </ul>
               {!showRotation && rotation.length > ROTATION_TOP && (

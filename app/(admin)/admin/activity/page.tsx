@@ -4,15 +4,17 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useDatabase } from "@/lib/data/store";
 import { useAdminFilter } from "@/lib/admin-filter";
-import { archivedCohortIds, cohortById, joinedMs } from "@/lib/data/selectors";
+import { archivedCohortIds, cohortById } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
 import { inPersonIds } from "@/lib/in-person";
 import { useNow } from "@/hooks/useNow";
 import { addDays, pkDate } from "@/lib/timetable";
 import { useActivity } from "@/lib/activity-admin";
-import { TRACKING_SINCE, activeDays, areasBetween, daysAgo, fmtAgo, fmtTime, lastSeen, secsBetween, type Area } from "@/lib/activity";
+import { TRACKING_SINCE, activeDays, areasBetween, fmtAgo, fmtTime, lastSeen, secsBetween, type Area } from "@/lib/activity";
 import { AreaBars, DailyBars, Tile } from "@/components/admin/ActivityParts";
 import { PageHeader } from "@/components/admin/PageHeader";
+import { SpeakCard } from "@/components/admin/SpeakCard";
+import { LatestEvents } from "@/components/admin/LatestEvents";
 import { Card, CohortDot, EmptyState, Icon, Spinner, filterField, segmentGroup, segmentItem } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
@@ -88,9 +90,6 @@ export default function ActivityPage() {
     return { secs, active, areas, topNotes, notesOpened: readers.size };
   }, [rows, from, today, db.notes]);
 
-  // A student added this week can't have gone quiet yet ("never signed in" would be unfair on day one).
-  const quiet = rows.filter((r) => daysAgo(r.seen, nowMs) >= 7 && nowMs - joinedMs(r.s) >= 7 * 864e5).sort((a, b) => (a.seen ?? 0) - (b.seen ?? 0));
-
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     const out = rows.filter((r) => !q || r.s.username.toLowerCase().includes(q) || displayName(r.s.username).toLowerCase().includes(q));
@@ -147,28 +146,10 @@ export default function ActivityPage() {
             <Tile label="Notes opened" value={String(totals.notesOpened)} note="Different notes read" />
           </div>
 
-          {quiet.length > 0 && (
-            <Card className="mt-3 p-5 sm:p-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">Gone quiet</h2>
-                <span className="text-sm text-ink-3">Not in the portal for a week or more</span>
-              </div>
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {quiet.slice(0, 30).map(({ s, seen }) => (
-                  <li key={s.id}>
-                    <Link
-                      href={`/admin/roster/${s.id}#activity`}
-                      className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-3.5 text-sm text-ink transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-md:h-11"
-                    >
-                      {displayName(s.username)}
-                      <span className="text-xs text-ink-3">{seen ? fmtAgo(seen, nowMs) : "never signed in"}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {quiet.length > 30 && <p className="mt-2 text-sm text-ink-3">And {quiet.length - 30} more.</p>}
-            </Card>
-          )}
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <SpeakCard />
+            <LatestEvents />
+          </div>
 
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             <Card className="min-w-0 p-5 sm:p-6">

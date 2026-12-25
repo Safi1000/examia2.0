@@ -6,8 +6,9 @@ import { addDays, liveSlotsOn, pkDate, setSchedule, slotKey } from "@/lib/timeta
 import { missedCloses, missedDates, missedOf } from "@/lib/missed-class";
 import { heldForMissed } from "@/lib/missed-class-server";
 import { loadSchedule, loadScheduleForSave } from "@/lib/schedule-server";
-import { assignmentCopy, awayCopy, classCopy, missedClassCopy, newHomeworkCopy, recordingCopy, resultCopy, studyCopy, testClosesCopy, testOpensCopy } from "@/lib/notify-copy";
+import { assignmentCopy, awayCopy, classCopy, missedClassCopy, recordingCopy, resultCopy, studyCopy, testClosesCopy, testOpensCopy } from "@/lib/notify-copy";
 import { alertDue, sittingMinutes, startTimes, type Sitting } from "@/lib/last-start";
+import { canWait, dayCopy, dayHorizon, inDayWindow, nextDayMessage, type DayPart } from "@/lib/day-message";
 import { cleanLevels, type LevelSubjects } from "@/lib/levels";
 import { isTestAccount } from "@/lib/display-name";
 import { readAccess } from "@/lib/recordings-server";
@@ -16,14 +17,14 @@ import { GROUP_DEFAULT, liveOn } from "@/lib/recording-access";
 /**
  * Phone notifications, server side. The rules that keep them quiet:
  *
- *  1. Only these: results out, test opens in 30 min, an hour before the last moment to start an
- *     open test and still get its full time (lib/last-start.ts), new homework set (once),
- *     homework due within 24 h (not handed in), a class they missed (the next afternoon, and
- *     once more before its recording closes for them), and their first class of the day starting
- *     (one a day, sent in the 15 minutes before it starts).
+ *  1. One message for the day at 2:30 pm (lib/day-message.ts) holds the homework due, tests to
+ *     come, missed classes and the day's classes. On their own, only: results out, a class that
+ *     has started without them, an hour before the last moment to start an open test and still
+ *     get its full time (lib/last-start.ts), class changes and notices, their own study time,
+ *     and anything whose time would pass before the next day message.
  *  2. Never the same thing twice (notify_log is the memory).
- *  3. At most 2 a day per student (Pakistan day); class reminders don't count, and a test about
- *     to be missed goes even after 2 (once per test).
+ *  3. At most 2 a day per student (Pakistan day); class reminders don't count, and the day's
+ *     message and a test about to be missed go even after 2 (once each).
  *  4. Nothing between 10 pm and 8 am Pakistan time. Results released at night
  *     go out in the morning; reminders whose moment passed overnight are dropped.
  *  5. Each kind can be switched off by the student (notify_prefs; the class
@@ -35,7 +36,7 @@ import { GROUP_DEFAULT, liveOn } from "@/lib/recording-access";
 const DAILY_CAP = 2;
 /** Calm rules: at most one per run, and two hours between anything that isn't time critical. */
 const GAP_MS = 2 * 3_600_000;
-const URGENT: Kind[] = ["classes", "tests", "news"];
+const URGENT: Kind[] = ["classes", "tests", "news", "day"];
 const TZ = "Asia/Karachi";
 
 export function pushReady(): boolean {
@@ -66,7 +67,7 @@ const pkDayStart = (d = new Date()) => {
   return new Date(`${ymd}T00:00:00+05:00`).toISOString();
 };
 
-type Kind = "results" | "tests" | "assignments" | "classes" | "study" | "recordings" | "news" | "nudge";
+type Kind = "results" | "tests" | "assignments" | "classes" | "study" | "recordings" | "news" | "nudge" | "day";
 /** Sent on purpose (a class change, a notice Hamza chose to send): never held back by the daily cap. */
 const UNCAPPED: Kind[] = ["classes", "news"];
 interface Item {
@@ -79,9 +80,12 @@ interface Item {
   url: string;
   tag: string;
   priority: number;
-  /** Goes even when the day's two are used: a test about to be missed. */
+  /** Goes even when the day's two are used: a test about to be missed, or the day's message. */
   must?: boolean;
+  /** What else this message told them, logged with it so none of it gets a notification of its own. */
+  also?: Told[];
 }
+type Told = { kind: Kind; ref: string };
 
 interface Sub {
   id: string;
@@ -122,7 +126,7 @@ export async function byIds(ids: string[], read: (part: string[]) => Promise<Row
 }
 
 /** Apply rules 2, 3 and 5, then send. Returns how many went out. */
-async function deliver(sb: SupabaseClient, all: Item[]): Promise<number> {
+async function deliver(sb: SupabaseClient, all: Item[], nowMs = Date.now()): Promise<number> {
   if (!all.length) return 0;
   // Paused students get nothing on their phones. If the accounts can't be
   // read this once, the notices still go out rather than everyone missing them,
@@ -144,7 +148,7 @@ async function deliver(sb: SupabaseClient, all: Item[]): Promise<number> {
     process.env.VAPID_PRIVATE_KEY!,
   );
   const ids = [...new Set(items.map((i) => i.studentId))];
-  const today = pkDayStart();
+  const today = pkDayStart(new Date(nowMs));
   // Only today's log is read (for the daily cap): the whole log would pass the
   // 1,000-row read limit within weeks, and repeats are stopped by the insert below.
   // Every read is paged (a table read stops at 1,000 rows) and asks about a
@@ -190,7 +194,7 @@ async function deliver(sb: SupabaseClient, all: Item[]): Promise<number> {
   }
   const todayCount = new Map([...sends].map(([id, set]) => [id, set.size]));
   const thisRun = new Set<string>();
-  const nowMs = Date.now();
+  const sentAt = new Date(nowMs).toISOString();
 
   let count = 0;
   // Sends are queued and go out together at the end, 10 at a time, so 50
@@ -212,10 +216,20 @@ async function deliver(sb: SupabaseClient, all: Item[]): Promise<number> {
     // actually added come back: if every one was already logged, it was sent before.
     const { data: added, error } = await sb
       .from("notify_log")
-      .upsert(fresh.map((ref) => ({ student_id: it.studentId, kind: it.kind, ref })), { onConflict: "student_id,kind,ref", ignoreDuplicates: true })
+      .upsert(fresh.map((ref) => ({ student_id: it.studentId, kind: it.kind, ref, sent_at: sentAt })), { onConflict: "student_id,kind,ref", ignoreDuplicates: true })
       .select("ref");
     fresh.forEach((r) => sent.add(`${it.studentId}|${it.kind}|${r}`));
     if (error || !added?.length) continue;
+    // The same moment as the message itself, so the day's count reads them as one.
+    let told: Told[] = [];
+    if (it.also?.length) {
+      const { data } = await sb
+        .from("notify_log")
+        .upsert(it.also.map((x) => ({ student_id: it.studentId, kind: x.kind, ref: x.ref, sent_at: sentAt })), { onConflict: "student_id,kind,ref", ignoreDuplicates: true })
+        .select("kind,ref");
+      told = (data ?? []) as Told[];
+      it.also.forEach((x) => sent.add(`${it.studentId}|${x.kind}|${x.ref}`));
+    }
     if (!UNCAPPED.includes(it.kind)) todayCount.set(it.studentId, (todayCount.get(it.studentId) ?? 0) + 1);
     thisRun.add(it.studentId);
     lastSent.set(it.studentId, nowMs);
@@ -230,7 +244,8 @@ async function deliver(sb: SupabaseClient, all: Item[]): Promise<number> {
     // (only with one device, so a phone that did get it isn't sent it twice).
     const retryLater = async () => {
       if (devices.length === 1)
-        await sb.from("notify_log").delete().eq("student_id", it.studentId).eq("kind", it.kind).in("ref", added.map((a) => a.ref as string));
+        for (const x of [...added.map((a) => ({ kind: it.kind, ref: a.ref as string })), ...told])
+          await sb.from("notify_log").delete().eq("student_id", it.studentId).eq("kind", x.kind).eq("ref", x.ref);
     };
     for (const d of devices) {
       if (isExpo(d)) {
@@ -498,33 +513,24 @@ async function resultItems(sb: SupabaseClient, onlyIds?: string[]): Promise<Item
 }
 
 /** Everything due right now. Called every 15 minutes. */
-export async function runReminders(): Promise<{ sent: number; quiet?: boolean }> {
+export async function runReminders(as?: { /** The check script's own copy of the database and clock (scripts/check-day-message.ts). */ sb: SupabaseClient; now: number }): Promise<{ sent: number; quiet?: boolean }> {
   if (!pushReady()) return { sent: 0 };
-  if (isQuietHours()) return { sent: 0, quiet: true };
-  const sb = serviceClient();
+  const now = as?.now ?? Date.now();
+  if (isQuietHours(new Date(now))) return { sent: 0, quiet: true };
+  const sb = as?.sb ?? serviceClient();
   const students = await reachableStudents(sb);
   if (!students.length) return { sent: 0 };
-  const now = Date.now();
   const iso = (ms: number) => new Date(ms).toISOString();
 
   const [{ data: opening }, { data: due }] = await Promise.all([
     sb.from("tests").select("id,title,opens_at,closes_at,cohort_id,class_id,subject_id").neq("status", "draft").gt("opens_at", iso(now)).lte("opens_at", iso(now + 35 * 6e4)),
     sb.from("assignments").select("id,title,due_at,cohort_id,class_id,subject_id").gt("due_at", iso(now)).lte("due_at", iso(now + 864e5)),
   ]);
-  // Homework set in the last 12 hours (still to come): each student in it hears once. Set at night,
-  // it goes out in the morning.
-  const { data: fresh } = await sb
-    .from("assignments")
-    .select("id,title,due_at,cohort_id,class_id,subject_id")
-    .gt("created_at", iso(now - 12 * 3_600_000))
-    .gt("due_at", iso(now + 3 * 3_600_000));
   // Who already handed in, for just these tests and assignments (never the whole table).
   const none = Promise.resolve({ data: [] as Array<Record<string, string>> });
   const [{ data: handed }, { data: handedA }] = await Promise.all([
     opening?.length ? sb.from("submissions").select("test_id,student_id").in("test_id", opening.map((t) => t.id)) : none,
-    due?.length || fresh?.length
-      ? sb.from("assignment_submissions").select("assignment_id,student_id").in("assignment_id", [...(due ?? []), ...(fresh ?? [])].map((a) => a.id))
-      : none,
+    due?.length ? sb.from("assignment_submissions").select("assignment_id,student_id").in("assignment_id", due.map((a) => a.id)) : none,
   ]);
   const done = new Set((handed ?? []).map((h) => `${h.student_id}|${h.test_id}`));
   const doneA = new Set((handedA ?? []).map((h) => `${h.student_id}|${h.assignment_id}`));
@@ -533,8 +539,12 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
   const profiles = await studentProfiles(sb, students.map((s) => s.id));
   // Notices Hamza posted last night for phones go out first thing.
   const held = await heldAnnouncements(sb);
+  // "Stop automatic reminders" (Hamza, per student, on Today): the chasing kinds wait until the day set.
+  const muted = await mutedStudents(sb, pkDate(now));
+  // Lines for the day's message, gathered by the same reads that decide the notifications of their own.
+  const day: DayLines = new Map();
   const items: Item[] = [
-    ...(await closingItems(sb, students, now).catch((e) => {
+    ...(await closingItems(sb, students, now, day).catch((e) => {
       console.error("[push] closing tests", e);
       return [] as Item[];
     })),
@@ -544,7 +554,7 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
     ...(await classItems(sb, students, now, 20)),
     ...studyItems(students, profiles, now),
     // Nudges that chase a student are for online students only.
-    ...(await recordingItems(sb, students.filter((s) => !s.inPerson), profiles, now).catch((e) => {
+    ...(await recordingItems(sb, students.filter((s) => !s.inPerson), profiles, now, day).catch((e) => {
       console.error("[push] missed classes", e);
       return [] as Item[];
     })),
@@ -553,26 +563,26 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
       return [] as Item[];
     })),
   ];
+  if (inDayWindow(now))
+    items.push(
+      ...(await dayItems(sb, students, profiles, now, day, muted).catch((e) => {
+        console.error("[push] day message", e);
+        return [] as Item[];
+      })),
+    );
   for (const s of students) {
     for (const t of opening ?? []) {
       if (!covers(t, s) || done.has(`${s.id}|${t.id}`)) continue;
       items.push({ studentId: s.id, kind: "tests", refs: [`open:${t.id}`], ...testOpensCopy(`${s.id}${t.id}`, t.title, pkTime(t.opens_at)), url: `/test/${t.id}`, tag: `test-${t.id}`, priority: 2 });
     }
-    const when = (d: string) => new Date(d).toLocaleString("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
-    for (const a of fresh ?? []) {
-      // Due within a day: the "due" reminder below says it anyway (one message, not two).
-      if (+new Date(a.due_at) - now <= 864e5) continue;
-      if (!covers(a, s, false) || doneA.has(`${s.id}|${a.id}`)) continue;
-      items.push({ studentId: s.id, kind: "assignments", refs: [`new:${a.id}`], ...newHomeworkCopy(`${s.id}${a.id}`, a.title, when(a.due_at)), url: `/assignments#a-${a.id}`, tag: `asg-${a.id}`, priority: 3 });
-    }
     for (const a of due ?? []) {
+      // The next day message says it in good time.
+      if (canWait(+new Date(a.due_at), now)) continue;
       if (!covers(a, s, false) || doneA.has(`${s.id}|${a.id}`)) continue;
       items.push({ studentId: s.id, kind: "assignments", refs: [`due:${a.id}`], ...assignmentCopy(`${s.id}${a.id}`, a.title, new Date(a.due_at).toLocaleString("en-GB", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit", hour12: true }), pkDate(new Date(a.due_at).getTime()) === pkDate(now)), url: `/assignments#a-${a.id}`, tag: `asg-${a.id}`, priority: 3 });
     }
   }
-  // "Stop automatic reminders" (Hamza, per student, on Today): the chasing kinds wait until the day set.
-  const muted = await mutedStudents(sb, pkDate(now));
-  const sent = await deliver(sb, muted.size ? items.filter((i) => !(muted.has(i.studentId) && chases(i))) : items);
+  const sent = await deliver(sb, muted.size ? items.filter((i) => !(muted.has(i.studentId) && chases(i))) : items, now);
   // Sent (the log stops any repeat), so they stop waiting.
   if (held.length) await sb.from("announcements").update({ push_at: null }).in("id", held.map((a) => a.id));
   return { sent };
@@ -583,7 +593,7 @@ export async function runReminders(): Promise<{ sent: number; quiet?: boolean }>
  * the full time, to students who haven't opened it. Tests that close together
  * share one notification. A late window Hamza opened counts as the closing time.
  */
-async function closingItems(sb: SupabaseClient, students: Reach[], now: number): Promise<Item[]> {
+async function closingItems(sb: SupabaseClient, students: Reach[], now: number, day: DayLines): Promise<Item[]> {
   const iso = (ms: number) => new Date(ms).toISOString();
   const cols = "id,title,opens_at,closes_at,duration_minutes,upload_minutes,cohort_id,class_id,subject_id";
   // Two days ahead is enough: the earliest alert is the evening before.
@@ -624,6 +634,12 @@ async function closingItems(sb: SupabaseClient, students: Reach[], now: number):
       mine.push({ id: t.id, opensAt: again ? w.from : t.opens_at, closesAt: iso(closes), minutes: sittingMinutes({ durationMinutes: t.duration_minutes, uploadMinutes: t.upload_minutes ?? 0, photos: photos.has(t.id) }) });
     }
     for (const g of startTimes(mine)) {
+      // Open now and closing before tomorrow's message: a line in today's. The closing alert still comes.
+      if (g.at > now && g.at < dayHorizon(now))
+        for (const id of g.ids) {
+          const title = clean(tests.find((t) => t.id === id)?.title);
+          addLine(day, s.id, { at: g.starts[id], line: `Test open now: ${title}. Start by ${dayClock(g.starts[id], now)}.`, title: "A test is open", url: `/test/${id}`, pref: "tests" });
+        }
       if (!alertDue(g, now)) continue;
       const named = g.ids.map((id) => (tests.find((t) => t.id === id)?.title as string) ?? "");
       const first = tests.find((t) => t.id === g.ids[0])!;
@@ -785,7 +801,7 @@ async function classOptOuts(sb: SupabaseClient, rows: Array<{ id: string; user_i
   return out;
 }
 
-type StudentProfile = Pick<Profile, "recordingChecks"> & { studySlots?: Array<{ day: number; time: string }>; watched?: string[]; focus?: { days?: Record<string, number> }; notifyStudy?: boolean; notifyRecordings?: boolean };
+type StudentProfile = Pick<Profile, "recordingChecks"> & { studySlots?: Array<{ day: number; time: string }>; watched?: string[]; focus?: { days?: Record<string, number> }; notifyStudy?: boolean; notifyRecordings?: boolean; notifyClasses?: boolean };
 
 /** Each student's saved profile, by student id (one pass over the accounts). */
 async function studentProfiles(sb: SupabaseClient, ids: string[]): Promise<Map<string, StudentProfile>> {
@@ -841,19 +857,15 @@ function studyItems(students: Reach[], profiles: Map<string, StudentProfile>, no
   return items;
 }
 
-/** From 3 pm the day after: school is over and the first class hasn't started. */
-const MISSED_HOUR = 15;
-
 /**
  * Catching up on a class they weren't in (lib/missed-class.ts), for whoever
- * hasn't opened its recording yet. Two reminders at most for each class:
- *  - the next day from 3 pm (a second day if that one was full), all of that
- *    day's missed classes in one message;
- *  - within 5 hours of it closing for them (24 for a lesson check), a week after
- *    the class.
+ * hasn't opened its recording yet. Told twice at most for each class, both
+ * inside the day's message: the day after it (or the next message after that),
+ * and on the last day it is open. Within 5 hours of it closing (24 for a lesson
+ * check) it gets a notification of its own, only if no message said so.
  * Only for a recording that is really open to them.
  */
-async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: Map<string, StudentProfile>, now: number): Promise<Item[]> {
+async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: Map<string, StudentProfile>, now: number, day: DayLines): Promise<Item[]> {
   setSchedule(await loadSchedule(sb));
   const dates = missedDates(now);
   const [{ data: links }, { data: classes }, { data: subjects }, joins, marks, { data: cc }, { data: cs }, access] = await Promise.all([
@@ -889,7 +901,6 @@ async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: M
   };
   const joinedBy = group(joins.data, (j) => `${j.on_date}|${j.class_id}|${j.subject_id}`);
   const presentBy = group(marks.data, (m) => `${m.class_id ?? ""}|${m.on_date}`);
-  const hour = pkHour(new Date(now));
   const dayName = (d: string) => new Date(`${d}T12:00:00+05:00`).toLocaleDateString("en-GB", { weekday: "long" });
   const till = (ms: number) => new Date(ms).toLocaleString("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
   const items: Item[] = [];
@@ -924,23 +935,186 @@ async function recordingItems(sb: SupabaseClient, students: Reach[], profiles: M
         priority: 1,
       });
     }
-    if (hour < MISSED_HOUR) continue;
-    // Yesterday's, or the day before's if yesterday's two notifications were used up: one day in one message.
+    // The last two days' classes: one line for each day, said once.
     for (const d of [addDays(pkDate(now), -1), addDays(pkDate(now), -2)]) {
       const those = waiting.filter((x) => x.date === d).sort((a, b) => a.startMs - b.startMs);
       if (!those.length) continue;
-      items.push({
-        studentId: s.id,
-        kind: "recordings",
-        refs: those.map((y) => `missed:${slotKey(y)}`),
-        ...missedClassCopy([...new Set(those.map((y) => y.subject as string))], dayName(d), till(Math.min(...those.map((y) => missedCloses(y.endMs))))),
+      const names = [...new Set(those.map((y) => y.subject as string))];
+      const closes = Math.min(...those.map((y) => missedCloses(y.endMs)));
+      addLine(day, s.id, {
+        at: closes,
+        line: `${dayName(d)}\u2019s ${joinAnd(names)} ${names.length > 1 ? "recordings are" : "recording is"} open till ${dateOf(closes)} at ${clock(closes)}.`,
+        title: missedClassCopy(names, dayName(d), till(closes)).title,
         url: those.length === 1 ? `/classes?watch=${encodeURIComponent(slotKey(those[0]))}` : "/recordings",
-        tag: `missed-${d}`,
-        priority: 1,
+        pref: "recordings",
+        chase: true,
+        once: those.map((y) => ({ kind: "recordings" as const, ref: `missed:${slotKey(y)}` })),
+      });
+    }
+    // The last day of one: before the next message could say it.
+    for (const x of waiting.filter((y) => missedCloses(y.endMs) < dayHorizon(now) && y.date !== addDays(pkDate(now), -1) && y.date !== addDays(pkDate(now), -2))) {
+      const closes = missedCloses(x.endMs);
+      addLine(day, s.id, {
+        at: closes,
+        line: `Last chance to watch ${dayName(x.date)}\u2019s ${x.subject} class: it closes ${dayClock(closes, now)}.`,
+        title: `${x.subject} recording closes ${pkDate(closes) === pkDate(now) ? "today" : "tomorrow"}`,
+        url: `/classes?watch=${encodeURIComponent(slotKey(x))}`,
+        pref: "recordings",
+        chase: true,
+        once: [{ kind: "recordings", ref: `rec:${slotKey(x)}` }],
       });
     }
   }
   return items;
+}
+
+/** One line for the day's message, with what decides whether this student gets it. */
+interface DayLine extends DayPart {
+  /** The switch in their settings it belongs to. */
+  pref: "tests" | "assignments" | "recordings";
+  /** Held back by "Stop automatic reminders". */
+  chase?: boolean;
+  /** Said once only: left out when the log already holds all of these, and logged when it goes. */
+  once?: Told[];
+  /** Logged when it goes, but said again tomorrow if it still stands. */
+  logs?: Told[];
+}
+type DayLines = Map<string, DayLine[]>;
+const addLine = (day: DayLines, studentId: string, line: DayLine) => day.set(studentId, [...(day.get(studentId) ?? []), line]);
+/** A title inside a sentence: no full stop of its own, and never so long that it hides the rest. */
+const clean = (title: unknown) => {
+  const t = String(title ?? "").trim().replace(/[.\s]+$/, "");
+  return t.length > 70 ? `${t.slice(0, 69).trimEnd()}…` : t || "your work";
+};
+/** "today at 9:00 PM", "tomorrow at 4:00 PM". */
+const dayClock = (ms: number, now: number) => `${pkDate(ms) === pkDate(now) ? "today" : pkDate(ms) === addDays(pkDate(now), 1) ? "tomorrow" : new Date(ms).toLocaleDateString("en-GB", { timeZone: TZ, weekday: "long" })} at ${clock(ms)}`;
+const joinAnd = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : (list[0] ?? ""));
+/** "Sat 12 Dec". */
+const dateOf = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).replace(/,/g, "");
+
+/**
+ * The day's message at 2:30 pm, one for each student with something to do.
+ * Classes are listed with the rest, but a day with nothing except classes
+ * sends nothing: nobody needs telling every day that they have a class.
+ */
+async function dayItems(sb: SupabaseClient, students: Reach[], profiles: Map<string, StudentProfile>, now: number, day: DayLines, muted: Set<string>): Promise<Item[]> {
+  const today = pkDate(now);
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const ids = students.map((s) => s.id);
+  const cols = "id,title,due_at,created_at,cohort_id,class_id,subject_id";
+  const [log, prefs, due, fresh, coming, gone, movedIn] = await Promise.all([
+    byIds(ids, (part) =>
+      allRows((a, b) =>
+        sb.from("notify_log").select("student_id,kind,ref").in("student_id", part).in("kind", ["day", "tests", "assignments", "recordings"]).gte("sent_at", iso(now - 9 * 864e5)).order("student_id").order("kind").order("ref").range(a, b),
+      ),
+    ),
+    byIds(ids, (part) => allRows((a, b) => sb.from("notify_prefs").select("student_id,tests,assignments").in("student_id", part).order("student_id").range(a, b))),
+    allRows((a, b) => sb.from("assignments").select(cols).gt("due_at", iso(now)).lt("due_at", iso(dayHorizon(now))).order("id").range(a, b)),
+    allRows((a, b) => sb.from("assignments").select(cols).gte("due_at", iso(dayHorizon(now))).gt("created_at", iso(now - 48 * 3_600_000)).order("id").range(a, b)),
+    allRows((a, b) => sb.from("tests").select("id,title,opens_at,cohort_id,class_id,subject_id").neq("status", "draft").gt("opens_at", iso(now)).lt("opens_at", iso(nextDayMessage(now))).order("id").range(a, b)),
+    allRows((a, b) => sb.from("tests").select("id,title,opens_at,closes_at,cohort_id,class_id,subject_id").neq("status", "draft").gt("closes_at", iso(now - 30 * 3_600_000)).lt("closes_at", iso(now - 1_800_000)).order("id").range(a, b)),
+    // A test opened again for one student, or a subject they started after it opened: never "you missed it".
+    allRows((a, b) => sb.from("activities").select("id,type,student_id,test_id,created_at").in("type", ["test_reopened", "student_subject_joined"]).gte("created_at", iso(now - 60 * 864e5)).order("id").range(a, b)),
+  ]);
+  // Without the log a message could go twice, and a half read list could chase someone who has done the work.
+  const failed = [log, prefs, due, fresh, coming, gone, movedIn].find((r) => r.error);
+  if (failed) throw new Error(failed.error!.message);
+  const told = new Set((log.data ?? []).map((r) => `${r.student_id}|${r.kind}|${r.ref}`));
+  const waiting = students.filter((s) => !told.has(`${s.id}|day|day:${today}`));
+  if (!waiting.length) return [];
+
+  const testIds = [...(coming.data ?? []), ...(gone.data ?? [])].map((t) => t.id as string);
+  const workIds = [...(due.data ?? []), ...(fresh.data ?? [])].map((a) => a.id as string);
+  const [subs, work] = await Promise.all([
+    byIds(testIds, (part) => allRows((a, b) => sb.from("submissions").select("id,test_id,student_id").in("test_id", part).order("id").range(a, b))),
+    byIds(workIds, (part) => allRows((a, b) => sb.from("assignment_submissions").select("id,assignment_id,student_id").in("assignment_id", part).order("id").range(a, b))),
+  ]);
+  if (subs.error || work.error) throw new Error("Couldn't read who has handed in.");
+  const sat = new Set((subs.data ?? []).map((r) => `${r.student_id}|${r.test_id}`));
+  const handed = new Set((work.data ?? []).map((r) => `${r.student_id}|${r.assignment_id}`));
+  const reopened = new Set((movedIn.data ?? []).filter((r) => r.type === "test_reopened").map((r) => `${r.student_id}|${r.test_id}`));
+  const joinedAt = new Map<string, number>();
+  for (const r of movedIn.data ?? []) if (r.type === "student_subject_joined") joinedAt.set(r.student_id, Math.max(joinedAt.get(r.student_id) ?? 0, Date.parse(r.created_at)));
+  const prefBy = new Map((prefs.data ?? []).map((p) => [p.student_id as string, p]));
+  const classLine = await todaysClasses(sb, waiting, profiles, now).catch(() => new Map<string, DayPart>());
+
+  const items: Item[] = [];
+  for (const s of waiting) {
+    const lines: DayLine[] = [...(day.get(s.id) ?? [])];
+    for (const a of due.data ?? []) {
+      if (!covers(a as never, s) || handed.has(`${s.id}|${a.id}`)) continue;
+      const at = +new Date(a.due_at);
+      lines.push({
+        at,
+        line: `Homework due ${dayClock(at, now)}: ${clean(a.title)}.`,
+        title: `Homework due ${pkDate(at) === today ? "today" : "tomorrow"}`,
+        url: `/assignments#a-${a.id}`,
+        pref: "assignments",
+        chase: true,
+        logs: [{ kind: "assignments", ref: `due:${a.id}` }],
+      });
+    }
+    for (const a of fresh.data ?? []) {
+      if (!covers(a as never, s) || handed.has(`${s.id}|${a.id}`)) continue;
+      const at = +new Date(a.due_at);
+      lines.push({ at, line: `New homework: ${clean(a.title)}, due ${dateOf(at)}.`, title: "New homework", url: `/assignments#a-${a.id}`, pref: "assignments", once: [{ kind: "assignments", ref: `new:${a.id}` }] });
+    }
+    for (const t of coming.data ?? []) {
+      if (!covers(t as never, s) || sat.has(`${s.id}|${t.id}`)) continue;
+      const at = +new Date(t.opens_at);
+      const sameDay = pkDate(at) === today;
+      // One opening tomorrow still gets its own half hour's notice: this was only the first word of it.
+      lines.push({ at, line: `Test ${dayClock(at, now)}: ${clean(t.title)}.`, title: `Test ${dayClock(at, now)}`, url: "/tests", pref: "tests", logs: sameDay ? [{ kind: "tests", ref: `open:${t.id}` }] : [] });
+    }
+    for (const t of gone.data ?? []) {
+      const opened = +new Date(t.opens_at);
+      if (s.inPerson || !covers(t as never, s) || sat.has(`${s.id}|${t.id}`) || reopened.has(`${s.id}|${t.id}`)) continue;
+      if (!(Date.parse(s.createdAt ?? "") <= opened) || (joinedAt.get(s.id) ?? 0) > opened) continue;
+      lines.push({ at: now, line: `You missed ${clean(t.title)}. You can ask for it again from Home.`, title: "You missed a test", url: "/dashboard", pref: "tests", chase: true, once: [{ kind: "tests", ref: `gone:${t.id}` }] });
+    }
+    const p = prefBy.get(s.id);
+    const go = lines.filter(
+      (l) => (l.pref === "recordings" || p?.[l.pref] !== false) && !(l.chase && muted.has(s.id)) && !(l.once && l.once.every((x) => told.has(`${s.id}|${x.kind}|${x.ref}`))),
+    );
+    const classes = classLine.get(s.id);
+    const copy = dayCopy([...go, ...(classes ? [classes] : [])]);
+    if (!copy) continue;
+    items.push({ studentId: s.id, kind: "day", refs: [`day:${today}`], ...copy, tag: `day-${today}`, priority: 0.5, must: true, also: go.flatMap((l) => [...(l.once ?? []), ...(l.logs ?? [])]) });
+  }
+  return items;
+}
+
+/** "Economics class today at 4:10 PM." for each student who joins live and hasn't switched class reminders off. */
+async function todaysClasses(sb: SupabaseClient, students: Reach[], profiles: Map<string, StudentProfile>, now: number): Promise<Map<string, DayPart>> {
+  setSchedule(await loadSchedule(sb));
+  const [{ data: classes }, { data: subjects }, { data: cc }, { data: cs }, access] = await Promise.all([
+    sb.from("classes").select("id,name"),
+    sb.from("subjects").select("id,name"),
+    sb.from("cohort_classes").select("cohort_id,class_id"),
+    sb.from("cohort_subjects").select("cohort_id,subject_id"),
+    readAccess(sb).catch(() => null),
+  ]);
+  const db = {
+    classes: (classes ?? []).map((c) => ({ id: c.id as string, name: c.name as string, createdAt: "" })),
+    subjects: (subjects ?? []).map((x) => ({ id: x.id as string, name: x.name as string, createdAt: "" })),
+  };
+  const later = liveSlotsOn(db, pkDate(now)).filter((sl) => sl.startMs > now);
+  const out = new Map<string, DayPart>();
+  if (!later.length) return out;
+  for (const s of students) {
+    if (profiles.get(s.id)?.notifyClasses === false || !liveOn(access?.students[s.id], s.inPerson, access?.group ?? GROUP_DEFAULT)) continue;
+    // Their own level and subjects, else their cohort's (same rule as the portal).
+    const lv = s.classes.size ? s.classes : new Set((cc ?? []).filter((r) => r.cohort_id === s.cohortId).map((r) => r.class_id as string));
+    const own = s.subjects.size ? s.subjects : new Set((cs ?? []).filter((r) => r.cohort_id === s.cohortId).map((r) => r.subject_id as string));
+    const mine = later.filter((sl) => {
+      const atLevel = s.levels[sl.classId]?.length ? new Set(s.levels[sl.classId]) : own;
+      return lv.has(sl.classId) && (!atLevel.size || atLevel.has(sl.subjectId));
+    });
+    if (!mine.length) continue;
+    const one = mine.length === 1;
+    out.set(s.id, { at: mine[0].startMs, line: `${one ? `${mine[0].subject} class` : "Classes"} today${one ? "" : ":"} ${joinAnd(mine.map((sl) => `${one ? "" : `${sl.subject} `}at ${clock(sl.startMs)}`))}.`, title: "Class today", url: "/classes", context: true });
+  }
+  return out;
 }
 
 /**

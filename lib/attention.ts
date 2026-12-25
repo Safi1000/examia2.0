@@ -18,6 +18,7 @@ import { LOW_SCORE } from "@/lib/reminders";
 import { clean, count, joinAnd, low, lowSubject } from "@/lib/outgoing-message";
 import { attendingSubjects, classDay, missedStreaks, subjectAttendance, subjectNamer } from "@/lib/subject-attendance";
 import { closedByPause, type PauseSpell } from "@/lib/monthly-report";
+import { unanswered, type AlertThing } from "@/lib/alert-results";
 
 /** `missed "A" and "B"` when every title is there, else `missed 2 tests` / `missed a test`. For the parent message. */
 function namedOrCounted(verb: string, titles: string[], one: string, many: string) {
@@ -138,7 +139,7 @@ export const fmtMinutes = (min: number) => (min < 60 ? `${min} min` : `${Math.fl
 
 // ---- Students who need Hamza today ----------------------------------------------
 
-export type ReasonKind = "missed_test" | "absent_streak" | "low_score" | "homework_missing" | "homework_late" | "recording" | "signin" | "groundwork";
+export type ReasonKind = "missed_test" | "absent_streak" | "low_score" | "homework_missing" | "homework_late" | "recording" | "signin" | "groundwork" | "no_class_yet";
 
 /**
  * How likely each reason means a student is drifting away (Hamza, 20 Nov 2026:
@@ -147,6 +148,8 @@ export type ReasonKind = "missed_test" | "absent_streak" | "low_score" | "homewo
  */
 export const REASON_WEIGHT: Record<ReasonKind, number> = {
   absent_streak: 5,
+  /** A new student who has not been in a single class in their first class days (the first week blind spot). */
+  no_class_yet: 5,
   signin: 4,
   recording: 3,
   missed_test: 3,
@@ -156,7 +159,7 @@ export const REASON_WEIGHT: Record<ReasonKind, number> = {
   homework_late: 1,
 };
 /** Signs of someone fading out (not just struggling). Two or more different ones together is the strongest sign of all. */
-const FADING: ReasonKind[] = ["absent_streak", "signin", "recording", "missed_test", "homework_missing"];
+export const FADING: ReasonKind[] = ["absent_streak", "signin", "recording", "missed_test", "homework_missing"];
 /** Each fading sign past the first adds this much on top. */
 const FADING_BONUS = 3;
 /**
@@ -167,8 +170,38 @@ const FADING_BONUS = 3;
 export const AT_RISK = 8;
 /** Below this a row is a small thing (No Groundwork, one late homework): it waits under "more", not at the top. */
 export const NEEDS_YOU = 3;
+/**
+ * A row's score: the sum of its counted reasons, plus FADING_BONUS for each
+ * different fading sign past the first (several at once is how a student
+ * quietly leaves). The weights can be swapped so retention/backtest.ts can
+ * judge a new set against what really happened; the portal uses the defaults.
+ */
+export function scoreReasons(
+  reasons: Pick<Reason, "kind" | "counted">[],
+  weights: Record<ReasonKind, number> = REASON_WEIGHT,
+  fadingBonus: number = FADING_BONUS,
+): number {
+  const scored = reasons.filter((r) => r.counted !== false);
+  const fading = new Set(scored.filter((r) => FADING.includes(r.kind)).map((r) => r.kind)).size;
+  return scored.reduce((n, r) => n + weights[r.kind], 0) + (fading >= 2 ? fadingBonus * (fading - 1) : 0);
+}
+/** Class days with no class joined at all, from a student's start, before they show as "No class joined yet". */
+export const NO_CLASS_DAYS = 3;
+
+/**
+ * A real case for the top of "Students to check on": two different fading
+ * signs at once, or a new student who has not been in any class yet. The
+ * back test on November (retention/backtest.ts --bars) put this at about 4
+ * students a day against 18 at the old bar, catching the same leavers with a
+ * week or more of warning. Everything else waits under "Small things".
+ */
+export function topCase(row: Pick<AttentionRow, "reasons">): boolean {
+  const counted = row.reasons.filter((r) => r.counted !== false);
+  if (counted.some((r) => r.kind === "no_class_yet")) return true;
+  return new Set(counted.filter((r) => FADING.includes(r.kind)).map((r) => r.kind)).size >= 2;
+}
 /** Reasons that bring a student back after Done when a newer one appears (a new absence, a missed test). */
-const RESURFACE: ReasonKind[] = ["missed_test", "absent_streak", "low_score", "homework_missing", "recording"];
+const RESURFACE: ReasonKind[] = ["missed_test", "absent_streak", "no_class_yet", "low_score", "homework_missing", "recording"];
 
 export interface Reason {
   kind: ReasonKind;
@@ -227,6 +260,57 @@ export interface AttentionRow {
   /** Has been in a class since joining (for the "how was your first class?" hello). */
   hadClass: boolean;
   next: NextStep;
+}
+
+// ---- The one short list ---------------------------------------------------------
+
+/** Hamza, 25 Dec 2026: five names at most, the same five on every page. */
+export const SPEAK_MAX = 5;
+export interface SpeakRow extends AttentionRow {
+  /** Phone alerts that asked them for something and got nothing, newest first. */
+  unanswered: AlertThing[];
+}
+
+/**
+ * Who to speak to today, and everyone else with something against them. On the
+ * list: a real case (topCase), a phone alert that got no answer (the automatic
+ * step has been tried), and new students to say hello to, who always keep a place.
+ */
+export function speakTo(result: Pick<AttentionResult, "problems" | "minor" | "newcomers">, things: AlertThing[]): { top: SpeakRow[]; rest: SpeakRow[] } {
+  const rows = [...result.problems, ...result.minor, ...result.newcomers].map((r): SpeakRow => ({ ...r, unanswered: unanswered(things, r.student.id) }));
+  const hello = rows.filter((r) => r.isNew && !topCase(r) && !r.unanswered.length);
+  const weight = (r: SpeakRow) => r.score + (r.unanswered.length ? FADING_BONUS : 0);
+  const strong = rows
+    .filter((r) => topCase(r) || r.unanswered.length > 0)
+    .sort((a, b) => Number(b.newSinceCheck) - Number(a.newSinceCheck) || weight(b) - weight(a) || a.student.username.localeCompare(b.student.username));
+  const top = strong.slice(0, SPEAK_MAX - Math.min(1, hello.length));
+  top.push(...hello.slice(0, SPEAK_MAX - top.length));
+  const on = new Set(top.map((r) => r.student.id));
+  const seen = new Set<string>();
+  const rest = [...strong, ...hello, ...rows].filter((r) => !on.has(r.student.id) && !seen.has(r.student.id) && seen.add(r.student.id));
+  return { top, rest };
+}
+
+/** What happened, in a sentence or two: "Missed the last 3 Economics classes. Still comes to Accounting." */
+export function speakLine(r: AttentionRow): string {
+  const said = r.reasons
+    .filter((x) => x.counted !== false)
+    .sort((a, b) => REASON_WEIGHT[b.kind] - REASON_WEIGHT[a.kind])
+    .slice(0, 2)
+    .map((x) => x.label);
+  if (r.isNew && !said.length) said.push("New this week", r.hadClass ? "Has been in a class" : "Not in a class yet");
+  if (r.rotation) said.push(r.daysSinceCheck === null ? "Not spoken to yet" : `Not spoken to in ${r.daysSinceCheck} days`);
+  if (r.absentSubject?.fine.length && said.length < 3) said.push(`Still comes to ${joinAnd(r.absentSubject.fine)}`);
+  return said.map((s) => `${s}.`).join(" ");
+}
+
+/** What the phone alerts did, or null when there is nothing to add. */
+export function alertLine(r: SpeakRow, alertsOff: boolean): string | null {
+  if (alertsOff) return "Phone alerts are off, so only a message reaches them.";
+  const n = r.unanswered.length;
+  if (!n) return null;
+  const day = new Date(r.unanswered[0].at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Karachi" }).replace(/,/g, "");
+  return n === 1 ? `Phone alert on ${day}, no answer.` : `${n} phone alerts with no answer, the last on ${day}.`;
 }
 
 /** Thresholds, in one place so they are easy to change. */
@@ -446,7 +530,28 @@ export function buildAttention(
         absent++;
       }
     }
-    if (absent >= 2) {
+    // A new student who has had class days but joined none of them: nothing else can see them in the first week.
+    let noClass = 0;
+    let noClassAt = 0;
+    if (nowMs - joinedMs(s) < 21 * DAY) {
+      const start = pkDate(joinedMs(s));
+      if (attendance) {
+        const list = attendance(s, start, today).filter((c) => !until || c.date > until);
+        if (!list.some((c) => c.mark !== "missed")) {
+          noClass = new Set(list.map((c) => c.date)).size;
+          noClassAt = Math.max(0, ...list.map((c) => c.startMs));
+        }
+      } else {
+        const days = countedDays(register, s.id).filter((d) => d.date >= start && (!until || d.date > until));
+        if (!days.some((d) => d.status !== "absent")) {
+          noClass = new Set(days.map((d) => d.date)).size;
+          noClassAt = Math.max(0, ...days.map((d) => classTime(d.classId, d.date)));
+        }
+      }
+    }
+    if (noClass >= NO_CLASS_DAYS)
+      push({ kind: "no_class_yet", label: `No class joined yet, ${noClass} class days since starting`, parent: "hasn't joined a class yet", at: noClassAt });
+    if (absent >= 2 && noClass < NO_CLASS_DAYS) {
       const subj = absentSubject ? joinAnd(absentSubject.subjects) : "";
       push(
         absentSubject
@@ -534,10 +639,7 @@ export function buildAttention(
     if (hwMin > 0) goodBits.push(`${fmtMinutes(hwMin)} focused on recent homework`);
     if (lastPct !== null && lastPct >= 80) goodBits.push(`last test ${lastPct}%`);
     const good = goodBits.length ? goodBits.join(", ").replace(/^./, (c) => c.toUpperCase()) : null;
-    // Several different fading signs at once is worth more than their sum: that is how a student quietly leaves.
-    const scored = reasons.filter((r) => r.counted !== false);
-    const fading = new Set(scored.filter((r) => FADING.includes(r.kind)).map((r) => r.kind)).size;
-    const score = scored.reduce((n, r) => n + REASON_WEIGHT[r.kind], 0) + (fading >= 2 ? FADING_BONUS * (fading - 1) : 0);
+    const score = scoreReasons(reasons);
 
     // The next step: a message to the student; three days on with no sign of them, the parent; then a call.
     // "No sign" is only claimed once the activity has loaded.

@@ -109,7 +109,7 @@ export function NotificationsView() {
     <div className="rise mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-6 sm:pt-8">
       {/* The same title block as every other screen (student and teacher). */}
       <PageHeader
-        title="Notifications"
+        title="Everything so far"
         className="mb-10"
         aside={
         <div className="flex flex-wrap items-center gap-2">

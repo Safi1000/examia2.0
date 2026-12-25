@@ -23,6 +23,8 @@ export interface HomeRow {
   quiet?: boolean;
   /** Opens outside the portal (WhatsApp). */
   outside?: boolean;
+  /** Asking for this missed test again (lib/reopen-ask.ts). */
+  ask?: { id: string; title: string };
 }
 
 const HOUR = 3_600_000;
@@ -89,6 +91,7 @@ export function missedTestRows(db: Database, student: Student, now: number): Hom
       ctaShort: "Ask me",
       quiet: true,
       outside: true,
+      ask: { id: t.id, title: t.title },
     }));
 }
 

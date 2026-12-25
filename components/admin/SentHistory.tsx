@@ -49,9 +49,11 @@ export function SentHistory({ studentId, nowMs }: { studentId: string; nowMs: nu
       // One notice can cover several refs (results grouped): one line per kind and minute.
       const seen = new Set<string>();
       const list: Phone[] = [];
+      // What the day's message held is logged at its very moment: it is one message, not several.
+      const dayAt = new Set(j.items.filter((x) => x.kind === "day").map((x) => Date.parse(x.sentAt)));
       for (const x of j.items) {
         const at = Date.parse(x.sentAt);
-        if (!Number.isFinite(at)) continue;
+        if (!Number.isFinite(at) || (x.kind !== "day" && dayAt.has(at))) continue;
         const label = phoneLabel(x.kind, x.ref);
         const k = `${label}|${Math.floor(at / 60_000)}`;
         if (seen.has(k)) continue;
