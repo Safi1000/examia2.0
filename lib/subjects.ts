@@ -8,6 +8,7 @@
  * current syllabus PDF when a new one is published.
  */
 import type { LevelName, SubjectName } from "@/lib/landing";
+import { classDaysWords, weeklyTime } from "@/lib/timetable";
 
 export interface LevelInfo {
   level: LevelName;
@@ -246,7 +247,7 @@ export const LEVEL_PAGES: LevelPageInfo[] = [
     name: "O Level and IGCSE",
     seoTitle: "Online O Level and IGCSE Accounting Tutor (7707, 0452)",
     seoDescription:
-      "Live O Level Accounting 7707 and IGCSE Accounting 0452 tuition with me, an ACCA Affiliate teacher, on Google Meet, Monday to Friday. Book a free trial lesson.",
+      `Live O Level Accounting 7707 and IGCSE Accounting 0452 tuition with me, an ACCA Affiliate teacher, on Google Meet${weeklyTime("O", "Accounting") ? `, ${classDaysWords()}. Book a free trial lesson.` : ". Message me for the next class."}`,
     h1: "Your O Level and IGCSE Accounting teacher",
   },
   {
@@ -255,7 +256,7 @@ export const LEVEL_PAGES: LevelPageInfo[] = [
     name: "A Level",
     seoTitle: "Online A Level Accounting Tutor (9706): AS and A2",
     seoDescription:
-      "Live AS and A Level Accounting 9706 tuition on Google Meet: separate AS and A2 groups, Monday to Friday, with weekly marked tests. Book a free trial lesson.",
+      `Live AS and A Level Accounting 9706 tuition on Google Meet: separate AS and A2 groups, ${classDaysWords()}, with weekly marked tests. Book a free trial lesson.`,
     h1: "Your A Level Accounting teacher, AS and A2",
   },
   {
@@ -264,7 +265,7 @@ export const LEVEL_PAGES: LevelPageInfo[] = [
     name: "O Level and IGCSE",
     seoTitle: "Online O Level and IGCSE Business Tutor (7081, 0264)",
     seoDescription:
-      "Live O Level Business 7081 (was 7115) and IGCSE Business 0264 (was 0450) tuition on Google Meet, Monday to Friday, weekly tests. Book a free trial lesson.",
+      `Live O Level Business 7081 (was 7115) and IGCSE Business 0264 (was 0450) tuition on Google Meet, ${classDaysWords()}, weekly tests. Book a free trial lesson.`,
     h1: "Your O Level and IGCSE Business teacher",
   },
   {
@@ -273,7 +274,7 @@ export const LEVEL_PAGES: LevelPageInfo[] = [
     name: "A Level",
     seoTitle: "Online A Level Business Tutor (9609): AS and A2",
     seoDescription:
-      "Live AS and A Level Business 9609 tuition on Google Meet: separate AS and A2 groups, Monday to Friday, with weekly marked tests. Book a free trial lesson.",
+      `Live AS and A Level Business 9609 tuition on Google Meet: separate AS and A2 groups, ${classDaysWords()}, with weekly marked tests. Book a free trial lesson.`,
     h1: "Your A Level Business teacher, AS and A2",
   },
   {
@@ -282,7 +283,7 @@ export const LEVEL_PAGES: LevelPageInfo[] = [
     name: "O Level and IGCSE",
     seoTitle: "Online O Level and IGCSE Economics Tutor (2281, 0455)",
     seoDescription:
-      "Live O Level Economics 2281 and IGCSE Economics 0455 tuition with me on Google Meet, Monday to Friday, with a weekly marked test. Book a free trial lesson.",
+      `Live O Level Economics 2281 and IGCSE Economics 0455 tuition with me on Google Meet, ${classDaysWords()}, with a weekly marked test. Book a free trial lesson.`,
     h1: "Your O Level and IGCSE Economics teacher",
   },
   {
@@ -291,7 +292,7 @@ export const LEVEL_PAGES: LevelPageInfo[] = [
     name: "A Level",
     seoTitle: "Online A Level Economics Tutor (9708): AS and A2",
     seoDescription:
-      "Live AS and A Level Economics 9708 tuition on Google Meet: separate AS and A2 groups, Monday to Friday, with weekly marked tests. Book a free trial lesson.",
+      `Live AS and A Level Economics 9708 tuition on Google Meet: separate AS and A2 groups, ${classDaysWords()}, with weekly marked tests. Book a free trial lesson.`,
     h1: "Your A Level Economics teacher, AS and A2",
   },
 ];

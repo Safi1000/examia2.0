@@ -214,7 +214,8 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
           {reminders.slice(0, 25).map((r) => (
             <li key={key(r)} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <Badge tone={KINDS[r.kind].tone}>{KINDS[r.kind].label}</Badge>
-              <span className="min-w-0 flex-1 truncate text-base text-ink">{r.label}</span>
+              {/* On a phone the words get their own line: beside three buttons only one letter of the name was left. */}
+              <span className="order-first basis-full text-base text-ink sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0 sm:truncate">{r.label}</span>
               <Button
                 size="sm"
                 variant="secondary"

@@ -35,7 +35,7 @@ import { ImportStudents } from "@/components/admin/ImportStudents";
 import { newPassword } from "@/lib/password";
 import { fixPhone } from "@/lib/import-students";
 import { displayName, isTestAccount } from "@/lib/display-name";
-import { leftLabel, reasonLabel } from "@/lib/paused";
+import { leftLabel, pausesOf, reasonLabel } from "@/lib/paused";
 
 type RosterView = "current" | "archive" | "left";
 
@@ -204,6 +204,7 @@ export default function RosterPage() {
       profilesReady: false,
       activity: null,
       recordings: [],
+      pausesOf,
     });
     return { figures, score: new Map(all.map((r) => [r.student.id, r.score])) };
   }, [staff, db, off, inPersonIds, tick, leftOf, pausedIds]);

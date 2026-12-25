@@ -20,7 +20,7 @@ import { SHOTS } from "@/lib/reviews";
 import { PERSON_ID, SITE_URL, breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
 import { LEVEL_PAGES, levelPath, levelSlugFor, tuitionPath } from "@/lib/subjects";
 import { SYLLABI } from "@/lib/syllabus";
-import { DEFAULT_SCHEDULE, RECORDING_HOURS, span, type LevelKey } from "@/lib/timetable";
+import { RECORDING_HOURS, classDaysWords, daysAWeekWords, nextClassWords, weeklyTime, type LevelKey } from "@/lib/timetable";
 
 /**
  * One subject in one city (/online-classes/karachi/economics). Assembled from
@@ -59,13 +59,10 @@ const row =
 /** "O Level" and "A Level" never break across two lines. */
 const keep = (t: string) => t.replace(/\b(O|A|AS) Level/g, "$1 Level");
 
-/** This subject's class at each level, Monday to Friday, from the standard timetable. */
+/** This subject's weekly class at each level, from the timetable. No time: no weekly class at the moment. */
 function weekFor(subject: string) {
   const order: Array<[LevelKey, string]> = [["O", "O Level / IGCSE"], ["AS", "AS Level"], ["A2", "A2 Level"]];
-  return order.flatMap(([level, label]) => {
-    const slot = DEFAULT_SCHEDULE.slots.find((x) => x.level === level && x.subject === subject);
-    return slot ? [{ level: label, time: span(slot.start, slot.end) }] : [];
-  });
+  return order.map(([level, label]) => ({ level: label, time: weeklyTime(level, subject) }));
 }
 
 export default async function CitySubjectPage({ params }: Props) {
@@ -81,14 +78,15 @@ export default async function CitySubjectPage({ params }: Props) {
     .join(", ")
     .replace(/, ([^,]*)$/, " and $1");
   const week = weekFor(name);
-  const times = week.map((w) => `${w.level} ${w.time}`).join(", ");
+  const times = week.filter((w) => w.time).map((w) => `${w.level} ${w.time}`).join(", ");
+  const without = week.filter((w) => !w.time).map((w) => w.level);
   const shots = (s.reviewShots ?? []).map((src) => SHOTS.find((x) => x.src === src)).filter((x) => !!x);
 
   const faq = [
     p.inPerson
       ? {
           q: `Can I take ${name} in person in Rawalpindi or Islamabad?`,
-          a: "Yes. I teach in person in Rawalpindi and Islamabad, Monday to Friday between 3 pm and 9:30 pm, and live online too. Message me on WhatsApp to ask about in person classes.",
+          a: "Yes. I teach in person in Rawalpindi and Islamabad, and live online too. Message me on WhatsApp for the in person days and times.",
         }
       : {
           q: `Do you teach ${name} in person in ${c.city}?`,
@@ -100,7 +98,7 @@ export default async function CitySubjectPage({ params }: Props) {
     },
     {
       q: `When are the ${name} classes?`,
-      a: `Monday to Friday, Pakistan time: ${times}. Each class is 40 minutes.`,
+      a: `${classDaysWords()}, Pakistan time: ${times}. Each class is 40 minutes.${without.length ? ` For ${without.join(" and ")}, message me for the next ${name} class.` : ""}`,
     },
     {
       q: "Can I join as a private candidate?",
@@ -171,7 +169,7 @@ export default async function CitySubjectPage({ params }: Props) {
           </BookButton>
         </div>
 
-        <section aria-labelledby="in-short-h" className="pc-surface mt-8 rounded-tile p-5 md:p-6">
+        <section aria-labelledby="in-short-h" className="pc-surface mt-8! rounded-tile p-5 md:p-6">
           <h2 id="in-short-h" className="text-sm font-semibold text-ink">
             In short
           </h2>
@@ -180,19 +178,19 @@ export default async function CitySubjectPage({ params }: Props) {
             {week.map((w) => (
               <div key={w.level} className="flex items-baseline justify-between gap-4 py-2">
                 <dt className="text-base font-semibold text-foreground">{w.level}</dt>
-                <dd className="text-base tabular-nums text-body">{w.time}</dd>
+                <dd className="text-right text-base tabular-nums text-body">{w.time ?? nextClassWords(name)}</dd>
               </div>
             ))}
           </dl>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Monday to Friday, Pakistan time.{" "}
+            {classDaysWords()}, Pakistan time.{" "}
             {p.inPerson ? "These are the live online class times." : `Live on Google Meet, from anywhere in ${c.city}.`}
           </p>
         </section>
         {p.inPerson && (
           <p className="mt-5 max-w-[60ch] text-base leading-relaxed text-body">
-            In person classes run in Rawalpindi and Islamabad, Monday to Friday between 3 pm and 9:30 pm. Message me on WhatsApp for the in person
-            times for {name}.
+            In person classes run in Rawalpindi and Islamabad. Message me on WhatsApp for the in person
+            days and times for {name}.
           </p>
         )}
 
@@ -341,7 +339,7 @@ export default async function CitySubjectPage({ params }: Props) {
 
         <Section title="What you get">
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body marker:text-faint">
-            <li className="pl-1">Live {name} classes five days a week, the full syllabus plus past papers.</li>
+            <li className="pl-1">Live {name} classes {daysAWeekWords()}, the full syllabus plus past papers.</li>
             <li className="pl-1">A recording of every class, open for {RECORDING_HOURS} hours.</li>
             <li className="pl-1">Weekly tests made and marked by me, with written feedback on the exact mistakes that cost you marks.</li>
             <li className="pl-1">A dedicated past paper window in March and April, before the May / June exams.</li>

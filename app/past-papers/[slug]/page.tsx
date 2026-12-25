@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
+import { AppLine } from "@/components/landing/AppLine";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
 import { SyllabusBrowser, type BrowserSeries } from "@/components/past-papers/SyllabusBrowser";
@@ -133,6 +134,8 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
           title="Marked your paper and lost marks you can't explain?"
           body={`That is what I fix in class: the exact ${s.short} questions you keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
         />
+
+        <AppLine className="mt-10" />
 
         {intro.length > 0 && (
           <section aria-labelledby="about-p" className="mt-12 border-t border-hairline pt-6">

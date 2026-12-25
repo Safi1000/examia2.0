@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BookButton } from "@/components/landing/BookingModal";
-import type { LevelName, SubjectName } from "@/lib/landing";
+import { TrackedLink } from "@/components/landing/TrackedLink";
+import { waLink, type LevelName, type SubjectName } from "@/lib/landing";
 import { SUBJECT_PAGES, tuitionPath } from "@/lib/subjects";
 
 /** Shared pieces for the public study pages (thresholds, guides, city pages). */
@@ -110,6 +111,7 @@ export function TrialBox({
   title,
   body,
   classes,
+  noClass,
 }: {
   from: string;
   subject?: SubjectName;
@@ -117,6 +119,8 @@ export function TrialBox({
   title: string;
   body: string;
   classes?: boolean;
+  /** This subject and level has no weekly class just now: the button opens WhatsApp instead of the booking form. */
+  noClass?: boolean;
 }) {
   const tuition = subject ? SUBJECT_PAGES.find((p) => p.subject === subject) : undefined;
   return (
@@ -124,9 +128,15 @@ export function TrialBox({
       <h2 className="max-w-[24ch] text-2xl font-bold leading-tight text-foreground md:text-3xl">{title}</h2>
       <p className="mt-3 max-w-[56ch] text-lg leading-relaxed text-muted-foreground">{body}</p>
       <div className="mt-7">
-        <BookButton from={from} subject={subject} level={level} className={gold}>
-          Book your free trial lesson
-        </BookButton>
+        {noClass ? (
+          <TrackedLink href={waLink({ subject, level })} props={{ from: `${from}:no_class`, subject, level }} className={gold}>
+            Message me on WhatsApp
+          </TrackedLink>
+        ) : (
+          <BookButton from={from} subject={subject} level={level} className={gold}>
+            Book your free trial lesson
+          </BookButton>
+        )}
       </div>
       {classes && (
         <p className="mt-5 text-base leading-relaxed text-muted-foreground">

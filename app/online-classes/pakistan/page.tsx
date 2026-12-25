@@ -10,7 +10,7 @@ import { CITY_PAGES } from "@/lib/city-pages";
 import { CITY_SUBJECT_PAGES } from "@/lib/city-subject-pages";
 import { PERSON_ID, absolute, breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjects";
-import { DEFAULT_SCHEDULE, LEVEL_LABEL, RECORDING_HOURS, span, type LevelKey } from "@/lib/timetable";
+import { LEVEL_LABEL, RECORDING_HOURS, classDaysWords, levelBlocks, noClassLine, span } from "@/lib/timetable";
 
 /**
  * Online classes for students anywhere in Pakistan: the one page that links
@@ -32,15 +32,6 @@ export const metadata: Metadata = {
 
 const link = "text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current";
 
-/** The weekly blocks per level, from the standard timetable (same table as the online classes page). */
-function blocks() {
-  const order: LevelKey[] = ["A2", "O", "AS"];
-  return order.map((level) => {
-    const slots = DEFAULT_SCHEDULE.slots.filter((s) => s.level === level).sort((a, b) => a.start.localeCompare(b.start));
-    return { level, from: slots[0]?.start ?? "", to: slots[slots.length - 1]?.end ?? "", subjects: slots.map((s) => s.subject) };
-  });
-}
-
 const faq = [
   {
     q: "Can I join from any city in Pakistan?",
@@ -48,7 +39,7 @@ const faq = [
   },
   {
     q: "Do you teach in person anywhere?",
-    a: "Yes, in Rawalpindi and Islamabad, Monday to Friday between 3 pm and 9:30 pm. Everywhere else in Pakistan the classes are live online.",
+    a: "Yes, in Rawalpindi and Islamabad. Message me on WhatsApp for the in person days and times. Everywhere else in Pakistan the classes are live online.",
   },
   {
     q: "What if the power or the internet goes during class?",
@@ -96,16 +87,17 @@ export default function OnlineClassesPakistan() {
           Online O&nbsp;Level and A&nbsp;Level classes for students in Pakistan
         </h1>
         <p className="mt-5 max-w-[56ch] text-pretty text-lg leading-relaxed text-muted-foreground">
-          I teach Accounting, Business and Economics live on Google Meet, in the evening on Pakistan time. You join from home in any city, and I
+          I teach Accounting, Business and Economics live on Google Meet, afternoon and evening on Pakistan time. You join from home in any city, and I
           mark your test every week.
         </p>
 
-        <Section title="Class times" intro={<p>Monday to Friday, Pakistan time. Each subject is a 40 minute class.</p>}>
+        <Section title="Class times" intro={<p>{classDaysWords()}, Pakistan time. Each subject is a 40 minute class.</p>}>
           <Table
             caption="Weekly class times"
             head={["Level", "Time", "Subjects"]}
-            rows={blocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
+            rows={levelBlocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
           />
+          {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
         </Section>
 
         <Section title="Find your city">
@@ -171,7 +163,7 @@ export default function OnlineClassesPakistan() {
 
         <Section title="In person in Rawalpindi and Islamabad">
           <p className="text-lg leading-relaxed text-body">
-            I teach in person in Rawalpindi and Islamabad, Monday to Friday between 3 pm and 9:30 pm, and live online for everyone else. The page for{" "}
+            I teach in person in Rawalpindi and Islamabad, and live online for everyone else. Message me for the in person days and times. The page for{" "}
             <Link href="/online-classes/islamabad-rawalpindi" className={link}>
               Islamabad and Rawalpindi
             </Link>{" "}

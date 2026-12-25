@@ -7,7 +7,7 @@ import { Crumbs, Section, Table, TrialBox } from "@/components/study/StudyBits";
 import { CITY_PAGES } from "@/lib/city-pages";
 import { COUNTRY_PAGES } from "@/lib/country-pages";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
-import { DEFAULT_SCHEDULE, LEVEL_LABEL, span, type LevelKey } from "@/lib/timetable";
+import { LEVEL_LABEL, classDaysWords, daysAWeekWords, levelBlocks, noClassLine, span } from "@/lib/timetable";
 
 const title = "Online O Level and A Level Classes in Pakistan";
 const description =
@@ -40,15 +40,6 @@ const FAQ = [
   },
 ];
 
-/** The weekly blocks per level, from the standard timetable. */
-function blocks() {
-  const order: LevelKey[] = ["A2", "O", "AS"];
-  return order.map((level) => {
-    const slots = DEFAULT_SCHEDULE.slots.filter((s) => s.level === level).sort((a, b) => a.start.localeCompare(b.start));
-    return { level, from: slots[0]?.start ?? "", to: slots[slots.length - 1]?.end ?? "", subjects: slots.map((s) => s.subject) };
-  });
-}
-
 export default function OnlineClassesPakistan() {
   return (
     <MarketingShell>
@@ -64,17 +55,18 @@ export default function OnlineClassesPakistan() {
           every weekly test is made and marked by me, with feedback on the exact mistakes that cost you marks.
         </p>
 
-        <Section title="Class times" intro={<p>Monday to Friday, Pakistan time. Each subject is a 40 minute class.</p>}>
+        <Section title="Class times" intro={<p>{classDaysWords()}, Pakistan time. Each subject is a 40 minute class.</p>}>
           <Table
             caption="Weekly class times"
             head={["Level", "Time", "Subjects"]}
-            rows={blocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
+            rows={levelBlocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
           />
+          {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
         </Section>
 
         <Section title="What you get">
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
-            <li>Live classes five days a week, the full syllabus plus past papers.</li>
+            <li>Live classes {daysAWeekWords()}, the full syllabus plus past papers.</li>
             <li>A recording of every class, open for 48 hours.</li>
             <li>Weekly tests made and marked by me, with written feedback.</li>
             <li>A dedicated past paper window in March and April, before May / June exams.</li>

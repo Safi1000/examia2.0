@@ -2,6 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase";
+import { DEMO } from "@/lib/demo";
+import type { PauseSpell } from "@/lib/monthly-report";
 
 /**
  * The teacher console's view of students' access (see app/api/admin/access).
@@ -42,14 +44,21 @@ let started = false;
 const listeners = new Set<() => void>();
 
 export const isPausedId = (id: string) => state.paused.has(id);
+export const isLeftId = (id: string) => !!state.left[id];
+
+/** When each student was paused, by id (lib/monthly-report.ts). Only those ever paused are in here. */
+let pauses: Record<string, PauseSpell[]> = {};
+let pausesRead = false;
+export const pausesOf = (id: string): PauseSpell[] => pauses[id] ?? [];
+/** True once the pause dates have really been read; tries again if they weren't. */
+export async function pausesKnown(): Promise<boolean> {
+  if (!DEMO && !pausesRead) await load();
+  return DEMO || pausesRead;
+}
 
 function emit(next: AccessState) {
   state = next;
   listeners.forEach((l) => l());
-}
-
-export function setPausedIds(next: Set<string>) {
-  emit({ ...state, paused: next });
 }
 
 /** Change part of the access view on this screen (after a save the server confirmed). */
@@ -68,7 +77,9 @@ async function load() {
   try {
     const res = await fetch("/api/admin/access", { headers: await authHeader() });
     if (!res.ok) return;
-    const out = (await res.json()) as { paused?: string[]; reasons?: Record<string, unknown>; left?: Record<string, LeftInfo> };
+    const out = (await res.json()) as { paused?: string[]; reasons?: Record<string, unknown>; left?: Record<string, LeftInfo>; pauses?: Record<string, PauseSpell[]> };
+    pauses = out.pauses ?? {};
+    pausesRead = true;
     const reasons: Record<string, PauseReason> = {};
     for (const [id, r] of Object.entries(out.reasons ?? {})) if (isReason(r)) reasons[id] = r;
     const left: Record<string, LeftInfo> = {};
@@ -81,9 +92,6 @@ async function load() {
   }
 }
 
-/** Read the list again from the server. */
-export const reloadAccess = () => load();
-
 export type AccessReply = {
   ok?: boolean;
   done?: string[];
@@ -91,6 +99,8 @@ export type AccessReply = {
   renamed?: Record<string, string>;
   links?: Record<string, string>;
   notRestored?: string[];
+  /** The pause dates of everyone this changed. */
+  pauses?: Record<string, PauseSpell[]>;
   error?: string;
 };
 
@@ -110,6 +120,7 @@ export async function postAccess(
     });
     const out = (await res.json().catch(() => null)) as AccessReply | null;
     if (!res.ok || !out) return { ok: false, error: out?.error && res.status !== 403 ? out.error : "Couldn't change access. Try again." };
+    pauses = { ...pauses, ...out.pauses };
     return { ok: true, out };
   } catch {
     return { ok: false, error: "Couldn't change access. Check your connection and try again." };

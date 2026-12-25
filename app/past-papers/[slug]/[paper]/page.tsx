@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
+import { AppLine } from "@/components/landing/AppLine";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { TrialBox } from "@/components/study/StudyBits";
 import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
@@ -384,6 +385,8 @@ export default async function PaperPage({ params }: Props) {
             body={`That's what I fix in class: the exact ${s.short} questions you keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
           />
         </div>
+
+        <AppLine className="mt-12" />
 
         <p className="mt-12 text-sm text-faint">Papers, mark schemes and reports are © Cambridge University Press &amp; Assessment, shared here for students&apos; revision.</p>
       </div>

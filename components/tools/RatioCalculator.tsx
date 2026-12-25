@@ -27,6 +27,9 @@ const FIELDS = [
 type Key = (typeof FIELDS)[number][0];
 const SIGNED = new Set<Key>(["profitForYear", "profitBeforeInterest"]);
 
+/** Papers since 2024 and the 2027 specimen usually want days rounded up to the next whole day. */
+const whole = (days: number) => ` Papers usually ask you to round days up: ${Math.ceil(days - 1e-9)} days.`;
+
 export function RatioCalculator() {
   const [v, setV] = useState<Record<Key, string>>(() => Object.fromEntries(FIELDS.map(([k]) => [k, ""])) as Record<Key, string>);
   // Profits can be losses; every other figure here is 0 or more.
@@ -59,15 +62,15 @@ export function RatioCalculator() {
   if (cos !== null && inv !== null && open !== null && open + inv > 0)
     out.push({ label: "Rate of inventory turnover", value: `${fmt(ratio.inventoryTimes(cos, open, inv))} times`, note: "How many times average inventory is sold in the year. Faster usually means less money tied up in stock." });
   if (pos(cos) && inv !== null && open !== null)
-    out.push({ label: "Inventory turnover", value: `${fmt(ratio.inventoryDays(cos!, open, inv), 1)} days`, note: "Average inventory ÷ cost of sales × 365: about how many days goods sit in stock before they are sold." });
+    out.push({ label: "Inventory turnover", value: `${fmt(ratio.inventoryDays(cos!, open, inv), 1)} days`, note: "Average inventory ÷ cost of sales × 365: about how many days goods sit in stock before they are sold." + whole(ratio.inventoryDays(cos!, open, inv)) });
   const tr = n("tradeReceivables");
   const cs = n("creditSales");
   if (tr !== null && pos(cs))
-    out.push({ label: "Trade receivables turnover", value: `${fmt(ratio.receivablesDays(tr, cs!), 1)} days`, note: "Average days credit customers take to pay. Compare it with the credit period the business allows." });
+    out.push({ label: "Trade receivables turnover", value: `${fmt(ratio.receivablesDays(tr, cs!), 1)} days`, note: "Average days credit customers take to pay. Compare it with the credit period the business allows." + whole(ratio.receivablesDays(tr, cs!)) });
   const tp = n("tradePayables");
   const cp = n("creditPurchases");
   if (tp !== null && pos(cp))
-    out.push({ label: "Trade payables turnover", value: `${fmt(ratio.payablesDays(tp, cp!), 1)} days`, note: "Average days the business takes to pay its suppliers. Much longer than agreed can damage supplier trust." });
+    out.push({ label: "Trade payables turnover", value: `${fmt(ratio.payablesDays(tp, cp!), 1)} days`, note: "Average days the business takes to pay its suppliers. Much longer than agreed can damage supplier trust." + whole(ratio.payablesDays(tp, cp!)) });
 
   return (
     <div className="space-y-8">

@@ -2,7 +2,8 @@ import type { Database } from "@/lib/data/seed";
 import type { Student } from "@/types";
 import { archivedCohortIds, extensionFor, isArchivedTest, liveStatus, startedMs, testCoversStudent } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
-import { isPausedId } from "@/lib/paused";
+import { isLeftId, isPausedId, pausesOf } from "@/lib/paused";
+import { closedByPause, monthKnown, reportFrom, type PauseSpell } from "@/lib/monthly-report";
 import { parentLowScore, parentMissedTest, parentReport, parentSubjectAbsent } from "@/lib/portal-messages";
 import { inPersonIds } from "@/lib/in-person";
 import { awardedMarks, isFullyGraded, percent, totalMarks } from "@/lib/scoring";
@@ -67,6 +68,14 @@ export const COOL_OFF_DAYS = 7;
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/** Who is paused, who has left, and when each pause was: as the console last read them. */
+export interface AccessView {
+  paused: (id: string) => boolean;
+  left: (id: string) => boolean;
+  pauses: (id: string) => PauseSpell[];
+}
+const ACCESS_NOW: AccessView = { paused: isPausedId, left: isLeftId, pauses: pausesOf };
+
 /*
  * Today's own marks, kept in the same reminder log (kind is free text, so no
  * database change). "checked" (Done) was already there; these say which way
@@ -99,7 +108,7 @@ const PRIORITY: ReminderKind[] = ["absent_streak", "missed_test", "low_score"];
  * the last few weeks. Without them, or when they could not be read, no
  * absence is offered (a failed read must never make someone look absent).
  */
-export function dueReminders(db: Database, nowMs: number, cohortId: string | null, classes?: { joins: ClassJoin[]; joinsOk: boolean }): Reminder[] {
+export function dueReminders(db: Database, nowMs: number, cohortId: string | null, classes?: { joins: ClassJoin[]; joinsOk: boolean }, access: AccessView = ACCESS_NOW): Reminder[] {
   // A skipped reminder ("skip:<kind>", same ref) never comes back, like a sent one.
   const sent = new Set(db.remindersSent.map((r) => `${r.studentId}|${r.kind.startsWith(SKIP_PREFIX) ? r.kind.slice(SKIP_PREFIX.length) : r.kind}|${r.ref}`));
   // Past students (switched-off cohorts) are never chased.
@@ -110,9 +119,8 @@ export function dueReminders(db: Database, nowMs: number, cohortId: string | nul
   // Away with a reason Hamza set on Today (exams, travel): the parent already knows, so nothing until the day after.
   const today = pkDate(nowMs);
   const away = awayUntilMap(db);
-  const students = db.students.filter(
-    (s) => !off.has(s.cohortId) && !inPerson.has(s.id) && !isTestAccount(s) && !isPausedId(s.id) && (away.get(s.id) ?? "") < today && (cohortId ? s.cohortId === cohortId : true),
-  );
+  const online = db.students.filter((s) => !off.has(s.cohortId) && !inPerson.has(s.id) && !isTestAccount(s) && (cohortId ? s.cohortId === cohortId : true));
+  const students = online.filter((s) => !access.paused(s.id) && (away.get(s.id) ?? "") < today);
   const fresh = (r: Reminder) => !sent.has(`${r.student.id}|${r.kind}|${r.ref}`);
   const OPEN = CLOSES_AFTER_DAYS * DAY;
 
@@ -198,6 +206,8 @@ export function dueReminders(db: Database, nowMs: number, cohortId: string | nul
       // Joined, or started this test's subject or level, after it opened: it was not theirs to miss.
       if (startedMs(db, student, test.classId, test.subjectId) > new Date(test.opensAt).getTime()) return false;
       if (started.has(`${test.id}|${student.id}`)) return false;
+      // The portal was closed to them by a pause: not theirs to miss.
+      if (closedByPause(db, student.id, access.pauses(student.id), test, nowMs)) return false;
       // Reopened just for them and still open: not missed (yet).
       const ext = extensionFor(db, test.id, student.id);
       return !(ext && +new Date(ext.until) > nowMs);
@@ -255,19 +265,25 @@ export function dueReminders(db: Database, nowMs: number, cohortId: string | nul
   const [pkYear, pkMonth, pkDay] = pkDate(nowMs).split("-").map(Number);
   if (pkDay > REPORT_UNTIL_DAY) return out;
   const lastMonth = new Date(Date.UTC(pkYear, pkMonth - 2, 1)).toISOString().slice(0, 7);
-  const hadResults = new Set(
-    db.submissions.filter((x) => x.status === "released" && (x.submittedAt ?? "").slice(0, 7) === lastMonth).map((x) => x.studentId),
-  );
-  for (const student of students) {
-    // Nothing marked last month means nothing to report.
-    if (!hadResults.has(student.id)) continue;
+  const lastDay = `${today.slice(0, 7)}-${String(REPORT_UNTIL_DAY).padStart(2, "0")}`;
+  // Paused now still gets it: it is about last month. Someone who has left does not.
+  // Away waits until they are back, unless that is after the report closes.
+  const families = online.filter((s) => !access.left(s.id) && ((away.get(s.id) ?? "") < today || away.get(s.id)! >= lastDay));
+  for (const student of families) {
+    // The fee date note just reached this parent: the report waits, so two messages never land in one week.
+    if (today < reportFrom(db.remindersSent, student.id, today)) continue;
     const report = db.reports.find((r) => r.studentId === student.id && r.month.slice(0, 7) === lastMonth);
     if (report?.sentAt) continue;
+    // No marked paper is no reason to go quiet: classes, homework and missed tests are worth a parent knowing.
+    // Only someone with none of those (started after the month, or paused all through it) has nothing to report.
+    const known = monthKnown(db, student, lastMonth, access.pauses(student.id), nowMs);
+    if (!known.any) continue;
+    const aside = [known.marked ? "" : "no marked test", access.paused(student.id) ? "paused now" : ""].filter(Boolean).join(", ");
     const r: Reminder = {
       kind: "report_due",
       student,
       ref: `${lastMonth}-01`,
-      label: `${monthName(lastMonth)} report for ${displayName(student.username)}`,
+      label: `${monthName(lastMonth)} report for ${displayName(student.username)}${aside ? ` (${aside})` : ""}`,
       message: parentReport({ id: student.id, username: student.username, intro: introNeeded(db, student.id, "parent"), month: monthName(lastMonth) }),
     };
     if (fresh(r)) out.push(r);

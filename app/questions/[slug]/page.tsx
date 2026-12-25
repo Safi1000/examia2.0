@@ -9,7 +9,7 @@ import { Crumbs, Section, Table, TrialBox } from "@/components/study/StudyBits";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { ASKED_QUESTIONS, askedPath, askedQuestion, type AskedSection } from "@/lib/asked-questions";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
-import { DEFAULT_SCHEDULE, LEVEL_LABEL, span, type LevelKey } from "@/lib/timetable";
+import { LEVEL_LABEL, levelBlocks, noClassLine, span } from "@/lib/timetable";
 
 const inline = "text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current";
 
@@ -33,15 +33,6 @@ function rich(text: string): ReactNode {
 
 /** Plain text for structured data and meta: links lose their brackets. */
 const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
-
-/** The weekly blocks per level, from the standard timetable (same table as the online classes page). */
-function blocks() {
-  const order: LevelKey[] = ["A2", "O", "AS"];
-  return order.map((level) => {
-    const slots = DEFAULT_SCHEDULE.slots.filter((s) => s.level === level).sort((a, b) => a.start.localeCompare(b.start));
-    return { level, from: slots[0]?.start ?? "", to: slots[slots.length - 1]?.end ?? "", subjects: slots.map((s) => s.subject) };
-  });
-}
 
 /**
  * A table whose cells hold sentences: they wrap on desktop, and on a phone each
@@ -107,9 +98,10 @@ function Body({ s }: { s: AskedSection }) {
           <Table
             caption="Weekly class times, Pakistan time"
             head={["Level", "Time", "Subjects"]}
-            rows={blocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
+            rows={levelBlocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
           />
         )}
+        {s.schedule && noClassLine() && <p className="text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
         {s.paras?.map((p) => <p key={p.slice(0, 40)}>{rich(p)}</p>)}
         {s.bullets && (
           <ul className="list-disc space-y-2 pl-5">

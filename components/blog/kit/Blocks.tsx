@@ -16,10 +16,11 @@ export function Mistakes({ children }: { children: ReactNode }) {
 
 export function Mistake({ wrong, right, source }: { wrong: ReactNode; right: ReactNode; source?: ReactNode }) {
   return (
-    <div className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-2.5 gap-y-1 py-3.5 text-[17px] leading-normal">
-      <span aria-hidden="true" className="font-extrabold text-error">✗</span>
-      <span><span className="sr-only">Wrong: </span><s className="text-faint decoration-error/60">{wrong}</s></span>
-      <span aria-hidden="true" className="font-extrabold text-success">✓</span>
+    <div className="grid grid-cols-[26px_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 py-3.5 text-[17px] leading-normal">
+      {/* Option B (Hamza, 13 Dec 2026): gold leads, coral means wrong, green means right. Nothing else gets a colour. */}
+      <span aria-hidden="true" className="mt-0.5 grid h-[22px] w-[22px] place-items-center rounded-full bg-error text-[13px] font-extrabold leading-none text-on-brand">✕</span>
+      <span className="text-muted-foreground"><span className="sr-only">Wrong: </span>{wrong}</span>
+      <span aria-hidden="true" className="mt-0.5 grid h-[22px] w-[22px] place-items-center rounded-full bg-success text-[13px] font-extrabold leading-none text-on-brand">✓</span>
       <span className="text-foreground"><span className="sr-only">Right: </span>{right}</span>
       {source ? <small className="col-start-2 text-[14px] text-faint">{source}</small> : null}
     </div>
@@ -82,7 +83,7 @@ type Cell = { title: ReactNode; note?: ReactNode; tag?: ReactNode; gold?: boolea
 /** cols and rows name the two sides; cells go left to right, top to bottom. */
 export function Quadrant({ cols, rows, cells, label }: { cols: [string, string]; rows: [string, string]; cells: Cell[]; label?: string }) {
   return (
-    <div role="group" aria-label={label ?? `${rows.join(" and ")} by ${cols.join(" and ")}`} className="mt-8 grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-2.5 sm:gap-3">
+    <div role="group" aria-label={label ?? `${rows.join(" and ")} by ${cols.join(" and ")}`} className="mt-8 grid grid-cols-[fit-content(84px)_minmax(0,1fr)_minmax(0,1fr)] gap-2.5 sm:grid-cols-[fit-content(190px)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
       <span />
       {cols.map((c) => <span key={c} className="text-center text-[14px] font-semibold text-faint">{c}</span>)}
       {[0, 1].map((r) => (
@@ -202,8 +203,8 @@ export function TAccount({ title, dr, cr, total, after }: { title: ReactNode; dr
         </colgroup>
         <thead>
           <tr className="border-t-2 border-foreground/70 text-[13px] font-semibold text-faint">
-            <th colSpan={3} className="pb-1 pt-1.5 text-left font-semibold">Dr</th>
-            <th colSpan={3} className="border-l-2 border-foreground/70 pb-1 pr-0 pt-1.5 text-right font-semibold sm:pr-3">Cr</th>
+            <th colSpan={3} className="pb-1 pt-1.5 text-left font-semibold text-foreground">Debit</th>
+            <th colSpan={3} className="border-l-2 border-foreground/70 pb-1 pr-0 pt-1.5 text-right font-semibold text-foreground sm:pr-3">Credit</th>
           </tr>
         </thead>
         <tbody>

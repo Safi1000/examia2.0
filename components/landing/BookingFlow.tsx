@@ -4,8 +4,13 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Magnetic } from "./Magnetic";
 import { track, waLink, type LevelName, type SubjectName } from "@/lib/landing";
 import {
+  BUILT_IN,
   bookingLink,
+  joinSubjects,
+  loadSavedSchedule,
   localTimeLabel,
+  nextClassLink,
+  subjectsWithNoClass,
   timeLabel,
   trialClasses,
   upcomingDays,
@@ -13,11 +18,14 @@ import {
   type Board,
   type Who,
 } from "@/lib/booking";
+import type { Schedule } from "@/lib/timetable";
 
 const SUBJECTS: SubjectName[] = ["Accounting", "Business", "Economics"];
 const LEVELS: LevelName[] = ["O Level / IGCSE", "AS Level", "A2 Level"];
 const WHO: Who[] = ["Student", "Parent"];
 const BOARDS: Board[] = ["Cambridge", "Pearson Edexcel", "Not sure"];
+/** On a slow connection the built in week shows after this long; the saved timetable takes over when it lands. */
+const WAIT_MS = 4000;
 
 const chip =
   "relative flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-hairline-strong px-4 py-2 text-center text-base font-semibold leading-tight text-muted-foreground transition-colors duration-200 hover:text-foreground has-[:checked]:border-white/[0.16] has-[:checked]:bg-white/[0.09] has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold";
@@ -63,8 +71,8 @@ function Choice<T extends string | number>({
 
 /**
  * Pick one or more subjects, a level and a class day; the real class time for that
- * choice is shown from the timetable, and the button opens WhatsApp with all of it
- * typed in. `subject`/`level` pre-select a choice; every step stays editable.
+ * choice is shown from the saved timetable, and the button opens WhatsApp with all of
+ * it typed in. `subject`/`level` pre-select a choice; every step stays editable.
  */
 export function BookingFlow({
   subject: fixedSubject,
@@ -84,6 +92,7 @@ export function BookingFlow({
   const [who, setWho] = useState<Who>("Student");
   const [board, setBoard] = useState<Board>("Not sure");
   const [now, setNow] = useState<Date | null>(null);
+  const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [abroad, setAbroad] = useState(false);
   const [dayKey, setDayKey] = useState<string | null>(null);
   // Board and "who is booking" keep their defaults and sit behind a toggle, so
@@ -91,21 +100,49 @@ export function BookingFlow({
   const [more, setMore] = useState(false);
 
   // Dates depend on the visitor's clock, so they are worked out after load
-  // (the page itself is pre-built and would otherwise show the build day).
+  // (the page itself is pre-built and would otherwise show the build day), and
+  // again every minute and on coming back to the tab: a form left open must not
+  // offer a class that has since become too close.
   useEffect(() => {
-    const id = setTimeout(() => {
+    const tick = () => {
       setNow(new Date());
       setAbroad(!visitorInPakistanTime());
-    }, 0);
-    return () => clearTimeout(id);
+    };
+    const first = setTimeout(tick, 0);
+    const every = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearTimeout(first);
+      clearInterval(every);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, []);
 
+  // The timetable saved in the portal. No internet, an error or a slow phone: the built in week.
+  useEffect(() => {
+    let gone = false;
+    const wait = setTimeout(() => setSchedule((cur) => cur ?? BUILT_IN), WAIT_MS);
+    void loadSavedSchedule().then((s) => {
+      if (gone) return;
+      clearTimeout(wait);
+      setSchedule((cur) => s ?? cur ?? BUILT_IN);
+    });
+    return () => {
+      gone = true;
+      clearTimeout(wait);
+    };
+  }, []);
 
-  // Only days when the chosen classes really run (any class day until a subject and level are picked).
-  const days = useMemo(() => (now ? upcomingDays(now, level, subjects) : null), [now, level, subjects]);
+  // Only days when the chosen classes really happen (any class day until a subject and level are picked).
+  const days = useMemo(() => (now && schedule ? upcomingDays(schedule, now, level, subjects) : null), [now, schedule, level, subjects]);
   const day = days?.find((d) => d.key === dayKey) ?? null;
   // The free trial is a seat in a real class: these are that day's classes for the choice.
-  const classes = day && level && subjects.length ? trialClasses(level, subjects, day.weekdayIndex) : [];
+  const classes = schedule && day && level && subjects.length ? trialClasses(schedule, level, subjects, day.key) : [];
+  // Chosen subjects with no class at this level just now: say so and offer a message, never an empty row of days.
+  const without = schedule && now && level ? subjectsWithNoClass(schedule, level, subjects, now) : [];
+  const others = subjects.filter((x) => !without.includes(x));
+  // What the button asks about when there is no day to pick: a missing class, or a choice with nothing in the next two weeks.
+  const ask = without.length ? without : level && days?.length === 0 ? subjects : [];
   const ready = subjects.length > 0 && level && day && classes.length > 0;
   const missing = !subjects.length ? "a subject" : !level ? "your level" : "a day";
 
@@ -136,34 +173,45 @@ export function BookingFlow({
       </fieldset>
       <Choice legend={`${n()} Level`} name={`${uid}-l`} options={LEVELS} value={level} onChange={setLevel} />
 
-      <fieldset className="min-w-0">
-        <legend className="text-sm font-semibold text-foreground">{n()} Pick a class day</legend>
-        {days === null ? (
-          <div className="skeleton mt-3 h-[72px] rounded-tile" aria-hidden />
-        ) : (
-          <div className="-mx-1 mt-3 flex snap-x snap-proximity scroll-px-1 gap-2 overflow-x-auto overscroll-x-contain px-1 pb-2 [scrollbar-width:thin]">
-            {days.map((d) => (
-              <label
-                key={d.key}
-                className="relative flex min-h-[72px] min-w-[72px] shrink-0 snap-start cursor-pointer flex-col items-center justify-center rounded-tile border border-hairline-strong px-3 text-muted-foreground transition-colors duration-200 hover:text-foreground has-[:checked]:border-white/[0.16] has-[:checked]:bg-white/[0.09] has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
-              >
-                <input
-                  type="radio"
-                  name={`${uid}-d`}
-                  value={d.key}
-                  checked={dayKey === d.key}
-                  onChange={() => setDayKey(d.key)}
-                  className="sr-only"
-                />
-                <span className="text-xs font-semibold">{d.weekday}</span>
-                <span className="mt-1 text-base font-bold tabular-nums">{d.date}</span>
-              </label>
-            ))}
-          </div>
-        )}
-      </fieldset>
+      {without.length > 0 && (
+        <p aria-live="polite" className="text-base leading-relaxed text-body">
+          There is no weekly {level} {joinSubjects(without)} class just now.{" "}
+          {others.length > 0
+            ? `Message me for the next one, or untick ${joinSubjects(without)} to see the days for ${joinSubjects(others)}.`
+            : "Message me and I will tell you when the next one starts."}
+        </p>
+      )}
 
-      {days !== null && days.length === 0 && (
+      {without.length === 0 && (
+        <fieldset className="min-w-0">
+          <legend className="text-sm font-semibold text-foreground">{n()} Pick a class day</legend>
+          {days === null ? (
+            <div className="skeleton mt-3 h-[72px] rounded-tile" aria-hidden />
+          ) : (
+            <div className="-mx-1 mt-3 flex snap-x snap-proximity scroll-px-1 gap-2 overflow-x-auto overscroll-x-contain px-1 pb-2 [scrollbar-width:thin]">
+              {days.map((d) => (
+                <label
+                  key={d.key}
+                  className="relative flex min-h-[72px] min-w-[72px] shrink-0 snap-start cursor-pointer flex-col items-center justify-center rounded-tile border border-hairline-strong px-3 text-muted-foreground transition-colors duration-200 hover:text-foreground has-[:checked]:border-white/[0.16] has-[:checked]:bg-white/[0.09] has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold"
+                >
+                  <input
+                    type="radio"
+                    name={`${uid}-d`}
+                    value={d.key}
+                    checked={dayKey === d.key}
+                    onChange={() => setDayKey(d.key)}
+                    className="sr-only"
+                  />
+                  <span className="text-xs font-semibold">{d.weekday}</span>
+                  <span className="mt-1 text-base font-bold tabular-nums">{d.date}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      {without.length === 0 && days !== null && days.length === 0 && (
         <p className="-mt-4 text-sm text-muted-foreground">No class days are open in the next two weeks for this choice. Message me and I&apos;ll find you one.</p>
       )}
 
@@ -191,17 +239,19 @@ export function BookingFlow({
         <p className="text-sm text-faint">Pick your subjects and level to see the class time.</p>
       )}
 
-      <div className="-mt-4">
-        <a
-          href={waLink({ subject: subjects.length === 1 ? subjects[0] : undefined, level: level ?? undefined, trial: true })}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => track("whatsapp_click", { from: `${from}:no_time`, subject: subjects.join(", "), level })}
-          className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-        >
-          None of these days suit you? Message me
-        </a>
-      </div>
+      {ask.length === 0 && (
+        <div className="-mt-4">
+          <a
+            href={waLink({ subject: subjects.length === 1 ? subjects[0] : undefined, level: level ?? undefined, trial: true })}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("whatsapp_click", { from: `${from}:no_time`, subject: subjects.join(", "), level })}
+            className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          >
+            None of these days suit you? Message me
+          </a>
+        </div>
+      )}
 
       <div>
         <button
@@ -223,7 +273,17 @@ export function BookingFlow({
       </div>
 
       <div className="border-t border-hairline pt-6">
-        {ready ? (
+        {ask.length > 0 && level ? (
+          <a
+            href={nextClassLink(ask, level, who)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("whatsapp_click", { from: `${from}:no_class`, subject: ask.join(", "), level })}
+            className="flex min-h-12 w-full items-center justify-center rounded-full bg-gold px-6 py-3.5 text-center text-base font-semibold text-band-b transition-[background-color,transform] duration-200 ease-[var(--ease-out)] hover:bg-gold-hover active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          >
+            Ask me about the next class
+          </a>
+        ) : ready ? (
           <Magnetic block strength={0.08}>
           <a
             href={bookingLink({ subjects, level: level!, day: day!, classes, who, board })}
@@ -241,7 +301,9 @@ export function BookingFlow({
           </p>
         )}
         <p className="mt-3 text-center text-sm text-faint">
-          Your choice is typed into WhatsApp. You press send, and I confirm your seat in the chat.
+          {ask.length > 0
+            ? "This opens WhatsApp with your question typed in. You press send, and I reply in the chat."
+            : "Your choice is typed into WhatsApp. You press send, and I confirm your seat in the chat."}
         </p>
       </div>
     </div>

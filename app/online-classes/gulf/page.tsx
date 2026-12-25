@@ -8,7 +8,7 @@ import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { GULF_CITY_PAGES, GULF_ZONES, levelBlocks, shiftHours } from "@/lib/gulf-pages";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
-import { LEVEL_LABEL, span } from "@/lib/timetable";
+import { LEVEL_LABEL, classDaysWords, classHours, noClassLine, span } from "@/lib/timetable";
 
 /**
  * Online classes for students in the Gulf. Answers the two questions a Gulf
@@ -28,10 +28,15 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
 };
 
+const DAYS = classDaysWords();
+const PK = classHours();
+const UAE = classHours(1);
+const SAUDI = classHours(2);
+
 const FAQ = [
   {
     q: "Is the timetable in Pakistan time or my time?",
-    a: "It is set in Pakistan time, Monday to Friday, 3:30 pm to 9:30 pm. That is 2:30 pm to 8:30 pm in the UAE and Oman, and 1:30 pm to 7:30 pm in Saudi Arabia, Qatar, Kuwait and Bahrain.",
+    a: `It is set in Pakistan time, ${DAYS}, ${PK.from} to ${PK.to}. That is ${UAE.from} to ${UAE.to} in the UAE and Oman, and ${SAUDI.from} to ${SAUDI.to} in Saudi Arabia, Qatar, Kuwait and Bahrain.`,
   },
   {
     q: "Where are the fees?",
@@ -47,17 +52,17 @@ const WEEKS: Array<{ where: string; href: string; week: ReactNode }> = [
   {
     where: "Dubai",
     href: "/online-classes/dubai",
-    week: "Private schools run Monday to Friday and, since January 2026, finish by 11:30 am on Fridays. All five classes fall on school days, and Friday leaves the most time before class.",
+    week: "Private schools have Saturday and Sunday off and, since January 2026, finish by 11:30 am on Fridays. Every class day is a school day, and Friday afternoon has no class.",
   },
   {
     where: "Abu Dhabi",
     href: "/online-classes/abu-dhabi",
-    week: "The government works Monday to Friday with a Saturday and Sunday weekend, the same days as the classes. Check your own school's hours against your level's block.",
+    week: "The government has a Saturday and Sunday weekend, so every class day is a working day. Check your own school's hours against your level's block.",
   },
   {
     where: "Saudi Arabia",
     href: "/online-classes/riyadh",
-    week: "The week runs Sunday to Thursday. Four classes fall on school days, Friday's falls on the weekend, and Sunday has no class.",
+    week: "The week runs Sunday to Thursday. Every class day is a school day, Sunday has school but no class, and your weekend stays free.",
   },
   {
     where: "Qatar",
@@ -67,7 +72,7 @@ const WEEKS: Array<{ where: string; href: string; week: ReactNode }> = [
   {
     where: "Sharjah",
     href: "/online-classes/sharjah",
-    week: "Private schools run four days, Monday to Thursday, with a Friday to Sunday weekend. Four classes fall on school days and Friday's falls on your day off.",
+    week: "Private schools run four days, Monday to Thursday, with a Friday to Sunday weekend. The classes run on the same four days, so your long weekend stays free.",
   },
   {
     where: "Kuwait",
@@ -103,7 +108,7 @@ export default function OnlineClassesGulf() {
           school, and how do the exams work from where you live?
         </p>
 
-        <Section title="The times, in your time zone" intro={<p>Monday to Friday. You join the block for your level.</p>}>
+        <Section title="The times, in your time zone" intro={<p>{DAYS}. You join the block for your level.</p>}>
           <div className="space-y-4">
             {GULF_ZONES.map((z) => (
               <div key={z.countries} className="pc-surface rounded-tile px-5 py-4">
@@ -120,7 +125,7 @@ export default function OnlineClassesGulf() {
             ))}
           </div>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-            Each block is three 40 minute classes, one per subject, back to back. The city pages list every class on your clock.
+            Each subject is its own 40 minute class inside your level&apos;s block. The city pages list every class on your clock. {noClassLine()}
           </p>
         </Section>
 
@@ -143,7 +148,7 @@ export default function OnlineClassesGulf() {
 
         <Section title="Why the recordings matter more abroad">
           <p className="text-lg leading-relaxed text-body">
-            Gulf school days do not end at the same time as mine start, and in Saudi Arabia and Qatar the A2 block begins at 1:30 pm. Every
+            Gulf school days do not end at the same time as mine start, and in Saudi Arabia and Qatar the A2 block begins at {classHours(2, "A2").from}. Every
             class is recorded and stays open for 48 hours, so a long school day or a family trip costs you a late evening, not a lesson.
             Weekly tests are made and marked by me either way, with written feedback on the answers that lost marks.
           </p>

@@ -7,6 +7,7 @@ import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { BOARDS_LINE, COUNTRY_SOURCES, countryServiceLd, localDayAhead, type CountryPage } from "@/lib/country-pages";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
+import { classDaysWords, noClassLine } from "@/lib/timetable";
 
 const link = "text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current";
 
@@ -47,13 +48,13 @@ export function CountryClasses({ c }: { c: CountryPage }) {
 
         <Section
           title={`The day's classes in ${c.clock} time`}
-          intro={<p>Monday to Friday. Each class is 40 minutes, and you join the three in your level&apos;s block.</p>}
+          intro={<p>{classDaysWords()}. Each class is 40 minutes, and you join the ones for your subjects in your level&apos;s block.</p>}
         >
           <div className="space-y-4">
             {localDayAhead(c.aheadMin).map((d) => (
               <div key={d.level} className="pc-surface rounded-tile px-5 py-4">
                 <p className="font-semibold text-foreground">
-                  {d.level} <span className="font-normal text-muted-foreground">· {d.time}</span>
+                  {d.level}, <span className="font-normal text-muted-foreground">{d.time}</span>
                 </p>
                 <ul className="mt-3 space-y-1.5 text-base text-body">
                   {d.classes.map((k) => (
@@ -66,6 +67,7 @@ export function CountryClasses({ c }: { c: CountryPage }) {
               </div>
             ))}
           </div>
+          {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
           {c.timeNotes.map((n) => (
             <p key={n.slice(0, 32)} className="mt-4 text-base leading-relaxed text-muted-foreground">
               {n}
@@ -75,7 +77,7 @@ export function CountryClasses({ c }: { c: CountryPage }) {
 
         <Section title={`How the classes work from ${c.country}`}>
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
-            <li>Live classes on Google Meet, Monday to Friday: the full syllabus plus past papers.</li>
+            <li>Live classes on Google Meet, {classDaysWords()}: the full syllabus plus past papers.</li>
             <li>A recording of every class, open for 48 hours, for the days when school or a time zone gets in the way.</li>
             <li>Weekly tests made and marked by me, with written feedback on the answers that lost marks.</li>
             <li>A dedicated past paper window in March and April, before May / June exams.</li>

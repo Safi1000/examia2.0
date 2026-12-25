@@ -16,7 +16,7 @@ import { FAQS, LANDING } from "@/lib/landing";
 import { PAST_PAPER_SYLLABI, paperCount } from "@/lib/past-papers";
 import { absolute, breadcrumbLd, fitTitle, personLd, SITE_URL } from "@/lib/seo";
 import { LEVEL_PAGES, levelPath, SUBJECT_PAGES, tuitionPath } from "@/lib/subjects";
-import { RECORDING_HOURS } from "@/lib/timetable";
+import { RECORDING_HOURS, classDaysWords } from "@/lib/timetable";
 import { topicalFor } from "@/lib/topical";
 
 /**
@@ -58,7 +58,7 @@ const STATS = [
 ];
 
 const WEEK = [
-  { t: "Live classes", d: "Monday to Friday on Google Meet, cameras on. Stop me and ask in the class itself." },
+  { t: "Live classes", d: `${classDaysWords()} on Google Meet, cameras on. Stop me and ask in the class itself.` },
   { t: "Every class recorded", d: `Missed one, or want it again? The recording stays open for ${RECORDING_HOURS} hours.` },
   { t: "A test every week", d: "I make it and mark it myself, with feedback on the exact mistakes that cost you marks." },
   { t: "A direct line to me", d: "Questions between classes go to my WhatsApp. I answer everything myself." },

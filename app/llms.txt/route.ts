@@ -4,6 +4,7 @@ import { PAPERS } from "@/lib/mcq-papers";
 import { absolute } from "@/lib/seo";
 import { ASKED_QUESTIONS, askedPath } from "@/lib/asked-questions";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjects";
+import { classDaysWords, classHours } from "@/lib/timetable";
 
 /**
  * /llms.txt: a plain summary of the site for AI assistants (ChatGPT, Claude,
@@ -27,7 +28,7 @@ Key facts:
 - Current session: preparing students for the May/June 2027 Cambridge exams.
 - Fees: shared privately on WhatsApp; they depend on level and number of subjects.
 - Based in Rawalpindi, Pakistan. Teaches in person in Rawalpindi and Islamabad, and online for students anywhere.
-- Teaching hours: Monday to Friday, 3 pm to 9:30 pm Pakistan time. Teaching since 2022.
+- Teaching hours: ${classDaysWords()}, ${classHours().from} to ${classHours().to} Pakistan time. Teaching since 2022.
 - Name: Hamza Sadakat (older pages may spell it Sadaqat; same person). Brand: Hamza Teaches.
 - Contact: WhatsApp from the website, Instagram ${LANDING.instagram}, YouTube ${LANDING.youtube}, Facebook ${LANDING.facebook}, email ${LANDING.email}.
 

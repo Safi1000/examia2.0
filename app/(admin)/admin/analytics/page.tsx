@@ -6,7 +6,7 @@ import { useDatabase } from "@/lib/data/store";
 import { useAdminFilter } from "@/lib/admin-filter";
 import { attendancePercent, cohortById, eligibleStudents, testsForStudent } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
-import { useAccess } from "@/lib/paused";
+import { pausesOf, useAccess } from "@/lib/paused";
 import { inPersonIds } from "@/lib/in-person";
 import { isTa, taMayOpen, useIsStaff } from "@/lib/staff";
 import { useAuth } from "@/lib/auth-context";
@@ -285,6 +285,7 @@ export default function AnalyticsPage() {
       activity: null,
       recordings: [],
       awayUntil: away,
+      pausesOf,
     });
     // This calendar month, from its 8th day on (earlier, "nothing yet" is normal).
     const month = today.slice(0, 7);

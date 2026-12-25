@@ -10,13 +10,14 @@
  *  - No class averages or comparisons with other students (Hamza, 2026-12-01):
  *    the report is about this child only.
  *  - Anything with no data (attendance, last month) is left out, never "—".
+ *  - Tests, homework and classes a pause kept them from are left out
+ *    (lib/monthly-report.ts, which also writes the line at the top).
  */
 import type { Database } from "@/lib/data/seed";
 import type { Test } from "@/types";
 import {
-  attendancePercent,
-  countedDays,
   cohortById,
+  joinedMs,
   studentById,
   submissionsForStudent,
   testById,
@@ -31,6 +32,7 @@ import { SITE_URL } from "@/lib/seo";
 import { LEVEL_SHORT, bookFor, matchChapter, subjectOfName, type NoteSubject } from "@/lib/notes-library";
 import { readState, type NoteQuiz } from "@/lib/note-quiz";
 import type { NoteActivity } from "@/lib/activity";
+import { monthDays, monthHomework, monthTests, reportHeadline, type MonthHomework, type PauseSpell } from "@/lib/monthly-report";
 
 /** What the student read: pages and time per note (the activity tracker) and quick check scores. */
 export interface ReportReading {
@@ -57,7 +59,7 @@ export interface ReportTopic {
 }
 
 export interface PlanStep {
-  kind: "redo" | "notes" | "papers" | "cards" | "drill" | "test" | "recording";
+  kind: "redo" | "notes" | "papers" | "cards" | "drill" | "test" | "recording" | "homework";
   text: string;
   /** A page on the site (topical past papers). */
   href?: string;
@@ -98,6 +100,8 @@ export interface ReportData {
   /** Tests still open, soonest first: what is coming up. */
   upcoming: Array<{ title: string; closes: string }>;
   missed: Array<{ title: string; closed: string }>;
+  /** Homework that fell due this month. Null when there was none. */
+  homework: MonthHomework | null;
   /** Every test set this month, in closing order: handed in, missed, or still open. */
   dots: Array<"done" | "missed" | "open">;
   /** A short handwritten headline for the month. */
@@ -145,7 +149,7 @@ export function monthLabel(month: string): string {
   return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
-export function reportData(db: Database, studentId: string, month: string, teacherNote = "", topical: TopicalIndex | null = null, reading: ReportReading | null = null): ReportData | null {
+export function reportData(db: Database, studentId: string, month: string, teacherNote = "", topical: TopicalIndex | null = null, reading: ReportReading | null = null, pauses: PauseSpell[] = []): ReportData | null {
   const student = studentById(db, studentId);
   if (!student) return null;
   if (!month) month = monthOf(new Date().toISOString());
@@ -183,8 +187,8 @@ export function reportData(db: Database, studentId: string, month: string, teach
   const prevAverage = mean(prev.map((r) => r.percent));
   const change = average != null && prevAverage != null ? round1(average - prevAverage) : null;
 
-  // Work set this month: tests for this student that closed in the month.
-  const setTests: Test[] = testsForStudent(db, student).filter((t) => monthOf(t.closesAt) === month);
+  // Work set this month: tests for this student that closed in the month, without any a pause kept them from.
+  const setTests: Test[] = monthTests(db, student, month, pauses, Date.now());
   // Handed in means submitted: an attempt still in progress is not work a parent can count.
   const handed = new Set(mine.filter((s) => s.status !== "in_progress").map((s) => s.testId));
   const handedIn = setTests.filter((t) => handed.has(t.id)).length;
@@ -197,20 +201,21 @@ export function reportData(db: Database, studentId: string, month: string, teach
   // Attendance from the register (or a typed monthly figure).
   const typed = db.attendanceMonths.find((a) => a.studentId === student.id && a.month.slice(0, 7) === month);
   // Only days from joining on (see countsFor in lib/data/selectors.ts).
-  const days = countedDays(db, student.id).filter((a) => a.date.slice(0, 7) === month);
+  const days = monthDays(db, student.id, month, pauses);
   const present = days.filter((d) => d.status === "present").length;
   const late = days.filter((d) => d.status === "late").length;
   const absent = days.filter((d) => d.status === "absent").length;
   // A figure Hamza typed wins (as on the Attendance page); the day counts still show.
-  const register = days.toSorted((a, b) => a.date.localeCompare(b.date)).map((d) => ({ date: d.date, status: d.status }));
-  const [ly, lm] = month.split("-").map(Number);
-  const lastMonth = new Date(Date.UTC(ly, lm - 2, 1)).toISOString().slice(0, 7);
-  const last = attendancePercent(db, student.id, `${lastMonth}-01`);
-  const attendance = typed
-    ? { percent: typed.percent, present, late, absent, days: register, last }
-    : days.length
-      ? { percent: round1(((present + late * 0.5) / days.length) * 100), present, late, absent, days: register, last }
-      : null;
+  const register = days.map((d) => ({ date: d.date, status: d.status }));
+  // A late counts as half a day present, as on the Attendance page.
+  const percentOf = (list: typeof days) =>
+    list.length ? round1((list.reduce((n, d) => n + (d.status === "present" ? 1 : d.status === "late" ? 0.5 : 0), 0) / list.length) * 100) : null;
+  const lastMonth = shiftMonth(month, -1);
+  const last =
+    db.attendanceMonths.find((a) => a.studentId === student.id && a.month.slice(0, 7) === lastMonth)?.percent ?? percentOf(monthDays(db, student.id, lastMonth, pauses));
+  const percent = typed?.percent ?? percentOf(days);
+  const attendance = percent === null ? null : { percent, present, late, absent, days: register, last };
+  const homework = monthHomework(db, student, month, pauses, Date.now());
 
   // Topics from this month's marked work.
   const monthSubs = released.filter((s) => monthOf(s.submittedAt) === month);
@@ -389,6 +394,18 @@ export function reportData(db: Database, studentId: string, month: string, teach
       steps: [{ kind: "recording", text: `Message me to reopen the recording${gone.length > 1 ? "s" : ""}, then watch with the notes open` }],
     });
   }
+  // With nothing marked, homework is the work a parent can see, so it leads; otherwise only what is still owed is worth a line.
+  if (homework && (!results.length || homework.owed.length)) {
+    const { set, handed: sent, owed } = homework;
+    const item: PlanItem = {
+      title: "Homework",
+      subject: "",
+      why: `${sent} of ${set} handed in`,
+      steps: owed.length ? [{ kind: "homework", text: `Still to hand in: ${owed.slice(0, 2).join(", ")}${owed.length > 2 ? ` and ${owed.length - 2} more` : ""}` }] : [],
+    };
+    if (results.length) plan.push(item);
+    else plan.unshift(item);
+  }
   const freshShelf = progress.find((b) => b.latest && b.covered > (before.get(b.key) ?? 0));
   if (freshShelf?.latest && plan.length < 4) {
     const ch = freshShelf.latest;
@@ -404,13 +421,16 @@ export function reportData(db: Database, studentId: string, month: string, teach
     drill: (s) => s.text.replace(/^Number drills? in the app: /, "").replace(/, until.*$/, "") + " drill",
     test: (s) => (s.text.charAt(0).toLowerCase() + s.text.slice(1)).replace(/ and .*$/, ""),
     recording: () => "ask me to reopen the recording",
+    homework: (s) => s.text,
   };
   const nextSteps = plan.map((p) => {
     const bits = p.steps.slice(0, 3).map((st) => short[st.kind](st));
     const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
     // The test's name is already under Latest results, so the PDF line leaves it out.
-    const why = p.why.replace(/ in .+$/, "");
-    return `${p.title}: ${why.charAt(0).toLowerCase()}${why.slice(1)}.${bits.length ? ` ${cap(bits.join(", "))}` : ""}`;
+    const why = p.why.replace(/^(Lost .+? marks) in .+$/, "$1");
+    // Only these openings are mine to lower: a list of missed tests starts with a test's own name.
+    const lead = /^(Lost|Due|Closed|Taught) /.test(why) ? `${why.charAt(0).toLowerCase()}${why.slice(1)}` : why;
+    return `${p.title}: ${lead}.${bits.length ? ` ${cap(bits.join(", "))}` : ""}`;
   });
 
   return {
@@ -435,21 +455,19 @@ export function reportData(db: Database, studentId: string, month: string, teach
     bySubject,
     upcoming,
     missed,
+    homework,
     dots: setTests
       .toSorted((a, b) => a.closesAt.localeCompare(b.closesAt))
       .map((t) => (handed.has(t.id) ? "done" : new Date(t.closesAt).getTime() < Date.now() ? "missed" : "open")),
-    headline:
-      average == null
-        ? "A fresh start"
-        : change != null && change >= 5
-          ? "Improving"
-          : average >= 80
-            ? "A strong month"
-            : average >= 65
-              ? "Steady progress"
-              : average >= 50
-                ? "Getting there"
-                : "Needs support",
+    headline: reportHeadline({
+      average,
+      change,
+      // A figure Hamza typed wins here too, over the day counts.
+      classes: !attendance ? null : typed ? { came: 0, missed: 0, percent: typed.percent } : { came: present + late, missed: absent, percent: attendance.percent },
+      tests: { set: setTests.length, missed: missed.length },
+      homework,
+      isNew: joinedMs(student) > 0 && monthOf(student.createdAt) === month,
+    }),
     nextSteps: nextSteps.slice(0, 3),
     plan,
     teacherNote: teacherNote.trim(),

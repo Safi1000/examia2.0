@@ -5,6 +5,7 @@ import { studentById } from "@/lib/data/selectors";
 import { reportData } from "@/lib/report-data";
 import type { TopicalIndex } from "@/lib/syllabus-progress";
 import { reportReading } from "@/lib/report-reading";
+import { pausesKnown, pausesOf } from "@/lib/paused";
 
 /**
  * Builds a student's monthly report PDF.
@@ -42,7 +43,9 @@ export async function buildStudentReport(
     .catch(() => null);
   // Notes read and quick checks; the report still builds without them.
   const reading = await reportReading(db, studentId).catch(() => null);
-  const data = reportData(db, studentId, month, teacherNote, topical, reading);
+  // The pause dates it does need: without them a parent could be told about tests the portal had closed.
+  if (!(await pausesKnown())) throw new Error("Couldn't check for pauses, so the report wasn't made. Check your internet and try again.");
+  const data = reportData(db, studentId, month, teacherNote, topical, reading, pausesOf(studentId));
   if (!data) return null;
   const blob = await pdf(<ReportDocument data={data} />).toBlob();
 

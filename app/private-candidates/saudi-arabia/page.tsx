@@ -6,6 +6,7 @@ import "@/components/landing/public-calm.css";
 import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { articleLd, breadcrumbLd, fitTitle } from "@/lib/seo";
+import { classDaysWords, classHours } from "@/lib/timetable";
 
 /**
  * Private candidates in Saudi Arabia. The British Council Saudi Arabia pages
@@ -17,7 +18,8 @@ import { articleLd, breadcrumbLd, fitTitle } from "@/lib/seo";
 const title = "Private Candidate Guide Saudi Arabia: IGCSE and A Level";
 const description =
   "How to sit Cambridge IGCSE and A Level as a private candidate in Saudi Arabia through the British Council in Riyadh, Jeddah or Al Khobar, and what to ask first.";
-const UPDATED = "2026-10-23";
+const PUBLISHED = "2026-10-23";
+const UPDATED = "2026-12-25";
 
 export const metadata: Metadata = {
   title: fitTitle(title),
@@ -37,7 +39,7 @@ export default function PrivateCandidatesSaudiArabia() {
         ])}
       />
       <JsonLd
-        data={articleLd({ path: "/private-candidates/saudi-arabia", headline: title, description, datePublished: UPDATED })}
+        data={articleLd({ path: "/private-candidates/saudi-arabia", headline: title, description, datePublished: PUBLISHED, dateModified: UPDATED })}
       />
 
       <article className="public-calm mx-auto max-w-3xl px-5 pb-24 pt-12 md:pt-20">
@@ -45,7 +47,7 @@ export default function PrivateCandidatesSaudiArabia() {
         <h1 className="mt-8 text-title leading-[1.1] sm:text-title-lg">
           Sitting IGCSE or A Level as a private candidate in Saudi Arabia
         </h1>
-        <p className="mt-4 text-base text-muted-foreground">Updated 23 October 2026.</p>
+        <p className="mt-4 text-base text-muted-foreground">Updated 25 December 2026.</p>
 
         <Section title="Who handles your entry">
           <p className="text-lg leading-relaxed text-body">
@@ -60,6 +62,10 @@ export default function PrivateCandidatesSaudiArabia() {
             Cambridge exams run in May / June and in October / November. Each exam board has its own
             registration dates, so the dates for Cambridge are not the same as the dates for Pearson Edexcel.
           </p>
+          <p className="mt-4 text-lg leading-relaxed text-body">
+            For May / June 2027, the normal Cambridge deadline in Saudi Arabia is <strong className="text-foreground">12 February 2027</strong>.
+            Late stage 1 closes on 9 April 2027 and costs more.
+          </p>
         </Section>
 
         <Section title="Three rules the British Council states">
@@ -69,8 +75,9 @@ export default function PrivateCandidatesSaudiArabia() {
               registration carries extra fees.
             </li>
             <li>
-              <strong className="text-foreground">Special arrangements need six weeks.</strong> Apply to the office at least six weeks before
-              your exam date, with a medical certificate issued in the last two years.
+              <strong className="text-foreground">Special arrangements close early.</strong> Apply to the office as soon as you can, with a
+              medical certificate issued in the last two years. The office asks for at least six weeks, but Cambridge stops taking requests for
+              May / June 2027 on 21 February.
             </li>
             <li>
               <strong className="text-foreground">Mistakes have a deadline too.</strong> If anything in your entry is wrong, contact the
@@ -81,7 +88,7 @@ export default function PrivateCandidatesSaudiArabia() {
 
         <Section title="What to ask the office before you pay">
           <ol className="list-decimal space-y-3 pl-5 text-lg leading-relaxed text-body">
-            <li>When do regular and late registration open and close for May / June 2027?</li>
+            <li>Do I have to pay by the deadline as well, or only register?</li>
             <li>What is the fee for each of my subjects, and can it be refunded if I withdraw?</li>
             <li>Which documents do you need from me, and how do I send them?</li>
             <li>Where will I sit the exams?</li>
@@ -94,7 +101,7 @@ export default function PrivateCandidatesSaudiArabia() {
 
         <Section title="Fitting study around a Saudi week">
           <p className="text-lg leading-relaxed text-body">
-            The school week here runs Sunday to Thursday, and my classes run Monday to Friday, from 1:30 pm Saudi time. The{" "}
+            The school week here runs Sunday to Thursday, and my classes run {classDaysWords()}, from {classHours(2).from} Saudi time. The{" "}
             <Link href="/online-classes/riyadh" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Riyadh</Link> and{" "}
             <Link href="/online-classes/jeddah" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Jeddah</Link> pages show every class on your clock and how
             the two weeks fit together.

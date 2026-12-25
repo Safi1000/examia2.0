@@ -190,7 +190,7 @@ export const SYLLABUS_CHANGES_2027: SubjectChanges[] = [
       { kind: "removed", text: "The role of government (old 4.1)." },
       { kind: "removed", text: "Principles of taxation (old 4.3.5)." },
       { kind: "removed", text: "Changing patterns and level of employment (old 4.7.2)." },
-      { kind: "removed", text: "Deflation content (old 4.8)." },
+      { kind: "removed", text: "Most deflation content (old 4.8). You still need the definition of deflation (4.7.1)." },
       { kind: "removed", text: "Interpreting population pyramid diagrams (old 5.3.3)." },
       { kind: "removed", text: "Fixed exchange rates (old 6.3.5), including comparing floating and fixed systems." },
       { kind: "removed", text: "Mobility of capital, enterprise and land. Mobility of labour stays (3.3.4).", topics: ["1.2"] },
@@ -237,7 +237,7 @@ export const SYLLABUS_CHANGES_2027: SubjectChanges[] = [
     newTopics: [],
     oldPapers: {
       verdict: "Yes, with a few skips.",
-      body: "Old 2281 and 0455 questions are filed under the new topic numbers, so most of your practice carries straight over. Skip any old question on the removed list above. Old Paper 1s have 30 questions and old Paper 2s are out of 90; the 2027 papers are 40 questions and 80 marks.",
+      body: "Old 2281 and 0455 questions are filed under the new topic numbers, so most of your practice carries straight over. Skip old questions that are only about something on the removed list above. Some of those topics are cut back, not gone: you still need the definition of deflation, trade unions and their bargaining power over wages, mergers, and how a PPC shifts when an economy grows. Old Paper 1s have 30 questions and old Paper 2s are out of 90; the 2027 papers are 40 questions and 80 marks.",
     },
     reading: [
       { href: "/blog/o-level-economics-2281-syllabus-2027-changes", label: "2281 for 2027: what changes and what to do about it" },

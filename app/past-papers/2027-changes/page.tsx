@@ -14,7 +14,7 @@ import "@/components/landing/public-calm.css";
 const URL = "/past-papers/2027-changes";
 const title = "2027 Cambridge syllabus changes and old past papers";
 const description =
-  "Every change Cambridge made for 2027 in O Level and IGCSE Accounting, Business and Economics, and how to keep using old past papers, topic by topic.";
+  "What Cambridge changed for 2027 in O Level and IGCSE Accounting, Business and Economics, and how to keep using old past papers, topic by topic.";
 
 export const metadata: Metadata = {
   title: { absolute: fitTitle(title) },
@@ -210,7 +210,7 @@ export default function Changes2027() {
         </div>
         <h1 className="mt-4 text-4xl font-bold leading-[1.06] tracking-tight text-foreground md:text-5xl">What changed for 2027</h1>
         <p className="mt-4 max-w-[58ch] text-lg leading-relaxed text-muted-foreground">
-          Six Cambridge O Level and IGCSE syllabuses change for exams from 2027. Here is every change Cambridge lists, in plain words, and how to keep using the old past papers.
+          Six Cambridge O Level and IGCSE syllabuses change for exams from 2027. Here are the changes that matter for your exam, in plain words, and how to keep using the old past papers. One is about where you live: in 2027 the three O Levels are offered only in zones 3, 4 and 5, and from 2028 only in zone 4, which includes Pakistan. Where O Level is not offered, take the matching IGCSE.
         </p>
 
         <section aria-labelledby="short-h" className="mt-10">
@@ -240,7 +240,7 @@ export default function Changes2027() {
             Where this comes from
           </h2>
           <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-faint">
-            Every change above is taken from the &lsquo;Changes to this syllabus&rsquo; pages and assessment overviews of Cambridge International&apos;s own syllabuses for 2027, 2028 and 2029. Cambridge asks
+            The changes above are taken from the &lsquo;Changes to this syllabus&rsquo; pages and assessment overviews of Cambridge International&apos;s own syllabuses for 2027, 2028 and 2029. The zones for O Level come from Cambridge&apos;s own page for each subject. Cambridge asks
             teachers to read the whole syllabus before planning. The syllabuses:{" "}
             {all.map((c, i) => {
               const syl = syllabusByCode(c.code);

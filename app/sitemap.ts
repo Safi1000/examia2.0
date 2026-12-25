@@ -102,6 +102,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),
+    { url: absolute("/results-day"), lastModified: "2026-12-25", changeFrequency: "monthly" as const, priority: 0.7 },
     // Questions families ask before joining: one page per question (lib/asked-questions.ts).
     { url: absolute("/questions"), lastModified: ASKED_UPDATED, changeFrequency: "monthly" as const, priority: 0.7 },
     ...ASKED_QUESTIONS.map((q) => ({ url: absolute(askedPath(q.slug)), lastModified: ASKED_UPDATED, changeFrequency: "monthly" as const, priority: 0.7 })),

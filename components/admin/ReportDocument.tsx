@@ -78,7 +78,9 @@ function ScoreRing({ data }: { data: ReportData }) {
   const c = size / 2;
   const r = 44;
   const v = data.average;
-  const pct = v == null ? 0 : Math.max(0, Math.min(100, v));
+  // Nothing marked that month: no ring at all, never an empty one with "None" in it.
+  if (v == null) return null;
+  const pct = Math.max(0, Math.min(100, v));
   return (
     <View style={{ width: size, alignItems: "center" }}>
       <View style={{ width: size, height: size }}>
@@ -87,7 +89,7 @@ function ScoreRing({ data }: { data: ReportData }) {
           {pct > 0 ? <Path d={arc(c, c, r, 0, Math.min(359.9, pct * 3.6))} stroke={GOLD} strokeWidth={7} fill="none" strokeLinecap="round" /> : null}
         </Svg>
         <View style={{ position: "absolute", top: 0, left: 0, width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: 26, fontWeight: 800, color: INK, lineHeight: 1 }}>{v == null ? "None" : `${Math.round(v)}%`}</Text>
+          <Text style={{ fontSize: 26, fontWeight: 800, color: INK, lineHeight: 1 }}>{Math.round(v)}%</Text>
           <Text style={{ fontSize: 7.2, letterSpacing: 1.4, color: MUTED, marginTop: 3, fontWeight: 600 }}>AVERAGE</Text>
         </View>
       </View>
@@ -144,9 +146,10 @@ function Attendance({ a }: { a: ReportData["attendance"] }) {
         </View>
       ) : null}
       <Text style={{ fontSize: 7.2, color: BODY, marginTop: a.days.length ? 2 : 6 }}>
-        {total ? `${a.present + a.late} of ${total} lessons` : "This month"}
+        {/* The register counts days: two classes on one day are one here, so the word must say days. */}
+        {total ? `${a.present + a.late} of ${total} class days` : "This month"}
         {a.late ? `, ${a.late} late` : ""}
-        {total && !missed.length ? <Text style={{ color: GOOD }}>{"  ·  none missed"}</Text> : null}
+        {total && !missed.length ? <Text style={{ color: GOOD }}>, none missed</Text> : null}
       </Text>
       {missed.length ? (
         <Text style={{ fontSize: 7.2, color: BAD, marginTop: 2 }}>Missed {missed.slice(0, 5).join(", ")}{missed.length > 5 ? ` and ${missed.length - 5} more` : ""}</Text>
@@ -156,6 +159,8 @@ function Attendance({ a }: { a: ReportData["attendance"] }) {
 }
 
 function Tests({ data }: { data: ReportData }) {
+  // No test was set and none came in: a bare "0" would read like a failure.
+  if (!data.set && !data.results.length) return null;
   return (
     <View style={{ width: 150 }}>
       <Text style={s.label}>Tests handed in</Text>
@@ -201,10 +206,11 @@ function Tests({ data }: { data: ReportData }) {
 }
 
 function Grade({ grade, asOnly, multi }: { grade: ReportData["grade"]; asOnly: boolean; multi: boolean }) {
+  if (!grade) return null;
   return (
     <View style={{ flex: 1 }}>
       <Text style={s.label}>{multi ? "Grade, all subjects" : "Indicative grade"}</Text>
-      <Text style={{ fontSize: 30, fontWeight: 800, color: GOLD, marginTop: 6, lineHeight: 1 }}>{grade ?? "None yet"}</Text>
+      <Text style={{ fontSize: 30, fontWeight: 800, color: GOLD, marginTop: 6, lineHeight: 1 }}>{grade}</Text>
       <View style={{ flexDirection: "row", marginTop: 9 }}>
         {GRADES.filter((g) => !asOnly || g !== "A*").map((g) => (
           <View key={g} style={{ alignItems: "center", width: 21 }}>
@@ -302,8 +308,11 @@ function Topics({ title, items, good }: { title: string; items: ReportData["stre
 }
 
 /** Where each subject is in the syllabus, from the chapters released in class so far. */
+/** "0 of 19" only means no note is out yet, never that nothing was taught, so a parent does not see it. */
+const hasCovered = (r: ReportData["syllabus"][number]) => r.total > 0 && r.covered > 0;
+
 function Syllabus({ data }: { data: ReportData }) {
-  const rows = data.syllabus.filter((r) => r.total > 0);
+  const rows = data.syllabus.filter(hasCovered);
   if (!rows.length) return null;
   return (
     <View style={{ width: COL }}>
@@ -318,7 +327,7 @@ function Syllabus({ data }: { data: ReportData }) {
             <Text style={{ fontSize: 8.6, fontWeight: 800, color: INK }}>
               {r.covered}
               <Text style={{ fontSize: 7.2, color: MUTED, fontWeight: 600 }}>{` of ${r.total}`}</Text>
-              <Text style={{ fontSize: 7.2, color: r.added > 0 ? GOOD : MUTED, fontWeight: 600 }}>{r.added > 0 ? `   +${r.added} this month` : "   none new"}</Text>
+              {r.added > 0 ? <Text style={{ fontSize: 7.2, color: GOOD, fontWeight: 600 }}>{`   ${r.added} new this month`}</Text> : null}
             </Text>
           </View>
           <View style={{ height: 4, backgroundColor: LINE, borderRadius: 2, marginTop: 3.5 }}>
@@ -342,12 +351,12 @@ export function ReportDocument({ data }: { data: ReportData }) {
   const MAX = 4;
   const listedFrom = Math.max(0, data.results.length - MAX);
   const listed = data.results.slice(listedFrom);
-  const hasSyllabus = data.syllabus.some((r) => r.total > 0);
+  const hasSyllabus = data.syllabus.some(hasCovered);
   // The note box allows 260 characters; older or longer notes are cut at a word.
   const note = data.teacherNote.length > 260 ? `${data.teacherNote.slice(0, 257).replace(/\s+\S*$/, "")}…` : data.teacherNote;
 
   return (
-    <Document title={`${data.name} · ${data.monthLabel} report`} author="Hamza Sadakat">
+    <Document title={`${data.name}, ${data.monthLabel} report`} author="Hamza Sadakat">
       {/* Always one page: content is capped (four listed results, three topics each, a short note). */}
       {/* wrap off: whatever happens, a parent gets one page, never a near-empty second one. */}
       <Page size="A4" style={s.page} wrap={false}>
@@ -366,7 +375,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
               style={{ position: "absolute", width: LOGO_H * (480 / 67), height: LOGO_H * (223 / 67), left: -LOGO_H * (23 / 67), top: -LOGO_H * (74 / 67) }}
             />
           </View>
-          <Text style={{ fontSize: 7.2, letterSpacing: 2.2, color: GOLD, fontWeight: 600 }}>MONTHLY REPORT · {data.monthLabel.toUpperCase()}</Text>
+          <Text style={{ fontSize: 7.2, letterSpacing: 2.2, color: GOLD, fontWeight: 600 }}>MONTHLY REPORT, {data.monthLabel.toUpperCase()}</Text>
         </View>
 
         {/* Hero */}
@@ -374,7 +383,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
           <View style={{ flex: 1, paddingRight: 18 }}>
             <Text style={{ fontSize: nameSize(data.name), fontWeight: 800, color: INK, letterSpacing: -1, lineHeight: 1.05, maxLines: 2, textOverflow: "ellipsis" }}>{data.name}</Text>
             <Text style={{ fontFamily: "Caveat", fontSize: 22, color: GOLD, marginTop: 5, lineHeight: 1 }}>{data.headline}</Text>
-            <Text style={{ fontSize: 8, color: MUTED, marginTop: 9, maxLines: 2, textOverflow: "ellipsis" }}>{[data.subjects.join(" · "), data.cohort].filter(Boolean).join("   |   ")}</Text>
+            <Text style={{ fontSize: 8, color: MUTED, marginTop: 9, maxLines: 2, textOverflow: "ellipsis" }}>{[data.subjects.join(", "), data.cohort].filter(Boolean).join("   |   ")}</Text>
           </View>
           <ScoreRing data={data} />
         </View>
@@ -391,7 +400,8 @@ export function ReportDocument({ data }: { data: ReportData }) {
         <Subjects data={data} />
         <Trend data={data} listedFrom={listedFrom} />
 
-        {/* Results + topics */}
+        {/* Results + topics, only when something was marked */}
+        {listed.length ? (
         <View style={[s.row, { marginTop: 12, alignItems: "flex-start" }]}>
           <View style={{ width: COL }}>
             <Text style={s.h2}>Latest results</Text>
@@ -404,7 +414,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
                   <View style={{ flex: 1, paddingRight: 4 }}>
                     <Text style={{ fontSize: 8.2, color: INK, ...ONE_LINE }}>{r.title.length > 30 ? `${r.title.slice(0, 29)}…` : r.title}</Text>
                     <Text style={{ fontSize: 7.2, color: MUTED }}>
-                      {r.subject} · {fmtDate(r.date)}
+                      {r.subject}, {fmtDate(r.date)}
                     </Text>
                   </View>
                   <Text style={{ width: 40, fontSize: 7.2, textAlign: "right", color: MUTED }}>
@@ -414,7 +424,6 @@ export function ReportDocument({ data }: { data: ReportData }) {
                 </View>
               );
             })}
-            {listed.length ? null : <Text style={{ fontSize: 7.5, color: MUTED }}>No marked tests this month yet.</Text>}
           </View>
           <View style={{ width: GAP }} />
           <View style={{ width: COL }}>
@@ -422,9 +431,11 @@ export function ReportDocument({ data }: { data: ReportData }) {
             <Topics title="To work on" items={data.focus.slice(0, note ? 2 : 3)} good={false} />
           </View>
         </View>
+        ) : null}
 
         {/* Next, and where each class is in the syllabus */}
-        <View style={[s.row, { marginTop: 8, alignItems: "flex-start" }]}>
+        <View style={[s.row, { marginTop: listed.length ? 8 : 16, alignItems: "flex-start" }]}>
+          {data.nextSteps.length ? (
           <View style={{ width: hasSyllabus ? COL : W }}>
             <Text style={s.h2}>Next</Text>
             {data.nextSteps.slice(0, 3).map((n, i) => {
@@ -440,7 +451,8 @@ export function ReportDocument({ data }: { data: ReportData }) {
               );
             })}
           </View>
-          {hasSyllabus ? <View style={{ width: GAP }} /> : null}
+          ) : null}
+          {hasSyllabus && data.nextSteps.length ? <View style={{ width: GAP }} /> : null}
           <Syllabus data={data} />
         </View>
 

@@ -17,6 +17,7 @@ import { currentStats } from "@/lib/focus";
 import { LOW_SCORE } from "@/lib/reminders";
 import { clean, count, joinAnd, low, lowSubject } from "@/lib/outgoing-message";
 import { attendingSubjects, classDay, missedStreaks, subjectAttendance, subjectNamer } from "@/lib/subject-attendance";
+import { closedByPause, type PauseSpell } from "@/lib/monthly-report";
 
 /** `missed "A" and "B"` when every title is there, else `missed 2 tests` / `missed a test`. For the parent message. */
 function namedOrCounted(verb: string, titles: string[], one: string, many: string) {
@@ -289,9 +290,11 @@ export function buildAttention(
      * then per subject. Otherwise the register's level-wide count is used.
      */
     joinsOk?: boolean;
+    /** When each student was paused (lib/paused): work that closed inside a pause was never theirs to miss. */
+    pausesOf?: (studentId: string) => PauseSpell[];
   },
 ): AttentionResult {
-  const { students, tests, nowMs, checked, profiles, profilesReady, activity, recordings, joins = [], awayUntil = new Map<string, string>(), joinsOk = false } = opts;
+  const { students, tests, nowMs, checked, profiles, profilesReady, activity, recordings, joins = [], awayUntil = new Map<string, string>(), joinsOk = false, pausesOf = () => [] } = opts;
   // Per-subject attendance (lib/subject-attendance.ts), only from joins that were really read.
   const attendance = joinsOk ? subjectAttendance(db, { joins, joinsOk: true, nowMs }) : null;
   const today = pkDate(nowMs);
@@ -398,7 +401,7 @@ export function buildAttention(
       .filter((r) => {
         if (!r.eligible.has(s.id) || r.done.has(s.id) || startedMs(db, s, r.t.classId, r.t.subjectId) > +new Date(r.t.opensAt)) return false;
         const ext = extensionFor(db, r.t.id, s.id);
-        return !(ext && +new Date(ext.until) > nowMs);
+        return !(ext && +new Date(ext.until) > nowMs) && !closedByPause(db, s.id, pausesOf(s.id), r.t, nowMs);
       })
       .map((r) => r.t)
       .filter((t) => +new Date(t.closesAt) > excusedTo);
@@ -458,7 +461,8 @@ export function buildAttention(
         a.cohortId === s.cohortId &&
         startedMs(db, s, a.classId, a.subjectId) < +new Date(a.dueAt) &&
         (!a.classId || s.classIds.includes(a.classId)) &&
-        (!a.subjectId || s.subjectIds.includes(a.subjectId)),
+        (!a.subjectId || s.subjectIds.includes(a.subjectId)) &&
+        !closedByPause(db, s.id, pausesOf(s.id), { opensAt: a.createdAt, closesAt: a.dueAt }, nowMs),
     );
     const missingHomework = owed.filter((a) => !handIn.has(`${s.id}|${a.id}`) && +new Date(a.dueAt) > excusedTo);
     const late = owed.filter((a) => {

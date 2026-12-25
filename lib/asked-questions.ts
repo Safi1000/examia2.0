@@ -37,6 +37,7 @@ export interface AskedQuestion {
 }
 
 import { MORE_QUESTIONS } from "@/lib/asked-questions-more";
+import { classDaysWords } from "@/lib/timetable";
 
 export const ASKED_UPDATED = "2026-12-10";
 
@@ -46,13 +47,13 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
     question: "How do your online O Level and A Level classes work?",
     seoTitle: "How My Online O Level and A Level Classes Work",
     description:
-      "Live classes on Google Meet, Monday to Friday, 40 minutes per subject. Every class is recorded and every weekly test is marked by me. Here is a full week.",
+      `Live classes on Google Meet, ${classDaysWords()}, 40 minutes per subject. Every class is recorded and every weekly test is marked by me. Here is a full week.`,
     answer:
-      "Classes are live on Google Meet, Monday to Friday. Each subject is a 40 minute class, and your level has its own time block in the afternoon or evening, Pakistan time. Every class is recorded and stays open for 48 hours. Every week you sit a test that I make and mark myself, with written feedback.",
+      `Classes are live on Google Meet, ${classDaysWords()}. Each subject is a 40 minute class, and your level has its own time block in the afternoon or evening, Pakistan time. Every class is recorded and stays open for 48 hours. Every week you sit a test that I make and mark myself, with written feedback.`,
     sections: [
       {
         title: "When are the classes?",
-        paras: ["Monday to Friday, Pakistan time. You join the classes for your level and your subjects only."],
+        paras: [`${classDaysWords()}, Pakistan time. You join the classes for your level and your subjects only.`],
         schedule: true,
       },
       {
@@ -130,9 +131,9 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
     question: "Do you teach in person in Rawalpindi and Islamabad?",
     seoTitle: "In Person O Level and A Level Classes, Rawalpindi Islamabad",
     description:
-      "Yes. I teach O Level, IGCSE, AS and A Level Accounting, Business and Economics in person in Rawalpindi and Islamabad, Monday to Friday, and live online too.",
+      "Yes. I teach O Level, IGCSE, AS and A Level Accounting, Business and Economics in person in Rawalpindi and Islamabad, and live online too.",
     answer:
-      "Yes. I teach in person in Rawalpindi and Islamabad, Monday to Friday between 3 pm and 9:30 pm, and live online for anyone who would rather not travel. Same subjects, same syllabus, same weekly tests marked by me. Message me on WhatsApp to ask about in person classes.",
+      "Yes. I teach in person in Rawalpindi and Islamabad, and live online for anyone who would rather not travel. Same subjects, same syllabus, same weekly tests marked by me. Message me on WhatsApp for the in person days and times.",
     sections: [
       {
         title: "Which subjects and levels?",
@@ -147,7 +148,7 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
           head: ["", "In person", "Online"],
           rows: [
             ["Where", "Rawalpindi and Islamabad", "Anywhere, on Google Meet"],
-            ["Days", "Monday to Friday", "Monday to Friday"],
+            ["Days", "Message me for the days", classDaysWords()],
             ["Weekly tests marked by me", "Yes", "Yes"],
             ["Travel time", "Yes", "None"],
           ],
@@ -182,14 +183,14 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
       {
         title: "What time would the classes be for me?",
         paras: [
-          "Classes run Monday to Friday on Pakistan time. In the Gulf that is one hour earlier on your clock in the UAE and Oman, and two hours earlier in Saudi Arabia, Qatar, Kuwait and Bahrain. The [Gulf page](/online-classes/gulf) lists each class on your local clock.",
+          `Classes run ${classDaysWords()} on Pakistan time. In the Gulf that is one hour earlier on your clock in the UAE and Oman, and two hours earlier in Saudi Arabia, Qatar, Kuwait and Bahrain. The [Gulf page](/online-classes/gulf) lists each class on your local clock.`,
           "Elsewhere, the booking calendar converts every time for you when you book the free trial.",
         ],
       },
       {
         title: "Is it the same syllabus abroad?",
         paras: [
-          "Yes. Cambridge sets the same syllabus everywhere. What changes is your exam timetable, because Cambridge puts every school in an administrative zone with its own timetable. Your school or exam centre tells you which zone you are in.",
+          "The content of each syllabus is the same everywhere, but O Level is not offered everywhere. Cambridge puts every school in an administrative zone, which sets your exam timetable and decides whether you can sit O Level. In 2027 my O Level subjects are offered only in zones 3, 4 and 5, and from 2028 only in zone 4, which includes Pakistan. If O Level is not offered where you live, take the matching IGCSE. Your school or exam centre tells you which zone you are in.",
         ],
       },
       {
@@ -213,12 +214,12 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
     description:
       "Yes. Starting from zero is easier than fixing shaky basics. Here is how I teach a new subject from the first lesson, and what to do in your first two weeks.",
     answer:
-      "Yes. Starting from zero is easier than fixing shaky basics, because there is nothing wrong to unlearn. I start every topic with why it exists, then the steps, then how the examiner marks it. Students do switch to Accounting, Business or Economics late, and Cambridge does not expect earlier study of them.",
+      "Yes. Starting from zero is easier than fixing shaky basics, because there is nothing wrong to unlearn. I start every topic with why it exists, then the steps, then how the examiner marks it. Students do switch to Accounting, Business or Economics late, and at O Level and IGCSE Cambridge does not expect earlier study of them. For A Level Accounting and Economics, it recommends finishing O Level or IGCSE Extended Mathematics first.",
     sections: [
       {
         title: "Do I need to know anything before I start?",
         paras: [
-          "No. The Cambridge IGCSE and O Level syllabuses say they do not expect students to have studied the subject before. Accounting needs basic arithmetic: adding, subtracting and percentages. Economics and Business need clear English sentences, which I teach you to write in the shape examiners reward.",
+          "Not the subject itself. The Cambridge IGCSE and O Level syllabuses say they do not expect students to have studied the subject before, and A Level Business says the same. For A Level Accounting and Economics, Cambridge recommends that you have finished O Level or IGCSE Extended Mathematics first. Accounting needs basic arithmetic: adding, subtracting and percentages. Economics and Business need clear English sentences, which I teach you to write in the shape examiners reward.",
         ],
       },
       {

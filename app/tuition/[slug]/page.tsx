@@ -13,7 +13,7 @@ import { SHOTS } from "@/lib/reviews";
 import { breadcrumbLd, coursesLd, faqLd, fitTitle } from "@/lib/seo";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, levelSlugFor, subjectBySlug, tuitionPath } from "@/lib/subjects";
 import { SYLLABI } from "@/lib/syllabus";
-import { DEFAULT_SCHEDULE, RECORDING_HOURS, span, type LevelKey } from "@/lib/timetable";
+import { RECORDING_HOURS, classDaysWords, daysAWeekWords, nextClassWords, weeklyTime, type LevelKey } from "@/lib/timetable";
 
 /**
  * One tuition page per subject (Accounting, Business, Economics), each covering
@@ -48,14 +48,11 @@ const quietLink =
 const row =
   "group flex min-h-12 items-center justify-between gap-4 py-3 text-base font-semibold text-foreground transition-colors duration-150 hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
-/** This subject's class at each level, Monday to Friday, from the standard timetable. */
+/** This subject's weekly class at each level, from the timetable. No time: no weekly class at the moment. */
 function weekFor(subject: string) {
   // The same level names as the level list above.
   const order: Array<[LevelKey, string]> = [["O", "O Level / IGCSE"], ["AS", "AS Level"], ["A2", "A2 Level"]];
-  return order.flatMap(([level, label]) => {
-    const slot = DEFAULT_SCHEDULE.slots.find((x) => x.level === level && x.subject === subject);
-    return slot ? [{ level: label, time: span(slot.start, slot.end) }] : [];
-  });
+  return order.map(([level, label]) => ({ level: label, time: weeklyTime(level, subject) }));
 }
 
 /** "O Level" and "A Level" never break across two lines. */
@@ -130,7 +127,7 @@ export default async function TuitionPage({ params }: Props) {
           </BookButton>
         </div>
 
-        <section aria-labelledby="in-short-h" className="pc-surface mt-8 rounded-tile p-5 md:p-6">
+        <section aria-labelledby="in-short-h" className="pc-surface mt-8! rounded-tile p-5 md:p-6">
           <h2 id="in-short-h" className="text-sm font-semibold text-ink">
             In short
           </h2>
@@ -141,12 +138,12 @@ export default async function TuitionPage({ params }: Props) {
             {week.map((w) => (
               <div key={w.level} className="flex items-baseline justify-between gap-4 py-2.5">
                 <dt className="text-base font-semibold text-foreground">{w.level}</dt>
-                <dd className="text-base tabular-nums text-body">{w.time}</dd>
+                <dd className="text-right text-base tabular-nums text-body">{w.time ?? nextClassWords(s.subject)}</dd>
               </div>
             ))}
           </dl>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Monday to Friday, Pakistan time. Live classes on Google Meet, cameras on.
+            {classDaysWords()}, Pakistan time. Live classes on Google Meet, cameras on.
           </p>
         </section>
 
@@ -186,7 +183,7 @@ export default async function TuitionPage({ params }: Props) {
 
         <Section title="What you get">
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body marker:text-faint">
-            <li className="pl-1">Live classes five days a week, the full syllabus plus past papers.</li>
+            <li className="pl-1">Live classes {daysAWeekWords()}, the full syllabus plus past papers.</li>
             <li className="pl-1">A recording of every class, open for {RECORDING_HOURS} hours.</li>
             <li className="pl-1">Weekly tests made and marked by me, with written feedback on the exact mistakes that cost you marks.</li>
             <li className="pl-1">A dedicated past paper window in March and April, before the May / June exams.</li>
@@ -199,7 +196,7 @@ export default async function TuitionPage({ params }: Props) {
           title="How a week works"
           intro={
             <p>
-              Monday to Friday, one 40 minute {s.subject} class a day at your level, at the times above, Pakistan time.
+              {classDaysWords()}, one 40 minute {s.subject} class a day at your level, at the times above, Pakistan time.
             </p>
           }
         >

@@ -382,7 +382,7 @@ export default async function ThresholdSyllabusPage({ params }: Props) {
                     {s.factors.every((f) => f === 1)
                       ? `Your paper marks are simply added together: ${s.papers.map((m, i) => `Paper ${i + 1} out of ${m}`).join(", ")}, ${s.max} in total.`
                       : `Cambridge scales your raw paper marks into a weighted total out of ${s.max} before comparing it with the thresholds. On these tables, ${s.papers
-                          .map((m, i) => `one mark on Paper ${i + 1} (out of ${m}) is worth about ${s.factors[i].toFixed(2)} marks of the total`)
+                          .map((m, i) => (s.factors[i] === 1 ? `a mark on Paper ${i + 1} (out of ${m}) counts as 1` : `a mark on Paper ${i + 1} (out of ${m}) counts as about ${s.factors[i].toFixed(2)}`))
                           .join(", and ")}. The predictor below takes your raw marks and does the scaling for you.`}
                   </p>
                 }

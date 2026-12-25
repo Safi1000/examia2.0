@@ -10,7 +10,7 @@ import { LEVEL_PAGES, levelPath } from "@/lib/subjects";
 import { CITY_PAGES, cityPage } from "@/lib/city-pages";
 import { GULF_CITY_PAGES, GULF_SOURCES, GULF_ZONES, gulfCityPage, localDay, type GulfCityPage } from "@/lib/gulf-pages";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
-import { DEFAULT_SCHEDULE, LEVEL_LABEL, span, type LevelKey } from "@/lib/timetable";
+import { LEVEL_LABEL, classDaysWords, levelBlocks, noClassLine, span } from "@/lib/timetable";
 import { COUNTRY_PAGES } from "@/lib/country-pages";
 import { CityReviews } from "@/components/landing/CityReviews";
 import { CitySchools } from "@/components/landing/CitySchools";
@@ -42,15 +42,6 @@ function OtherPlaces({ current }: { current: string }) {
       </p>
     </nav>
   );
-}
-
-/** The weekly blocks per level, from the standard timetable (same table as the online classes page). */
-function blocks() {
-  const order: LevelKey[] = ["A2", "O", "AS"];
-  return order.map((level) => {
-    const slots = DEFAULT_SCHEDULE.slots.filter((s) => s.level === level).sort((a, b) => a.start.localeCompare(b.start));
-    return { level, from: slots[0]?.start ?? "", to: slots[slots.length - 1]?.end ?? "", subjects: slots.map((s) => s.subject) };
-  });
 }
 
 export const dynamicParams = false;
@@ -104,12 +95,13 @@ export default async function CityClassesPage({ params }: Props) {
         <h1 className="mt-8 text-title leading-[1.1] sm:text-title-lg">{c.heading}</h1>
         <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{c.intro}</p>
 
-        <Section title="Class times" intro={<p>Monday to Friday, Pakistan time. Each subject is a 40 minute class.</p>}>
+        <Section title="Class times" intro={<p>{classDaysWords()}, Pakistan time. Each subject is a 40 minute class.</p>}>
           <Table
             caption="Weekly class times"
             head={["Level", "Time", "Subjects"]}
-            rows={blocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
+            rows={levelBlocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
           />
+          {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
         </Section>
 
         {c.local.map((l) => (
@@ -194,13 +186,13 @@ function GulfCity({ c }: { c: GulfCityPage }) {
 
         <Section
           title={`The day's classes in ${c.city} time`}
-          intro={<p>Monday to Friday, {c.clock} time. Each class is 40 minutes, and you join the three in your level&apos;s block.</p>}
+          intro={<p>{classDaysWords()}, {c.clock} time. Each class is 40 minutes, and you join the ones for your subjects in your level&apos;s block.</p>}
         >
           <div className="space-y-4">
             {localDay(zone.behindPk).map((d) => (
               <div key={d.level} className="pc-surface rounded-tile px-5 py-4">
                 <p className="font-semibold text-foreground">
-                  {d.level} <span className="font-normal text-muted-foreground">· {d.time}</span>
+                  {d.level}, <span className="font-normal text-muted-foreground">{d.time}</span>
                 </p>
                 <ul className="mt-3 space-y-1.5 text-base text-body">
                   {d.classes.map((k) => (
@@ -213,6 +205,7 @@ function GulfCity({ c }: { c: GulfCityPage }) {
               </div>
             ))}
           </div>
+          {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
         </Section>
 
         {c.local.map((l) => (

@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { allRows } from "@/lib/push-server";
 import { isPauseReason, readFarewell, readLeft, type FarewellNote, type LeftMark, type PauseReason } from "@/lib/farewell-copy";
+import { pausesNow, type PauseSpell } from "@/lib/monthly-report";
 
 /** Every sign-in account (up to 10,000), read page by page. Throws when they can't be read. */
 async function allUsers(sb: SupabaseClient, keep: (u: User) => boolean): Promise<User[]> {
@@ -44,6 +45,8 @@ export type AccessMarks = {
   paused: Set<string>;
   reasons: Map<string, PauseReason>;
   left: Map<string, LeftMark & { farewell?: FarewellNote }>;
+  /** When each was paused, also for students since resumed. */
+  pauses: Map<string, PauseSpell[]>;
 };
 
 /**
@@ -52,14 +55,16 @@ export type AccessMarks = {
  * farewell note, if they sent one). Keyed by student id. Throws like above.
  */
 export async function accessMarks(sb: SupabaseClient): Promise<AccessMarks> {
-  const users = await allUsers(sb, (u) => isPausedUser(u) || (meta(u).role !== "admin" && !!readLeft(meta(u).left)));
+  const users = await allUsers(sb, (u) => isPausedUser(u) || (meta(u).role !== "admin" && (!!readLeft(meta(u).left) || pausesNow(meta(u).pauses, false).length > 0)));
   const byUser = await studentIdsByUser(sb, new Set(users.map((u) => u.id)));
-  const out: AccessMarks = { paused: new Set(), reasons: new Map(), left: new Map() };
+  const out: AccessMarks = { paused: new Set(), reasons: new Map(), left: new Map(), pauses: new Map() };
   for (const u of users) {
     const id = byUser.get(u.id);
     if (!id) continue;
     const m = meta(u);
     if (m.paused === true) out.paused.add(id);
+    const pauses = pausesNow(m.pauses, m.paused === true);
+    if (pauses.length) out.pauses.set(id, pauses);
     if (m.paused === true && isPauseReason(m.pause_reason)) out.reasons.set(id, m.pause_reason);
     const left = readLeft(m.left);
     if (left) {

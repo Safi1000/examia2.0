@@ -10,8 +10,9 @@ import { edexcelLink, syllabusLinks } from "@/components/study/RelatedLinks";
 import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
 import { allArticles } from "@/lib/blog";
 import { COMPANY_NAME } from "@/lib/config";
-import type { LevelName } from "@/lib/landing";
+import { waLink, type LevelName } from "@/lib/landing";
 import { PAST_PAPER_SYLLABI } from "@/lib/past-papers";
+import { TrackedLink } from "@/components/landing/TrackedLink";
 import { SHOTS, VIDEO_REVIEWS } from "@/lib/reviews";
 import { VideoReviewCard } from "@/components/landing/Sections";
 import { absolute, breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
@@ -26,7 +27,7 @@ import {
   type LevelSlug,
 } from "@/lib/subjects";
 import { SYLLABI, type SyllabusInfo, type Topic } from "@/lib/syllabus";
-import { DEFAULT_SCHEDULE, RECORDING_HOURS, span, type LevelKey } from "@/lib/timetable";
+import { RECORDING_HOURS, classDaysWords, daysAWeekWords, nextClassWords, weeklyTime, type LevelKey } from "@/lib/timetable";
 import { hasTopical, topicalHrefFor } from "@/lib/topical";
 
 /**
@@ -72,11 +73,8 @@ const list = (xs: string[]) => xs.join(", ").replace(/, ([^,]*)$/, " and $1");
 
 const TIMETABLE_KEY: Record<LevelName, LevelKey> = { "O Level / IGCSE": "O", "AS Level": "AS", "A2 Level": "A2" };
 
-/** This subject's class at a level, Monday to Friday, from the standard timetable. */
-function classTime(subject: string, level: LevelName): string | null {
-  const slot = DEFAULT_SCHEDULE.slots.find((x) => x.level === TIMETABLE_KEY[level] && x.subject === subject);
-  return slot ? span(slot.start, slot.end) : null;
-}
+/** This subject's weekly class at a level, from the timetable, or null when it has none at the moment. */
+const classTime = (subject: string, level: LevelName) => weeklyTime(TIMETABLE_KEY[level], subject);
 
 /** The Cambridge syllabuses a level page covers, O Level first. */
 function syllabiFor(subject: string, slug: LevelSlug): SyllabusInfo[] {
@@ -149,6 +147,8 @@ export default async function LevelTuitionPage({ params }: Props) {
     syllabi.length < 2 ||
     syllabi.every((x) => JSON.stringify(x.topics.map((t) => [t.num, t.name, t.subs.map((u) => u.name)])) === JSON.stringify(main.topics.map((t) => [t.num, t.name, t.subs.map((u) => u.name)])));
   const times = blocks.map((l) => ({ level: l.level, time: classTime(s.subject, l.level) }));
+  // No weekly class for this page's levels at the moment: say so, and offer a message in place of a booking.
+  const noClass = times.every((x) => !x.time);
   const other = LEVEL_PAGES.find((x) => x.subjectSlug === p.subjectSlug && x.slug !== p.slug);
   const levelLabel = isA ? "A Level" : "O Level and IGCSE";
   const bookLevel: LevelName | undefined = isA ? undefined : "O Level / IGCSE";
@@ -182,7 +182,7 @@ export default async function LevelTuitionPage({ params }: Props) {
     if (as && a2)
       faq.push({
         q: `Are AS and A2 ${s.subject} taught separately?`,
-        a: `Yes. They are two separate classes, Monday to Friday, Pakistan time: AS Level from ${as}, and A2 from ${a2}.`,
+        a: `Yes. They are two separate classes, ${classDaysWords()}, Pakistan time: AS Level from ${as}, and A2 from ${a2}.`,
       });
     const asTopics = topicsFor(main, "AS Level");
     const aTopics = topicsFor(main, "A2 Level");
@@ -196,7 +196,7 @@ export default async function LevelTuitionPage({ params }: Props) {
     if (syllabi.length === 2 && sameTopics)
       faq.push({
         q: `Do you teach O Level and IGCSE ${s.subject} in the same class?`,
-        a: `Yes. For exams from 2027, ${syllabi[0].name} and ${syllabi[1].name} have the same papers and the same topics, so both sit in one class${o ? `, Monday to Friday from ${o}, Pakistan time` : ""}. What differs is the code, the grade scale (IGCSE runs A* to G, O Level A* to E) and the exam series.`,
+        a: `Yes. For exams from 2027, ${syllabi[0].name} and ${syllabi[1].name} have the same papers and the same topics, so both sit in one class${o ? `, ${classDaysWords()} from ${o}, Pakistan time` : ""}. What differs is the code, the grade scale (IGCSE runs A* to G, O Level A* to E) and the exam series.`,
       });
   }
   faq.push({
@@ -265,20 +265,18 @@ export default async function LevelTuitionPage({ params }: Props) {
 
         <h1 className="mt-8 max-w-[22ch] text-balance text-title leading-[1.1] sm:text-title-lg md:text-5xl md:leading-[1.08]">{keep(p.h1)}</h1>
 
-        <section aria-label="Classes and codes" className="pc-surface mt-8 rounded-tile p-5 md:p-6">
+        <section aria-label="Classes and codes" className="pc-surface mt-8! rounded-tile p-5 md:p-6">
           <p className="text-base leading-relaxed text-body">Cambridge {keep(list(syllabi.map(codeName)))}, and Pearson Edexcel too.</p>
           <dl className="mt-3 divide-y divide-hairline border-y border-hairline">
-            {times
-              .filter((x) => x.time)
-              .map((x) => (
-                <div key={x.level} className="flex items-baseline justify-between gap-4 py-2.5">
-                  <dt className="text-base font-semibold text-foreground">{keep(x.level === "O Level / IGCSE" ? "O Level and IGCSE" : x.level === "A2 Level" ? "A2" : x.level)}</dt>
-                  <dd className="text-base tabular-nums text-body">{x.time}</dd>
-                </div>
-              ))}
+            {times.map((x) => (
+              <div key={x.level} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-base font-semibold text-foreground">{keep(x.level === "O Level / IGCSE" ? "O Level and IGCSE" : x.level === "A2 Level" ? "A2" : x.level)}</dt>
+                <dd className="text-right text-base tabular-nums text-body">{x.time ?? nextClassWords(s.subject)}</dd>
+              </div>
+            ))}
           </dl>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Monday to Friday, Pakistan time. Live classes on Google Meet, cameras on. Studying in the Gulf? See the{" "}
+            {noClass ? "" : `${classDaysWords()}, Pakistan time. `}Live classes on Google Meet, cameras on. Studying in the Gulf? See the{" "}
             <Link href="/online-classes/gulf" className={quietLink}>
               class times in your time zone
             </Link>
@@ -286,9 +284,15 @@ export default async function LevelTuitionPage({ params }: Props) {
           </p>
         </section>
         <div data-hero-cta className="mt-8">
-          <BookButton from={from} subject={s.subject} level={bookLevel} className={gold}>
-            Book your free trial lesson
-          </BookButton>
+          {noClass ? (
+            <TrackedLink href={waLink({ subject: s.subject, level: bookLevel })} props={{ from: `${from}:no_class`, subject: s.subject, level: bookLevel }} className={gold}>
+              Message me on WhatsApp
+            </TrackedLink>
+          ) : (
+            <BookButton from={from} subject={s.subject} level={bookLevel} className={gold}>
+              Book your free trial lesson
+            </BookButton>
+          )}
         </div>
 
         {blocks.map((l) => {
@@ -298,11 +302,9 @@ export default async function LevelTuitionPage({ params }: Props) {
           return (
             <Section key={l.level} title={`${keep(name)}: ${l.title.toLowerCase()}`}>
               <p className="max-w-[60ch] text-lg leading-relaxed text-muted-foreground">{l.body}</p>
-              {time && (
-                <p className="mt-3 text-base leading-relaxed text-body">
-                  Class: Monday to Friday, {time}, Pakistan time.
-                </p>
-              )}
+              <p className="mt-3 text-base leading-relaxed text-body">
+                {time ? `Class: ${classDaysWords()}, ${time}, Pakistan time.` : `There is no weekly class just now. ${nextClassWords(s.subject)}.`}
+              </p>
               {lists.map((syl) => {
                 const topics = topicsFor(syl, l.level);
                 const heading =
@@ -355,7 +357,7 @@ export default async function LevelTuitionPage({ params }: Props) {
         <Section title="How the classes work">
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body marker:text-faint">
             <li className="pl-1">
-              Live {keep(levelLabel)} {s.subject} classes five days a week, the full syllabus plus past papers.
+              Live {keep(levelLabel)} {s.subject} classes{noClass ? "" : ` ${daysAWeekWords()}`}, the full syllabus plus past papers.
             </li>
             <li className="pl-1">A recording of every class, open for {RECORDING_HOURS} hours.</li>
             <li className="pl-1">Weekly tests made and marked by me, with written feedback on the exact mistakes that cost you marks.</li>
@@ -369,8 +371,13 @@ export default async function LevelTuitionPage({ params }: Props) {
           from={from}
           subject={s.subject}
           level={bookLevel}
-          title="Try one class. Then decide."
-          body={`Join a real ${levelLabel} ${s.subject} class, free, and see how lessons and tests work before you decide.`}
+          noClass={noClass}
+          title={noClass ? `Want the next ${s.subject} class?` : "Try one class. Then decide."}
+          body={
+            noClass
+              ? `There is no weekly ${levelLabel} ${s.subject} class just now. Message me and I will tell you when the next one starts.`
+              : `Join a real ${levelLabel} ${s.subject} class, free, and see how lessons and tests work before you decide.`
+          }
         />
 
         {videos.length > 0 && (
@@ -444,13 +451,15 @@ export default async function LevelTuitionPage({ params }: Props) {
           </Section>
         )}
 
-        <TrialBox
-          from={`${from}:end`}
-          subject={s.subject}
-          level={bookLevel}
-          title="Start with one free lesson."
-          body={`Pick a time and sit in on a real ${levelLabel} ${s.subject} class. If it isn't for you, that's fine. I won't chase you.`}
-        />
+        {!noClass && (
+          <TrialBox
+            from={`${from}:end`}
+            subject={s.subject}
+            level={bookLevel}
+            title="Start with one free lesson."
+            body={`Pick a time and sit in on a real ${levelLabel} ${s.subject} class. If it isn't for you, that's fine. I won't chase you.`}
+          />
+        )}
       </div>
     </MarketingShell>
   );

@@ -4,6 +4,7 @@
  * Cambridge and Pearson documents on disk, no fees, no class size wording.
  */
 import type { AskedQuestion } from "@/lib/asked-questions";
+import { classDaysWords } from "@/lib/timetable";
 
 export const MORE_QUESTIONS: AskedQuestion[] = [
   // About me and the classes
@@ -137,7 +138,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
     description:
       "Yes. You join only the subjects you need, at your level. Each subject is its own 40 minute class, so taking one subject means one class a day.",
     answer:
-      "Yes. You join only the subjects you need. Each subject is its own 40 minute class at your level, so if you take one subject, you join one class a day, Monday to Friday. You can add a subject later if you want to.",
+      `Yes. You join only the subjects you need. Each subject is its own 40 minute class at your level, so if you take one subject, you join one class a day, ${classDaysWords()}. You can add a subject later if you want to.`,
     sections: [
       {
         title: "Why do students take only one subject?",
@@ -401,12 +402,12 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       {
         title: "What if my grade is lower than I expected?",
         paras: [
-          "First check how many marks you were from the next grade. If it is very close, read [is a Cambridge remark worth it](/blog/cambridge-remark-review-of-marking-is-it-worth-it). If you are thinking of retaking, ask your centre about the next series.",
+          "First check how many marks you were from the next grade. If it is very close, read [is a Cambridge remark worth it](/blog/cambridge-remark-review-of-marking-is-it-worth-it). If you are thinking of retaking, ask your centre about the next series. I wrote one calm page with [all three choices and their dates](/results-day).",
         ],
       },
     ],
     faq: [
-      { q: "When are grade thresholds published?", a: "Cambridge says only that it publishes thresholds after each exam series, so check on results day." },
+      { q: "When are grade thresholds published?", a: "On results day. Cambridge says the grade thresholds for a series go on its School Support Hub for teachers on the day results are issued." },
       { q: "Can I get my results online?", a: "Ask your school or exam centre how they share results." },
     ],
     related: ["may-june-vs-october-november", "how-many-past-papers-should-i-do", "as-level-vs-a-level"],
@@ -664,13 +665,13 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       {
         title: "Can I stop at AS?",
         paras: [
-          "Yes. AS Level is a qualification of its own. If you continue, Cambridge lets you carry your AS result forward to complete the A Level in a later series, within the rules in the Cambridge Handbook. Read [can I do A Level in one year](/questions/a-level-in-one-year) for the three routes.",
+          "Yes. AS Level is a qualification of its own. If you continue, Cambridge lets you carry your AS forward and complete the A Level within 13 months. An AS from November 2026 works up to November 2027. Read [can I do A Level in one year](/questions/a-level-in-one-year) for the three routes.",
         ],
       },
     ],
     faq: [
       { q: "Is AS Level worth half an A Level?", a: "In these three syllabuses, the AS papers carry half of the A Level marks." },
-      { q: "Can I retake AS to improve my A Level?", a: "Cambridge says you can retake AS and A Level as many times as you want. Ask your centre how a retake combines with your carried forward result." },
+      { q: "Can I retake AS to improve my A Level?", a: "Yes, but a new AS on its own doesn't change an A Level you already have. You sit the A2 papers again too. If your old AS is less than 13 months old, ask your school for the best of both entry, so Cambridge counts whichever AS marks are better." },
     ],
     related: ["a-level-in-one-year", "a-level-without-o-level", "a-level-accounting-vs-economics"],
   },
@@ -707,7 +708,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       {
         title: "What are the risks?",
         paras: [
-          "All four papers in one series is a lot of exams in a few weeks, and there is no AS result to fall back on if one paper goes badly. If you are starting from zero, the staged route is usually safer.",
+          "All four papers in one series is a lot of exams in a few weeks, and one bad paper pulls down the whole A Level. If you miss an A Level grade, Cambridge can still award you an AS grade, but only if your marks in Papers 1 and 2 are good enough. If you are starting from zero, the staged route is usually safer.",
           "Cambridge offers June and November series for these syllabuses (and March for schools in India), so a one year plan often aims at a June or November sitting.",
         ],
       },
@@ -1104,7 +1105,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
     ],
     faq: [
       { q: "Should I only practise variant 2 papers?", a: "No. All variants test the same syllabus, so every variant is good practice. Use variant 2 to match your thresholds and timing." },
-      { q: "Is O Level available in every zone?", a: "No. Cambridge O Level is not available in all administrative zones; Pakistan is one of the places it is offered." },
+      { q: "Is O Level available in every zone?", a: "No. In 2027 O Level Accounting, Economics and Business are offered only in zones 3, 4 and 5, and from 2028 only in zone 4, which includes Pakistan. Elsewhere, take the matching IGCSE." },
     ],
     related: ["may-june-vs-october-november", "when-are-cambridge-results", "how-many-past-papers-should-i-do"],
   },

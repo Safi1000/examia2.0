@@ -7,13 +7,15 @@
  * `source` is the PDF it came from). Do not edit numbers by hand: when the
  * next session is published, regenerate and add it here.
  *
- * `factors` turn raw paper marks into Cambridge's weighted total. Accounting
- * (0452, 7707, 9706 AS papers) and IGCSE / O Level Economics (0455, 2281)
- * weight Paper 1 at 30% and Paper 2 at 70%; A Level Accounting adds Papers 3
- * and 4 at face value. Checked against the per-paper thresholds in the same
- * tables: the weighted totals match Cambridge's option thresholds to within
- * half a mark. Business (0450, 7115, 9609) and AS/A Level Economics (9708)
- * are plain sums.
+ * `factors` turn raw paper marks into Cambridge's weighted total. They come
+ * from Cambridge's own table, "Syllabus component weighting factors, November
+ * 2025, March 2026 and June 2026" (read on 25 December 2026):
+ * https://www.cambridgeinternational.org/Images/206341-syllabus-component-weighting-factors.pdf
+ * 0452 and 7707: Paper 1 is 35 marks weighted to 43, Paper 2 stays 100.
+ * 9706: Paper 1 is 30 marks weighted to 35, Papers 2, 3 and 4 stay as they are.
+ * 0455 and 2281: Paper 1 is 30 weighted to 45, Paper 2 is 90 weighted to 105.
+ * Business (0450, 7115, 9609) and AS/A Level Economics (9708) are plain sums.
+ * Never work a factor out from percentages: look it up in that table.
  */
 export type Qualification = "O Level" | "IGCSE" | "AS Level" | "A Level";
 
@@ -248,8 +250,8 @@ export const THRESHOLDS: SyllabusThresholds[] = [
       100
     ],
     "factors": [
-      1.225714,
-      1.001
+      1.228571,
+      1
     ],
     "max": 143
   },
@@ -756,8 +758,8 @@ export const THRESHOLDS: SyllabusThresholds[] = [
       100
     ],
     "factors": [
-      1.225714,
-      1.001
+      1.228571,
+      1
     ],
     "max": 143
   },
@@ -1160,8 +1162,8 @@ export const THRESHOLDS: SyllabusThresholds[] = [
       90
     ],
     "factors": [
-      1.25,
-      0.972222
+      1.166667,
+      1
     ],
     "max": 125
   },
@@ -1319,8 +1321,8 @@ export const THRESHOLDS: SyllabusThresholds[] = [
       50
     ],
     "factors": [
-      1.25,
-      0.972222,
+      1.166667,
+      1,
       1,
       1
     ],

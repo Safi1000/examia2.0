@@ -1,0 +1,9 @@
+/*
+  Only for /results-day. Everything is scoped to .results-day, so no other page
+  changes.
+*/
+
+/* One ask on this page: the header's own booking button steps out of the way. */
+.landing:has(.results-day) .glass-bar button:last-child:not([aria-controls]) {
+  display: none;
+}

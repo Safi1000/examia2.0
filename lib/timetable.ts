@@ -8,7 +8,7 @@ import { subjectsAtLevel } from "@/lib/levels";
  * DEFAULT_SCHEDULE is the starting point and the fallback. Pure, so both the
  * pages and the server (Google automation) use the same slots.
  */
-/** Hour (Pakistan time) when the day's Meet links are made, before the first class at 3:30. */
+/** Hour (Pakistan time) when the day's Meet links are made, before the first class at 3:00. */
 export const LINKS_AT_HOUR = 13;
 /** How long a class recording stays open to students after the class ends. */
 export const RECORDING_HOURS = 48;
@@ -62,19 +62,23 @@ export interface Schedule {
   exceptions: Exception[];
 }
 
+/**
+ * A copy of the saved timetable (Hamza's, read 25 Dec 2026). Public pages show
+ * these times, so it must match the portal: scripts/check-public-times.mjs
+ * compares the two. IGCSE / O Level Accounting has no weekly class for now.
+ */
 const TIMETABLE: WeekSlot[] = [
-  { level: "A2", subject: "Economics", start: "15:30", end: "16:10" },
-  { level: "A2", subject: "Business", start: "16:10", end: "16:50" },
-  { level: "A2", subject: "Accounting", start: "16:50", end: "17:30" },
-  { level: "O", subject: "Economics", start: "17:30", end: "18:10" },
-  { level: "O", subject: "Business", start: "18:10", end: "18:50" },
-  { level: "O", subject: "Accounting", start: "18:50", end: "19:30" },
-  { level: "AS", subject: "Accounting", start: "19:30", end: "20:10" },
-  { level: "AS", subject: "Business", start: "20:10", end: "20:50" },
-  { level: "AS", subject: "Economics", start: "20:50", end: "21:30" },
+  { level: "A2", subject: "Economics", start: "15:00", end: "15:40" },
+  { level: "A2", subject: "Accounting", start: "15:40", end: "16:20" },
+  { level: "A2", subject: "Business", start: "16:20", end: "17:00" },
+  { level: "O", subject: "Economics", start: "17:00", end: "17:40" },
+  { level: "O", subject: "Business", start: "17:40", end: "18:20" },
+  { level: "AS", subject: "Economics", start: "19:00", end: "19:40" },
+  { level: "AS", subject: "Business", start: "19:40", end: "20:20" },
+  { level: "AS", subject: "Accounting", start: "20:20", end: "21:00" },
 ];
 
-export const DEFAULT_SCHEDULE: Schedule = { termStarts: "2026-11-02", days: [1, 2, 3, 4, 5], slots: TIMETABLE, exceptions: [] };
+export const DEFAULT_SCHEDULE: Schedule = { termStarts: "2026-11-02", days: [1, 2, 3, 4], slots: TIMETABLE, exceptions: [] };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** A real "HH:MM" time. A time box that was cleared gives "", which must never be saved. */
@@ -268,16 +272,18 @@ export interface DaySlot extends Slot {
   endMs: number;
 }
 
+type DayClass = Slot & Pick<DaySlot, "cancelled" | "changed" | "extra" | "joint">;
+
 /**
- * Every slot on a date, with that date's changes applied and joined to the
- * database ids (slots with no match are skipped). Cancelled classes are
- * included and flagged; use `liveSlotsOn` for what actually happens.
+ * A timetable's classes on a date with that date's changes applied, cancelled
+ * ones included and flagged. No database needed, so the public booking form
+ * reads a day exactly as the portal does.
  */
-export function slotsOn(db: Pick<Database, "classes" | "subjects">, date: string): DaySlot[] {
+export function classesOn(schedule: Schedule, date: string): DayClass[] {
   const wd = weekday(date);
-  const weekly: Array<Slot & { cancelled?: boolean; changed?: boolean; extra?: boolean; joint?: DaySlot["joint"] }> =
-    date >= active.termStarts ? active.slots.filter((s) => (s.days ?? active.days).includes(wd)).map((s) => ({ ...s })) : [];
-  for (const e of active.exceptions.filter((x) => x.date === date)) {
+  const weekly: DayClass[] =
+    date >= schedule.termStarts ? schedule.slots.filter((s) => (s.days ?? schedule.days).includes(wd)).map((s) => ({ ...s })) : [];
+  for (const e of schedule.exceptions.filter((x) => x.date === date)) {
     const i = weekly.findIndex((s) => s.level === e.level && s.subject === e.subject);
     if (e.extra) {
       if (i < 0 && e.start && e.end) weekly.push({ level: e.level, subject: e.subject, start: e.start, end: e.end, changed: true, extra: true, cancelled: e.cancelled });
@@ -290,13 +296,23 @@ export function slotsOn(db: Pick<Database, "classes" | "subjects">, date: string
   }
   // Taught together: only while both are on, at the very same time (moving or
   // cancelling either one afterwards quietly ends it).
-  for (const e of active.exceptions.filter((x) => x.date === date && x.joint && !x.joint.lead && !x.cancelled)) {
+  for (const e of schedule.exceptions.filter((x) => x.date === date && x.joint && !x.joint.lead && !x.cancelled)) {
     const me = weekly.find((s) => s.level === e.level && s.subject === e.subject);
     const lead = weekly.find((s) => s.level === e.joint!.level && s.subject === e.joint!.subject);
     if (!me || !lead || me.cancelled || lead.cancelled || lead.joint || me.start !== lead.start || me.end !== lead.end) continue;
     me.joint = { level: lead.level, subject: lead.subject, follows: true };
     lead.joint = { level: me.level, subject: me.subject, follows: false };
   }
+  return weekly;
+}
+
+/**
+ * Every slot on a date, with that date's changes applied and joined to the
+ * database ids (slots with no match are skipped). Cancelled classes are
+ * included and flagged; use `liveSlotsOn` for what actually happens.
+ */
+export function slotsOn(db: Pick<Database, "classes" | "subjects">, date: string): DaySlot[] {
+  const weekly = classesOn(active, date);
   if (!weekly.length) return [];
   const classId = new Map<LevelKey, string>();
   for (const c of db.classes) {
@@ -329,6 +345,69 @@ export function nextClassStart(db: Pick<Database, "classes" | "subjects">, class
     if (hit) return hit.startMs;
   }
   return null;
+}
+
+/*
+ * The week in words, for the public pages. Every page that names the class days
+ * or a class time takes it from here, so a timetable change reaches all of them.
+ */
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"];
+/** Monday 0 … Sunday 6, so a week reads from Monday. */
+const fromMonday = (d: number) => (d + 6) % 7;
+const andList = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+/** The weekdays with a weekly class, Monday first (0 = Sunday … 6 = Saturday). */
+export const classDays = (s: Schedule = DEFAULT_SCHEDULE) =>
+  [...new Set(s.slots.flatMap((x) => x.days ?? s.days))].sort((a, b) => fromMonday(a) - fromMonday(b));
+/** The same as names, "Monday", "Tuesday" and so on. */
+export const classDayNames = (s?: Schedule) => classDays(s).map((d) => DAY_NAMES[d]);
+/** "Monday to Thursday", or "Monday, Wednesday and Thursday" when the days are not in a row. */
+export function classDaysWords(s?: Schedule): string {
+  const days = classDays(s);
+  const names = classDayNames(s);
+  const inARow = days.length > 2 && fromMonday(days[days.length - 1]) - fromMonday(days[0]) === days.length - 1;
+  return inARow ? `${names[0]} to ${names[names.length - 1]}` : andList(names);
+}
+/** "four days a week". */
+export const daysAWeekWords = (s?: Schedule) => `${COUNT_WORDS[classDays(s).length]} day${classDays(s).length === 1 ? "" : "s"} a week`;
+
+/** This subject's weekly class at a level, "5:00 to 5:40 PM", or null when it has none at the moment. */
+export function weeklyTime(level: LevelKey, subject: string): string | null {
+  const slot = DEFAULT_SCHEDULE.slots.find((x) => x.level === level && x.subject === subject);
+  return slot ? span(slot.start, slot.end) : null;
+}
+/** What a page says in the place of a time when there is no weekly class. */
+export const nextClassWords = (subject: string) => `Message me for the next ${subject} class`;
+
+/** Each level's weekly block, first class start to last class end, Pakistan time. A level with no classes is left out. */
+export function levelBlocks() {
+  return (["A2", "O", "AS"] as LevelKey[]).flatMap((level) => {
+    const slots = DEFAULT_SCHEDULE.slots.filter((s) => s.level === level).sort((a, b) => a.start.localeCompare(b.start));
+    if (!slots.length) return [];
+    return [{ level, from: slots[0].start, to: slots.reduce((m, s) => (s.end > m ? s.end : m), ""), subjects: slots.map((s) => s.subject as string) }];
+  });
+}
+/** One line for under a table of times, naming any class that has no weekly time just now, or null. */
+export function noClassLine(): string | null {
+  const gone = (["O", "AS", "A2"] as LevelKey[]).flatMap((level) =>
+    [...SUBJECTS].sort().filter((x) => !weeklyTime(level, x)).map((x) => `${LEVEL_LABEL[level]} ${x}`),
+  );
+  if (!gone.length) return null;
+  return `There is no weekly ${andList(gone)} class just now. Message me for the next one.`;
+}
+
+/** "15:00" as "3 pm" and "15:40" as "3:40 pm", for a time inside a sentence. */
+export const timeWords = (hhmm: string) => clock(hhmm).replace(":00", "").toLowerCase();
+/**
+ * When the first class starts and the last one ends, in words, on a clock that
+ * many hours behind Pakistan: the whole day, or one level's block.
+ */
+export function classHours(hoursBehind = 0, level?: LevelKey): { from: string; to: string } {
+  const blocks = levelBlocks().filter((b) => !level || b.level === level);
+  const back = (t: string) => `${String((Number(t.slice(0, 2)) - hoursBehind + 24) % 24).padStart(2, "0")}${t.slice(2)}`;
+  const from = blocks.reduce((m, b) => (b.from < m ? b.from : m), "23:59");
+  const to = blocks.reduce((m, b) => (b.to > m ? b.to : m), "00:00");
+  return { from: timeWords(back(from)), to: timeWords(back(to)) };
 }
 
 /** Classes that are actually happening on a date. */

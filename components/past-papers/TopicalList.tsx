@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { TopicalQuestion, Seg } from "@/lib/topical";
 import { cn } from "@/lib/cn";
+import type { Reason } from "@/lib/mcq-practice";
+import { reasonsById } from "@/lib/mcq-reasons";
 import { canFallBack, paperImgSrc } from "@/lib/paper-files";
 import { recordAnswers, unrecord, useNight, useProgress } from "./progress";
 import { NightToggle } from "./Bits";
@@ -66,13 +68,14 @@ export function Crop({ seg, night, alt }: { seg: Seg; night: boolean; alt: strin
   );
 }
 
-function McqCard({ q, night }: { q: TopicalQuestion; night: boolean }) {
+function McqCard({ q, night, reason, onAnswer }: { q: TopicalQuestion; night: boolean; reason?: Reason; onAnswer: () => void }) {
   // The first pick is the one recorded. After a wrong one the other letters
   // stay live until the right one is found.
   const [pick, setPick] = useState<string | null>(null);
   const [extra, setExtra] = useState<string[]>([]);
   const solved = !!pick && (pick === q.a || (!!q.a && extra.includes(q.a)));
   const answer = (L: string) => {
+    onAnswer();
     if (!pick) {
       setPick(L);
       recordAnswers([{ id: q.id, right: L === q.a }]);
@@ -121,6 +124,25 @@ function McqCard({ q, night }: { q: TopicalQuestion; night: boolean }) {
             <span className="text-foreground">{extra.length ? "Not that one either. Keep going." : "Not quite. Try another one."}</span>
           ))}
       </p>
+      <div aria-live="polite">
+        {pick && reason && (
+          <div className="mt-2 max-w-[60ch] space-y-3 text-base leading-relaxed text-body">
+            {solved && <p>{reason.why}</p>}
+            {[pick, ...extra].map((l) =>
+              l !== q.a && reason.not[l] ? (
+                <p key={l} className="text-muted-foreground">
+                  <strong className="font-semibold text-foreground">Why not {l}:</strong> {reason.not[l]}
+                </p>
+              ) : null,
+            )}
+            {solved && (
+              <p className="text-foreground">
+                <strong className="font-semibold">Remember:</strong> {reason.rule}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -152,15 +174,29 @@ const SERIES: Record<string, string> = { m: "Feb/March", s: "May/June", w: "Oct/
 
 /**
  * Every past paper question on one topic. Multiple choice can be answered
- * right here; written questions link to their mark scheme. Filters: paper,
- * year, and hiding what's already done.
+ * right here, with the reason where one is written (`reasons`: this topic's
+ * file); written questions link to their mark scheme. Filters: paper, year,
+ * and hiding what's already done.
  */
-export function TopicalList({ questions, hasMcq, hasWritten }: { questions: TopicalQuestion[]; hasMcq: boolean; hasWritten: boolean }) {
+export function TopicalList({ questions, hasMcq, hasWritten, reasons }: { questions: TopicalQuestion[]; hasMcq: boolean; hasWritten: boolean; reasons?: string }) {
   const { seen } = useProgress();
   const [night] = useNight();
   const [kind, setKind] = useState<"all" | "mcq" | "written">("all");
   const [year, setYear] = useState<number | null>(null);
   const [limit, setLimit] = useState(12);
+  const [why, setWhy] = useState<Map<string, Reason> | null>(null);
+  const asked = useRef(false);
+  // One small file, fetched on the first answer and never with the page. No internet: the next answer asks again.
+  const needWhy = () => {
+    if (!reasons || asked.current) return;
+    asked.current = true;
+    fetch(reasons)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((f) => setWhy(reasonsById(f)))
+      .catch(() => {
+        asked.current = false;
+      });
+  };
 
   useEffect(() => {
     const k = new URLSearchParams(window.location.search).get("paper");
@@ -230,7 +266,7 @@ export function TopicalList({ questions, hasMcq, hasWritten }: { questions: Topi
                   {seen[q.id] ? <span className="ml-2 text-success">✓</span> : null}
                 </span>
               </p>
-              {q.kind === "mcq" ? <McqCard q={q} night={night} /> : <WrittenCard q={q} night={night} done={!!seen[q.id]} onDone={() => (seen[q.id] ? unrecord(q.id) : recordAnswers([{ id: q.id, right: true }]))} />}
+              {q.kind === "mcq" ? <McqCard q={q} night={night} reason={why?.get(q.id)} onAnswer={needWhy} /> : <WrittenCard q={q} night={night} done={!!seen[q.id]} onDone={() => (seen[q.id] ? unrecord(q.id) : recordAnswers([{ id: q.id, right: true }]))} />}
             </li>
           ))}
         </ol>

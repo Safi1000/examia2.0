@@ -42,7 +42,7 @@ const INTRO: Record<CitySlug, Record<SubjectSlug, string>> = {
   },
   lahore: {
     accounting:
-      "Accounting for Lahore students, live online in the evening. You log in from home, I mark your test every week, and every recording stays open for 48 hours.",
+      "Accounting for Lahore students, live online. You log in from home, I mark your test every week, and every recording stays open for 48 hours.",
     business:
       "Business for Lahore students, live online. From the marketing mix at O Level to strategy and the long case study questions at A2, with a weekly test I make and mark myself.",
     economics:

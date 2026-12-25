@@ -6,6 +6,7 @@ import "@/components/landing/public-calm.css";
 import { Crumbs, Section, Table, TrialBox } from "@/components/study/StudyBits";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { articleLd, breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
+import { classDaysWords, classHours } from "@/lib/timetable";
 
 /**
  * Private candidates in the UAE: how to enter Cambridge IGCSE and AS/A Level
@@ -16,7 +17,8 @@ import { articleLd, breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
 const title = "Private Candidate Guide UAE: IGCSE and A Level 2027";
 const description =
   "How to sit Cambridge IGCSE and A Level as a private candidate in the UAE: British Council registration, documents, the No Objection Certificate and deadlines.";
-const UPDATED = "2026-10-23";
+const PUBLISHED = "2026-10-23";
+const UPDATED = "2026-12-25";
 
 export const metadata: Metadata = {
   title: fitTitle(title),
@@ -55,7 +57,7 @@ export default function PrivateCandidatesUae() {
         ])}
       />
       <JsonLd
-        data={articleLd({ path: "/private-candidates/uae", headline: title, description, datePublished: UPDATED })}
+        data={articleLd({ path: "/private-candidates/uae", headline: title, description, datePublished: PUBLISHED, dateModified: UPDATED })}
       />
       <JsonLd data={faqLd(FAQ)} />
 
@@ -64,7 +66,7 @@ export default function PrivateCandidatesUae() {
         <h1 className="mt-8 text-title leading-[1.1] sm:text-title-lg">
           Sitting IGCSE or A Level as a private candidate in the UAE
         </h1>
-        <p className="mt-4 text-base text-muted-foreground">Updated 23 October 2026.</p>
+        <p className="mt-4 text-base text-muted-foreground">Updated 25 December 2026.</p>
 
         <Section title="Read these two rules first">
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
@@ -128,7 +130,7 @@ export default function PrivateCandidatesUae() {
             rows={[
               ["May / June 2026", "2 December 2025 to 13 February 2026", "14 February to 10 April 2026"],
               ["October / November 2026", "26 June to 7 August 2026", "8 August to 14 September 2026"],
-              ["May / June 2027", "Not published yet", "Not published yet"],
+              ["May / June 2027", "7 December 2026 to 12 February 2027", "13 February to 9 April 2027"],
             ]}
           />
         </Section>
@@ -142,8 +144,7 @@ export default function PrivateCandidatesUae() {
 
         <Section title="Working back from the deadline">
           <p className="text-lg leading-relaxed text-body">
-            If the May / June 2027 window follows the 2026 pattern, registration opens in early December and the regular deadline falls in
-            mid-February. Three things are worth doing before it opens:
+            Registration for May / June 2027 is open, and the regular deadline is 12 February 2027. Three things are worth doing now:
           </p>
           <ul className="mt-5 list-disc space-y-3 pl-5 text-lg leading-relaxed text-body">
             <li>
@@ -160,8 +161,8 @@ export default function PrivateCandidatesUae() {
             </li>
           </ul>
           <p className="mt-6 text-lg leading-relaxed text-body">
-            Then the work that actually decides your grade: <Link href="/past-papers" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">past papers</Link>, marked properly. Classes run from 2:30 pm to 8:30 pm UAE time,
-            Monday to Friday, and the <Link href="/online-classes/dubai" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Dubai</Link> and{" "}
+            Then the work that actually decides your grade: <Link href="/past-papers" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">past papers</Link>, marked properly. Classes run from {classHours(1).from} to {classHours(1).to} UAE time,{" "}
+            {classDaysWords()}, and the <Link href="/online-classes/dubai" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Dubai</Link> and{" "}
             <Link href="/online-classes/abu-dhabi" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Abu Dhabi</Link> pages show each class on your
             clock.
           </p>

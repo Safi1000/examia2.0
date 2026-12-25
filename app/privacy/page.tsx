@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "9 November 2026";
+const UPDATED = "25 December 2026";
 
 export default function PrivacyPage() {
   const wa = (
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
               </ul>
               <p>
                 I use this to teach you, mark your work, track your progress and keep your parents informed.
-                Monthly reports can be shared with parents through a private link that stops working after 90 days.
+                Monthly reports can be shared with parents through a private link that stops working after 7 days.
               </p>
               <p>
                 <strong className="text-foreground">In live classes.</strong> Classes run on Google Meet or Zoom and are recorded
@@ -200,7 +200,7 @@ export default function PrivacyPage() {
             <ul>
               <li><strong className="text-foreground">Enquiries and trial bookings</strong>: up to 12 months after we last spoke, unless you join.</li>
               <li><strong className="text-foreground">Student records</strong>: while you study with me and for 12 months after your last class, so results and reports stay available. Then I delete them.</li>
-              <li><strong className="text-foreground">Parent report links</strong>: stop working after 90 days.</li>
+              <li><strong className="text-foreground">Parent report links</strong>: stop working after 7 days.</li>
               <li><strong className="text-foreground">Advertising cookies</strong>: as set by Meta, usually up to 90 days.</li>
             </ul>
           ),
@@ -210,7 +210,7 @@ export default function PrivacyPage() {
           body: (
             <p>
               The site and portal only work over encrypted connections. In the portal, each student can see only
-              their own work and results, and only I can see everyone&apos;s. Logins are personal; please keep
+              their own work and results. Only I, and the assistant who helps me, can see more than that. Logins are personal; please keep
               yours private and tell me straight away if someone else may have it.
             </p>
           ),

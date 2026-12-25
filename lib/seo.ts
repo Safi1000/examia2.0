@@ -5,6 +5,7 @@
 import { COMPANY_NAME } from "@/lib/config";
 import { LANDING } from "@/lib/landing";
 import { SUBJECT_PAGES, tuitionPath } from "@/lib/subjects";
+import { classDayNames, levelBlocks } from "@/lib/timetable";
 
 /** No trailing slash. The live site serves on www (hamzateaches.com redirects there). Override per deploy. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hamzateaches.com").replace(
@@ -58,13 +59,13 @@ const AREA_SERVED = [
   { "@type": "City", name: "Islamabad", containedInPlace: { "@type": "Country", name: "Pakistan" } },
 ];
 
-/** Teaching hours, Pakistan time (Hamza, 4 Dec 2026). */
+/** Teaching hours, Pakistan time: the days and hours of the weekly timetable (lib/timetable.ts). */
 const OPENING_HOURS = [
   {
     "@type": "OpeningHoursSpecification",
-    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-    opens: "15:00",
-    closes: "21:30",
+    dayOfWeek: classDayNames(),
+    opens: levelBlocks().reduce((m, b) => (b.from < m ? b.from : m), "23:59"),
+    closes: levelBlocks().reduce((m, b) => (b.to > m ? b.to : m), "00:00"),
   },
 ];
 

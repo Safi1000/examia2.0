@@ -11,7 +11,7 @@ import { useToast } from "@/components/toast";
 import { cohortById, eligibleStudents, testById, archivedCohortIds, isArchivedTest, isAwaitingMarking } from "@/lib/data/selectors";
 import { gradeSubmission } from "@/lib/grading";
 import { displayName, isTestAccount } from "@/lib/display-name";
-import { usePausedIds } from "@/lib/paused";
+import { pausesOf, usePausedIds } from "@/lib/paused";
 import { parentTestClosing, studentTestClosing } from "@/lib/portal-messages";
 import { useStudentProfiles } from "@/lib/student-profiles";
 import { useActivity } from "@/lib/activity-admin";
@@ -201,6 +201,7 @@ export default function TodayPage() {
       joins: weekJoins,
       awayUntil: awayUntilMap(db),
       joinsOk,
+      pausesOf,
     });
     const hasResults = db.submissions.some((x) => x.status === "released" && studentIds.has(x.studentId));
 

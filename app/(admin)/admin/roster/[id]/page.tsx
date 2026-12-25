@@ -15,7 +15,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useDatabase, useStore } from "@/lib/data/store";
-import { attendancePercent, cohortById, homeworkSetFor, studentById, submissionsForStudent, testById } from "@/lib/data/selectors";
+import { attendancePercent, cohortById, extensionFor, homeworkSetFor, studentById, submissionsForStudent, testById, testsForStudent } from "@/lib/data/selectors";
+import { theirsToMiss, type PauseSpell } from "@/lib/monthly-report";
 import { isInPersonStudent } from "@/lib/in-person";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Card, Badge, CohortDot, EmptyState, Icon, Modal } from "@/components/ui";
@@ -26,7 +27,7 @@ import { guardMessage, withLink } from "@/lib/outgoing-message";
 import { parentReport } from "@/lib/portal-messages";
 import { introNeeded, logMessage } from "@/lib/sent-log";
 import { addDays, pkDate, useClassLinks } from "@/lib/classes";
-import { reasonLabel, usePausedIds } from "@/lib/paused";
+import { pausesOf, reasonLabel, usePausedIds } from "@/lib/paused";
 import { useStudentAccess } from "@/components/admin/StudentAccess";
 import { classDay, subjectAttendance, subjectSummary } from "@/lib/subject-attendance";
 import { notesConfigured, uploadNote } from "@/lib/cloudinary";
@@ -49,6 +50,7 @@ import { newPassword } from "@/lib/password";
 
 // Pakistan's month, same as the report: a test handed in at 2 am on the 1st counts in the new month.
 const PK_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" });
+const NO_PAUSES: PauseSpell[] = [];
 function monthOf(iso: string | null | undefined) {
   if (!iso) return "";
   const ms = Date.parse(iso);
@@ -96,6 +98,9 @@ function StudentDetail() {
   const attFrom = addDays(todayPk, -27);
   const { joins: attJoins, joinsOk: attOk } = useClassLinks(attFrom, todayPk, true, false);
   const pausedIds = usePausedIds();
+  // Read again whenever the paused list above arrives; one shared empty list, so nothing is worked out twice.
+  const spells = student ? pausesOf(student.id) : NO_PAUSES;
+  const pauses = spells.length ? spells : NO_PAUSES;
   // Pause, resume, leaving and bringing back (Hamza only), and who has left.
   const accessActions = useStudentAccess();
   const { access } = accessActions;
@@ -152,8 +157,21 @@ function StudentDetail() {
         return { a, state } as const;
       });
     const owed = homework.filter((x) => x.state === "owed").length;
-    return { subs, released, mastery: topicMastery(tests, released), points, avg, months, attendance, lastPct, homework, owed };
-  }, [db, student, reportNow]);
+    // Tests that closed without a paper from this student, by the rule the parent's report uses (a test
+    // closed by a pause was not theirs to miss), so Hamza knows as much as the parent does on a call.
+    const began = new Set(subs.map((s) => s.testId));
+    const missed = testsForStudent(db, student).filter((t) => {
+      const ext = extensionFor(db, t.id, student.id);
+      const closed = Math.max(+new Date(t.closesAt), ext ? +new Date(ext.until) : 0) <= reportNow;
+      return closed && !began.has(t.id) && theirsToMiss(db, student, t, pauses, reportNow);
+    });
+    // One list, newest first: papers by when they came in, missed tests by when they closed.
+    const testRows = [
+      ...subs.map((s) => ({ key: s.id, at: s.submittedAt ?? "", s, test: testById(db, s.testId) ?? null })),
+      ...missed.map((t) => ({ key: `missed-${t.id}`, at: t.closesAt, s: null, test: t })),
+    ].sort((a, b) => b.at.localeCompare(a.at));
+    return { subs, released, mastery: topicMastery(tests, released), points, avg, months, attendance, lastPct, homework, owed, testRows };
+  }, [db, student, reportNow, pauses]);
 
   if (!student || !data) {
     return (
@@ -512,16 +530,32 @@ function StudentDetail() {
       )}
 
       <h2 className="mb-3 mt-10 text-xl font-semibold tracking-[-0.015em] text-ink">Tests</h2>
-      {data.subs.length === 0 ? (
+      {data.testRows.length === 0 ? (
         <EmptyState icon={<Icon.Inbox />} title="No tests handed in yet" />
       ) : (
         <Card className="divide-y divide-hairline overflow-hidden p-0">
           {/* Newest first, so the latest test is at the top. */}
-          {[...data.subs].reverse().map((s) => {
-            const test = testById(db, s.testId);
+          {data.testRows.map(({ key, s, test }) => {
+            if (!s) {
+              return (
+                <div key={key} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-ink">{test?.title}</p>
+                    <p className="text-sm tabular-nums text-ink-3">Closed {formatTimestamp(test?.closesAt ?? "")}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge tone="error">Missed</Badge>
+                    <Link href={`/admin/tests/${test?.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                      Open
+                    </Link>
+                  </div>
+                </div>
+              );
+            }
             const grade = test ? gradeSubmission(test, s) : null;
+            const leftOpen = s.status === "in_progress" && !!test && +new Date(test.closesAt) <= reportNow;
             return (
-              <div key={s.id} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
+              <div key={key} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold text-ink">{test?.title ?? "Deleted test"}</p>
                   <p className="text-sm tabular-nums text-ink-3">{s.submittedAt ? formatTimestamp(s.submittedAt) : "Not submitted"}</p>
@@ -529,6 +563,8 @@ function StudentDetail() {
                 <div className="flex shrink-0 items-center gap-2">
                   {s.status === "released" && grade ? (
                     <Badge tone="success" className="tabular-nums">{shownPercent(grade.percent)}% · {grade.letter}</Badge>
+                  ) : leftOpen ? (
+                    <Badge tone="error">Opened, not handed in</Badge>
                   ) : s.status === "in_progress" ? (
                     <Badge tone="neutral">In progress</Badge>
                   ) : (

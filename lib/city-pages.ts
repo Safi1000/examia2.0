@@ -8,6 +8,8 @@
  * and study, private-candidate paperwork at that British Council office),
  * and the shared offer lives once, on /online-classes.
  */
+import { classHours } from "@/lib/timetable";
+
 export interface CityPage {
   slug: string;
   city: string;
@@ -35,13 +37,13 @@ export const CITY_PAGES: CityPage[] = [
     seoTitle: "O and A Level Accounting, Business, Economics Teacher in Karachi",
     heading: "Online O Level and A Level Accounting, Business and Economics teacher for Karachi students",
     description:
-      "Online O Level, IGCSE, AS and A Level Accounting, Business and Economics teacher for Karachi students: live evening classes after school. Free trial lesson.",
+      "Online O Level, IGCSE, AS and A Level Accounting, Business and Economics teacher for Karachi students: live classes after school. Free trial lesson.",
     intro:
-      "Karachi students usually choose between a coaching centre across town and studying alone from past papers. These classes are a third option: a live online class at home in the evening, with every lesson recorded and every weekly test marked by me.",
+      "Karachi students usually choose between a coaching centre across town and studying alone from past papers. These classes are a third option: a live online class at home, with every lesson recorded and every weekly test marked by me.",
     local: [
       {
         title: "No evening commute",
-        body: "Classes start at 3:30 pm and finish by 9:30 pm Pakistan time, at home. The hours you would spend getting to and from a centre go into past papers instead.",
+        body: `Classes start at ${classHours().from} and finish by ${classHours().to} Pakistan time, at home. The hours you would spend getting to and from a centre go into past papers instead.`,
       },
       {
         title: "Private candidates in Karachi",
@@ -76,7 +78,7 @@ export const CITY_PAGES: CityPage[] = [
     local: [
       {
         title: "Study after school, at home",
-        body: "Classes run in the evening, Pakistan time, so they fit around a full school day without a drive across the city.",
+        body: "Classes run in the afternoon and evening, Pakistan time, so they fit around a full school day without a drive across the city.",
       },
       {
         title: "Private candidates in Lahore",
@@ -107,7 +109,7 @@ export const CITY_PAGES: CityPage[] = [
     description:
       "O Level, IGCSE, AS and A Level Accounting, Business and Economics tutor in Rawalpindi: live online classes for Islamabad and Rawalpindi students. Free trial lesson.",
     intro:
-      "I teach from Rawalpindi. Students across Islamabad and Rawalpindi join the same live online classes as students in the rest of Pakistan and the Gulf, in the evening after school.",
+      "I teach from Rawalpindi. Students across Islamabad and Rawalpindi join the same live online classes as students in the rest of Pakistan and the Gulf, after school from home.",
     local: [
       {
         title: "In person or online",
@@ -125,7 +127,7 @@ export const CITY_PAGES: CityPage[] = [
     faq: [
       {
         q: "Can I attend in person in Rawalpindi or Islamabad?",
-        a: "Yes. I teach in person in Rawalpindi and Islamabad, Monday to Friday between 3 pm and 9:30 pm, and live online too. Message me on WhatsApp to ask about in person classes.",
+        a: "Yes. I teach in person in Rawalpindi and Islamabad, and live online too. Message me on WhatsApp for the in person days and times.",
       },
       {
         q: "Who is this for?",

@@ -15,6 +15,7 @@ import { breadcrumbLd } from "@/lib/seo";
 import { allArticles } from "@/lib/blog";
 import { topicArticles, topicDescription, topicIntro, topicTitle } from "@/lib/topic-seo";
 import { paperNumberHref } from "@/lib/paper-number";
+import reasonIndex from "@/public/mcq-reasons/index.json";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -59,6 +60,8 @@ export default async function TopicPage({ params }: Props) {
   // Newest first; multiple choice before written within a series, so a student checks the idea before writing.
   const questions = e.questions.toSorted((a, b) => b.y - a.y || a.s.localeCompare(b.s) || (a.kind === b.kind ? a.c.localeCompare(b.c) || a.n - b.n : a.kind === "mcq" ? -1 : 1));
   const base = `/past-papers/${s.slug}/topics`;
+  // The file with a reason for each multiple choice answer, for the subjects that have them.
+  const reasons = (reasonIndex as Record<string, Array<{ file: string; all: string }>>)[s.code]?.find((t) => t.all === `${base}/${e.slug}`)?.file;
   const syl = currentSyllabus(s);
   const reading = [
     ...resourcesFor(`${e.topic.name} ${e.sub.name} ${e.sub.parts.map((p) => p.name).join(" ")}`),
@@ -95,7 +98,7 @@ export default async function TopicPage({ params }: Props) {
         </p>
 
         <div className="mt-8">
-          <TopicalList questions={questions} hasMcq={hasMcq} hasWritten={hasWritten} />
+          <TopicalList questions={questions} hasMcq={hasMcq} hasWritten={hasWritten} reasons={reasons} />
         </div>
 
         {reading.length > 0 && (

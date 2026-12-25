@@ -20,7 +20,7 @@ const title = "O Level and A Level as a Private Candidate in Pakistan (2027)";
 const description =
   "Register as a private candidate in Pakistan for Cambridge O Level, IGCSE and A Level 2027: deadlines, fees, Statement of Entry, documents and exam dates.";
 const PUBLISHED = "2026-11-21";
-const UPDATED = "2026-12-06";
+const UPDATED = "2026-12-25";
 
 export const metadata: Metadata = {
   title: fitTitle(title),
@@ -92,7 +92,7 @@ const FAQ = [
   },
   {
     q: "When are the June 2027 exams and results?",
-    a: "Pakistan sits zone 4 papers. The June 2027 zone 4 timetable runs from 26 April to 11 June 2027. Cambridge will release June 2027 AS and A Level results on 28 July 2027. The IGCSE and O Level results date for June 2027 is not published yet.",
+    a: "Pakistan sits zone 4 papers. The June 2027 zone 4 timetable runs from 26 April to 11 June 2027. Cambridge will release June 2027 AS and A Level results on 28 July 2027. IGCSE and O Level results follow on 17 August 2027.",
   },
   {
     q: "Are Accounting, Business and Economics a good choice as a private candidate?",
@@ -194,11 +194,17 @@ export default function PrivateCandidatesPakistan() {
           </ul>
           <h3 className="mt-8 text-xl font-semibold text-foreground">Modified papers and access arrangements</h3>
           <p className="mt-3 text-lg leading-relaxed text-body">
-            These close earlier. For October / November 2026 the modified paper deadline was 29 June 2026. For May / June 2027, check the{" "}
+            For May / June 2027, ask for modified papers by 18 January 2027 and for access arrangements, such as extra time, by 15 February
+            2027. The forms are on the{" "}
+            <a href={BC_REG} className={inLink} rel="noopener">
+              British Council registration page
+            </a>
+            . Don&apos;t wait until six weeks before your exam, because Cambridge stops taking these requests on 21 February. You must apply again
+            for every series. More detail is in the{" "}
             <a href="https://www.britishcouncil.pk/sites/default/files/pakistan_british_council_guide_to_making_entrries_2027.pdf" className={inLink} rel="noopener">
               British Council guide to making entries 2027
             </a>
-            . For access arrangements, contact the British Council at least six weeks before your exam. You must apply again for every series.
+            .
           </p>
         </Section>
 
@@ -294,7 +300,7 @@ export default function PrivateCandidatesPakistan() {
             rows={[
               ["June 2027 exams, zone 4 (Pakistan)", "26 April to 11 June 2027"],
               ["June 2027 AS and A Level results", "28 July 2027"],
-              ["June 2027 IGCSE and O Level results", "Not published yet (18 August in 2026)"],
+              ["June 2027 IGCSE and O Level results", "17 August 2027"],
               ["November 2026 AS and A Level results", "7 January 2027"],
               ["November 2026 IGCSE and O Level results", "14 January 2027"],
             ]}

@@ -8,8 +8,7 @@
  * Every fact here comes from the official pages in COUNTRY_SOURCES. Fees and
  * payment from abroad are not stated on these pages (the owner has not set them).
  */
-import { DEFAULT_SCHEDULE, LEVEL_LABEL, span } from "@/lib/timetable";
-import { levelBlocks } from "@/lib/gulf-pages";
+import { DEFAULT_SCHEDULE, LEVEL_LABEL, classDaysWords, levelBlocks, span } from "@/lib/timetable";
 import { PERSON_ID, absolute } from "@/lib/seo";
 
 /** "15:30" moved forward by n minutes, wrapping past midnight. */
@@ -94,6 +93,8 @@ const recordingFaq = {
   a: "Every class is recorded, and the recording stays open for 48 hours. You can watch it later the same day or the next day, and the weekly test is still marked by me.",
 };
 
+const DAYS = classDaysWords();
+
 const IN = 30;
 const BD = 60;
 const ID = 120;
@@ -106,9 +107,9 @@ export const COUNTRY_PAGES: CountryPage[] = [
     aheadMin: IN,
     clock: "India",
     title: "O Level, IGCSE and A Level Classes in India",
-    description: `Live online O Level, IGCSE, AS and A Level Accounting, Business and Economics classes for students in India, ${dayAhead(IN)} India time, Monday to Friday.`,
+    description: `Live online O Level, IGCSE, AS and A Level Accounting, Business and Economics classes for students in India, ${dayAhead(IN)} India time, ${DAYS}.`,
     heading: "O Level, IGCSE and A Level Accounting, Business and Economics classes for students in India",
-    intro: `I teach every class live from Rawalpindi, and India is 30 minutes ahead of Pakistan. So the classes run from ${dayAhead(IN)} India time, Monday to Friday, and you join the two hour block for your level.`,
+    intro: `I teach every class live from Rawalpindi, and India is 30 minutes ahead of Pakistan. So the classes run from ${dayAhead(IN)} India time, ${DAYS}, and you join the block for your level.`,
     timeNotes: [],
     exams: [
       "Cambridge says over 700 schools in India offer its programmes, and lists Cambridge IGCSE, Cambridge O Level and Cambridge International AS & A Level among them.",
@@ -121,7 +122,7 @@ export const COUNTRY_PAGES: CountryPage[] = [
     faq: [
       {
         q: "Is the timetable in India time or Pakistan time?",
-        a: `It is set in Pakistan time, Monday to Friday. India is 30 minutes ahead, so for you the classes run from ${dayAhead(IN)}.`,
+        a: `It is set in Pakistan time, ${DAYS}. India is 30 minutes ahead, so for you the classes run from ${dayAhead(IN)}.`,
       },
       recordingFaq,
       {
@@ -144,7 +145,7 @@ export const COUNTRY_PAGES: CountryPage[] = [
     title: "O Level, IGCSE and A Level Classes in Bangladesh",
     description: `Live online O Level, IGCSE, AS and A Level Accounting, Business and Economics classes for students in Bangladesh, ${dayAhead(BD)} Bangladesh time.`,
     heading: "O Level, IGCSE and A Level Accounting, Business and Economics classes for students in Bangladesh",
-    intro: `I teach every class live from Rawalpindi, and Bangladesh is one hour ahead of Pakistan. So the classes run from ${dayAhead(BD)} Bangladesh time, Monday to Friday, and you join the two hour block for your level.`,
+    intro: `I teach every class live from Rawalpindi, and Bangladesh is one hour ahead of Pakistan. So the classes run from ${dayAhead(BD)} Bangladesh time, ${DAYS}, and you join the block for your level.`,
     timeNotes: [],
     exams: [
       "Cambridge O Level is part of school life in Bangladesh: Cambridge even publishes an O Level syllabus written for it, Bangladesh Studies 7094. My O Level classes follow the Cambridge Accounting, Business and Economics syllabuses listed below.",
@@ -156,7 +157,7 @@ export const COUNTRY_PAGES: CountryPage[] = [
     faq: [
       {
         q: "Is the timetable in Bangladesh time or Pakistan time?",
-        a: `It is set in Pakistan time, Monday to Friday. Bangladesh is one hour ahead, so for you the classes run from ${dayAhead(BD)}.`,
+        a: `It is set in Pakistan time, ${DAYS}. Bangladesh is one hour ahead, so for you the classes run from ${dayAhead(BD)}.`,
       },
       recordingFaq,
       {
@@ -179,7 +180,7 @@ export const COUNTRY_PAGES: CountryPage[] = [
     title: "O Level, IGCSE and A Level Classes in Malaysia",
     description: `Live online IGCSE, O Level, AS and A Level Accounting, Business and Economics classes for students in Malaysia, with every class recorded for 48 hours.`,
     heading: "IGCSE, O Level and A Level Accounting, Business and Economics classes for students in Malaysia",
-    intro: `I teach every class live from Rawalpindi, and Malaysia is three hours ahead of Pakistan. So the classes run from ${dayAhead(MY)} Malaysia time, Monday to Friday. That is late for the AS block, and I would rather say so here than in the trial.`,
+    intro: `I teach every class live from Rawalpindi, and Malaysia is three hours ahead of Pakistan. So the classes run from ${dayAhead(MY)} Malaysia time, ${DAYS}. That is late for the AS block, and I would rather say so here than in the trial.`,
     timeNotes: [
       `A2 and IGCSE / O Level finish by ${blockAhead("O", MY).split(" to ")[1]}. AS runs ${blockAhead("AS", MY)}, which is late on a school night. If it is too late for you, the recording of every class stays open for 48 hours, so you can watch it after school the next day.`,
     ],
@@ -194,7 +195,7 @@ export const COUNTRY_PAGES: CountryPage[] = [
     faq: [
       {
         q: "Is the timetable in Malaysia time or Pakistan time?",
-        a: `It is set in Pakistan time, Monday to Friday. Malaysia is three hours ahead, so for you the classes run from ${dayAhead(MY)}.`,
+        a: `It is set in Pakistan time, ${DAYS}. Malaysia is three hours ahead, so for you the classes run from ${dayAhead(MY)}.`,
       },
       recordingFaq,
       {
@@ -215,9 +216,9 @@ export const COUNTRY_PAGES: CountryPage[] = [
     aheadMin: ID,
     clock: "Western Indonesia (WIB)",
     title: "O Level, IGCSE and A Level Classes in Indonesia",
-    description: `Live online IGCSE, O Level, AS and A Level Accounting, Business and Economics classes for students in Indonesia, ${dayAhead(ID)} WIB, Monday to Friday.`,
+    description: `Live online IGCSE, O Level, AS and A Level Accounting, Business and Economics classes for students in Indonesia, ${dayAhead(ID)} WIB, ${DAYS}.`,
     heading: "IGCSE, O Level and A Level Accounting, Business and Economics classes for students in Indonesia",
-    intro: `I teach every class live from Rawalpindi. Indonesia has three time zones; the times on this page are Western Indonesia Time (WIB, UTC+7), used in Jakarta, Java and Sumatra. That is two hours ahead of Pakistan, so the classes run from ${dayAhead(ID)} WIB, Monday to Friday.`,
+    intro: `I teach every class live from Rawalpindi. Indonesia has three time zones; the times on this page are Western Indonesia Time (WIB, UTC+7), used in Jakarta, Java and Sumatra. That is two hours ahead of Pakistan, so the classes run from ${dayAhead(ID)} WIB, ${DAYS}.`,
     timeNotes: [
       `In Central Indonesia Time (WITA, for example Bali and Makassar) add one hour: ${dayAhead(ID + 60)}. In Eastern Indonesia Time (WIT, Papua and Maluku) add two hours: ${dayAhead(ID + 120)}.`,
       `AS is the latest block, ${blockAhead("AS", ID)} WIB. If that is too late for you, the recording of every class stays open for 48 hours.`,
@@ -232,7 +233,7 @@ export const COUNTRY_PAGES: CountryPage[] = [
     faq: [
       {
         q: "Is the timetable in Indonesia time or Pakistan time?",
-        a: `It is set in Pakistan time, Monday to Friday. Western Indonesia Time (WIB) is two hours ahead, so for you the classes run from ${dayAhead(ID)} WIB, one hour later in WITA and two hours later in WIT.`,
+        a: `It is set in Pakistan time, ${DAYS}. Western Indonesia Time (WIB) is two hours ahead, so for you the classes run from ${dayAhead(ID)} WIB, one hour later in WITA and two hours later in WIT.`,
       },
       recordingFaq,
       {
