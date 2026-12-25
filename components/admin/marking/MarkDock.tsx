@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef } from "react";
+import { TabletMarks } from "@/components/admin/marking/TabletMarks";
+import { useTablet } from "@/hooks/useTablet";
 import { cn } from "@/lib/cn";
 import { WHY } from "@/lib/mark-data";
 
 /** One thing to mark: a part of the paper, or a whole question. */
 export type DockItem = { key: string; label: string; max: number; value?: number; /** Only parts ask why marks were lost. */ part?: string; why?: string; note?: string; q: string };
+
+/** What stands beside the marks. The tablet gives each its own place; elsewhere they are one group at the right. */
+export type DockParts = { note: React.ReactNode; status: React.ReactNode; total: React.ReactNode; comment: React.ReactNode; release: React.ReactNode };
 
 const big = "flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-3 text-base font-semibold tabular-nums transition-colors duration-100 active:scale-[0.97] disabled:opacity-50";
 
@@ -14,7 +19,7 @@ const big = "flex h-11 min-w-11 shrink-0 items-center justify-center rounded-ful
  * with the pen, and it moves to the next one: no keyboard, no scrolling. On a
  * laptop the number keys do the same (Enter for the next, Backspace to clear).
  */
-export function MarkDock({ items, at, onAt, onMark, onWhy, disabled, mustSayWhy, children }: {
+export function MarkDock({ items, at, onAt, onMark, onWhy, disabled, mustSayWhy, parts }: {
   items: DockItem[];
   at: string | null;
   onAt: (key: string) => void;
@@ -24,9 +29,10 @@ export function MarkDock({ items, at, onAt, onMark, onWhy, disabled, mustSayWhy,
   /** The assistant gives a reason for every mark under half. */
   mustSayWhy: boolean;
   /** Total and release. */
-  children: React.ReactNode;
+  parts: DockParts;
 }) {
   const row = useRef<HTMLDivElement>(null);
+  const tablet = useTablet();
   const typed = useRef<{ key: string; text: string; at: number }>({ key: "", text: "", at: 0 });
   const i = items.findIndex((x) => x.key === at), now = items[i];
   const low = !!now?.part && now.value !== undefined && now.value < now.max / 2;
@@ -34,9 +40,13 @@ export function MarkDock({ items, at, onAt, onMark, onWhy, disabled, mustSayWhy,
     const to = [...items.slice(i + 1), ...items.slice(0, Math.max(0, i))].find((x) => x.value === undefined);
     if (to) onAt(to.key);
   };
-  useEffect(() => {
+  // Braces matter: newer browsers hand back a promise from scrollIntoView, which an effect must not return.
+  const showOpen = useCallback(() => {
     row.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [at]);
+  }, []);
+  useEffect(() => {
+    showOpen();
+  }, [at, showOpen]);
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const el = e.target as HTMLElement;
@@ -64,21 +74,32 @@ export function MarkDock({ items, at, onAt, onMark, onWhy, disabled, mustSayWhy,
     return () => window.removeEventListener("keydown", f);
   }, []);
 
+  /** Give a mark, or take it off when it is the one already given. */
+  function give(item: DockItem, n: number) {
+    onMark(item, item.value === n ? null : n);
+    // A low mark waits for its reason; anything else moves on.
+    if (item.value !== n && !(item.part && n < item.max / 2)) next();
+  }
+  const tabs = items.length > 1 && (
+    <div ref={row} className={cn("flex gap-1 overflow-x-auto [scrollbar-width:none]", !tablet && "px-3")}>
+      {items.map((x) => {
+        const on = x.key === at, short = mustSayWhy && !!x.part && x.value !== undefined && x.value < x.max / 2 && !x.why;
+        return (
+          <button key={x.key} type="button" aria-current={on} onClick={() => onAt(x.key)} aria-label={`Question ${x.label}, ${x.value === undefined ? "not marked" : `${x.value} of ${x.max}`}`} className={cn("flex h-12 min-w-[3.75rem] shrink-0 flex-col items-center justify-center rounded-tile px-2 leading-tight transition-colors duration-150", on ? "bg-ink text-paper" : "hover:bg-white/[0.06]")}>
+            <span className={cn("text-xs", on ? "text-paper/70" : "text-ink-3")}>{x.label}</span>
+            <span className={cn("text-sm font-semibold tabular-nums", !on && (short ? "text-warning" : x.value === undefined ? "text-ink-3" : "text-ink"))}>{x.value ?? " "}<span className="font-normal opacity-60">/{x.max}</span></span>
+          </button>
+        );
+      })}
+    </div>
+  );
+  if (tablet) {
+    return <TabletMarks {...{ items, now, tabs, disabled, mustSayWhy, low, parts }} give={(n) => now && give(now, n)} clear={() => now && onMark(now, null)} onWhy={(w) => { if (now) onWhy(now, w); next(); }} onLayout={showOpen} />;
+  }
+
   return (
     <section aria-label="Marks" className="shrink-0 bg-surface pb-[calc(max(0.5rem,env(safe-area-inset-bottom))+var(--app-dock,0px))] pt-2">
-      {items.length > 1 && (
-        <div ref={row} className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none]">
-          {items.map((x) => {
-            const on = x.key === at, short = mustSayWhy && !!x.part && x.value !== undefined && x.value < x.max / 2 && !x.why;
-            return (
-              <button key={x.key} type="button" aria-current={on} onClick={() => onAt(x.key)} aria-label={`Question ${x.label}, ${x.value === undefined ? "not marked" : `${x.value} of ${x.max}`}`} className={cn("flex h-12 min-w-[3.75rem] shrink-0 flex-col items-center justify-center rounded-tile px-2 leading-tight transition-colors duration-150", on ? "bg-ink text-paper" : "hover:bg-white/[0.06]")}>
-                <span className={cn("text-xs", on ? "text-paper/70" : "text-ink-3")}>{x.label}</span>
-                <span className={cn("text-sm font-semibold tabular-nums", !on && (short ? "text-warning" : x.value === undefined ? "text-ink-3" : "text-ink"))}>{x.value ?? " "}<span className="font-normal opacity-60">/{x.max}</span></span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {tabs}
       <div className="mt-1.5 flex items-center gap-3 px-3 max-md:flex-wrap">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] max-md:basis-full" role="group" aria-label={now ? `Marks for question ${now.label}` : undefined}>
           {now && !disabled && (now.max <= 30 ? (
@@ -89,9 +110,7 @@ export function MarkDock({ items, at, onAt, onMark, onWhy, disabled, mustSayWhy,
                 aria-pressed={now.value === n}
                 onClick={(e) => {
                   e.currentTarget.blur();
-                  onMark(now, now.value === n ? null : n);
-                  // A low mark waits for its reason; anything else moves on.
-                  if (now.value !== n && !(now.part && n < now.max / 2)) next();
+                  give(now, n);
                 }}
                 className={cn(big, now.value === n ? "bg-ink text-paper" : "bg-white/[0.07] text-ink hover:bg-white/[0.14]")}
               >
@@ -116,7 +135,13 @@ export function MarkDock({ items, at, onAt, onMark, onWhy, disabled, mustSayWhy,
           )}
           {now?.note && !low && <span className="shrink-0 pl-3 text-sm text-ink-3">{now.note}</span>}
         </div>
-        {children}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {parts.note}
+          {parts.status}
+          {parts.total}
+          {parts.comment}
+          {parts.release}
+        </div>
       </div>
     </section>
   );

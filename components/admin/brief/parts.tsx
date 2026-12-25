@@ -17,6 +17,20 @@ export function Faces({ ks, size = 26, max = 6 }: { ks: Kid[]; size?: number; ma
   return <span className="flex items-center gap-1">{ks.slice(0, max).map((k) => <Face key={k.id} k={k} size={size} />)}{ks.length > max && <span className="ml-1 text-sm tabular-nums text-ink-3">and {ks.length - max} more</span>}</span>;
 }
 
+/**
+ * "Remind Maryam Raza", then "Maryam Raza, reminded". On the tablet the longer line's width is kept from the
+ * start, so a tap never moves the next name under the finger.
+ */
+export function RemindLabel({ name, reminded }: { name: string; reminded: boolean }) {
+  const done = `${name}, reminded`;
+  return (
+    <span className="tab:grid tab:justify-items-center">
+      <span className="tab:col-start-1 tab:row-start-1">{reminded ? done : `Remind ${name}`}</span>
+      <span aria-hidden className="invisible hidden tab:col-start-1 tab:row-start-1 tab:block">{done}</span>
+    </span>
+  );
+}
+
 const said = (t: TestLine) => (t.got !== null ? `${pct({ got: t.got, of: t.of })}%` : t.waiting ? "Being marked" : "Not sat");
 export const lastMark = (k: Kid) => (k.tests.length ? said(k.tests.at(-1)!) : "None yet");
 

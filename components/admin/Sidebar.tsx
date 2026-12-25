@@ -11,6 +11,7 @@ import { CohortDot, Icon, chipClass } from "@/components/ui";
 import { NavIcon } from "@/components/nav/NavIcons";
 import { cn } from "@/lib/cn";
 import type { Session } from "@/types";
+import { openBoardTab } from "@/lib/in-app";
 import { isTa, taHome, taMayOpen } from "@/lib/staff";
 
 /** Recordings: a stack of videos with a play mark (gold when active), drawn like the other menu icons. */
@@ -131,7 +132,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      onClick={onNavigate}
+                      onClick={(e) => {
+                        // In the app the board is a tab of its own: straight to it.
+                        if (item.href === "/admin/whiteboard" && openBoardTab()) e.preventDefault();
+                        onNavigate?.();
+                      }}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "group relative flex min-h-10 items-center gap-3 rounded-field px-3 text-sm font-semibold transition-colors duration-150 max-md:min-h-11 pointer-coarse:min-h-11",

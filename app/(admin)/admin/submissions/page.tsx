@@ -16,6 +16,7 @@ import { FilterChips } from "@/components/admin/FilterChips";
 import { BulkBar, ConfirmBulk, OneByOne, RowCheck, SelectAll, chaseSteps, downloadCsv, plural, type BulkAction, type Step } from "@/components/admin/BulkBar";
 import { useSelection } from "@/lib/use-selection";
 import { useNow } from "@/hooks/useNow";
+import { useTablet } from "@/hooks/useTablet";
 import { cn } from "@/lib/cn";
 import { buttonClasses } from "@/components/ui/Button";
 import { gradeSubmission, isAllMcq } from "@/lib/grading";
@@ -42,6 +43,7 @@ function markState(test: Test, sub: Submission) {
 
 export default function SubmissionsPage() {
   const db = useDatabase();
+  const tablet = useTablet();
   const store = useStore();
   const { toast } = useToast();
   const { cohortId } = useAdminFilter();
@@ -306,7 +308,7 @@ export default function SubmissionsPage() {
                   <Th>Test</Th>
                   <Th className="hidden xl:table-cell">Cohort</Th>
                   <Th className="hidden md:table-cell">Status</Th>
-                  <Th className="hidden md:table-cell">Score</Th>
+                  <Th className="hidden md:table-cell tab-tall:hidden">Score</Th>
                   <Th className="hidden md:table-cell">Submitted</Th>
                   <Th><span className="max-md:sr-only">Actions</span></Th>
                 </tr>
@@ -345,13 +347,17 @@ export default function SubmissionsPage() {
                       </Td>
                       <Td className="hidden xl:table-cell">{cohort ? <span className="inline-flex items-center gap-1.5 text-ink-2"><CohortDot color={cohort.color} />{cohort.name}</span> : "No cohort"}</Td>
                       <Td className="hidden md:table-cell">
-                        {sub.status === "released" ? (
-                          <Badge tone="success">Released</Badge>
-                        ) : state.kind === "marked" ? (
-                          <Badge tone="neutral">Marked, not released</Badge>
-                        ) : (
-                          <Badge tone="warning">{state.kind === "part" ? `Part marked (${state.done} of ${state.of})` : "To mark"}</Badge>
-                        )}
+                        <span className="tab-tall:whitespace-nowrap">
+                          {sub.status === "released" ? (
+                            <Badge tone="success">Released</Badge>
+                          ) : state.kind === "marked" ? (
+                            <Badge tone="neutral">Marked, not released</Badge>
+                          ) : (
+                            <Badge tone="warning">{state.kind === "part" ? `Part marked (${state.done} of ${state.of})` : "To mark"}</Badge>
+                          )}
+                          {/* Held tall there is no Score column: the percent stands beside the status. */}
+                          {(sub.status === "released" || state.kind === "marked") && <span className={cn("ml-2 hidden whitespace-nowrap text-sm tabular-nums tab-tall:inline", sub.status === "released" ? "font-semibold text-ink" : "text-ink-2")}>{shownPercent(grade.percent)}% {grade.letter}</span>}
+                        </span>
                         {state.missing && <span className="ml-1 text-xs font-semibold text-warning">a mark is missing</span>}
                         {sub.autoSubmitted && <span className="ml-1 text-xs text-ink-3" title="Handed in by the timer when time ran out">timed out</span>}
                         {sub.late &&
@@ -361,8 +367,11 @@ export default function SubmissionsPage() {
                             <Badge tone="error" className="ml-1 capitalize">late</Badge>
                           ))}
                       </Td>
-                      <Td className="hidden whitespace-nowrap font-semibold tabular-nums md:table-cell">{sub.status === "released" ? `${shownPercent(grade.percent)}% · ${grade.letter}` : state.kind === "marked" ? <span className="font-normal text-ink-2">{shownPercent(grade.percent)}% · {grade.letter}</span> : <span className="font-normal text-ink-3">Not yet</span>}</Td>
-                      <Td className="hidden min-w-[6.5rem] tabular-nums text-ink-2 md:table-cell xl:whitespace-nowrap">{sub.submittedAt ? formatTimestamp(sub.submittedAt) : "Not yet"}</Td>
+                      <Td className="hidden whitespace-nowrap font-semibold tabular-nums md:table-cell tab-tall:hidden">{sub.status === "released" ? `${shownPercent(grade.percent)}% · ${grade.letter}` : state.kind === "marked" ? <span className="font-normal text-ink-2">{shownPercent(grade.percent)}% · {grade.letter}</span> : <span className="font-normal text-ink-3">Not yet</span>}</Td>
+                      <Td className="hidden min-w-[6.5rem] tabular-nums tab-tall:min-w-[5.5rem] text-ink-2 md:table-cell xl:whitespace-nowrap">{!sub.submittedAt ? "Not yet" : tablet === "tall" ? (
+                        // Two lines held tall: the date, then the time.
+                        formatTimestamp(sub.submittedAt).split(", ").map((t, k, all) => <span key={t} className="block whitespace-nowrap">{t}{k < all.length - 1 && ","}</span>)
+                      ) : formatTimestamp(sub.submittedAt)}</Td>
                       <Td>
                         <div className="flex items-center gap-1.5">
                           <Link href={`/admin/grading/${sub.id}`} className={cn(buttonClasses({ variant: "secondary", size: "sm" }), "max-md:hidden")}>

@@ -2,6 +2,7 @@
 
 import { cohortById } from "@/lib/data/selectors";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { AttendanceStatus } from "@/types";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { useAdminFilter, useStickyFilter } from "@/lib/admin-filter";
@@ -17,6 +18,11 @@ import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { useClassLinks, useSchedule, useScheduleLoaded } from "@/lib/classes";
 import { useNow } from "@/hooks/useNow";
+import { useTablet } from "@/hooks/useTablet";
+import { useAuth } from "@/lib/auth-context";
+import { isTa, taMayOpen } from "@/lib/staff";
+import { StudentQuickLook, useRoomy } from "@/components/admin/StudentQuickLook";
+import { useStudentAccess } from "@/components/admin/StudentAccess";
 
 type Mode = "daily" | "monthly";
 
@@ -57,6 +63,15 @@ export default function AttendancePage() {
 
   // Paused (on a break, fees due) and left (finished or dropped out). A left student is always paused too.
   const access = useAccess();
+  // The teaching tablet: a name opens the roster's quick look, and held wide the register is two columns.
+  const { session } = useAuth();
+  const staff = isTa(session);
+  // An assistant gets it only with the Roster switched on for them: it is the same page in small.
+  const namesOpen = useTablet() !== null && (!staff || taMayOpen("/admin/roster", session));
+  const roomy = useRoomy();
+  const router = useRouter();
+  const [peek, setPeek] = useState<string | null>(null);
+  const accessActions = useStudentAccess();
   const pausedIds = access.paused;
   const leftIds = access.left;
   const students = useMemo(() => {
@@ -90,7 +105,7 @@ export default function AttendancePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+    <div className={cn("mx-auto w-full px-5 py-8 sm:px-8", roomy ? "max-w-none" : "max-w-6xl")}>
       <PageHeader
         title="Attendance"
         subtitle={
@@ -181,6 +196,30 @@ export default function AttendancePage() {
       >
         <p className="text-base text-ink-2">You can undo this straight after.</p>
       </Modal>
+
+      {namesOpen && (
+        <StudentQuickLook
+          studentId={peek}
+          order={students.map((s) => s.id)}
+          onMove={setPeek}
+          onClose={() => setPeek(null)}
+          staff={staff}
+          access={access}
+          actions={
+            staff
+              ? undefined
+              : {
+                  edit: (s) => router.push(`/admin/roster?edit=${s.id}`),
+                  pause: (s) => { setPeek(null); accessActions.askPause([s]); },
+                  resume: (s) => accessActions.resume([s]),
+                  leave: (s) => { setPeek(null); accessActions.askLeave([s]); },
+                  bringBack: (s) => accessActions.bringBack([s]),
+                  farewell: (s) => { setPeek(null); accessActions.sendFarewell([s]); },
+                }
+          }
+        />
+      )}
+      {namesOpen && !staff && accessActions.ui}
     </div>
   );
 
@@ -295,16 +334,31 @@ export default function AttendancePage() {
             </button>
           </p>
         )}
-        <Card className="divide-y divide-hairline overflow-hidden p-0">
-          {rows.map(({ s, mark, join, before, counted, paused, noClass }) => (
+        <div className={roomy && rows.length > 1 ? "grid grid-cols-2 items-start gap-6" : undefined}>
+        {/* Two columns read down the left, then down the right. */}
+        {(roomy && rows.length > 1 ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))] : [rows]).map((part, col) => (
+        <Card key={col} className="divide-y divide-hairline overflow-hidden p-0">
+          {part.map(({ s, mark, join, before, counted, paused, noClass }) => (
             <div key={s.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 transition-colors hover:bg-white/[0.02]", paused && "opacity-60")}>
-              <span className="min-w-36 flex-1">
-                <span className="block truncate text-base font-semibold text-ink">{displayName(s.username)}</span>
+              <span className="relative min-w-36 flex-1">
+                {namesOpen ? (
+                  // The whole of the words is the button; Undo stays its own, above it.
+                  <button
+                    type="button"
+                    onClick={() => setPeek(s.id)}
+                    aria-haspopup="dialog"
+                    className="block w-full truncate text-left text-base font-semibold text-ink before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    {displayName(s.username)}
+                  </button>
+                ) : (
+                  <span className="block truncate text-base font-semibold text-ink">{displayName(s.username)}</span>
+                )}
                 {/* In the row itself, so nothing moves under the finger. */}
                 {cleared && !mark && cleared.studentId === s.id && cleared.date === date && (
                   <span role="status" className="block text-sm text-ink-2">
                     {cleared.label} taken off.{" "}
-                    <button type="button" onClick={cleared.undo} aria-label={`Undo: ${displayName(s.username)} ${cleared.label.toLowerCase()}`} className="-mx-3 -my-3 px-3 py-3 font-semibold text-ink underline underline-offset-4">
+                    <button type="button" onClick={cleared.undo} aria-label={`Undo: ${displayName(s.username)} ${cleared.label.toLowerCase()}`} className="relative -mx-3 -my-3 px-3 py-3 font-semibold text-ink underline underline-offset-4">
                       Undo
                     </button>
                   </span>
@@ -343,6 +397,8 @@ export default function AttendancePage() {
             </div>
           ))}
         </Card>
+        ))}
+        </div>
         <p className="mt-3 text-sm text-ink-3">Days with no mark are left out of the monthly percentage (late counts as half).</p>
       </>
     );

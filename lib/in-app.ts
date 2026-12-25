@@ -28,6 +28,11 @@ export const leaveBoardTab = (): boolean => typeof window !== "undefined" && !!(
 
 const noSubscribe = () => () => {};
 
+/** True where the board needs its own way out: the app on a tablet, which draws no tab bar over it. */
+export function useCanLeaveBoard(): boolean {
+  return useSyncExternalStore(noSubscribe, () => !!(window as AppTabs).__htConsole && document.documentElement.dataset.appBar === "0", () => false);
+}
+
 /** inApp() for components: false while hydrating, then the real answer (no mismatch). */
 export function useInApp(): boolean {
   return useSyncExternalStore(noSubscribe, inApp, () => false);

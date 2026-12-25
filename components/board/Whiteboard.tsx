@@ -79,6 +79,7 @@ import { LEVEL_LABEL, classBoardPages, classPageId, liveSlotsOn, pkDate, slotKey
 import { useSchedule } from "@/lib/classes";
 import { cloudinaryConfigured, uploadImage, uploadPdfPages } from "@/lib/cloudinary";
 import { shrinkImage } from "@/lib/shrink-image";
+import { leaveBoardTab, useCanLeaveBoard } from "@/lib/in-app";
 import { LibraryPicker, type LibraryPage } from "@/components/board/LibraryPicker";
 
 /**
@@ -1330,6 +1331,7 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
   const [ledger] = useState(() => new Ledger(lead ? 1 : 0));
   const remoteLiveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [toolsHidden, setToolsHidden] = useState(false);
+  const canLeave = useCanLeaveBoard();
   // The laptop: the class window for Meet (17 Dec 2026). Meet's recording gives a shared board a
   // 4:3 box; this laptop's wide screen filled only half of it. The window opens in that shape
   // (it sets its own exact size on arrival) and shows the board alone, following the tablet.
@@ -7274,6 +7276,14 @@ export function TeacherBoard({ room, lead = true }: { room: string; lead?: boole
           <div className="flex min-w-0 items-start gap-2">
             {/* The page: each class has its own, always there. Tap the name for the list of pages (and
                 Clear page / Delete page at its end); the arrows step through them, + starts a blank one. */}
+            {lead && canLeave && (
+              <div className={`${BAR(lead)} pointer-events-auto shrink-0`}>
+                {/* The app on a tablet draws no bar over the board: this is the way back to the other pages. The board stays open. */}
+                <Btn lead={lead} label="Back to Today" onClick={() => void leaveBoardTab()}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="h-5 w-5"><path d="M5 11.2 12 5l7 6.2V18a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18z" /></svg>
+                </Btn>
+              </div>
+            )}
             <div className={`${BAR(lead)} pointer-events-auto relative z-30 shrink-0`}>
               <Btn lead={lead} label="Previous page" keys="[" onClick={() => stepPage(-1)} disabled={pageIndex <= 0}>
                 {I.prev}

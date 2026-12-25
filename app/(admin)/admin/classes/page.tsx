@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Student } from "@/types";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { useNow } from "@/hooks/useNow";
+import { useTablet } from "@/hooks/useTablet";
 import { useToast } from "@/components/toast";
 import { archivedCohortIds, canBeSwept } from "@/lib/data/selectors";
 import { isInPersonStudent } from "@/lib/in-person";
@@ -17,13 +18,14 @@ import { displayName, isTestAccount } from "@/lib/display-name";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { GoogleConnect } from "@/components/admin/GoogleConnect";
 import { StartCard } from "@/components/admin/StartCard";
+import { RemindLabel } from "@/components/admin/brief/parts";
 import { TimetableEditor } from "@/components/admin/TimetableEditor";
 import { saveDayChange } from "@/components/ScheduleGate";
 import type { Exception, SubjectKey } from "@/lib/timetable";
 import { Button, Card, Icon, Modal, segmentGroup, segmentItem } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { panel } from "@/components/admin/surface";
+import { panel, panelTitle } from "@/components/admin/surface";
 import {
   inBreak,
   LEVEL_LABEL,
@@ -74,6 +76,16 @@ export default function ClassesPage() {
   const weekDirty = useRef(false);
   const [leaveWeek, setLeaveWeek] = useState(false);
   const [openRow, setOpenRow] = useState<string | null>(null);
+  // "Today's classes" on Today opens one class here by name ("/admin/classes#<class>").
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const key = window.location.hash.slice(1).replaceAll("%7C", "|");
+      if (!key.includes("|")) return;
+      setOpenRow(key);
+      requestAnimationFrame(() => document.getElementById(key)?.scrollIntoView({ block: "center" }));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
   // Cancel / move / extra: tell the students in that class (bell note + phone).
   const [tell, setTell] = useState(true);
   // Re-reads the timetable whenever it's saved or loaded.
@@ -298,6 +310,41 @@ export default function ClassesPage() {
     return who.length ? [{ level, classId: block[0].classId, who }] : [];
   });
 
+  // Five minutes in: who isn't here yet, each with a ready WhatsApp. A nudge now turns an absence into a late.
+  // Hamza only; in-person students are already left out of this class list.
+  const tablet = useTablet();
+  const notYetIn = (s: DaySlot) =>
+    // Only once the joins were really read: after a failed read everyone would look absent.
+    !staff && ready === true && joinsOk && date === today && !s.cancelled && nowMs >= s.startMs + 5 * 60_000 && nowMs < s.endMs
+      ? (enrolled.get(slotKey(s)) ?? []).filter(
+          (w) => !isTestAccount(w) && !pausedIds.has(w.id) && (awayUntil.get(w.id) ?? "") < today && !joins.some((j) => slotKey(j) === slotKey(s) && j.studentId === w.id),
+        )
+      : [];
+  const remind = (s: DaySlot, w: Student) => {
+    const name = displayName(w.username);
+    if (!w.phone)
+      return tablet ? null : (
+        <span key={w.id} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-sm text-ink-3 max-md:min-h-11 any-pointer-coarse:min-h-11" title="No number saved">
+          {name}
+        </span>
+      );
+    const href = `https://wa.me/${w.phone.replace(/\D/g, "")}?text=${encodeURIComponent(studentClassStarted({ id: w.id, username: w.username, intro: introNeeded(db, w.id, "student"), subject: s.subject }))}`;
+    // Reminded for this class already: a quiet line, still tappable (the same as Today's closing tests).
+    const reminded = sentSince(db, w.id, "class_started", s.startMs);
+    return (
+      <a key={w.id} href={href} target="_blank" rel="noopener noreferrer" onClick={() => logMessage(portal, w.id, "student", "class_started")} className={cn("inline-flex min-h-9 items-center rounded-full border border-border-strong px-3 text-sm font-semibold transition-colors hover:border-ink-3 hover:bg-surface-2 max-md:min-h-11 any-pointer-coarse:min-h-11", reminded ? "text-ink-3" : "text-ink")}>
+        <RemindLabel name={name} reminded={reminded} />
+      </a>
+    );
+  };
+  // A tablet has no mouse to say why a name can't be tapped, so it is written out.
+  const noNumber = (list: Student[]) => {
+    const names = tablet ? list.filter((w) => !w.phone).map((w) => displayName(w.username)) : [];
+    return names.length > 0 && <p className="w-full text-pretty text-sm text-ink-3">No number saved: {names.join(", ")}</p>;
+  };
+  // Held wide, they sit under the Start card, beside the day's list.
+  const beside = tablet === "wide" ? slots.map((s) => ({ s, list: notYetIn(s) })).filter((x) => x.list.length) : [];
+
   const step = (dir: 1 | -1) => {
     let d = addDays(date, dir);
     for (let i = 0; i < 7 && !isClassDay(d) && d >= getSchedule().termStarts; i++) d = addDays(d, dir);
@@ -308,7 +355,7 @@ export default function ClassesPage() {
 
   return (
     // The console's one page width and edge; the timetable keeps its narrower, easy to scan column.
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 *:max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 *:max-w-3xl tab-wide:*:max-w-none">
       <PageHeader
         title="Classes"
         subtitle="Today's classes and the weekly timetable."
@@ -338,19 +385,38 @@ export default function ClassesPage() {
         ))}
       </div>
 
+      {/* The tablet held wide: the day's list on the left; Start class, who isn't here yet and the day's extras on the right. */}
+      <div className={cn(view === "day" && "tab-wide:grid tab-wide:grid-cols-[minmax(0,1fr)_27rem] tab-wide:grid-rows-[auto_1fr] tab-wide:gap-x-4")}>
       {view === "week" ? (
-        <TimetableEditor onDirtyChange={(d) => (weekDirty.current = d)} />
+        <div className="tab-wide:max-w-3xl">
+          <TimetableEditor onDirtyChange={(d) => (weekDirty.current = d)} />
+        </div>
       ) : (
         <>
-          {hero && <StartCard slot={hero} url={linkFor(hero)?.meetUrl ?? null} nowMs={nowMs} />}
+          {/* In the narrow column the button takes the full width, with its line under it. */}
+          <div className="min-w-0 tab-wide:col-start-2 tab-wide:row-start-1 tab-wide:[&>section>div:last-child]:w-full tab-wide:[&>section>div:last-child]:max-w-none tab-wide:[&>section>div:last-child]:items-stretch tab-wide:[&>section>div:last-child>p]:text-left">
+            {hero && <StartCard slot={hero} url={linkFor(hero)?.meetUrl ?? null} nowMs={nowMs} />}
+            {beside.map(({ s, list }) => (
+              <div key={slotKey(s)} className={cn(panel, "mb-4 p-6")}>
+                <h2 className={panelTitle}>
+                  Not here yet{beside.length > 1 && <span className="font-normal text-ink-3">, {LEVEL_LABEL[s.level]}</span>}
+                </h2>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {list.map((w) => remind(s, w))}
+                  {noNumber(list)}
+                </div>
+              </div>
+            ))}
+          </div>
 
+          <div className="min-w-0 tab-wide:col-start-1 tab-wide:row-span-2 tab-wide:row-start-1">
           <div className="mb-3 flex items-center justify-between gap-3">
             <Button variant="ghost" size="sm" onClick={() => step(-1)} aria-label="Previous class day">
               <Icon.ChevronLeft className="h-4 w-4" />
             </Button>
-            <div className="text-center">
+            <div className="text-center tab:flex tab:items-center tab:gap-3">
               {/* Tap the date to jump to any day (e.g. to add a weekend revision class). */}
-              <label className="relative inline-block cursor-pointer text-base font-semibold text-ink underline-offset-4 hover:underline">
+              <label className="relative inline-block cursor-pointer text-base font-semibold text-ink underline-offset-4 hover:underline tab:inline-flex tab:min-h-11 tab:items-center">
                 {dayName}
                 <input
                   type="date"
@@ -363,7 +429,7 @@ export default function ClassesPage() {
                 />
               </label>
               {date !== today ? (
-                <button type="button" onClick={() => setPicked(today)} className="mx-auto block text-sm font-semibold text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline">
+                <button type="button" onClick={() => setPicked(today)} className="mx-auto block text-sm font-semibold text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline tab:min-h-11">
                   Back to today
                 </button>
               ) : (
@@ -402,7 +468,7 @@ export default function ClassesPage() {
                   const phase = nowMs < s.startMs ? "later" : nowMs < s.endMs ? "live" : "done";
                   const isOpen = openRow === key;
                   return (
-                    <li key={key} className={cn(s.cancelled && "opacity-60")}>
+                    <li key={key} id={key} className={cn(s.cancelled && "opacity-60")}>
                       <div className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
                         <span className="w-14 shrink-0 text-sm font-semibold tabular-nums text-ink">{timeLabel(s.start)}</span>
                         <span className="min-w-0 flex-1">
@@ -433,36 +499,13 @@ export default function ClassesPage() {
                           {isOpen ? "Close" : "More"}
                         </button>
                       </div>
-                      {/* Five minutes in: who isn't here yet, each with a ready WhatsApp. A nudge now turns an absence into a late.
-                          Hamza only; in-person students are already left out of this class list. */}
-                      {!staff && ready === true && joinsOk && phase === "live" && date === today && !s.cancelled && nowMs - s.startMs >= 5 * 60_000 && (() => {
-                        // Only once the joins were really read: after a failed read everyone would look absent.
-                        const notYet = who.filter(
-                          (w) => !isTestAccount(w) && !pausedIds.has(w.id) && (awayUntil.get(w.id) ?? "") < today && !joins.some((j) => slotKey(j) === key && j.studentId === w.id),
-                        );
-                        if (!notYet.length) return null;
-                        return (
-                          <div className="flex flex-wrap items-center gap-2 px-5 pb-3.5 sm:px-6">
-                            <span className="text-sm text-ink-3">Not here yet:</span>
-                            {notYet.map((w) => {
-                              const href = w.phone
-                                ? `https://wa.me/${w.phone.replace(/\D/g, "")}?text=${encodeURIComponent(studentClassStarted({ id: w.id, username: w.username, intro: introNeeded(db, w.id, "student"), subject: s.subject }))}`
-                                : null;
-                              // Reminded for this class already: a quiet line, still tappable (the same as Today's closing tests).
-                              const reminded = sentSince(db, w.id, "class_started", s.startMs);
-                              return href ? (
-                                <a key={w.id} href={href} target="_blank" rel="noopener noreferrer" onClick={() => logMessage(portal, w.id, "student", "class_started")} className={cn("inline-flex min-h-9 items-center rounded-full border border-border-strong px-3 text-sm font-semibold transition-colors hover:border-ink-3 hover:bg-surface-2 max-md:min-h-11 any-pointer-coarse:min-h-11", reminded ? "text-ink-3" : "text-ink")}>
-                                  {reminded ? `${displayName(w.username)}, reminded` : `Remind ${displayName(w.username)}`}
-                                </a>
-                              ) : (
-                                <span key={w.id} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-sm text-ink-3 max-md:min-h-11 any-pointer-coarse:min-h-11" title="No number saved">
-                                  {displayName(w.username)}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        );
-                      })()}
+                      {!beside.length && notYetIn(s).length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 px-5 pb-3.5 sm:px-6">
+                          <span className="text-sm text-ink-3">Not here yet:</span>
+                          {notYetIn(s).map((w) => remind(s, w))}
+                          {noNumber(notYetIn(s))}
+                        </div>
+                      )}
                       {isOpen && (
                         <div className="space-y-3 border-t border-hairline bg-surface-2/40 px-5 py-4 sm:px-6">
                           {(s.cancelled || phase === "later") && date >= today && (
@@ -592,6 +635,14 @@ export default function ClassesPage() {
             </Card>
           )}
 
+          </div>
+        </>
+      )}
+
+      {/* Under the list; held wide, on the right, so it never waits below nine classes. */}
+      <div className={cn("min-w-0", view === "day" ? "tab-wide:col-start-2 tab-wide:row-start-2 tab-wide:*:first:mt-0" : "tab-wide:max-w-3xl")}>
+      {view === "day" && (
+        <>
           {noShows.map((n) => (
             <div key={n.level} className={cn(panel, "mt-3 flex flex-wrap items-center justify-between gap-3 px-5 py-3")}>
               <p className="text-base text-ink-2">
@@ -653,6 +704,8 @@ export default function ClassesPage() {
       {/* Setup sits quietly under the classes: the day's classes come first. */}
       {/* Owner only: the Google check is Hamza's, and staff would only ever see its error card. */}
       {!staff && <GoogleConnect onSynced={() => void reload()} />}
+      </div>
+      </div>
 
       <Modal
         open={!!apartAsk}

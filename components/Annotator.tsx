@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { inkOutlinePath, isPenEraser, snapLine, type Pt } from "@/components/board/engine";
 import { SaveNote } from "@/components/admin/SaveStatus";
+import { useTablet } from "@/hooks/useTablet";
 
 /**
  * Grader markup over submitted pages.
@@ -312,6 +313,7 @@ export function AnnotatorModal({
   const [page, setPage] = useState(startAt);
   // Beside the question paper: whether a finger writes (only offered until a pen is used).
   const [finger, setFinger] = useState(false);
+  const tablet = useTablet();
   // The S Pen's side button pressed in the air switches to the rubber and back, as on the whiteboard
   // (Android keeps strokes that start with the button held to itself; where they do arrive, holding rubs out).
   const air = useRef<{ held: boolean; at: number; contactAt: number; before: Tool | null; holdWorks: boolean }>({ held: false, at: 0, contactAt: 0, before: null, holdWorks: false });
@@ -667,38 +669,53 @@ export function AnnotatorModal({
 
   if (inline) {
     const small = "flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors duration-150 disabled:opacity-40";
+    const toolBtn = (t: Tool) => (
+      <button key={t} type="button" aria-pressed={tool === t} aria-label={TOOL_NAME[t]} onClick={() => { air.current.before = null; setTool(t); }} className={cn(small, t === "tick" ? "text-lg text-success" : t === "cross" ? "text-lg text-error" : tool === t ? "text-ink" : "text-ink-2", tool === t ? "bg-white/[0.14]" : "hover:bg-white/[0.06]")}>
+        {TOOL_LABEL[t]}
+      </button>
+    );
+    const view = (
+      <>
+        <button type="button" onClick={() => setZoom(zoom >= 2 ? 1 : zoom + 0.5)} aria-label={`Page size ${zoom * 100}%. Tap to change`} className={cn(small, "ml-auto tabular-nums text-ink-2 hover:bg-white/[0.06]")}>{zoom * 100}%</button>
+        {urls.length > 1 && <span className="shrink-0 px-2 text-sm tabular-nums text-ink-3">{page + 1} of {urls.length}</span>}
+      </>
+    );
     return (
       <div className="flex h-full min-h-0 select-none flex-col [-webkit-touch-callout:none]" onContextMenu={(e) => e.preventDefault()}>
-        <div className="flex shrink-0 items-center px-2 py-1.5">
+        <div className={cn("shrink-0 px-2 py-1.5", tablet ? "flow-root" : "flex items-center")}>
+          {tablet && <div className="float-right flex h-11 items-center">{view}</div>}
           {!readOnly && (
-            <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+            // On the tablet the tools go on to a second line when the answer is too narrow for one, in whole groups.
+            <div className={tablet ? "[&>*]:mr-0.5 [&>*]:inline-flex [&>*]:align-top" : "flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"}>
               {/* The rubber right beside the pen, so it is there however narrow the pane is. */}
-              {(["pen", "erase", "tick", "cross", "text", ...(onMarksTotal ? ["mark"] : [])] as Tool[]).map((t) => (
-                <button key={t} type="button" aria-pressed={tool === t} aria-label={TOOL_NAME[t]} onClick={() => { air.current.before = null; setTool(t); }} className={cn(small, t === "tick" ? "text-lg text-success" : t === "cross" ? "text-lg text-error" : tool === t ? "text-ink" : "text-ink-2", tool === t ? "bg-white/[0.14]" : "hover:bg-white/[0.06]")}>
-                  {TOOL_LABEL[t]}
-                </button>
-              ))}
-              {tool === "mark" && onMarksTotal && (
-                <span className="flex shrink-0 items-center" role="group" aria-label="Marks to stamp">
-                  <button type="button" onClick={() => setMarkValue((v) => Math.max(0, v - 1))} disabled={markValue <= 0} aria-label="One mark less" className={small}><Chevron /></button>
-                  <span className="min-w-6 text-center font-semibold tabular-nums text-ink" aria-live="polite">{markValue}</span>
-                  <button type="button" onClick={() => setMarkValue((v) => Math.min(99, v + 1))} aria-label="One mark more" className={small}><Chevron up /></button>
+              {(["pen", "erase", "tick", "cross", "text"] as Tool[]).map(toolBtn)}
+              {onMarksTotal && (
+                <span className="flex shrink-0 items-center gap-0.5">
+                  {toolBtn("mark")}
+                  {tool === "mark" && (
+                    <span className="flex shrink-0 items-center" role="group" aria-label="Marks to stamp">
+                      <button type="button" onClick={() => setMarkValue((v) => Math.max(0, v - 1))} disabled={markValue <= 0} aria-label="One mark less" className={small}><Chevron /></button>
+                      <span className="min-w-6 text-center font-semibold tabular-nums text-ink" aria-live="polite">{markValue}</span>
+                      <button type="button" onClick={() => setMarkValue((v) => Math.min(99, v + 1))} aria-label="One mark more" className={small}><Chevron up /></button>
+                    </span>
+                  )}
                 </span>
               )}
-              {COLORS.map((c) => (
-                <button key={c} type="button" onClick={() => setColor(c)} aria-label={`${COLOR_NAMES[c]} ink`} aria-pressed={color === c} className="flex h-11 w-9 shrink-0 items-center justify-center">
-                  <span className={cn("h-6 w-6 rounded-full", color === c && "ring-2 ring-ink ring-offset-2 ring-offset-paper")} style={{ background: c }} />
+              <span className="flex shrink-0 items-center gap-0.5">
+                {COLORS.map((c) => (
+                  <button key={c} type="button" onClick={() => setColor(c)} aria-label={`${COLOR_NAMES[c]} ink`} aria-pressed={color === c} className="flex h-11 w-9 shrink-0 items-center justify-center">
+                    <span className={cn("h-6 w-6 rounded-full", color === c && "ring-2 ring-ink ring-offset-2 ring-offset-paper")} style={{ background: c }} />
+                  </button>
+                ))}
+                <button type="button" onClick={() => setSize(SIZES[(sizeAt + 1) % SIZES.length])} aria-label={`Thickness: ${SIZE_NAMES[sizeAt]}. Tap to change`} className={small}>
+                  <span className="block w-5 rounded-full" style={{ height: 2 + sizeAt * 2.5, background: color }} />
                 </button>
-              ))}
-              <button type="button" onClick={() => setSize(SIZES[(sizeAt + 1) % SIZES.length])} aria-label={`Thickness: ${SIZE_NAMES[sizeAt]}. Tap to change`} className={small}>
-                <span className="block w-5 rounded-full" style={{ height: 2 + sizeAt * 2.5, background: color }} />
-              </button>
-              <button type="button" onClick={undo} disabled={!histLen} className={cn(small, "text-ink-2 hover:bg-white/[0.06]")}>Undo</button>
+                <button type="button" onClick={undo} disabled={!histLen} className={cn(small, "text-ink-2 hover:bg-white/[0.06]")}>Undo</button>
+              </span>
               {!penBefore && <button type="button" aria-pressed={finger} onClick={() => setFinger(!finger)} className={cn(small, "text-ink-2 [@media(pointer:fine)]:hidden", finger && "bg-white/[0.14] text-ink")}>Finger writes</button>}
             </div>
           )}
-          <button type="button" onClick={() => setZoom(zoom >= 2 ? 1 : zoom + 0.5)} aria-label={`Page size ${zoom * 100}%. Tap to change`} className={cn(small, "ml-auto tabular-nums text-ink-2 hover:bg-white/[0.06]")}>{zoom * 100}%</button>
-          {urls.length > 1 && <span className="shrink-0 px-2 text-sm tabular-nums text-ink-3">{page + 1} of {urls.length}</span>}
+          {!tablet && view}
         </div>
         <div ref={scrollRef} data-annot-scroll className="min-h-0 flex-1 overflow-auto overscroll-contain bg-surface-2/40 p-2">
           {pages}

@@ -9,6 +9,7 @@ import { TEACHER_TOUCH, useSessionTimeout, useTeacherPage } from "@/hooks/useSes
 import { useToast } from "@/components/toast";
 import { AdminFilterProvider, useAdminFilter } from "@/lib/admin-filter";
 import { AdminLogin } from "@/components/admin/AdminLogin";
+import { Rail } from "@/components/admin/Rail";
 import { Sidebar, staffItems } from "@/components/admin/Sidebar";
 import { CohortDot, Icon } from "@/components/ui";
 import { LogoTight } from "@/components/Brand";
@@ -135,17 +136,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     };
     // Turning the phone sideways (or widening the window) brings the fixed
     // sidebar back; an open drawer would be hidden but still lock the page.
-    const wide = window.matchMedia("(min-width: 768px)");
-    const onWide = () => wide.matches && setMobileOpen(false);
+    // Not an upright tablet: the slim strip there opens this same menu.
+    const wide = window.matchMedia("(min-width: 768px)"), upright = window.matchMedia("(any-pointer: coarse) and (max-width: 1099.98px)");
+    const onWide = () => wide.matches && !upright.matches && setMobileOpen(false);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
     wide.addEventListener("change", onWide);
+    upright.addEventListener("change", onWide);
     drawerRef.current?.focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = prev;
       document.removeEventListener("keydown", onKey);
       wide.removeEventListener("change", onWide);
+      upright.removeEventListener("change", onWide);
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [drawerOpen]);
@@ -184,16 +188,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </a>
         <PortalAmbient />
         <PortalManifest on />
-        {/* Persistent sidebar — tablet narrower, desktop full */}
-        <aside className={cn("hidden w-56 shrink-0 border-r border-hairline xl:w-64", (!marking || menuBack) && "md:block")}>
+        {/* Persistent sidebar: narrower in a small window, a slim strip on a tablet held upright. */}
+        <aside className={cn("hidden w-56 shrink-0 border-r border-hairline xl:w-64 tab-tall:w-[92px]", (!marking || menuBack) && "md:block")}>
           <div className="sticky top-0 h-dvh">
-            <Sidebar />
+            <div className="h-full tab-tall:hidden"><Sidebar /></div>
+            <div className="hidden h-full tab-tall:block"><Rail onMore={() => setMobileOpen(true)} moreOpen={drawerOpen} /></div>
           </div>
         </aside>
 
         {/* Mobile overlay sidebar */}
         {drawerOpen && (
-          <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="fixed inset-0 z-50 md:hidden tab-tall:block" role="dialog" aria-modal="true" aria-label="Menu">
             <div className="absolute inset-0 animate-fade-in bg-black/60" onClick={() => setMobileOpen(false)} aria-hidden />
             <div
               ref={drawerRef}
@@ -227,7 +232,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               >
                 <Icon.Menu />
               </button>
-              <div className="md:hidden"><LogoTight className="h-5" /></div>
+              <div className="md:hidden tab-tall:block tab-tall:pl-2"><LogoTight className="h-5" /></div>
             </div>
             <div className="flex min-w-0 items-center gap-2">
               <CohortPill />

@@ -561,8 +561,11 @@ export default function AdminTestsPage() {
           {tests.map((t) => {
             const stats = statsById.get(t.id) ?? testStats(db, t);
             const cohort = cohortById(db, t.cohortId);
+            const who = cohort ? <CohortTag color={cohort.color} name={cohort.name} className="text-xs" /> : <span className="text-xs text-ink-3">All cohorts</span>;
+            const closing = t.status !== "draft" && now >= +new Date(t.opensAt) ? `${liveStatus(t, now) === "closed" ? "Closed" : "Closes"} ${formatWhen(t.closesAt)}` : "";
+            const line = [closing, figures(stats, t.status === "draft")].filter(Boolean).join(", ").replace(/^n/, "N");
             return (
-              <div key={t.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 px-4 py-4 transition-colors duration-150 hover:bg-white/[0.018] sm:px-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-5 xl:grid-cols-[auto_minmax(0,1fr)_19rem_auto] xl:items-center">
+              <div key={t.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 px-4 py-4 transition-colors duration-150 hover:bg-white/[0.018] sm:px-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-5 xl:grid-cols-[auto_minmax(0,1fr)_19rem_auto] xl:items-center tab-tall:grid-cols-[auto_minmax(0,1fr)_auto] tab-tall:gap-x-4 tab-tall:py-3.5">
                     <span className="pt-0.5 xl:pt-0">
                       <RowCheck id={t.id} checked={sel.isSelected(t.id)} onToggle={sel.toggle} label={`Select ${t.title}`} />
                     </span>
@@ -575,6 +578,8 @@ export default function AdminTestsPage() {
                       ) : (
                         <Badge tone={STATUS_TONE[liveStatus(t, now)]} className="capitalize">{liveStatus(t, now)}</Badge>
                       )}
+                      {/* Tablet held tall: who it is for sits up here, so the line under the title stays one line. */}
+                      <span className="hidden tab-tall:contents">{who}</span>
                     </div>
                     <h3 className="mt-1.5 text-base font-semibold tracking-[-0.01em] text-ink">
                       <Link href={`/admin/tests/${t.id}`} className="relative underline-offset-4 hover:underline any-pointer-coarse:before:absolute any-pointer-coarse:before:inset-x-0 any-pointer-coarse:before:-inset-y-3 any-pointer-coarse:before:content-['']">{t.title}</Link>
@@ -588,17 +593,19 @@ export default function AdminTestsPage() {
                       <span>{t.questions.length} {t.questions.length === 1 ? "question" : "questions"}</span>
                       <span>·</span>
                       <span>{t.durationMinutes} min</span>
-                      {t.status !== "draft" && now >= +new Date(t.opensAt) && (
+                      {closing && (
                         <>
-                          <span>·</span>
-                          <span>{liveStatus(t, now) === "closed" ? "Closed" : "Closes"} {formatWhen(t.closesAt)}</span>
+                          <span className="tab-tall:hidden">·</span>
+                          <span className="tab-tall:hidden">{closing}</span>
                         </>
                       )}
-                      {cohort ? <CohortTag color={cohort.color} name={cohort.name} className="text-xs" /> : <span className="text-xs text-ink-3">All cohorts</span>}
+                      <span className="contents tab-tall:hidden">{who}</span>
                     </p>
+                    {/* Tablet held tall: the closing time and the three figures as one line of words, so twice as many tests fit. */}
+                    {line && <p className="mt-0.5 hidden text-sm tabular-nums text-ink-2 tab-tall:block">{line}</p>}
                     </div>
 
-                <div className="col-span-2 grid grid-cols-3 gap-2 border-t border-hairline pt-3 lg:col-span-1 lg:col-start-2 lg:max-w-md lg:self-center lg:border-0 lg:pt-0 xl:col-start-auto xl:max-w-none">
+                <div className="col-span-2 grid grid-cols-3 gap-2 border-t border-hairline pt-3 lg:col-span-1 lg:col-start-2 lg:max-w-md lg:self-center lg:border-0 lg:pt-0 xl:col-start-auto xl:max-w-none tab-tall:hidden">
                   <Stat label="Handed in" value={String(stats.submissionCount)} />
                   {stats.averagePercent != null ? (
                     <Stat label="Average" value={`${Math.round(stats.averagePercent)}%`} />
@@ -611,7 +618,7 @@ export default function AdminTestsPage() {
                   <Stat label="Completion" value={`${stats.completionPercent}%`} />
                 </div>
 
-                  <div className="col-span-2 flex items-center justify-end gap-1.5 lg:col-span-1">
+                  <div className="col-span-2 flex items-center justify-end gap-1.5 lg:col-span-1 tab-tall:col-span-1 tab-tall:self-start">
                     <Link href={`/admin/tests/${t.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>
                       <Icon.Edit className="h-4 w-4" /> Edit
                     </Link>
@@ -843,6 +850,13 @@ export default function AdminTestsPage() {
       </ConfirmBulk>
     </div>
   );
+}
+
+/** The row's figures in words: "4 handed in, average 62%, 80% complete". Nothing for a draft nobody has sat. */
+function figures(s: ReturnType<typeof testStats>, draft: boolean) {
+  if (!s.submissionCount) return draft ? "" : "none handed in yet";
+  const marks = s.averagePercent != null ? `average ${Math.round(s.averagePercent)}%` : s.pendingCount > 0 ? `${s.pendingCount} to mark` : "all marked";
+  return `${s.submissionCount} handed in, ${marks}, ${s.completionPercent}% complete`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

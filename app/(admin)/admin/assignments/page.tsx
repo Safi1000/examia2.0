@@ -24,7 +24,8 @@ import { messageWhen } from "@/lib/reminders";
 import { useNow } from "@/hooks/useNow";
 import { SOON_MS, isPending, owedFor } from "@/lib/homework";
 import { takesLevelSubject } from "@/lib/levels";
-import { SetHomework } from "@/components/admin/SetHomework";
+import { SetHomework, type TypedHomework } from "@/components/admin/SetHomework";
+import { useTablet } from "@/hooks/useTablet";
 import { useAuth } from "@/lib/auth-context";
 import { staffLog, useIsStaff } from "@/lib/staff";
 import { useActivity } from "@/lib/activity-admin";
@@ -79,7 +80,9 @@ export default function AdminAssignmentsPage() {
   // Today's "Homework to reply to" opens straight onto that homework's hand-ins.
   const [openId, setOpenId] = useState<string | null>(null);
   const [papersOpen, setPapersOpen] = useState(false);
-  // Staff: a short form for several classes at once, and only the homework that still needs something.
+  // The short form for several classes at once: staff everywhere, Hamza on the tablet.
+  const tablet = useTablet() !== null;
+  // Staff also see only the homework that still needs something.
   const [setting, setSetting] = useState(false);
   const [finished, setFinished] = useState(false);
   // "Set homework" on a class opens the past paper builder with that level and subject chosen.
@@ -277,6 +280,24 @@ export default function AdminAssignmentsPage() {
     setSaveFailed(null);
   }
 
+  /** From the short form to the full one, with everything typed there carried over. */
+  function openFull(t: TypedHomework) {
+    setSetting(false);
+    openNew();
+    setDueTyped(!!t.dueAt);
+    const one = t.only;
+    setForm((f) =>
+      f && {
+        ...f,
+        title: t.title,
+        instructions: t.instructions,
+        attachments: t.attachments,
+        ...(one ? { cohortId: one.cohortId, classId: one.classId, subjectId: one.subjectId } : {}),
+        dueAt: t.dueAt || (one ? dueFor(one.classId, one.subjectId, f.dueAt) : f.dueAt),
+      },
+    );
+  }
+
   /** A new homework filled in from this one (same pages and words); pick the class, and the deadline follows its next lesson. */
   function openCopy(a: Assignment) {
     setPpQs(null);
@@ -398,7 +419,7 @@ export default function AdminAssignmentsPage() {
         actions={staff ? <Button onClick={() => setSetting(true)}>Set homework</Button> :
           <>
             <Button variant="secondary" onClick={() => setPapersOpen(true)}><Icon.Layers className="h-4 w-4" /> From past papers</Button>
-            <Button onClick={openNew}><Icon.Plus className="h-4 w-4" /> New homework</Button>
+            {tablet ? <Button onClick={() => setSetting(true)}>Set homework</Button> : <Button onClick={openNew}><Icon.Plus className="h-4 w-4" /> New homework</Button>}
           </>
         }
       />
@@ -410,7 +431,7 @@ export default function AdminAssignmentsPage() {
           icon={<Icon.Doc />}
           title="No homework yet"
           message="Post work with a deadline; students hand in photos or a PDF."
-          action={<Button onClick={openNew}><Icon.Plus className="h-4 w-4" /> New homework</Button>}
+          action={tablet ? <Button onClick={() => setSetting(true)}>Set homework</Button> : <Button onClick={openNew}><Icon.Plus className="h-4 w-4" /> New homework</Button>}
         />
       ) : (
         <div role="group" aria-label="Homework" onKeyDown={sel.listKeyDown}>
@@ -467,7 +488,7 @@ export default function AdminAssignmentsPage() {
       {staff && assignments.length > pending.length && (
         <button type="button" aria-expanded={finished} onClick={() => setFinished(!finished)} className="mt-3 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-ink-3 hover:text-ink">{finished ? "Hide finished" : "Show finished"}</button>
       )}
-      <SetHomework open={setting} onClose={() => setSetting(false)} />
+      <SetHomework open={setting} onClose={() => setSetting(false)} onFull={staff ? undefined : openFull} />
 
       <span data-owner className="contents"><BulkBar count={sel.count} onClear={sel.clear} actions={bulkActions} /></span>
 
@@ -668,7 +689,7 @@ export default function AdminAssignmentsPage() {
         onClose={closeHandIns}
         title={open ? open.title : ""}
         description={open ? `Due ${formatTimestamp(open.dueAt)} · feedback only, no marks` : ""}
-        size="lg"
+        size="wide"
       >
         {open && (
           <HandIns assignmentId={open.id} onUnsent={markUnsent} />
@@ -743,7 +764,7 @@ function HandIns({ assignmentId, onUnsent }: { assignmentId: string; onUnsent: (
   );
 
   const missing = owed.length > 0 && (
-    <details className="rounded-tile bg-surface-2 px-4 py-3">
+    <details className="rounded-tile bg-surface-2 px-4 py-3 @min-[60rem]:max-w-2xl">
       <summary className="flex min-h-11 cursor-pointer select-none items-center text-base font-semibold text-ink">Not handed in yet ({owed.length})</summary>
       <ul className="mt-1 divide-y divide-hairline">
         {owed.map((s) => (
@@ -781,19 +802,25 @@ function HandIns({ assignmentId, onUnsent }: { assignmentId: string; onUnsent: (
     );
 
   return (
-    <div className="space-y-5">
+    // In a wide window (the tablet held wide) each hand in is two columns: the work on the left, and the name,
+    // the reply and Send on the right, held in view while the work scrolls. All three sit in one grid row,
+    // so the reading order stays name, work, reply.
+    <div className="@container space-y-5">
       {summary}
       {missing}
       {rows.map((s) => {
         const student = studentById(db, s.studentId);
         return (
-          <div key={s.id} className="border-b border-hairline pb-5 last:border-0 last:pb-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="text-base font-semibold text-ink">{student ? displayName(student.username) : "Unknown"}</span>
+          <div key={s.id} className="border-b border-hairline pb-5 last:border-0 last:pb-0 @min-[60rem]:grid @min-[60rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[60rem]:gap-x-8">
+            <div className="mb-2 flex flex-wrap items-center gap-2 @min-[60rem]:sticky @min-[60rem]:top-4 @min-[60rem]:col-start-2 @min-[60rem]:row-start-1 @min-[60rem]:mb-0 @min-[60rem]:h-12 @min-[60rem]:content-start @min-[60rem]:gap-y-0 @min-[60rem]:self-start @min-[60rem]:overflow-hidden">
+              <span className="text-base font-semibold text-ink @min-[60rem]:basis-full @min-[60rem]:truncate">{student ? displayName(student.username) : "Unknown"}</span>
               <span className="text-sm text-ink-3">handed in {formatTimestamp(s.submittedAt)}</span>
               {focusNote(s.studentId)}
             </div>
-            <PageStack urls={s.fileUrls} label={`${student ? displayName(student.username) : "Student"}'s work`} />
+            <div className="min-w-0 @min-[60rem]:col-start-1 @min-[60rem]:row-start-1">
+              <PageStack urls={s.fileUrls} label={`${student ? displayName(student.username) : "Student"}'s work`} />
+            </div>
+            <div className="@min-[60rem]:sticky @min-[60rem]:top-16 @min-[60rem]:col-start-2 @min-[60rem]:row-start-1 @min-[60rem]:mt-12 @min-[60rem]:self-start">
             <FeedbackBox
               initial={s.feedback ?? ""}
               onDirty={(on) => onUnsent(s.id, on)}
@@ -805,6 +832,7 @@ function HandIns({ assignmentId, onUnsent }: { assignmentId: string; onUnsent: (
                 staffLog(session, `replied to ${student ? displayName(student.username) : "a student"}'s homework${a ? `, "${a.title}"` : ""}`);
               }}
             />
+            </div>
           </div>
         );
       })}

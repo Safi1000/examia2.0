@@ -7,7 +7,7 @@ import type { Kid } from "@/lib/class-brief";
 import { useTeacherNotes } from "@/lib/teacher-notes";
 import { Bars, Cols, Face, KidView, lastMark, tone } from "@/components/admin/brief/parts";
 
-const grid = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 md:grid-cols-[minmax(0,1.5fr)_8.5rem_5rem_4.5rem_minmax(0,1fr)]";
+const grid = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 md:grid-cols-[minmax(0,1.5fr)_8.5rem_5rem_4.5rem_minmax(0,1fr)] tab:grid-cols-[minmax(0,1.7fr)_6.75rem_4.25rem_3.25rem_minmax(0,1fr)] tab:gap-x-4";
 const count = (xs: boolean[]) => (xs.length ? `${xs.filter(Boolean).length} of ${xs.length}` : "None");
 
 /** The whole class on one card: who to speak to first, each number with what it stands on. */

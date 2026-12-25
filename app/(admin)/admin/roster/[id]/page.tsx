@@ -8,6 +8,7 @@ import { Avatar } from "@/components/student/Avatar";
 import type { Profile } from "@/lib/profile";
 import { currentStats } from "@/lib/focus";
 import { useNow } from "@/hooks/useNow";
+import { useTablet } from "@/hooks/useTablet";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { isTa } from "@/lib/staff";
@@ -51,6 +52,8 @@ import { newPassword } from "@/lib/password";
 // Pakistan's month, same as the report: a test handed in at 2 am on the 1st counts in the new month.
 const PK_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" });
 const NO_PAUSES: PauseSpell[] = [];
+/** Topics the tablet shows before Show all. */
+const WEAKEST = 6;
 function monthOf(iso: string | null | undefined) {
   if (!iso) return "";
   const ms = Date.parse(iso);
@@ -92,6 +95,8 @@ function StudentDetail() {
   // The report whose fresh link is being made, for its button's spinner.
   const [refreshing, setRefreshing] = useState<string | null>(null);
   const [allHomework, setAllHomework] = useState(false);
+  const [allTopics, setAllTopics] = useState(false);
+  const tablet = useTablet() !== null;
   const reportNow = useNow();
   // Attendance by subject, the last 4 weeks, from the Join taps (lib/subject-attendance.ts).
   const todayPk = pkDate(reportNow);
@@ -332,6 +337,97 @@ function StudentDetail() {
     return parentReport({ id: student!.id, username: student!.username, intro, month: month ? formatMonthLabel(month) : "" });
   }
 
+  const activity = !ta && <StudentActivitySection studentId={student.id} />;
+  const homework = (
+    <>
+      <h2 className="mb-3 mt-10 text-xl font-semibold tracking-[-0.015em] text-ink">Homework</h2>
+      {data.homework.length === 0 ? (
+        <p className="text-base text-ink-2">No homework set for {displayName(student.username)} yet.</p>
+      ) : (
+        <Card className="divide-y divide-hairline overflow-hidden p-0">
+          {(allHomework ? data.homework : data.homework.slice(0, 8)).map(({ a, state }) => (
+            <div key={a.id} className="flex items-center justify-between gap-3 px-5 py-3">
+              <div className="min-w-0">
+                <Link href={`/admin/assignments?open=${a.id}`} className="block truncate text-base font-semibold text-ink underline-offset-4 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:py-2.5">{a.title}</Link>
+                <p className="text-sm tabular-nums text-ink-3">Due {formatTimestamp(a.dueAt)}</p>
+              </div>
+              {state === "in" ? (
+                <Badge tone="success">Handed in</Badge>
+              ) : state === "late" ? (
+                <Badge tone="warning">Late</Badge>
+              ) : state === "owed" ? (
+                <Badge tone="error">Owed</Badge>
+              ) : (
+                <Badge tone="neutral">Not due yet</Badge>
+              )}
+            </div>
+          ))}
+        </Card>
+      )}
+      {data.homework.length > 8 && (
+        <button type="button" onClick={() => setAllHomework((v) => !v)} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+          {allHomework ? "Show the latest 8" : `Show all ${data.homework.length}`}
+        </button>
+      )}
+    </>
+  );
+  const tests = (
+    <>
+      <h2 className="mb-3 mt-10 text-xl font-semibold tracking-[-0.015em] text-ink">Tests</h2>
+      {data.testRows.length === 0 ? (
+        <EmptyState icon={<Icon.Inbox />} title="No tests handed in yet" />
+      ) : (
+        <Card className="divide-y divide-hairline overflow-hidden p-0">
+          {/* Newest first, so the latest test is at the top. */}
+          {data.testRows.map(({ key, s, test }) => {
+            if (!s) {
+              return (
+                <div key={key} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-ink">{test?.title}</p>
+                    <p className="text-sm tabular-nums text-ink-3">Closed {formatTimestamp(test?.closesAt ?? "")}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge tone="error">Missed</Badge>
+                    <Link href={`/admin/tests/${test?.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                      Open
+                    </Link>
+                  </div>
+                </div>
+              );
+            }
+            const grade = test ? gradeSubmission(test, s) : null;
+            const leftOpen = s.status === "in_progress" && !!test && +new Date(test.closesAt) <= reportNow;
+            return (
+              <div key={key} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
+                <div className="min-w-0">
+                  <p className="truncate text-base font-semibold text-ink">{test?.title ?? "Deleted test"}</p>
+                  <p className="text-sm tabular-nums text-ink-3">{s.submittedAt ? formatTimestamp(s.submittedAt) : "Not submitted"}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {s.status === "released" && grade ? (
+                    <Badge tone="success" className="tabular-nums">{shownPercent(grade.percent)}% · {grade.letter}</Badge>
+                  ) : leftOpen ? (
+                    <Badge tone="error">Opened, not handed in</Badge>
+                  ) : s.status === "in_progress" ? (
+                    <Badge tone="neutral">In progress</Badge>
+                  ) : (
+                    <Badge tone="warning">To mark</Badge>
+                  )}
+                  <Link href={`/admin/grading/${s.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                    {s.status === "released" ? "Open" : "Mark"}
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </Card>
+      )}
+    </>
+  );
+  // The tablet opens on the weakest topics, which is what a lesson is planned from; the rest are one tap away.
+  const weakest = tablet && data.mastery.length > WEAKEST ? data.mastery.toSorted((a, b) => a.percent - b.percent) : null;
+
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
       <PageHeader
@@ -487,98 +583,26 @@ function StudentDetail() {
             <LineChart points={data.points} />
           </Card>
           <Card className="p-5 sm:p-6">
-            <h2 className="mb-3 text-base font-semibold tracking-[-0.01em] text-ink">Topic mastery</h2>
-            <div className="space-y-3.5">
-              {data.mastery.map((m) => <MasteryBar key={m.topic} topic={m.topic} percent={m.percent} band={m.band} />)}
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">Topic mastery</h2>
+              {weakest && <span className="text-sm text-ink-3">Weakest first</span>}
             </div>
+            <div className="space-y-3.5">
+              {(weakest ? (allTopics ? weakest : weakest.slice(0, WEAKEST)) : data.mastery).map((m) => <MasteryBar key={m.topic} topic={m.topic} percent={m.percent} band={m.band} />)}
+            </div>
+            {weakest && (
+              <button type="button" aria-expanded={allTopics} onClick={() => setAllTopics((v) => !v)} className="-mb-2 mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+                {allTopics ? `Show the ${WEAKEST} weakest` : `Show all ${weakest.length}`}
+              </button>
+            )}
           </Card>
         </div>
       ) : (
         <EmptyState className="mt-5" icon={<Icon.Chart />} title="No released results yet" message="Release a result to build this student's analytics." />
       )}
 
-      {!ta && <StudentActivitySection studentId={student.id} />}
-
-      <h2 className="mb-3 mt-10 text-xl font-semibold tracking-[-0.015em] text-ink">Homework</h2>
-      {data.homework.length === 0 ? (
-        <p className="text-base text-ink-2">No homework set for {displayName(student.username)} yet.</p>
-      ) : (
-        <Card className="divide-y divide-hairline overflow-hidden p-0">
-          {(allHomework ? data.homework : data.homework.slice(0, 8)).map(({ a, state }) => (
-            <div key={a.id} className="flex items-center justify-between gap-3 px-5 py-3">
-              <div className="min-w-0">
-                <Link href={`/admin/assignments?open=${a.id}`} className="block truncate text-base font-semibold text-ink underline-offset-4 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:py-2.5">{a.title}</Link>
-                <p className="text-sm tabular-nums text-ink-3">Due {formatTimestamp(a.dueAt)}</p>
-              </div>
-              {state === "in" ? (
-                <Badge tone="success">Handed in</Badge>
-              ) : state === "late" ? (
-                <Badge tone="warning">Late</Badge>
-              ) : state === "owed" ? (
-                <Badge tone="error">Owed</Badge>
-              ) : (
-                <Badge tone="neutral">Not due yet</Badge>
-              )}
-            </div>
-          ))}
-        </Card>
-      )}
-      {data.homework.length > 8 && (
-        <button type="button" onClick={() => setAllHomework((v) => !v)} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
-          {allHomework ? "Show the latest 8" : `Show all ${data.homework.length}`}
-        </button>
-      )}
-
-      <h2 className="mb-3 mt-10 text-xl font-semibold tracking-[-0.015em] text-ink">Tests</h2>
-      {data.testRows.length === 0 ? (
-        <EmptyState icon={<Icon.Inbox />} title="No tests handed in yet" />
-      ) : (
-        <Card className="divide-y divide-hairline overflow-hidden p-0">
-          {/* Newest first, so the latest test is at the top. */}
-          {data.testRows.map(({ key, s, test }) => {
-            if (!s) {
-              return (
-                <div key={key} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
-                  <div className="min-w-0">
-                    <p className="truncate text-base font-semibold text-ink">{test?.title}</p>
-                    <p className="text-sm tabular-nums text-ink-3">Closed {formatTimestamp(test?.closesAt ?? "")}</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge tone="error">Missed</Badge>
-                    <Link href={`/admin/tests/${test?.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-                      Open
-                    </Link>
-                  </div>
-                </div>
-              );
-            }
-            const grade = test ? gradeSubmission(test, s) : null;
-            const leftOpen = s.status === "in_progress" && !!test && +new Date(test.closesAt) <= reportNow;
-            return (
-              <div key={key} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]">
-                <div className="min-w-0">
-                  <p className="truncate text-base font-semibold text-ink">{test?.title ?? "Deleted test"}</p>
-                  <p className="text-sm tabular-nums text-ink-3">{s.submittedAt ? formatTimestamp(s.submittedAt) : "Not submitted"}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {s.status === "released" && grade ? (
-                    <Badge tone="success" className="tabular-nums">{shownPercent(grade.percent)}% · {grade.letter}</Badge>
-                  ) : leftOpen ? (
-                    <Badge tone="error">Opened, not handed in</Badge>
-                  ) : s.status === "in_progress" ? (
-                    <Badge tone="neutral">In progress</Badge>
-                  ) : (
-                    <Badge tone="warning">To mark</Badge>
-                  )}
-                  <Link href={`/admin/grading/${s.id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-                    {s.status === "released" ? "Open" : "Mark"}
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </Card>
-      )}
+      {/* On the tablet the two lists Hamza comes for sit above the activity. */}
+      {tablet ? <>{tests}{homework}{activity}</> : <>{activity}{homework}{tests}</>}
 
       {!ta && accessActions.ui}
 

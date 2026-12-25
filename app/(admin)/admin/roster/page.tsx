@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsStaff } from "@/lib/staff";
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useId, useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Student } from "@/types";
@@ -25,7 +25,9 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { archiveFromUrl } from "@/components/admin/ArchiveTabs";
 import { Card, Button, Input, Select, Label, CohortDot, Modal, EmptyState, Icon, Badge, Tabs, chipClass } from "@/components/ui";
 import { FilterChips } from "@/components/admin/FilterChips";
-import { StudentQuickLook } from "@/components/admin/StudentQuickLook";
+import { StudentQuickLook, useRoomy } from "@/components/admin/StudentQuickLook";
+import { useTablet } from "@/hooks/useTablet";
+import { cn } from "@/lib/cn";
 import { useStudentAccess } from "@/components/admin/StudentAccess";
 import { pct, studentFigures } from "@/components/admin/student-figures";
 import { formatDate } from "@/lib/time";
@@ -85,6 +87,99 @@ function WhatsAppMark() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="h-5 w-5">
       <path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.6z" />
     </svg>
+  );
+}
+
+/**
+ * The tablet's message button: a tap says whose chat it opens before opening it.
+ * One line for the student, one for the parent, only the ones with a number.
+ */
+function MessageMenu({ name, student, parent }: { name: string; student?: string; parent?: string }) {
+  const lines = [
+    ...(student ? [{ label: "WhatsApp student", to: student }] : []),
+    ...(parent ? [{ label: "WhatsApp parent", to: parent }] : []),
+  ];
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const open = pos !== null;
+  const W = 208;
+
+  const toggle = () => {
+    if (open) return setPos(null);
+    const r = btn.current?.getBoundingClientRect();
+    if (!r) return;
+    const tall = lines.length * 48 + 8;
+    // Near the bottom of the screen it opens above the button.
+    setPos({ top: window.innerHeight - r.bottom < tall + 16 ? Math.max(8, r.top - 4 - tall) : r.bottom + 4, left: Math.max(8, Math.min(r.right - W, window.innerWidth - W - 8)) });
+  };
+  useEffect(() => {
+    if (!open) return;
+    const items = () => Array.from(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? []);
+    items()[0]?.focus({ preventScroll: true });
+    const away = () => setPos(null);
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!menu.current?.contains(t) && !btn.current?.contains(t)) away();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.key === "Tab") {
+        e.preventDefault();
+        away();
+        btn.current?.focus();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const list = items();
+        list[(list.indexOf(document.activeElement as HTMLElement) + 1) % list.length]?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey, true);
+    window.addEventListener("scroll", away, true);
+    window.addEventListener("resize", away);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("scroll", away, true);
+      window.removeEventListener("resize", away);
+    };
+  }, [open]);
+
+  // No number at all: the place stays empty, so the buttons keep their columns down the list.
+  if (!lines.length) return <span className="h-11 w-11" aria-hidden />;
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        onClick={toggle}
+        aria-label={`WhatsApp for ${name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        className={cn("flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-surface-2 hover:text-ink", open ? "bg-surface-2 text-ink" : "text-ink-3")}
+      >
+        <WhatsAppMark />
+      </button>
+      {pos && (
+        <div ref={menu} id={id} role="menu" aria-label={`WhatsApp for ${name}`} style={{ top: pos.top, left: pos.left, width: W }} className="fixed z-50 overflow-hidden rounded-tile border border-hairline-strong bg-surface-2 py-1 shadow-[var(--shadow-lg)]">
+          {lines.map((l) => (
+            <a
+              key={l.label}
+              role="menuitem"
+              href={`https://wa.me/${waDigits(l.to)}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setPos(null)}
+              className="flex min-h-12 items-center px-4 text-sm font-semibold text-ink-2 hover:bg-white/[0.05] hover:text-ink focus-visible:bg-white/[0.05] focus-visible:outline-none"
+            >
+              {l.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -159,6 +254,12 @@ export default function RosterPage() {
     setPeek(id);
     requestAnimationFrame(() => document.querySelector(`[data-student="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }));
   };
+  // The teaching tablet: one calm row of controls, and held wide the open student stands beside the list.
+  const tablet = useTablet();
+  const roomy = useRoomy();
+  const docked = roomy && !!peek && db.students.some((s) => s.id === peek);
+  const [moreFilters, setMoreFilters] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
   // Bulk work: tick students, then act on them all in one go.
   const [bulkClass, setBulkClass] = useState("");
   const [bulkCohort, setBulkCohort] = useState("");
@@ -592,8 +693,86 @@ export default function RosterPage() {
     }
   }
 
+  const statusOptions = [
+    { value: "active", label: "Active" },
+    { value: "paused", label: "Paused" },
+    ...(drift && view === "current" ? [{ value: "needs", label: "Speak to today" }] : []),
+  ];
+  const levelOptions = db.classes.map((c) => ({ value: c.id, label: c.name }));
+  const subjectOptions = db.subjects.map((c) => ({ value: c.id, label: c.name }));
+  const taughtOptions = [{ value: "online", label: "Online" }, { value: "inperson", label: "In person" }];
+
+  /**
+   * The tablet's controls: search, sort, status and Filter in one row (two when there is less room).
+   * Filter opens Level, Subject and Taught under it; closed, what was chosen stays in sight as chips.
+   */
+  function tabletControls() {
+    const oneRow = roomy && !docked;
+    const folded = [
+      { label: "Level", options: levelOptions, on: levelIds, set: setLevelIds, show: levelOptions.length > 1 },
+      { label: "Subject", options: subjectOptions, on: subjectIds, set: setSubjectIds, show: subjectOptions.length > 1 },
+      { label: "Taught", options: taughtOptions, on: modes, set: setModes, show: inPersonIds.size > 0 },
+    ].filter((f) => f.show);
+    const picked = folded.flatMap((f) => f.options.filter((o) => f.on.includes(o.value)).map((o) => ({ ...o, off: () => f.set(f.on.filter((x) => x !== o.value)) })));
+    const setStatus = (v: string) => setStatuses(statuses.includes(v) ? statuses.filter((x) => x !== v) : [...statuses, v]);
+    return (
+      <div className="mb-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Input compact type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search students…" wrapperClassName={cn("order-1 min-w-40 flex-1", oneRow && "max-w-80")} aria-label="Search students" />
+          {drift && view === "current" && (
+            <Select compact aria-label="Sort students" value={sortBy} onChange={(e) => setSortKept([e.target.value])} wrapperClassName="order-2 w-52 shrink-0">
+              <option value="name">By name</option>
+              <option value="needs">Speak to today first</option>
+              <option value="attendance">Attendance, lowest first</option>
+              <option value="homework">Homework, lowest first</option>
+              <option value="average">Average, lowest first</option>
+            </Select>
+          )}
+          {view !== "left" && (
+            <div role="group" aria-label="Status" className={cn("flex flex-wrap items-center gap-1.5", oneRow ? "order-3" : "order-6")}>
+              <button type="button" aria-pressed={!statuses.length} onClick={() => setStatuses([])} className={chipClass(!statuses.length)}>All</button>
+              {statusOptions.map((o) => (
+                <button key={o.value} type="button" aria-pressed={statuses.includes(o.value)} onClick={() => setStatus(o.value)} className={chipClass(statuses.includes(o.value))}>{o.label}</button>
+              ))}
+            </div>
+          )}
+          {folded.length > 0 && (
+            <button type="button" aria-expanded={moreFilters} aria-controls="roster-filters" onClick={() => setMoreFilters((v) => !v)} className={cn(chipClass(moreFilters || picked.length > 0), "order-4")}>
+              Filter
+              {picked.length > 0 && <span className="tabular-nums">{picked.length}</span>}
+              <Icon.ChevronRight className={cn("h-4 w-4 transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none", moreFilters && "rotate-90")} aria-hidden />
+            </button>
+          )}
+          {!oneRow && <span className="order-5 h-0 basis-full" aria-hidden />}
+          {view === "current" && leftCount > 0 && (
+            <button type="button" onClick={() => { setView("left"); sel.clear(); }} className="order-7 ml-auto inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-ink-3 hover:text-ink">
+              Left <span className="tabular-nums">{leftCount}</span>
+            </button>
+          )}
+        </div>
+        {moreFilters && folded.length > 0 ? (
+          <div id="roster-filters" className="animate-fade-in space-y-2 pb-2 pt-4">
+            {folded.map((f) => <FilterChips key={f.label} label={f.label} options={f.options} selected={f.on} onChange={f.set} />)}
+          </div>
+        ) : picked.length > 0 ? (
+          <div role="group" aria-label="Chosen filters" className="mt-2 flex flex-wrap items-center gap-1.5">
+            {picked.map((p) => (
+              <button key={p.value} type="button" onClick={p.off} aria-label={`Stop filtering by ${p.label}`} className={chipClass(true)}>
+                {p.label}
+                <Icon.Close className="h-4 w-4 text-ink-3" aria-hidden />
+              </button>
+            ))}
+            {picked.length > 1 && (
+              <button type="button" onClick={() => folded.forEach((f) => f.on.length && f.set([]))} className="min-h-11 px-3 text-sm font-semibold text-ink-3 hover:text-ink">Clear</button>
+            )}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+    <div className={cn("mx-auto w-full px-5 py-8", roomy ? "max-w-none" : "max-w-6xl", docked ? "pl-8 pr-[33.5rem]" : "sm:px-8")}>
       {!staff && <SpeakFeed onList={setSpeakIds} />}
       {bulk && !staff && <ImportStudents open onClose={() => setBulk(false)} defaultCohort={cohortId ?? db.cohorts.find((c) => c.active)?.id ?? ""} />}
       {sent && (
@@ -642,6 +821,27 @@ export default function RosterPage() {
         if (staff) return null;
         const noParent = db.students.filter((s) => !off.has(s.cohortId) && !leftOf[s.id] && !s.whatsapp && !inPersonIds.has(s.id) && !isTestAccount(s));
         if (!noParent.length) return null;
+        if (tablet)
+          return (
+            <div className="-mt-3 mb-3 text-sm text-ink-2">
+              <button type="button" aria-expanded={showMissing} onClick={() => setShowMissing((v) => !v)} className="inline-flex min-h-11 items-center gap-2 text-left hover:text-ink">
+                {noParent.length === 1 ? "1 parent's number is missing" : `${noParent.length} parents' numbers are missing`}
+                <Icon.ChevronRight className={cn("h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none", showMissing && "rotate-90")} aria-hidden />
+              </button>
+              {showMissing && (
+                <div className="animate-fade-in pb-2">
+                  <p className="text-ink-3">Their monthly report can&apos;t be sent. Tap a name to add the number.</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {noParent.map((s) => (
+                      <button key={s.id} type="button" onClick={() => openEdit(s)} className={cn(chipClass(false), "max-w-full")}>
+                        <span className="truncate">{displayName(s.username)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
         return (
           <div className="mb-4 rounded-tile border border-hairline-strong bg-surface-2 px-4 py-3 text-sm leading-relaxed text-ink-2">
             {noParent.length === 1 ? "1 student has" : `${noParent.length} students have`} no parent WhatsApp saved, so their monthly report can&apos;t be sent. Tap a name to add it:{" "}
@@ -686,6 +886,8 @@ export default function RosterPage() {
         </p>
       )}
 
+      {tablet ? tabletControls() : (
+      <>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <Input compact type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search students…" wrapperClassName="w-full sm:w-80" aria-label="Search students" />
         {drift && view === "current" && (
@@ -711,21 +913,19 @@ export default function RosterPage() {
         {view !== "left" && (
           <FilterChips
             label="Status"
-            options={[
-              { value: "active", label: "Active" },
-              { value: "paused", label: "Paused" },
-              ...(drift && view === "current" ? [{ value: "needs", label: "Speak to today" }] : []),
-            ]}
+            options={statusOptions}
             selected={statuses}
             onChange={setStatuses}
           />
         )}
-        {db.classes.length > 1 && <FilterChips label="Level" options={db.classes.map((c) => ({ value: c.id, label: c.name }))} selected={levelIds} onChange={setLevelIds} />}
-        {db.subjects.length > 1 && <FilterChips label="Subject" options={db.subjects.map((c) => ({ value: c.id, label: c.name }))} selected={subjectIds} onChange={setSubjectIds} />}
+        {db.classes.length > 1 && <FilterChips label="Level" options={levelOptions} selected={levelIds} onChange={setLevelIds} />}
+        {db.subjects.length > 1 && <FilterChips label="Subject" options={subjectOptions} selected={subjectIds} onChange={setSubjectIds} />}
         {inPersonIds.size > 0 && (
-          <FilterChips label="Taught" options={[{ value: "online", label: "Online" }, { value: "inperson", label: "In person" }]} selected={modes} onChange={setModes} />
+          <FilterChips label="Taught" options={taughtOptions} selected={modes} onChange={setModes} />
         )}
       </div>
+      </>
+      )}
 
       {students.length === 0 ? (
         <EmptyState
@@ -765,13 +965,14 @@ export default function RosterPage() {
               ? db.classes.filter((c) => s.classIds.includes(c.id)).map((c) => c.id).map((cid) => `${db.classes.find((x) => x.id === cid)?.name ?? ""}: ${(s.levelSubjects?.[cid] ?? s.subjectIds).map(nameOf).filter(Boolean).join(", ")}`)
               : null;
             return (
-              <div key={s.id} data-student={s.id} className="flex scroll-mb-28 scroll-mt-24 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-white/[0.02] sm:flex-nowrap sm:items-center">
+              <div key={s.id} data-student={s.id} className={cn("flex scroll-mb-28 scroll-mt-24 flex-wrap items-start justify-between gap-x-3 gap-y-1 px-5 py-3 transition-colors sm:flex-nowrap sm:items-center", docked && peek === s.id ? "bg-white/[0.06]" : "hover:bg-white/[0.02]")}>
                 <span data-owner className="pt-2.5 sm:pt-0">
                   <RowCheck id={s.id} checked={sel.isSelected(s.id)} onToggle={sel.toggle} label={`Select ${displayName(s.username)}`} />
                 </span>
                 {/* A tap opens the quick look; Cmd or Ctrl-click still opens the full page in a new tab. */}
                 <Link
                   href={`/admin/roster/${s.id}`}
+                  aria-current={docked && peek === s.id ? "true" : undefined}
                   onClick={(e) => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                     e.preventDefault();
@@ -811,8 +1012,8 @@ export default function RosterPage() {
                         </span>
                       ) : fig ? (
                         // Hamza only: attendance this month, homework done, test average ("–" when nothing to count).
-                        <span className="basis-full tabular-nums text-ink-3 sm:basis-auto">
-                          <span className="hidden sm:inline">· </span>Attendance {pct(fig.attendance)} · Homework {pct(fig.homeworkDone)} · Average {pct(fig.average)}
+                        <span className={cn("basis-full tabular-nums text-ink-3", !docked && (tablet === "tall" ? "min-[880px]:basis-auto" : "sm:basis-auto"))}>
+                          <span className={docked ? "hidden" : tablet === "tall" ? "hidden min-[880px]:inline" : "hidden sm:inline"}>· </span>Attendance {pct(fig.attendance)} · Homework {pct(fig.homeworkDone)} · Average {pct(fig.average)}
                         </span>
                       ) : (
                         <span className="tabular-nums text-ink-3">· {released} {released === 1 ? "result" : "results"}</span>
@@ -836,7 +1037,7 @@ export default function RosterPage() {
                 </Link>
                 {/* On a phone the actions sit on their own line, so nothing runs off the screen. */}
                 <div data-owner className="ml-auto flex shrink-0 gap-1">
-                  {s.phone && (
+                  {tablet ? <MessageMenu name={displayName(s.username)} student={s.phone} parent={s.whatsapp} /> : s.phone && (
                     <a
                       href={`https://wa.me/${waDigits(s.phone)}`}
                       target="_blank"
@@ -850,6 +1051,8 @@ export default function RosterPage() {
                   )}
                   {/* Straight to the report dialog, which is where the send lives. In-person students get no monthly report. */}
                   {/* No parent number: the faded report button opens the edit box (where the number goes), not a dead end with a hover tip phones never show. */}
+                  {/* The tablet keeps its place empty for them, so the buttons line up down the list. */}
+                  {tablet && inPersonIds.has(s.id) && <span className="h-11 w-11" aria-hidden />}
                   {!inPersonIds.has(s.id) &&
                     (s.whatsapp ? (
                       <Link
@@ -1008,17 +1211,18 @@ export default function RosterPage() {
         onClose={() => setPeek(null)}
         staff={staff}
         access={access}
+        docked={docked}
         actions={
           staff
             ? undefined
             : {
-                // The sheet closes first, so the next window isn't stacked on it.
-                edit: (s) => { setPeek(null); openEdit(s); },
-                pause: (s) => { setPeek(null); accessActions.askPause([s]); },
+                // The sheet closes first, so the next window isn't stacked on it. Beside the list it can stay.
+                edit: (s) => { if (!docked) setPeek(null); openEdit(s); },
+                pause: (s) => { if (!docked) setPeek(null); accessActions.askPause([s]); },
                 resume: (s) => accessActions.resume([s]),
-                leave: (s) => { setPeek(null); accessActions.askLeave([s]); },
+                leave: (s) => { if (!docked) setPeek(null); accessActions.askLeave([s]); },
                 bringBack: (s) => accessActions.bringBack([s]),
-                farewell: (s) => { setPeek(null); accessActions.sendFarewell([s]); },
+                farewell: (s) => { if (!docked) setPeek(null); accessActions.sendFarewell([s]); },
               }
         }
       />

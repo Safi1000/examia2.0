@@ -20,7 +20,7 @@ import { AlertResults } from "@/components/admin/AlertResults";
 import { AttentionList, type AttentionAct } from "@/components/admin/AttentionList";
 import { AWAY_UNTIL, CONTACT_PARENT, CONTACT_STUDENT, messageWhen } from "@/lib/reminders";
 import { ClassBrief } from "@/components/admin/brief/ClassBrief";
-import { Face } from "@/components/admin/brief/parts";
+import { Face, RemindLabel } from "@/components/admin/brief/parts";
 import { kidOf, recentTests, studentsInSlot, testKeys, usualRange } from "@/lib/class-brief";
 import { patchHand, useMarks } from "@/lib/mark-store";
 import { StartCard } from "@/components/admin/StartCard";
@@ -30,14 +30,14 @@ import { HealthLine } from "@/components/admin/Automations";
 import { NotifyCoverage } from "@/components/admin/NotifyCoverage";
 import { RemindersPanel } from "@/components/admin/RemindersPanel";
 import { MSG_PARENT, MSG_STUDENT, introNeeded, logMessage } from "@/lib/sent-log";
-import { addDays, clock, levelName, liveSlotsOn, pkDate, slotKey, useClassLinks, useSchedule } from "@/lib/classes";
+import { addDays, clock, levelName, liveSlotsOn, pkDate, slotKey, timeLabel, useClassLinks, useSchedule } from "@/lib/classes";
 import { formatRelative } from "@/lib/time";
 import { createRetest, reachOf, retestQuestions, retestTarget, weakTopics } from "@/lib/retest";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button, Card, Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { countPill, panelLink, panelTitle, statLabel, statNote, statTile, statValue } from "@/components/admin/surface";
+import { countPill, panel, panelLink, panelTitle, statLabel, statNote, statTile, statValue } from "@/components/admin/surface";
 import { PortalArt } from "@/components/student/PortalArt";
 
 const DAY = 86_400_000;
@@ -70,6 +70,10 @@ export default function TodayPage() {
   const { links: classLinks } = useClassLinks(todayPk, todayPk);
   useSchedule(); // re-render when the timetable loads or changes
   const heroClass = liveSlotsOn(db, todayPk).find((s) => nowMs < s.endMs); // all day, so the class at a glance is there whenever Hamza looks
+  // The tablet's list of the day beside it. Two levels taught in one room are one line, and the class on the card is not said twice.
+  const restOfDay = liveSlotsOn(db, todayPk).filter(
+    (s) => !s.joint?.follows && !(heroClass && (slotKey(s) === slotKey(heroClass) || (heroClass.joint?.level === s.level && heroClass.joint.subject === s.subject))),
+  );
   // Before the start card shows: when (and which level) the next class is, up to a week ahead.
   const nextClass = heroClass
     ? undefined
@@ -235,6 +239,8 @@ export default function TodayPage() {
 
   // Behind the four tiles: the same lists as before, one opened at a time.
   const missingNow = [...new Map(data.closing.flatMap((c) => c.missing).map((s) => [s.id, s])).values()];
+  // The tablet reads names on the cards: initials there say nothing without a mouse.
+  const namesOf = (list: Student[]) => (list.length > 2 ? `${list.slice(0, 2).map(nameOf).join(", ")} and ${list.length - 2} more` : list.map(nameOf).join(" and "));
   const faceOf = (s: Student) => ({ id: s.id, name: nameOf(s), photo: s.photoUrl });
   const tiles: Array<{ id: string; title: string; note: string; faces: Student[]; body: React.ReactNode }> = [
     {
@@ -356,10 +362,10 @@ export default function TodayPage() {
                         const reminded = db.remindersSent.some((r) => r.studentId === s.id && (r.kind === MSG_STUDENT || r.kind === MSG_PARENT) && r.ref === `test_closing:${todayPk}`);
                         return link ? (
                           <a key={s.id} href={link} target="_blank" rel="noopener noreferrer" onClick={() => logMessage(store, s.id, s.phone ? "student" : "parent", "test_closing")} className={cn("inline-flex min-h-9 items-center rounded-full border border-border-strong px-3 text-sm font-semibold transition-colors hover:border-ink-3 hover:bg-surface-2 max-md:min-h-11 any-pointer-coarse:min-h-11", reminded ? "text-ink-3" : "text-ink")}>
-                            {reminded ? `${nameOf(s)}, reminded` : `Remind ${nameOf(s)}`}
+                            <RemindLabel name={nameOf(s)} reminded={reminded} />
                           </a>
-                        ) : (
-                          <span key={s.id} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-sm text-ink-3 tab:min-h-11" title="No number saved">
+                        ) : tablet ? null : (
+                          <span key={s.id} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-sm text-ink-3" title="No number saved">
                             {nameOf(s)}
                           </span>
                         );
@@ -372,6 +378,10 @@ export default function TodayPage() {
                         >
                           Show {missing.length - 12} more
                         </button>
+                      )}
+                      {/* A tablet has no mouse to say why a name can't be tapped, so it is written out. */}
+                      {tablet && missing.some((s) => !s.phone && !s.whatsapp) && (
+                        <p className="w-full text-pretty text-sm text-ink-3">No number saved: {missing.filter((s) => !s.phone && !s.whatsapp).map(nameOf).join(", ")}</p>
                       )}
                     </div>
                   )}
@@ -405,6 +415,9 @@ export default function TodayPage() {
       {/* Only shows when something needs you: Google, the timer, a missing link or recording. */}
       <HealthLine />
 
+      {/* Tablet: the class that is on, the rest of the day, then the cards. Held wide, the day sits on the right. */}
+      <div className={cn(restOfDay.length > 0 && "tab-wide:grid tab-wide:grid-cols-[minmax(0,1fr)_22rem] tab-wide:grid-rows-[auto_1fr] tab-wide:gap-x-4")}>
+      <div className="min-w-0">
       {/* Today's next class until it ends, with the class at a glance until it begins. */}
       {heroClass && (
         <StartCard slot={heroClass} url={classLinks.find((l) => slotKey(l) === slotKey(heroClass))?.meetUrl ?? null} nowMs={nowMs}>
@@ -412,7 +425,7 @@ export default function TodayPage() {
         </StartCard>
       )}
       {nextLabel && (
-        <Link href="/admin/classes" className={cn(panelLink, "mb-4 flex min-h-14 items-center justify-between gap-3 px-5 py-3 text-base text-ink-2")}>
+        <Link href="/admin/classes" className={cn(panelLink, "mb-4 flex min-h-14 items-center justify-between gap-3 px-5 py-3 text-base text-ink-2 tab:px-6")}>
           {/* A quiet label, then one clean line: the class, the day and the time. */}
           <span className="min-w-0">
             <span className="label-quiet block text-ink-3">Next class</span>
@@ -426,6 +439,34 @@ export default function TodayPage() {
         </Link>
       )}
 
+      </div>
+
+      {restOfDay.length > 0 && (
+        <section aria-labelledby="day-list" className="mb-4 hidden tab:block tab-wide:col-start-2 tab-wide:row-span-2 tab-wide:row-start-1">
+          <div className={cn(panel, "p-5 sm:p-6 tab-wide:sticky tab-wide:top-20")}>
+            <h2 id="day-list" className={panelTitle}>Today&apos;s classes</h2>
+            <ul className="-mx-3 -mb-2 mt-2 tab-tall:columns-2 tab-tall:gap-x-2">
+              {restOfDay.map((s) => {
+                const over = nowMs >= s.endMs;
+                return (
+                  <li key={slotKey(s)} className="break-inside-avoid">
+                    <Link href={`/admin/classes#${slotKey(s)}`} className="flex min-h-12 items-center gap-3 rounded-field px-3 py-1.5 transition-colors hover:bg-white/[0.025] active:bg-surface-2">
+                      <span className={cn("w-10 shrink-0 text-sm font-semibold tabular-nums", over ? "text-ink-3" : "text-ink")}>{timeLabel(s.start)}</span>
+                      <span className={cn("min-w-0 flex-1 text-base font-semibold", over ? "text-ink-3" : "text-ink")}>
+                        {s.subject} <span className={cn("text-sm font-normal", over ? "text-ink-3" : "text-ink-2")}>{levelName(s)}</span>
+                        {over && <span className="sr-only">, finished</span>}
+                      </span>
+                      <Icon.ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <div className="min-w-0">
       {/* Papers the assistant held back, and what only Hamza can decide. */}
       {forMe.map(({ student, sub, test, ask }) => (
         <Card key={`${student.id}${sub?.id ?? ""}`} className="mb-3 flex flex-wrap items-center gap-3 p-4 sm:px-6">
@@ -442,12 +483,13 @@ export default function TodayPage() {
         </Card>
       ))}
 
-      <div ref={tilesRef} className="grid scroll-mt-20 grid-cols-2 gap-3 lg:grid-cols-4">
+      <div ref={tilesRef} className={cn("grid scroll-mt-20 grid-cols-2 gap-3 lg:grid-cols-4", restOfDay.length > 0 && "tab:grid-cols-2")}>
         {tiles.filter((t) => t.id === openTile || !["All done", "Nobody today", "No tests"].includes(t.note)).map((t) => (
-          <button key={t.id} type="button" aria-expanded={openTile === t.id} onClick={() => setOpenTile(openTile === t.id ? null : t.id)} className={cn(panelLink, "flex flex-col items-start gap-1 p-4 text-left sm:p-5", openTile === t.id && "bg-surface-2")}>
+          <button key={t.id} type="button" aria-expanded={openTile === t.id} onClick={() => setOpenTile(openTile === t.id ? null : t.id)} className={cn(panelLink, "flex flex-col items-start gap-1 p-4 text-left sm:p-5 tab:p-6", openTile === t.id && "bg-surface-2")}>
             <span className="text-base font-semibold text-ink">{t.title}</span>
             <span className="text-sm tabular-nums text-ink-2">{t.note}</span>
-            {t.faces.length > 0 && <span className="mt-2 flex items-center gap-1">{t.faces.slice(0, 5).map((s) => <Face key={s.id} k={faceOf(s)} size={24} />)}</span>}
+            {t.faces.length > 0 && <span className="mt-2 flex items-center gap-1 tab:hidden">{t.faces.slice(0, 5).map((s) => <Face key={s.id} k={faceOf(s)} size={24} />)}</span>}
+            {t.faces.length > 0 && <span className="hidden max-w-full text-pretty break-words text-sm text-ink tab:block">{namesOf(t.faces)}</span>}
           </button>
         ))}
       </div>
@@ -459,7 +501,7 @@ export default function TodayPage() {
       {openTile === "rest" && (
         <div ref={listRef} className="space-y-4">
       {/* At a glance */}
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 tab:grid-cols-2">
         {stats.map((s) => (
           <a key={s.label} href={s.href} className={cn(panelLink, statTile)}>
             <p className={statLabel}>{s.label}</p>
@@ -487,7 +529,7 @@ export default function TodayPage() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="mt-auto self-start"
+                    className="mt-auto self-start tab:text-left tab:leading-tight"
                     disabled={w.available === 0}
                     onClick={() => makeRetest(w.subject, w.name)}
                   >
@@ -503,6 +545,8 @@ export default function TodayPage() {
           <SlippingCard db={db} profiles={profiles} nowMs={nowMs} cohortId={cohortId} />
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }

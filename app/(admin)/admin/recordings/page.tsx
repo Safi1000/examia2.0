@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Student } from "@/types";
 import { useDatabase } from "@/lib/data/store";
 import { useNow } from "@/hooks/useNow";
+import { useTablet } from "@/hooks/useTablet";
 import { useToast } from "@/components/toast";
 import { archivedCohortIds } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
@@ -429,6 +430,10 @@ export default function RecordingsPage() {
   const allCount = allDays ? rows.filter((r) => r.date >= addDays(today, -allDays)).length : rows.length;
   const allEnds = nowMs + allHours * 3_600_000;
 
+  const tablet = useTablet() !== null;
+  const strip = <ChapterStrip classes={stripClasses} file={chapterFile} today={today} onNext={(c, ch, was) => void nextFor(c, ch, was)} onChange={(c) => setPickFor({ kind: "class", c })} />;
+  const unset = chapterFile ? stripClasses.filter((c) => !chapterAt(chapterFile, c.book.key, today)).length : 0;
+
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 *:max-w-4xl">
       <PageHeader
@@ -588,8 +593,9 @@ export default function RecordingsPage() {
         )}
       </div>
 
-      {/* ---- Chapters: what each class is on, so every recording is named by its chapter ---- */}
-      <ChapterStrip classes={stripClasses} file={chapterFile} today={today} onNext={(c, ch, was) => void nextFor(c, ch, was)} onChange={(c) => setPickFor({ kind: "class", c })} />
+      {/* ---- Chapters: what each class is on, so every recording is named by its chapter.
+          On the tablet the recordings come first, and this folds into one line under them. ---- */}
+      {!tablet && strip}
       <ChapterPicker
         open={!!pickFor}
         onClose={() => setPickFor(null)}
@@ -694,6 +700,18 @@ export default function RecordingsPage() {
         <p>Google Drive copies each video (it can take a while; keep this page open). The old files move to &quot;Hamza Teaches recordings / Replaced links&quot; and are never deleted by the site.</p>
       </ConfirmBulk>
       {rows.length > 0 && !list.length && <p className="mt-6 text-base text-ink-3">No {level} {subject} recordings in {month === "all" ? "any month" : monthLabel(month)}.</p>}
+
+      {tablet && chapterFile && stripClasses.length > 0 && (
+        <details className="group mt-6">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-base font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
+            <Icon.ChevronRight className="h-4 w-4 text-ink-3 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none" />
+            Chapters
+            {unset > 0 && <span className="text-sm font-normal text-ink-3">{plural(unset, "class", "classes")} not set yet</span>}
+          </summary>
+          {/* The line above is its heading here, so the strip's own title is only read out. */}
+          <div className="pl-6 [&_h2]:sr-only [&>section]:mt-0">{strip}</div>
+        </details>
+      )}
 
       {/* ---- New links ---- */}
       {rows.length > 0 && (

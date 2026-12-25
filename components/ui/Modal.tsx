@@ -89,7 +89,7 @@ export function Modal({
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode | ((close: () => void) => React.ReactNode);
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "wide";
   keepOpenWhenChanged?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -242,7 +242,13 @@ export function Modal({
 
   if (!mounted || typeof document === "undefined") return null;
 
-  const sizeClass = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl" }[size];
+  // "wide" is lg everywhere except on a tablet held wide, where there is room for a list beside what it opens.
+  const sizeClass = {
+    sm: "sm:max-w-sm",
+    md: "sm:max-w-lg",
+    lg: "sm:max-w-2xl",
+    wide: "sm:max-w-2xl tab-wide:max-w-[min(77.5rem,calc(100vw-4rem))]",
+  }[size];
 
   return createPortal(
     <div

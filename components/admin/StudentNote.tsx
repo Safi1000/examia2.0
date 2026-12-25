@@ -144,3 +144,24 @@ export function StudentNoteCard({ studentId }: { studentId: string }) {
     </Card>
   );
 }
+
+/** The quick look's note on the tablet: one line, and a tap opens the editor in its place. */
+export function StudentNoteLine({ studentId }: { studentId: string }) {
+  const { notes, loaded, error } = useTeacherNotes();
+  const note = notes[studentId];
+  const [editing, setEditing] = useState(() => (keptDraft(studentId) !== null ? "kept" : null) as "kept" | "tapped" | null);
+  if (editing && loaded) return <NoteEditor studentId={studentId} onDone={() => setEditing(null)} autoFocus={editing === "tapped"} />;
+  return (
+    <button
+      type="button"
+      onClick={() => setEditing("tapped")}
+      disabled={!loaded || !!error}
+      aria-label={note ? `Edit your private note: ${note.text}` : "Add a private note"}
+      className="-my-2 flex min-h-11 w-full items-center gap-3 rounded-field text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      <span className="shrink-0 text-ink-3">Private note</span>
+      <span className={cn("min-w-0 flex-1 truncate", error ? "text-error" : "text-ink")}>{error ? "Couldn't load your notes." : loaded ? note?.text : "Loading…"}</span>
+      {loaded && !error && <span className="shrink-0 font-semibold text-ink-2">{note ? "Edit" : "Add"}</span>}
+    </button>
+  );
+}

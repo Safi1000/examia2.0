@@ -169,11 +169,11 @@ export function CommandPalette() {
         onClick={show}
         aria-haspopup="dialog"
         aria-label="Search and quick actions"
-        className="flex h-10 items-center gap-2 rounded-full border border-hairline bg-white/[0.03] pl-3 pr-2 text-sm text-ink-3 transition-colors hover:border-hairline-strong hover:text-ink-2 max-md:h-11 max-md:w-11 max-md:justify-center max-md:p-0"
+        className="flex h-10 items-center gap-2 rounded-full border border-hairline bg-white/[0.03] pl-3 pr-2 text-sm text-ink-3 transition-colors hover:border-hairline-strong hover:text-ink-2 any-pointer-coarse:h-11 md:any-pointer-coarse:pr-4 max-md:h-11 max-md:w-11 max-md:justify-center max-md:p-0"
       >
         <Icon.Search className="h-4 w-4" />
         <span className="max-md:hidden">Search</span>
-        <kbd className="ml-3 rounded-full border border-hairline px-2 py-0.5 font-sans text-xs font-semibold text-ink-3 max-md:hidden">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <kbd className="ml-3 rounded-full border border-hairline px-2 py-0.5 font-sans text-xs font-semibold text-ink-3 max-md:hidden any-pointer-coarse:hidden">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
 
       {open && (

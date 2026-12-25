@@ -14,15 +14,18 @@ import { PaperImage } from "@/components/PageStack";
 import { Button, Input, Label, Modal, Textarea, chipClass } from "@/components/ui";
 
 /**
- * The assistant's way to set homework: tap the classes, say what to do or
- * attach a PDF, done. Each class gets its own copy, due at its own next lesson
- * unless one deadline is chosen for all.
+ * The quick way to set homework (the assistant everywhere, Hamza on the tablet):
+ * tap the classes, say what to do or attach a PDF, done. Each class gets its own
+ * copy, due at its own next lesson unless one deadline is chosen for all.
  */
-export function SetHomework({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return open ? <Sheet onClose={onClose} /> : null;
+export function SetHomework({ open, onClose, onFull }: { open: boolean; onClose: () => void; onFull?: (typed: TypedHomework) => void }) {
+  return open ? <Sheet onClose={onClose} onFull={onFull} /> : null;
 }
 
-function Sheet({ onClose }: { onClose: () => void }) {
+/** What was typed here already, handed to the full form so nothing is typed twice. */
+export type TypedHomework = { title: string; instructions: string; attachments: string[]; /** A deadline picked by hand (Pakistan time), or "". */ dueAt: string; /** The one class picked, if exactly one was. */ only: ClassPick | null };
+
+function Sheet({ onClose, onFull }: { onClose: () => void; onFull?: (typed: TypedHomework) => void }) {
   const db = useDatabase();
   const store = useStore();
   const { session } = useAuth();
@@ -115,6 +118,16 @@ function Sheet({ onClose }: { onClose: () => void }) {
               return <button key={c.key} type="button" aria-pressed={on} onClick={() => setKeys(on ? keys.filter((k) => k !== c.key) : [...keys, c.key])} className={`${chipClass(on)} min-h-11`}>{c.label}</button>;
             })}
           </div>
+          {onFull && (
+            <button
+              type="button"
+              disabled={uploading || saving}
+              onClick={() => onFull({ title, instructions: text, attachments: pages, dueAt: due ?? "", only: picked.length === 1 ? picked[0] : null })}
+              className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-ink-2 underline decoration-ink-3/60 underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
+            >
+              Choose a whole level, subject or cohort
+            </button>
+          )}
         </div>
         <Textarea label="What to do" value={text} onChange={(e) => setText(e.target.value)} placeholder="Do questions 1 to 4. Show your working." />
         <div>

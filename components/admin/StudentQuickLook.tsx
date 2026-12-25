@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { Student } from "@/types";
 import type { Database } from "@/lib/data/seed";
 import { useDatabase } from "@/lib/data/store";
-import { cohortById, homeworkSetFor, testById } from "@/lib/data/selectors";
+import { cohortById, extensionFor, homeworkSetFor, testById, testsForStudent } from "@/lib/data/selectors";
 import { gradeSubmission } from "@/lib/grading";
 import { useToast } from "@/components/toast";
 import { Badge, CohortDot, Icon } from "@/components/ui";
@@ -18,18 +18,32 @@ import { AccessSwitches } from "@/components/admin/StudentRecordings";
 import { isInPersonStudent } from "@/lib/in-person";
 import { waDigits } from "@/lib/phone";
 import { cld } from "@/lib/cld";
+import { cn } from "@/lib/cn";
 import { addDays, pkDate, useClassLinks } from "@/lib/classes";
 import { subjectAttendance, subjectSummary } from "@/lib/subject-attendance";
 import { useActivity } from "@/lib/activity-admin";
 import { lastSeen } from "@/lib/activity";
 import { formatDate, formatTimestamp } from "@/lib/time";
 import { useNow } from "@/hooks/useNow";
-import { leftLabel, reasonLabel, type AccessState } from "@/lib/paused";
+import { useTablet } from "@/hooks/useTablet";
+import { theirsToMiss } from "@/lib/monthly-report";
+import { leftLabel, pausesOf, reasonLabel, type AccessState } from "@/lib/paused";
+import { StudentNoteLine } from "@/components/admin/StudentNote";
 import { pct, studentFigures } from "@/components/admin/student-figures";
+
+// The teaching tablet held wide has room for a list and the open person side by side. A smaller tablet, or a split screen, does not.
+const ROOMY = "(any-pointer: coarse) and (min-width: 1400px)";
+function watchRoomy(changed: () => void) {
+  const m = window.matchMedia(ROOMY);
+  m.addEventListener("change", changed);
+  return () => m.removeEventListener("change", changed);
+}
+export const useRoomy = () => useSyncExternalStore(watchRoomy, () => window.matchMedia(ROOMY).matches, () => false);
 
 /**
  * A student at a glance, opened by tapping a roster row: a panel on the right
- * on a laptop, a sheet from the bottom on a phone. Esc closes it; the up and
+ * on a laptop, a sheet from the bottom on a phone. `docked` (the tablet held
+ * wide): it stands beside the list with nothing dimmed, and the page leaves it room. Esc closes it; the up and
  * down arrows move to the next student in the list. Staff see the same
  * figures as on the student's own page, without numbers, last seen or actions.
  */
@@ -41,6 +55,7 @@ export function StudentQuickLook({
   staff,
   access,
   actions,
+  docked = false,
 }: {
   studentId: string | null;
   /** The ids in the order the list shows them, for the arrow keys. */
@@ -49,6 +64,7 @@ export function StudentQuickLook({
   onClose: () => void;
   staff: boolean;
   access: AccessState;
+  docked?: boolean;
   /** Hamza only. */
   actions?: {
     edit: (s: Student) => void;
@@ -65,20 +81,17 @@ export function StudentQuickLook({
   const open = !!student;
 
   // Keep the latest callbacks without re-running the key listener on each render.
-  const live = useRef({ order, onMove, onClose, studentId });
+  const live = useRef({ order, onMove, onClose, studentId, docked });
   useEffect(() => {
-    live.current = { order, onMove, onClose, studentId };
+    live.current = { order, onMove, onClose, studentId, docked };
   });
 
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const before = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    panelRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       // A dialog opened over the sheet answers its own keys.
-      if (document.querySelectorAll('[role="dialog"][aria-modal="true"]').length > 1) return;
+      if (document.querySelectorAll('[role="dialog"][aria-modal="true"]').length > (live.current.docked ? 0 : 1)) return;
       const { order: ids, onMove: move, onClose: close, studentId: at } = live.current;
       if (e.key === "Escape") {
         // An open More menu takes Escape for itself.
@@ -97,10 +110,21 @@ export function StudentQuickLook({
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = before;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [open]);
+
+  // Over the page: the page behind stays still and the panel takes the focus. Docked: the list is still in use.
+  // Turning the tablet goes from one to the other, and a box being typed in keeps the keyboard.
+  useEffect(() => {
+    if (!open || docked) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = before;
+    };
+  }, [open, docked]);
 
   if (!student || typeof document === "undefined") return null;
   const i = order.indexOf(student.id);
@@ -109,14 +133,23 @@ export function StudentQuickLook({
   const name = displayName(student.username);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-stretch sm:justify-end" role="dialog" aria-modal="true" aria-label={`${name} at a glance`}>
-      <div className="absolute inset-0 animate-fade-in bg-black/50" onClick={onClose} aria-hidden />
+    <div
+      className={docked ? "fixed bottom-[calc(var(--app-dock,0px)+1rem)] right-8 top-20 z-20 w-[30rem]" : "fixed inset-0 z-50 flex items-end justify-center sm:items-stretch sm:justify-end"}
+      role={docked ? "region" : "dialog"}
+      aria-modal={docked ? undefined : true}
+      aria-label={`${name} at a glance`}
+    >
+      {!docked && <div className="absolute inset-0 animate-fade-in bg-black/50" onClick={onClose} aria-hidden />}
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-xl border border-border bg-surface shadow-[var(--shadow-lg)] outline-none max-sm:animate-sheet-up sm:h-dvh sm:max-h-none sm:w-[26rem] sm:animate-fade-in sm:rounded-none sm:border-y-0 sm:border-r-0"
+        className={
+          docked
+            ? "flex h-full w-full animate-fade-in flex-col overflow-hidden rounded-card border border-hairline bg-surface outline-none"
+            : "relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-xl border border-border bg-surface shadow-[var(--shadow-lg)] outline-none max-sm:animate-sheet-up sm:h-dvh sm:max-h-none sm:w-[26rem] sm:animate-fade-in sm:rounded-none sm:border-y-0 sm:border-r-0 tab:w-[30rem]"
+        }
       >
-        <Body student={student} db={db} staff={staff} access={access} actions={actions} prev={prev} next={next} onMove={onMove} onClose={onClose} />
+        <Body student={student} db={db} staff={staff} access={access} actions={actions} prev={prev} next={next} onMove={onMove} onClose={onClose} docked={docked} />
       </div>
     </div>,
     document.body,
@@ -133,6 +166,7 @@ function Body({
   next,
   onMove,
   onClose,
+  docked,
 }: {
   student: Student;
   db: Database;
@@ -143,8 +177,10 @@ function Body({
   next: string | null;
   onMove: (id: string) => void;
   onClose: () => void;
+  docked: boolean;
 }) {
   const { toast } = useToast();
+  const tablet = useTablet() !== null;
   const nowMs = useNow();
   const name = displayName(s.username);
   const cohort = cohortById(db, s.cohortId);
@@ -164,18 +200,30 @@ function Body({
   }, [db, s, nowMs]);
   const owedShown = owed.slice(0, 3);
 
-  const results = useMemo(
-    () =>
-      db.submissions
-        .filter((x) => x.studentId === s.id && x.status === "released")
-        .sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""))
-        .slice(0, 3)
-        .map((x) => {
-          const t = testById(db, x.testId);
-          return { id: x.id, title: t?.title ?? "Deleted test", at: x.submittedAt, percent: t ? Math.round(gradeSubmission(t, x).percent) : null };
-        }),
-    [db, s.id],
-  );
+  const results = useMemo(() => {
+    const given = db.submissions
+      .filter((x) => x.studentId === s.id && x.status === "released")
+      .sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""))
+      .slice(0, tablet ? 4 : 3)
+      .map((x) => {
+        const t = testById(db, x.testId);
+        return { id: x.id, href: `/admin/grading/${x.id}`, title: t?.title ?? "Deleted test", at: x.submittedAt, percent: t ? Math.round(gradeSubmission(t, x).percent) : null, missed: false };
+      });
+    if (!tablet) return given;
+    // Tests that closed without a paper from them, by the student page's own rule, in with the results by date.
+    const began = new Set(db.submissions.filter((x) => x.studentId === s.id).map((x) => x.testId));
+    const pauses = pausesOf(s.id);
+    const missed = testsForStudent(db, s)
+      .filter((t) => {
+        const ext = extensionFor(db, t.id, s.id);
+        const closed = Math.max(+new Date(t.closesAt), ext ? +new Date(ext.until) : 0) <= nowMs;
+        return closed && !began.has(t.id) && theirsToMiss(db, s, t, pauses, nowMs);
+      })
+      .map((t) => ({ id: `missed-${t.id}`, href: `/admin/tests/${t.id}`, title: t.title, at: t.closesAt as string | undefined, percent: null, missed: true }));
+    return [...given, ...missed].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, 4);
+    // `access`: the pauses are read again once they have arrived.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, s, tablet, nowMs, access]);
 
   const status = left ? (
     <Badge tone="neutral">Left · {leftLabel(left.kind).toLowerCase()} · {formatDate(left.at)}</Badge>
@@ -277,6 +325,13 @@ function Body({
           {!staff && <LastSeen db={db} studentId={s.id} />}
         </dl>
 
+        {/* Hamza's own note, one line on the tablet (never the assistant's). */}
+        {tablet && !staff && (
+          <div>
+            <StudentNoteLine key={s.id} studentId={s.id} />
+          </div>
+        )}
+
         {owedShown.length > 0 && (
           <section>
             <h3 className="label-quiet mb-1.5 text-ink-3">Homework owed</h3>
@@ -300,12 +355,12 @@ function Body({
             <ul className="divide-y divide-hairline text-sm">
               {results.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/admin/grading/${r.id}`} className="flex min-h-11 items-center justify-between gap-3 py-1.5 hover:text-ink">
+                  <Link href={r.href} className="flex min-h-11 items-center justify-between gap-3 py-1.5 hover:text-ink">
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-ink">{r.title}</span>
                       {r.at && <span className="block tabular-nums text-ink-3">{formatTimestamp(r.at)}</span>}
                     </span>
-                    <span className="shrink-0 tabular-nums text-ink-2">{pct(r.percent)}</span>
+                    {r.missed ? <span className="shrink-0 font-semibold text-error">Missed</span> : <span className="shrink-0 tabular-nums text-ink-2">{pct(r.percent)}</span>}
                   </Link>
                 </li>
               ))}
@@ -314,8 +369,8 @@ function Body({
         </section>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-paper/50 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom),calc(var(--app-dock,0px)+0.5rem))]">
-        <Link href={`/admin/roster/${s.id}`} className={buttonClasses({ size: "sm" })}>
+      <div className={cn("flex flex-wrap items-center gap-2 border-t border-border bg-paper/50 px-5 pt-3.5", docked ? "pb-3.5" : "pb-[max(0.875rem,env(safe-area-inset-bottom),calc(var(--app-dock,0px)+0.5rem))]")}>
+        <Link href={`/admin/roster/${s.id}`} className={buttonClasses({ size: "sm", variant: docked ? "secondary" : "primary" })}>
           Open full page
         </Link>
         {actions && (

@@ -360,15 +360,23 @@ export default function GradingPage() {
         </p>
       )}
 
-      <MarkDock items={items} at={now?.key ?? null} onAt={setPicked} onMark={giveMark} onWhy={giveWhy} disabled={released} mustSayWhy={staffHere}>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {stampNote && stampNote.q === cur?.q.id && <span className="text-sm text-warning">{stampNote.text}</span>}
-          {missing && partsLeft.length > 0 && blanks.length > 0 ? (
+      <MarkDock
+        key={subId}
+        items={items}
+        at={now?.key ?? null}
+        onAt={setPicked}
+        onMark={giveMark}
+        onWhy={giveWhy}
+        disabled={released}
+        mustSayWhy={staffHere}
+        parts={{
+          note: stampNote && stampNote.q === cur?.q.id ? <span className="text-sm text-warning">{stampNote.text}</span> : null,
+          status: missing && partsLeft.length > 0 && blanks.length > 0 ? (
             <button type="button" className={barBtn} onClick={() => { for (const q of blanks) store.gradeAnswer(subId, q.id, 0); toast(`Gave 0 to ${blanks.length === 1 ? "1 blank answer" : `${blanks.length} blank answers`}.`, "success"); }}>0 for {blanks.length === 1 ? "the blank" : `${blanks.length} blanks`}</button>
-          ) : missing ? <button type="button" onClick={missing.go} className={cn(barBtn, "text-warning hover:text-warning")}>{missing.text}</button> : null}
-          <span className="whitespace-nowrap text-lg font-bold tabular-nums text-ink" aria-label={`Total ${running} of ${total}`}>{running}<span className="text-sm font-normal text-ink-3">/{total}</span></span>
-          {cur && <button type="button" onClick={() => setWindowOpen("comment")} className={barBtn}>Comment</button>}
-          {released ? (
+          ) : missing ? <button type="button" onClick={missing.go} className={cn(barBtn, "text-warning hover:text-warning")}>{missing.text}</button> : null,
+          total: <span className="whitespace-nowrap text-lg font-bold tabular-nums text-ink" aria-label={`Total ${running} of ${total}`}>{running}<span className="text-sm font-normal text-ink-3">/{total}</span></span>,
+          comment: cur ? <button type="button" onClick={() => setWindowOpen("comment")} className={barBtn}>Comment</button> : null,
+          release: released ? (
             <>
               <Button variant="secondary" onClick={() => setMarkAgain(true)}>Mark again</Button>
               {nextId && <Button onClick={() => router.push(`/admin/grading/${nextId}`)}>Next paper</Button>}
@@ -376,9 +384,9 @@ export default function GradingPage() {
           ) : staffHere && fullyGraded && sheets.length > 0 && !withHamza ? (
             // The assistant leaves a task and a line for Hamza on the way out.
             <Button onClick={() => setWindowOpen("comment")}>Finish</Button>
-          ) : releaseButton}
-        </div>
-      </MarkDock>
+          ) : releaseButton,
+        }}
+      />
 
       <Modal open={windowOpen === "comment"} onClose={() => setWindowOpen(null)} title={work.length > 1 && cur ? `Comment on question ${cur.n}` : `Comment for ${name}`} size="lg" footer={<><Button variant="secondary" onClick={() => setWindowOpen(null)}>{released ? "Close" : "Back to marking"}</Button>{!released && fullyGraded && releaseButton}</>}>
         {cur && <CommentBox key={`${subId}-${cur.q.id}`} question={cur.q} answer={cur.answer} submissionId={subId} testId={test.id} readOnly={released} registerFlush={registerFlush} />}

@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 /* Hamza's teaching tablet (Tab S10 Ultra: 924 wide held tall, 1480 held wide). A finger or pen screen only,
-   so a laptop never picks these up. hooks/useTablet.ts gives the same answer to code. */
-@custom-variant tab (@media (any-pointer: coarse) and (min-width: 768px));
-@custom-variant tab-tall (@media (any-pointer: coarse) and (min-width: 768px) and (max-width: 1099.98px));
-@custom-variant tab-wide (@media (any-pointer: coarse) and (min-width: 1100px));
+   so a laptop never picks these up; the screen height keeps out a big phone held sideways. hooks/useTablet.ts gives the same answer to code. */
+@custom-variant tab (@media (any-pointer: coarse) and (min-device-height: 600px) and (min-width: 768px));
+@custom-variant tab-tall (@media (any-pointer: coarse) and (min-device-height: 600px) and (min-width: 768px) and (max-width: 1099.98px));
+@custom-variant tab-wide (@media (any-pointer: coarse) and (min-device-height: 600px) and (min-width: 1100px));
 
 /*
   ============================================================================

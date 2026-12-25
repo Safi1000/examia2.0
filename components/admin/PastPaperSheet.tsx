@@ -9,6 +9,7 @@ import { Button, Modal, Select, Icon, Badge, Pill, chipClass } from "@/component
 import { QuestionView } from "@/components/student/QuestionView";
 import { PageStack } from "@/components/PageStack";
 import { cn } from "@/lib/cn";
+import { useTablet } from "@/hooks/useTablet";
 import { levelOfName, subjectOfName } from "@/lib/notes-library";
 import { syllabusProgress } from "@/lib/syllabus-progress";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
@@ -223,6 +224,8 @@ function Sheet({
       }
       formBody.current?.dispatchEvent(new Event("input", { bubbles: true }));
       setSwapFailed(null);
+      setAt(0);
+      setLooked(new Set());
       setReview(questions);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't work. Try again.");
@@ -237,6 +240,31 @@ function Sheet({
   // Said inside that question's own card: under the whole list it was screens away from the finger.
   const [swapFailed, setSwapFailed] = useState<{ id: string; why: string } | null>(null);
   const [finishing, setFinishing] = useState(false);
+  // In a wide window (the tablet held wide) the questions are a list on the left and the chosen one is large on
+  // the right. `at` is its place in the test, so Swap and Remove leave the next question under the finger.
+  const [at, setAt] = useState(0);
+  const [looked, setLooked] = useState<ReadonlySet<string>>(new Set());
+  const reviewBody = useRef<HTMLDivElement>(null);
+  const held = useTablet();
+  const chosen = Math.min(at, Math.max(0, (review?.length ?? 0) - 1));
+  const chosenRef = useRef(chosen);
+  useEffect(() => {
+    chosenRef.current = chosen;
+  }, [chosen]);
+  const seenIt = (i: number) => {
+    if (!review) return;
+    const now = [review[chosen], review[i]].flatMap((q) => (q && !looked.has(q.id) ? [q.id] : []));
+    if (now.length) setLooked(new Set([...looked, ...now]));
+    setAt(i);
+  };
+  const unopened = review?.filter((q, i) => i !== chosen && !looked.has(q.id)).length ?? 0;
+  /** The window's own scrolling part, around the review. */
+  const toTop = () => reviewBody.current?.parentElement?.scrollTo({ top: 0 });
+  // Turned halfway: wide opens on the question last touched, tall scrolls to the one that was open.
+  useEffect(() => {
+    if (held === "wide") toTop();
+    else if (held === "tall" && chosenRef.current > 0) reviewBody.current?.querySelectorAll("[data-review]")[chosenRef.current]?.scrollIntoView({ block: "start" });
+  }, [held]);
 
   async function swap(q: BuiltQuestion) {
     if (!family || !review || !cls) return;
@@ -287,7 +315,7 @@ function Sheet({
         open
         onClose={() => !finishing && onClose()}
         keepOpenWhenChanged={!finishing}
-        size="lg"
+        size="wide"
         title="Check the questions"
         description={
           mode === "test"
@@ -303,13 +331,53 @@ function Sheet({
           </>
         }
       >
-        <div className="space-y-4 pb-1">
+        <div ref={reviewBody} className="@container space-y-4 pb-1">
           {review.length === 0 && <p className="text-sm text-ink-3">Every question was removed. Go back and build again.</p>}
-          {review.length > 0 && <p className="text-sm tabular-nums text-ink-2">{reviewSummary(review, mode)}</p>}
-          <ol className="space-y-4">
+          {review.length > 0 && (
+            <p className="text-sm tabular-nums text-ink-2">
+              {reviewSummary(review, mode)}
+              {unopened > 0 && <span className="ml-4 hidden text-ink-3 @min-[60rem]:inline">{unopened} not opened yet</span>}
+            </p>
+          )}
+          <div className="@min-[60rem]:grid @min-[60rem]:grid-cols-[18rem_minmax(0,1fr)] @min-[60rem]:gap-x-8">
+          {review.length > 0 && (
+            <nav aria-label="Questions" className="hidden @min-[60rem]:sticky @min-[60rem]:top-4 @min-[60rem]:-ml-3 @min-[60rem]:block @min-[60rem]:max-h-[calc(88dvh-var(--app-dock,0px)-14rem)] @min-[60rem]:self-start @min-[60rem]:overflow-y-auto @min-[60rem]:overscroll-contain">
+              <ol className="space-y-1">
+                {review.map((q, i) => {
+                  const fresh = i !== chosen && !looked.has(q.id);
+                  return (
+                    <li key={q.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          seenIt(i);
+                          toTop();
+                        }}
+                        aria-current={i === chosen || undefined}
+                        className={cn(
+                          "flex min-h-14 w-full items-center gap-3 rounded-tile px-3 py-2 text-left text-sm outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand motion-reduce:transition-none",
+                          i === chosen ? "bg-white/[0.07] text-ink" : "text-ink-2 hover:bg-white/[0.03]",
+                        )}
+                      >
+                        <span className="w-6 shrink-0 tabular-nums text-ink-3">{i + 1}</span>
+                        <span className="line-clamp-2 min-w-0 flex-1">{q.topic}</span>
+                        {q.marks !== null && <span className="shrink-0 tabular-nums text-ink-3">{q.marks} {q.marks === 1 ? "mark" : "marks"}</span>}
+                        {/* Not opened yet: a quiet dot, so none is missed before the draft. */}
+                        <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", fresh ? "bg-ink-2" : "bg-transparent")} />
+                        {fresh && <span className="sr-only">Not looked at yet</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          )}
+          <ol className="min-w-0 space-y-4">
             {review.map((q, i) => (
               <ReviewItem
                 key={q.id}
+                aside={i !== chosen}
+                onTouch={() => i !== chosen && seenIt(i)}
                 q={q}
                 index={i}
                 mode={mode}
@@ -317,10 +385,15 @@ function Sheet({
                 failed={swapFailed?.id === q.id ? swapFailed.why : null}
                 busy={swapping !== null}
                 onSwap={() => void swap(q)}
-                onRemove={() => setReview(review.filter((x) => x.id !== q.id))}
+                onRemove={() => {
+                  setReview(review.filter((x) => x.id !== q.id));
+                  // The place moves with its question when an earlier one goes.
+                  setAt(i < chosen ? chosen - 1 : chosen);
+                }}
               />
             ))}
           </ol>
+          </div>
         </div>
       </Modal>
     );
@@ -579,8 +652,14 @@ function ReviewItem({
   busy,
   onSwap,
   onRemove,
+  aside,
+  onTouch,
 }: {
   q: BuiltQuestion;
+  /** Not the chosen one: in a wide window only the chosen question shows. */
+  aside: boolean;
+  /** A finger landed on it, so it is the one in hand if the tablet is turned. */
+  onTouch: () => void;
   index: number;
   mode: "test" | "homework";
   swapping: boolean;
@@ -593,7 +672,7 @@ function ReviewItem({
   const question = useMemo(() => ({ ...questionFromBuilt(q), id: `review-${q.id}`, order: index }) as Question, [q, index]);
   const form = q.kind === "written" ? "Photo answer" : mode === "homework" || !q.typed ? "Picture with A to D" : "Typed";
   return (
-    <li className="rounded-tile border border-hairline p-4">
+    <li data-review onPointerDown={onTouch} className={cn("rounded-tile border border-hairline p-4 @min-[60rem]:border-0 @min-[60rem]:p-0", aside && "@min-[60rem]:hidden")}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-base font-semibold tabular-nums text-ink">Question {index + 1}</span>
         <Badge tone="neutral">{form}</Badge>
