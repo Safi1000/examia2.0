@@ -4,7 +4,8 @@
  * Every definition, question and tip comes word for word from my own flashcard
  * decks (mobile-1.2/src/data/decks), which were written by me and checked
  * against the syllabus. lib/key-terms.json is built from them by a copy script,
- * so nothing here is written fresh. One page per term; where the same term is
+ * so nothing there is written fresh. The one exception is EXAMPLES below: short
+ * worked examples with my own figures. One page per term; where the same term is
  * taught at more than one level, each level keeps its own wording.
  */
 import raw from "@/lib/key-terms.json";
@@ -54,6 +55,12 @@ const H1: Record<string, string> = {
   "mark-up-and-margin": "Mark up and margin: what is the difference?",
   "bonus-issue-and-rights-issue": "Bonus issue and rights issue: what is the difference?",
   "time-value-of-money": "What is the time value of money?",
+};
+
+/** A worked example with my own figures, shown under the first definition, for terms people look up with numbers. */
+export const EXAMPLES: Record<string, string> = {
+  "contribution":
+    "A mug sells for $8 and its variable cost is $5, so the contribution is $3 per mug. Sell 1,000 mugs and total contribution is $3,000. If fixed costs are $2,000, the profit is $1,000.",
 };
 
 export interface TermCard {

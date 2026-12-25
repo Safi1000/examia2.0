@@ -63,7 +63,7 @@ const FAQ = [
     a: "Yes. You enter as a private candidate through the British Council. It registers you, takes your fees and gives you a Venue Letter for your exams.",
   },
   {
-    q: "When is the registration deadline for May / June 2027?",
+    q: "What is the last date to register for O Level and A Level in May / June 2027?",
     a: "The normal deadline is Thursday 4 February 2027. The late stage 1 deadline is Wednesday 17 March 2027, and entering then costs more. The fee has to be paid by the deadline too, not just the form filled in. These are the British Council Pakistan dates for private candidates.",
   },
   {
@@ -123,11 +123,17 @@ export default function PrivateCandidatesPakistan() {
         <h1 className="mt-8 text-title leading-[1.1] sm:text-title-lg">
           Sitting O Level, IGCSE or A Level as a private candidate in Pakistan
         </h1>
-        <p className="mt-4 text-base text-muted-foreground">Updated 6 December 2026.</p>
+        <p className="mt-6 max-w-[64ch] text-xl leading-relaxed text-body">
+          Yes, you can sit O Level, IGCSE and A Level without a school. In Pakistan you apply through the British Council&apos;s online
+          registration system (SRS), choose your subjects and pay. For May / June 2027 the normal deadline is{" "}
+          <strong className="text-foreground">Thursday 4 February 2027</strong>, and your fee must be paid by then too. SRS shows the exact fee for each
+          subject.
+        </p>
+        <p className="mt-4 text-base text-muted-foreground">Updated 25 December 2026.</p>
 
         <Section
           id="registration"
-          title="How do I register as a private candidate?"
+          title="How do I apply for O Level or A Level as a private candidate?"
           intro={<p>In Pakistan, private candidates enter Cambridge exams through the British Council, not through Cambridge directly.</p>}
         >
           <ol className="list-decimal space-y-3 pl-5 text-lg leading-relaxed text-body">
@@ -373,8 +379,6 @@ export default function PrivateCandidatesPakistan() {
           <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-faint">
             Everything you need to enter Cambridge exams without a school: how British Council registration
             works, the deadlines, fees, documents and Statement of Entry, and how to prepare Accounting, Business and Economics on your own.
-            In short: yes, you can sit Cambridge exams without a school. In Pakistan you enter as a private candidate through the British
-            Council, which registers you and takes your fees. Your registration counts only once your fee is paid by the deadline.
           </p>
         </section>
 

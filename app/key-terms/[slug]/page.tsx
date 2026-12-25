@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { Crumbs, TrialBox } from "@/components/study/StudyBits";
 import { allArticles } from "@/lib/blog";
-import { KEY_TERMS, keyTermBySlug, practiceFor, syllabusLinkFor } from "@/lib/key-terms";
+import { EXAMPLES, KEY_TERMS, keyTermBySlug, practiceFor, syllabusLinkFor } from "@/lib/key-terms";
 import { absolute, breadcrumbLd, fitTitle } from "@/lib/seo";
 
 export const dynamicParams = false;
@@ -67,7 +67,7 @@ export default async function KeyTermPage({ params }: Props) {
         <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Key terms", href: "/key-terms" }, { name: t.term }]} />
         <h1 className="mt-8 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-foreground md:text-5xl">{t.h1}</h1>
 
-        {t.levels.map((l) => {
+        {t.levels.map((l, i) => {
           const [main, ...rest] = l.cards;
           return (
             <section key={l.deck} aria-labelledby={`lvl-${l.deck}`} className="mt-12">
@@ -78,6 +78,11 @@ export default async function KeyTermPage({ params }: Props) {
               <p className="mt-5 max-w-[64ch] text-lg leading-relaxed text-body">
                 <span className="font-semibold text-foreground">{main.tipLabel}.</span> {main.tip}
               </p>
+              {i === 0 && EXAMPLES[t.slug] && (
+                <p className="mt-4 max-w-[64ch] text-lg leading-relaxed text-body">
+                  <span className="font-semibold text-foreground">Example.</span> {EXAMPLES[t.slug]}
+                </p>
+              )}
               {rest.length > 0 && (
                 <dl className="mt-8 space-y-6">
                   {rest.map((c) => (
