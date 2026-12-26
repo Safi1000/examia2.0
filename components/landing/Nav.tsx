@@ -150,7 +150,8 @@ export function Nav({ heroCta: startQuiet = false }: { heroCta?: boolean } = {})
           className={`flex min-h-11 shrink-0 items-center rounded-lg ${focusRing}`}
           aria-label={`${COMPANY_NAME} home`}
         >
-          <Logo className="h-10 sm:h-12" />
+          {/* Lettering about 105 px wide on phones, 125 on computers. The narrowest phones keep the old size so the bar still fits. */}
+          <Logo className="h-10 min-[360px]:h-[54px] sm:h-16" />
         </Link>
 
         <div className="flex items-center gap-1 sm:gap-2">

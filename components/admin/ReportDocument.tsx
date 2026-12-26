@@ -368,11 +368,11 @@ export function ReportDocument({ data }: { data: ReportData }) {
 
         {/* Masthead */}
         <View style={[s.row, { justifyContent: "space-between", alignItems: "center" }]}>
-          <View style={{ width: LOGO_H * (438 / 67), height: LOGO_H, overflow: "hidden", position: "relative" }}>
+          <View style={{ width: LOGO_H * (438 / 67), height: LOGO_H * (74 / 67), overflow: "hidden", position: "relative" }}>
             {/* eslint-disable-next-line jsx-a11y/alt-text */}
             <Image
               src={logoSrc}
-              style={{ position: "absolute", width: LOGO_H * (480 / 67), height: LOGO_H * (223 / 67), left: -LOGO_H * (23 / 67), top: -LOGO_H * (74 / 67) }}
+              style={{ position: "absolute", width: LOGO_H * (480 / 67), height: LOGO_H * (223 / 67), left: -LOGO_H * (23 / 67), top: -LOGO_H * (70 / 67) }}
             />
           </View>
           <Text style={{ fontSize: 7.2, letterSpacing: 2.2, color: GOLD, fontWeight: 600 }}>MONTHLY REPORT, {data.monthLabel.toUpperCase()}</Text>

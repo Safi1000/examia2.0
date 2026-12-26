@@ -1,4 +1,4 @@
-import logo from "@/logo/logo-web.png";
+import wordmark from "@/logo/wordmark.svg";
 import { cn } from "@/lib/cn";
 
 /**
@@ -9,59 +9,42 @@ import { cn } from "@/lib/cn";
  *
  * Plain <img> (the project does not use next/image); height is set by callers
  * and width stays `auto` with `object-contain`, so the aspect ratio is never
- * stretched or cropped. logo-web.png is the original resized to 480px wide
- * (36 KB instead of 4 MB); logo.png stays as the master file.
+ * stretched or cropped.
+ *
+ * Since 27 Dec 2026 it is the flat gold wordmark, a drawing (SVG, about 5 KB
+ * sent), so one file is sharp at every size and on every screen. The masters
+ * and the other versions live in "logo-pack/" beside the site folder.
+ * logo-web.png is the same drawing as a picture, in the same 480 x 223 frame,
+ * for places that cannot use an SVG (PDFs, share pictures). logo.png is the
+ * old shiny logo, kept but no longer used.
  */
 const ALT = "Hamza Teaches";
-/**
- * The same 480px logo through the site's image service, which sends WebP: about
- * 14 KB instead of the 36 KB PNG, on every page (it is preloaded on each one).
- * w=640 is the nearest allowed width at or above 480, so the image is never
- * shrunk; q=75 is the only quality the service allows (next.config qualities).
- */
-const logoAt = (w: number) => `/_next/image?url=${encodeURIComponent(logo.src)}&w=${w}&q=75`;
-const LOGO_SRC = logoAt(640);
-/** Smaller copies for small spots: the header shows the logo about 130 px wide, so phones fetch 256 or 384 px, not 640. */
-const LOGO_SRCSET = `${logoAt(256)} 256w, ${logoAt(384)} 384w, ${logoAt(640)} 640w`;
+/** Next types .svg imports loosely, so the shape is stated here. */
+const logo: { src: string; width: number; height: number } = wordmark;
 
-/** `sizes`: how wide the logo is shown, so the browser picks the smallest copy that stays sharp. */
-export function Logo({ className, sizes = "140px" }: { className?: string; sizes?: string }) {
+export function Logo({ className }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={LOGO_SRC} srcSet={LOGO_SRCSET} sizes={sizes} alt={ALT} width={logo.width} height={logo.height} decoding="async" className={cn("w-auto object-contain", className)} />
+    <img src={logo.src} alt={ALT} width={logo.width} height={logo.height} decoding="async" className={cn("w-auto object-contain", className)} />
   );
 }
 
-/** Default wordmark size for header/sidebar spots. */
-export function Wordmark({ className }: { className?: string; markSize?: number }) {
-  return <Logo className={cn("h-7", className)} />;
-}
-
-/** Compact mark; sized by height so the logo's aspect ratio is preserved. */
-export function BrandMark({ size = 28 }: { size?: number }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={LOGO_SRC} alt={ALT} width={logo.width} height={logo.height} decoding="async" style={{ height: size }} className="w-auto object-contain" />
-  );
-}
-
-// The wordmark inside logo-web.png (480 x 223) sits in the box 23,74 → 460,140:
-// the rest is empty space. LogoTight shows only that box, so a given height
-// is the height of the lettering itself. The file is never changed.
+// The lettering sits at 23..461 x 71..143 inside its 480 x 223 frame: the rest is
+// empty space. LogoTight lays out by the box below, so a height set by a caller
+// gives the same width as before; the lettering stands about 3 units taller than
+// the box, top and bottom, which the clip lets through. The file is never changed.
 const TRIM = { x: 23, y: 74, w: 438, h: 67 };
 
 /** The wordmark with its empty margins cropped away. Height sets the lettering size. */
-export function LogoTight({ className, sizes = "220px" }: { className?: string; sizes?: string }) {
+export function LogoTight({ className }: { className?: string }) {
   return (
     <span
-      className={cn("relative inline-block overflow-hidden", className)}
-      style={{ aspectRatio: `${TRIM.w} / ${TRIM.h}` }}
+      className={cn("relative inline-block", className)}
+      style={{ aspectRatio: `${TRIM.w} / ${TRIM.h}`, clipPath: "inset(-7% 0)" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={LOGO_SRC}
-        srcSet={LOGO_SRCSET}
-        sizes={sizes}
+        src={logo.src}
         alt={ALT}
         decoding="async"
         className="absolute max-w-none"

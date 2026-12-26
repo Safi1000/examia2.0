@@ -155,10 +155,10 @@ function Header({ paper, eyebrow }: { paper: PdfPaper; eyebrow?: string }) {
           {paper.details.length ? <Text style={{ fontSize: 9.5, color: MUTED, marginTop: 5 }}>{paper.details.join("   ·   ")}</Text> : null}
         </View>
         <View style={{ backgroundColor: TILE, borderRadius: 4, paddingHorizontal: 9, paddingVertical: 7 }}>
-          {/* The wordmark sits at 23..461 × 74..141 of its 480 × 223 file: shown alone, 35 mm wide (its print minimum). */}
-          <View style={{ width: LOGO_W, height: LOGO_H, overflow: "hidden", position: "relative" }}>
+          {/* The wordmark sits at 23..461 × 71..143 of its 480 × 223 frame: shown alone, 35 mm wide (its print minimum). */}
+          <View style={{ width: LOGO_W, height: LOGO_H * (74 / 67), overflow: "hidden", position: "relative" }}>
             {/* eslint-disable-next-line jsx-a11y/alt-text */}
-            <Image src={paper.logo} style={{ position: "absolute", width: LOGO_H * (480 / 67), height: LOGO_H * (223 / 67), left: -LOGO_H * (23 / 67), top: -LOGO_H * (74 / 67) }} />
+            <Image src={paper.logo} style={{ position: "absolute", width: LOGO_H * (480 / 67), height: LOGO_H * (223 / 67), left: -LOGO_H * (23 / 67), top: -LOGO_H * (70 / 67) }} />
           </View>
         </View>
       </View>

@@ -27,7 +27,7 @@ export function Footer() {
     <footer className="relative border-t border-hairline bg-gradient-to-b from-transparent to-[rgba(10,11,12,0.6)]">
       <div className="mx-auto flex max-w-6xl flex-col items-center px-5 pb-8 pt-12 text-center">
         <Link prefetch={false} href="/" aria-label="Hamza Teaches home" className="inline-block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold">
-          <Logo className="h-10 opacity-95" />
+          <Logo className="h-14 opacity-95" />
         </Link>
         <nav aria-label="Footer" className="mt-6">
           <ul className="flex flex-wrap items-center justify-center gap-x-7 gap-y-1">
