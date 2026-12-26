@@ -31,12 +31,15 @@ const NOT_SORTED = "none";
 export function RecordingsByChapter({
   items,
   watched,
+  progress,
   nextUp,
   twoLevels,
   onWatch,
 }: {
   items: ChapterRec[];
   watched: Set<string>;
+  /** How far they are in a class they opened. */
+  progress: (key: string) => React.ReactNode;
   nextUp?: string;
   twoLevels: boolean;
   onWatch: (e: React.MouseEvent, r: ChapterRec) => void;
@@ -127,9 +130,7 @@ export function RecordingsByChapter({
                       {!r.closesAt ? (
                         <span className="shrink-0 text-sm text-ink-3">Closed</span>
                       ) : seen ? (
-                        <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-ink-3">
-                          <Icon.Check className="h-4 w-4" /> Opened
-                        </span>
+                        progress(r.key)
                       ) : r.key === nextUp ? (
                         <span className={buttonClasses({ size: "sm" })}>Watch</span>
                       ) : (

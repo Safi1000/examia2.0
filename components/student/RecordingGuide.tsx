@@ -6,7 +6,8 @@ import { driveAt, guideFor, secondsAt, type GuideSlot } from "@/lib/recording-gu
 
 type Note = { time: string; text: string };
 type Recording = GuideSlot & { key: string; url: string };
-type Props = { recording: Recording; studentId: string; onOpen: () => void };
+type Props = { recording: Recording; studentId: string; onOpen: () => void; parts?: Array<{ s: number; label: string }> };
+const stampOf = (s: number) => String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
 
 function readNotes(key: string): Note[] {
   try {
@@ -17,9 +18,9 @@ function readNotes(key: string): Note[] {
 }
 
 // Mount only in response to opening a player or a guide, keyed by account and class.
-export function RecordingGuide({ recording, studentId, onOpen }: Props) {
+export function RecordingGuide({ recording, studentId, onOpen, parts = [] }: Props) {
   const id = useId();
-  const guide = guideFor(recording);
+  const guide = guideFor(recording) ?? (parts.length ? { length: stampOf(parts[parts.length-1].s+300), points: parts.map(p => [stampOf(p.s), p.label] as const) } : undefined);
   const storageKey = JSON.stringify(["ht-moments-v1", studentId, recording.key]);
   const [notes, setNotes] = useState(() => readNotes(storageKey));
   const [message, setMessage] = useState("");

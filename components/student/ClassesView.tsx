@@ -16,10 +16,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { checkFor, checkPatch } from "@/lib/recording-check";
 import { RecordingCheck } from "./RecordingCheck";
-import { driveAt, guideFor } from "@/lib/recording-guide";
-import { RecordingGuide } from "./RecordingGuide";
-import { RecordingPlayer } from "@/components/student/RecordingPlayer";
+import { driveAt } from "@/lib/recording-guide";
+import { WatchScreen } from "@/components/student/watch/WatchScreen";
 import { driveFileId, playsBetterInDrive, watchPatch } from "@/lib/watch";
+import { ownPlayer } from "@/lib/recording-stream";
+import { isWatched, minutesLeft, placePatch, placesOf, startFrom, clock, watchedShare, type Place } from "@/lib/watch-place";
+import { chapterHref } from "@/lib/chapter-page";
+import { bookFor, levelOfName, subjectOfName } from "@/lib/notes-library";
+import { waTextLink } from "@/lib/landing";
 import { cn } from "@/lib/cn";
 import { subjectsAtLevel } from "@/lib/levels";
 import { PageHeader, SectionTitle } from "@/components/student/PortalKit";
@@ -66,11 +70,21 @@ export function ClassesView({ only }: { only?: "recordings" }) {
   const playingKey = playing?.key;
   const addTime = useCallback((sec: number) => { if (playingKey) updateProfile(watchPatch(playingKey, sec)); }, [playingKey, updateProfile]);
   const closePlayer = useCallback(() => setPlaying(null), []);
+  // Where they are in each class, from this device and their account. Read again when a class is closed.
+  const studentId = session?.studentId ?? "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const places = useMemo(() => placesOf(studentId, profile), [studentId, profile, playingKey]);
+  const keepPlace = useCallback(
+    (p: Place, sec: number) => {
+      if (playingKey) updateProfile((cur) => ({ ...watchPatch(playingKey, sec)(cur), ...placePatch(playingKey, p)(cur) }));
+    },
+    [playingKey, updateProfile],
+  );
   const watch = (e: React.MouseEvent, key: string, url: string, title: string, sub: string) => {
     updateProfile(watchPatch(key, 0));
     const fileId = driveFileId(url);
-    // iPhone and iPad: the link opens Google Drive itself (see playsBetterInDrive).
-    if (!fileId || e.metaKey || e.ctrlKey || e.shiftKey || playsBetterInDrive()) return;
+    // iPhone and iPad: until the portal's own player is on, the link opens Google Drive itself (see playsBetterInDrive).
+    if (!fileId || e.metaKey || e.ctrlKey || e.shiftKey || (playsBetterInDrive() && !ownPlayer())) return;
     e.preventDefault();
     setPlaying({ key, fileId, url, title, sub });
   };
@@ -134,8 +148,8 @@ export function ClassesView({ only }: { only?: "recordings" }) {
     autoOpened.current = true;
     updateProfile(watchPatch(want, 0));
     const fileId = driveFileId(r.url);
-    // iPhone and iPad: straight to Google Drive, which plays the whole class.
-    if (fileId && playsBetterInDrive()) window.location.assign(r.url);
+    // iPhone and iPad without the portal's own player: straight to Google Drive, which plays the whole class.
+    if (fileId && playsBetterInDrive() && !ownPlayer()) window.location.assign(r.url);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     else if (fileId) setPlaying({ key: want, fileId, url: r.url, ...playerText(r, chapterOf.get(want) ?? null) });
     else window.open(r.url, "_blank", "noopener,noreferrer");
@@ -260,6 +274,7 @@ export function ClassesView({ only }: { only?: "recordings" }) {
         rowsReady={rowsReady}
         nowMs={nowMs}
         watched={watched}
+        places={places}
         missed={new Set(access.missed ?? [])}
         onWatch={watch}
         page={!!only}
@@ -272,11 +287,27 @@ export function ClassesView({ only }: { only?: "recordings" }) {
           <Icon.ChevronRight className="h-4 w-4 shrink-0" />
         </Link>
       )}
-      {playing && active && student && <RecordingPlayer key={student.id + active.key}
-        previous={adjacent(course[position + 1])} next={adjacent(course[position - 1])}
-        guideLabel={guideFor(active) ? "Parts and notes" : "My notes"}
-        guide={driveAt(active.url, "00:00") ? <RecordingGuide recording={active} studentId={student.id} onOpen={() => markOpened(active.key)} /> : null}
-        fileId={playing.fileId} url={playing.url} title={playing.title} sub={playing.sub} onTime={addTime} onClose={closePlayer} />}
+      {playing && active && student && (
+        <WatchScreen
+          key={student.id + active.key}
+          studentId={student.id}
+          recKey={active.key}
+          slot={active}
+          fileId={playing.fileId}
+          url={playing.url}
+          title={playing.title}
+          sub={playing.sub}
+          from={places[active.key] ?? null}
+          chapter={chapterNotes(active, chapterOf.get(active.key) ?? null)}
+          previous={adjacent(course[position + 1])}
+          next={adjacent(course[position - 1])}
+          ask={(s) => waTextLink(`Hi, I'm stuck at ${clock(s)} in the ${active.subject} class on ${dayName(active.date)}${playing.title === active.subject ? "" : ` (${playing.title})`}. `)}
+          onKeep={keepPlace}
+          onTime={addTime}
+          onOpened={() => markOpened(active.key)}
+          onClose={closePlayer}
+        />
+      )}
       </div>
     </div>
   );
@@ -359,6 +390,13 @@ function myRecordings(db: Database, student: Student, rows: RecordingRow[], open
   return [...out.values()];
 }
 
+/** The notes page for the chapter a class was on, when it is known. */
+function chapterNotes(r: { subject: string; level: string }, c: { label: ChapterLabel; n: number } | null) {
+  if (!c || c.label.ch === REVISION) return undefined;
+  const book = bookFor(levelOfName(r.level), subjectOfName(r.subject));
+  return book ? { href: chapterHref(book.key, c.label.ch), name: c.label.name } : undefined;
+}
+
 type ChapterOf = Map<string, { label: ChapterLabel; n: number } | null>;
 
 /** The player's two lines: the chapter, then subject, class number and day. */
@@ -405,6 +443,7 @@ function RecordingList({
   rowsReady,
   nowMs,
   watched,
+  places,
   missed,
   onWatch,
   page,
@@ -422,6 +461,8 @@ function RecordingList({
   rowsReady: boolean | null;
   nowMs: number;
   watched: Set<string>;
+  /** Where they are in each class they started in the portal's own player. */
+  places: Record<string, Place>;
   /** The classes they weren't in: open to them for a week, and said so on the row. */
   missed: Set<string>;
   onWatch: (e: React.MouseEvent, key: string, url: string, title: string, sub: string) => void;
@@ -464,8 +505,12 @@ function RecordingList({
     f.count += d.rows.length;
   }
   const dayLabel = (d: string) => (d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : longDay(d));
-  // The one gold button: the newest recording not watched yet.
-  const nextUp = list.find((r) => !watched.has(r.key))?.key;
+  // The class they stopped partway through, latest first: carrying on with it is the one gold button.
+  const partway = items
+    .filter((r) => r.closesAt > nowMs && startFrom(places[r.key] ?? null) > 0 && !isWatched(places[r.key]))
+    .sort((a, b) => places[b.key].at - places[a.key].at)[0];
+  // Otherwise it is the newest recording not watched yet.
+  const nextUp = partway ? undefined : list.find((r) => !watched.has(r.key))?.key;
 
   // A catch-up window Hamza opened: say until when, once.
   const catchUpEnds = Math.max(0, ...items.filter((i) => i.endMs === 0).map((i) => i.closesAt));
@@ -503,9 +548,7 @@ function RecordingList({
             {!seen && !soon && missed.has(r.key) && <span className="block text-sm text-ink-2 tabular-nums">Missed. Open until {formatWhen(new Date(r.closesAt).toISOString())}</span>}
           </span>
           {seen ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-ink-3">
-              <Icon.Check className="h-4 w-4" /> Opened
-            </span>
+            <Progress place={places[r.key]} />
           ) : r.key === nextUp ? (
             <span className={buttonClasses({ size: "sm" })}>Watch</span>
           ) : (
@@ -537,6 +580,23 @@ function RecordingList({
   return (
     <section>
       {page ? <p className="text-sm text-ink-3">{sub}</p> : <SectionTitle sub={sub}>Recordings</SectionTitle>}
+      {partway && (
+        <a
+          href={partway.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => watchIt(e, partway)}
+          className="mt-5 flex items-center justify-between gap-4 rounded-card bg-surface px-5 py-4 outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          <span className="min-w-0">
+            <span className="block text-lg font-bold leading-snug tracking-tight text-ink">{playerText(partway, chapterOf.get(partway.key) ?? null).title}</span>
+            <span className="mt-0.5 block text-sm text-ink-2 tabular-nums">
+              You stopped at {clock(places[partway.key].s)}, {minutesLeft(places[partway.key])} min left
+            </span>
+          </span>
+          <span className={buttonClasses({ size: "sm", className: "shrink-0" })}>Carry on</span>
+        </a>
+      )}
       {chaptersOn && all.length > 0 && (
         <div className={cn(segmentGroup, "mt-5 flex w-full")} role="group" aria-label="Show recordings">
           <button type="button" className={cn(segmentItem(!byChapter), "flex-1")} aria-pressed={!byChapter} onClick={() => setByChapter(false)}>
@@ -570,6 +630,7 @@ function RecordingList({
               .filter((r) => !chosen || r.subject === chosen)
               .map((r): ChapterRec => ({ key: r.key, date: r.date, url: r.url, subject: r.subject, level: r.level, pair: `${r.classId}|${r.subjectId}`, closesAt: r.closesAt > nowMs ? r.closesAt : 0, chapter: chapterOf.get(r.key) ?? null }))}
             watched={watched}
+            progress={(key) => <Progress place={places[key]} />}
             nextUp={nextUp}
             twoLevels={twoLevels}
             onWatch={(e, r) => watchIt(e, r)}
@@ -637,6 +698,17 @@ function RecordingList({
         <p className="mt-6 text-base text-ink-2">Each class recording appears here after class.</p>
       )}
     </section>
+  );
+}
+
+/** How far they are in a class they opened: "21 min left", "Watched", or "Opened" when it played elsewhere. */
+function Progress({ place }: { place?: Place }) {
+  const some = place && watchedShare(place) > 0.02;
+  if (some && !isWatched(place)) return <span className="shrink-0 text-sm text-ink-2 tabular-nums">{minutesLeft(place)} min left</span>;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-ink-3">
+      <Icon.Check className="h-4 w-4" /> {some ? "Watched" : "Opened"}
+    </span>
   );
 }
 

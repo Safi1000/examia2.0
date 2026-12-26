@@ -381,6 +381,26 @@ export async function findRecording(
   return f.webViewLink ?? null;
 }
 
+/**
+ * The text of the notes Google wrote for a class ("Notes by Gemini", attached
+ * to its Calendar event a few minutes after the lesson), or null if there are none.
+ */
+export async function classNotesText(token: string, eventId: string): Promise<string | null> {
+  const ev = await getEvent(token, eventId);
+  const doc = (ev.attachments ?? []).find((a) => a.fileId && a.mimeType === "application/vnd.google-apps.document" && /notes by gemini/i.test(a.title ?? ""));
+  let id = doc?.fileId ?? null;
+  if (!id && ev.summary && ev.start?.dateTime) {
+    // Not attached: Meet also names the file after the event. Only that day's, since the title repeats daily.
+    const from = Date.parse(ev.start.dateTime) - 30 * 60_000;
+    const q = `mimeType = 'application/vnd.google-apps.document' and trashed = false and createdTime > '${new Date(from).toISOString()}' and createdTime < '${new Date(from + 12 * 3_600_000).toISOString()}' and name contains '${ev.summary.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}' and name contains 'Notes by Gemini'`;
+    const list = await g<{ files: Array<{ id: string }> }>(token, `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)&orderBy=createdTime&pageSize=1`);
+    id = list.files[0]?.id ?? null;
+  }
+  if (!id) return null;
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}/export?mimeType=text/plain`, { headers: { Authorization: `Bearer ${token}` }, signal: patience() });
+  return res.ok ? await res.text() : null;
+}
+
 /** Drive file id from a recording link. */
 export const fileIdOf = (url: string) => url.match(/\/d\/([\w-]+)/)?.[1] ?? url.match(/[?&]id=([\w-]+)/)?.[1] ?? null;
 

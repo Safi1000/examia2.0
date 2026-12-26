@@ -65,6 +65,8 @@ export interface Profile {
   watched?: string[];
   /** Seconds each recording was open on screen inside the portal, by slot key. */
   watchSec?: Record<string, number>;
+  /** Where they are in the newest few recordings, packed small (lib/watch-place.ts). */
+  recAt?: Record<string, string>;
   /** Quick check after a note: the latest score per note id (lib/note-quiz.ts). */
   noteQuiz?: Record<string, { s: number; n: number; at: number; tries?: number }>;
 }
