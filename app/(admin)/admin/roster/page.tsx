@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useIsStaff } from "@/lib/staff";
 import { useId, useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
@@ -33,11 +34,13 @@ import { pct, studentFigures } from "@/components/admin/student-figures";
 import { formatDate } from "@/lib/time";
 import { cld } from "@/lib/cld";
 import { LoginDetails } from "@/components/admin/LoginDetails";
-import { ImportStudents } from "@/components/admin/ImportStudents";
 import { newPassword } from "@/lib/password";
 import { fixPhone } from "@/lib/import-students";
 import { displayName, isTestAccount } from "@/lib/display-name";
 import { leftLabel, reasonLabel } from "@/lib/paused";
+
+// The import window (and its spreadsheet reader) is fetched when it is opened.
+const ImportStudents = dynamic(() => import("@/components/admin/ImportStudents").then((m) => m.ImportStudents), { ssr: false });
 
 type RosterView = "current" | "archive" | "left";
 

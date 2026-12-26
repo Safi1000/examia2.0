@@ -136,4 +136,3 @@ export function useAttention() {
     loading: !profilesReady || ready === null || (activity.data === null && !activity.error),
   };
 }
-export type Attention = ReturnType<typeof useAttention>;

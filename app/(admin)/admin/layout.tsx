@@ -1,6 +1,7 @@
 "use client";
 
 import { ScheduleGate } from "@/components/ScheduleGate";
+import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
@@ -8,7 +9,6 @@ import { useDataReady, useDatabase } from "@/lib/data/store";
 import { TEACHER_TOUCH, useSessionTimeout, useTeacherPage } from "@/hooks/useSessionTimeout";
 import { useToast } from "@/components/toast";
 import { AdminFilterProvider, useAdminFilter } from "@/lib/admin-filter";
-import { AdminLogin } from "@/components/admin/AdminLogin";
 import { Rail } from "@/components/admin/Rail";
 import { Sidebar, staffItems } from "@/components/admin/Sidebar";
 import { CohortDot, Icon } from "@/components/ui";
@@ -26,6 +26,9 @@ import { isTa, taHome, taMayOpen } from "@/lib/staff";
 import { PortalAmbient } from "@/components/PortalAmbient";
 import { PortalManifest } from "@/components/PortalManifest";
 import { pageTitle, useDocumentTitle } from "@/hooks/usePageTitle";
+
+// Only someone signed out sees the sign in page: fetched then, not on every page.
+const AdminLogin = dynamic(() => import("@/components/admin/AdminLogin").then((m) => m.AdminLogin), { ssr: false, loading: () => <Splash /> });
 
 // Long enough to teach a block of back-to-back classes in Meet without being signed out.
 const IDLE_MS = 3 * 60 * 60 * 1000;

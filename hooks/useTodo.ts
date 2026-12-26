@@ -16,7 +16,7 @@ import { shownPercent } from "@/lib/performance";
 import { fixForHome, fixState } from "@/lib/fix-loop";
 import { useFixes } from "@/lib/fix-store";
 import { anythingOpen, useRecordingRows, useStudentAccess } from "@/lib/recordings";
-import { openRecordings, pendingRecordings } from "@/components/student/ClassesView";
+import { openRecordings, pendingRecordings } from "@/lib/open-recordings";
 import { REVISION, labelAt, noChapters } from "@/lib/class-chapters";
 import { addDays, levelOf, pkDate, slotKey, slotsForStudent, useClassLinks, useSchedule } from "@/lib/classes";
 

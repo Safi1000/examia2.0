@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { DEMO } from "@/lib/demo";
+import { keepSame } from "@/lib/same";
 import { useDatabase } from "@/lib/data/store";
 import type { Database } from "@/lib/data/seed";
 import { addDays, levelOf, pkDate, slotKey, slotsForStudent, subjectOf } from "@/lib/timetable";
@@ -275,7 +276,7 @@ export function useTeacherAccess() {
       const res = await fetch("/api/recordings", { headers: await authHeader(), cache: "no-store" });
       const j = (await res.json()) as TeacherAccess & { error?: string };
       if (!res.ok) throw new Error(j.error ?? "Couldn't load");
-      setState(j);
+      setState((prev) => keepSame(prev, j));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load");
@@ -284,8 +285,14 @@ export function useTeacherAccess() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-    const t = setInterval(() => void load(), 60_000);
-    return () => clearInterval(t);
+    // Only while the page is in front, and straight away on coming back to it.
+    const onVis = () => document.visibilityState === "visible" && void load();
+    const t = setInterval(onVis, 60_000);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [load]);
 
   /** One button press. `total` is only used by the demo. */
@@ -362,7 +369,8 @@ export function useStudentAccess(studentId?: string | null): AccessView {
         return;
       }
       const j = (await res.json()) as AccessView;
-      setView({ catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, from: j.from ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false, missed: j.missed ?? [], chapters: j.chapters });
+      const next: AccessView = { catchUpUntil: j.catchUpUntil ?? null, upTo: j.upTo ?? null, from: j.from ?? null, overrides: j.overrides ?? {}, hidden: j.hidden ?? [], own: j.own ?? null, off: !!j.off, live: j.live !== false, missed: j.missed ?? [], chapters: j.chapters };
+      setView((prev) => keepSame(prev, next));
       rememberLive(studentId, j.live !== false);
     } catch {
       setView((v) => (v.live === undefined ? { ...v, live: true } : v));
@@ -372,8 +380,8 @@ export function useStudentAccess(studentId?: string | null): AccessView {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-    const t = setInterval(() => void load(), 5 * 60_000);
     const onVis = () => document.visibilityState === "visible" && void load();
+    const t = setInterval(onVis, 5 * 60_000);
     document.addEventListener("visibilitychange", onVis);
     return () => {
       clearInterval(t);

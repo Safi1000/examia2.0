@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { freshUser, supabase } from "@/lib/supabase";
 import { DEMO } from "@/lib/demo";
 import { STUDENT_EMAIL_DOMAIN } from "@/lib/config";
 import { isLeftKind, isPauseReason, readLeft, type LeftMark, type PauseReason } from "@/lib/farewell-copy";
@@ -69,7 +69,7 @@ export function useAccessPaused(on: boolean): AccessState {
     const apply = (next: AccessState) => setState((prev) => (same(prev, next) ? prev : next));
     const check = async () => {
       try {
-        const { data, error } = await supabase().auth.getUser();
+        const { data, error } = await freshUser();
         if (alive && !error && data.user) apply(stateOf(data.user));
       } catch {
         /* keep the last answer */
@@ -87,7 +87,8 @@ export function useAccessPaused(on: boolean): AccessState {
       if (document.visibilityState === "visible") void check();
     };
     document.addEventListener("visibilitychange", onShow);
-    const every = setInterval(() => void check(), 5 * 60_000);
+    // Only while the portal is in front: coming back to it checks at once (onShow).
+    const every = setInterval(onShow, 5 * 60_000);
     return () => {
       alive = false;
       document.removeEventListener("visibilitychange", onShow);

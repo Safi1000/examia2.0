@@ -50,3 +50,19 @@ export function supabase(): SupabaseClient {
   }
   return client;
 }
+
+let asking: ReturnType<SupabaseClient["auth"]["getUser"]> | null = null;
+/**
+ * The account as the server has it now. Coming back to the portal, two parts
+ * ask this in the same moment (is access paused, did the profile change on
+ * another device): they share one trip. Never for a save, which must read its
+ * own latest copy.
+ */
+export function freshUser(): ReturnType<SupabaseClient["auth"]["getUser"]> {
+  asking ??= supabase()
+    .auth.getUser()
+    .finally(() => {
+      asking = null;
+    });
+  return asking;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { preconnect } from "react-dom";
 import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { isPublicPath } from "@/lib/public-paths";
@@ -53,6 +54,9 @@ export function preloadPortal() {
   void loadPortal();
 }
 
+/** Where the portal's data lives. */
+const DATA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
 export function Providers({ children }: { children: React.ReactNode }) {
   const mounted = useHydrated();
   const pathname = usePathname();
@@ -64,6 +68,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
+
+  // Said in the page itself, so the line to the data is open by the time the portal asks for it.
+  if (DATA_URL) preconnect(DATA_URL, { crossOrigin: "anonymous" });
 
   if (!mounted) return <PortalWait />;
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase";
 import { DEMO } from "@/lib/demo";
+import { keepSame } from "@/lib/same";
 import { DEFAULT_SCHEDULE, getSchedule, scheduleLoaded, slotKey, subscribeSchedule, type DaySlot, type Schedule } from "@/lib/timetable";
 
 export * from "@/lib/timetable";
@@ -98,27 +99,26 @@ export function useClassLinks(from: string, to: string, withJoins = false, poll 
       return;
     }
     setReady(true);
-    setLinks(
-      (l.data ?? []).map((r) => ({
-        date: r.on_date as string,
-        classId: r.class_id as string,
-        subjectId: r.subject_id as string,
-        meetUrl: (r.meet_url as string) ?? null,
-        recordingUrl: (r.recording_url as string) ?? null,
-      })),
-    );
+    const nextLinks = (l.data ?? []).map((r) => ({
+      date: r.on_date as string,
+      classId: r.class_id as string,
+      subjectId: r.subject_id as string,
+      meetUrl: (r.meet_url as string) ?? null,
+      recordingUrl: (r.recording_url as string) ?? null,
+    }));
+    // Nothing new: the page is left alone.
+    setLinks((prev) => keepSame(prev, nextLinks));
     // A failed joins read keeps what was there and says so, rather than showing everyone as not joined.
     setJoinsOk(withJoins && !j.error);
     if (j.error) return;
-    setJoins(
-      ((j.data as Record<string, unknown>[]) ?? []).map((r) => ({
-        studentId: r.student_id as string,
-        date: r.on_date as string,
-        classId: r.class_id as string,
-        subjectId: r.subject_id as string,
-        joinedAt: r.joined_at as string,
-      })),
-    );
+    const nextJoins = ((j.data as Record<string, unknown>[]) ?? []).map((r) => ({
+      studentId: r.student_id as string,
+      date: r.on_date as string,
+      classId: r.class_id as string,
+      subjectId: r.subject_id as string,
+      joinedAt: r.joined_at as string,
+    }));
+    setJoins((prev) => keepSame(prev, nextJoins));
   }, [from, to, withJoins]);
 
   useEffect(() => {
@@ -126,7 +126,8 @@ export function useClassLinks(from: string, to: string, withJoins = false, poll 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     // Every 20 s, so Join shows up soon after the link is made (no reloading needed).
-    const t = poll ? setInterval(() => void load(), 20_000) : undefined;
+    // Only while the page is in front: coming back to it reads them at once (onVis).
+    const t = poll ? setInterval(() => document.visibilityState === "visible" && void load(), 20_000) : undefined;
     const onVis = () => document.visibilityState === "visible" && void load();
     document.addEventListener("visibilitychange", onVis);
     return () => {

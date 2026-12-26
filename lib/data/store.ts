@@ -57,6 +57,7 @@ import { lateWindows } from "@/lib/data/selectors";
 import { isReportLinkLive, reportLinkExpiry } from "@/lib/report-data";
 import { DEMO } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
+import { keepSame } from "@/lib/same";
 import { TIDY_MAX, TIDY_TYPES, findDoubledNotices, isUuid, stillExtra, type DoubledNotice, type NoticeRow } from "@/lib/doubled-notices";
 import { cleanLevels, type LevelSubjects } from "@/lib/levels";
 import { displayName } from "@/lib/display-name";
@@ -563,6 +564,24 @@ class Store {
     });
     mutator(draft as unknown as Database);
     this.state = next as unknown as Database;
+    this.notify();
+    this.saveSoon();
+  }
+
+  /**
+   * The same as commit, for a change inside one paper. Marking changes one
+   * answer at a time: only that paper is copied, not every paper in memory on
+   * each key press, and the other papers stay the same objects.
+   */
+  private commitPaper(id: string, change: (paper: Submission) => void) {
+    const list = this.state.submissions;
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    const paper = structuredClone(list[i]);
+    change(paper);
+    const submissions = list.slice();
+    submissions[i] = paper;
+    this.state = { ...this.state, submissions };
     this.notify();
     this.saveSoon();
   }
@@ -1334,7 +1353,7 @@ class Store {
       studentSubjectMap.get(sid)!.push(r.subject_id as string);
     }
 
-    this.state = {
+    const fresh: Database = {
       activities: keep(acts, () => withLate(((acts.data as Row[]) ?? []).map(mapActivity), late), prev.activities),
       cohorts: keep(coh, () => ((coh.data as Row[]) ?? []).map((r) =>
         mapCohort(r, cohortClassMap.get(r.id as string) ?? [], cohortSubjectMap.get(r.id as string) ?? [])
@@ -1360,10 +1379,16 @@ class Store {
       notes: keep(nts, () => ((nts.data as Row[]) ?? []).map(mapNote), prev.notes),
       noteAssignments: keep(nAssigns, () => ((nAssigns.data as Row[]) ?? []).map(mapNoteAssignment), prev.noteAssignments),
     };
-    if (this.staff) this.state = forStaff(this.state);
+    // Lists that came back exactly as they were stay the very same object, so
+    // coming back to the tab with nothing new redraws nothing.
+    const next = (this.staff ? forStaff(fresh) : fresh) as unknown as Record<string, unknown>;
+    const had = prev as unknown as Record<string, unknown>;
+    for (const k of Object.keys(next)) next[k] = keepSame(had[k], next[k]);
+    const nothingNew = this.ready && !this.restored && Object.keys(next).every((k) => next[k] === had[k]);
+    if (!nothingNew) this.state = next as unknown as Database;
     this.ready = true;
     this.restored = false;
-    this.notify();
+    if (!nothingNew) this.notify();
     this.saveSoon(1500);
   }
 
@@ -2807,14 +2832,14 @@ class Store {
       ? this.state.tests.find((t) => t.id === sub.testId)?.questions.find((q) => q.id === questionId)
       : undefined;
     if (question) {
-      this.commit((d) => {
-        d.submissions.find((s) => s.id === submissionId)?.answers.push({ questionId, type: question.type, marksAwarded: marksAwarded ?? undefined, feedback });
+      this.commitPaper(submissionId, (paper) => {
+        paper.answers.push({ questionId, type: question.type, marksAwarded: marksAwarded ?? undefined, feedback });
       });
       this.queue(submissionId, questionId, { create: question.type, marks: marksAwarded, feedback });
       return;
     }
-    this.commit((d) => {
-      const ans = d.submissions.find((s) => s.id === submissionId)?.answers.find((a) => a.questionId === questionId);
+    this.commitPaper(submissionId, (paper) => {
+      const ans = paper.answers.find((a) => a.questionId === questionId);
       if (ans) {
         if (marksAwarded !== undefined) ans.marksAwarded = marksAwarded ?? undefined;
         if (feedback !== undefined) ans.feedback = feedback;
@@ -2846,8 +2871,8 @@ class Store {
       shapes.forEach((s) => gone.delete(s.id));
       this.strokesGone.set(key, gone);
     }
-    this.commit((d) => {
-      const ans = d.submissions.find((s) => s.id === submissionId)?.answers.find((a) => a.questionId === questionId);
+    this.commitPaper(submissionId, (paper) => {
+      const ans = paper.answers.find((a) => a.questionId === questionId);
       if (!ans) return;
       const next: Annotations = { ...ans.annotations, [imageUrl]: shapes };
       if (!shapes.length) delete next[imageUrl];

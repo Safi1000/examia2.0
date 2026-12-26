@@ -6,7 +6,7 @@ import { recordFocusOn } from "@/lib/focus";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import type { Session } from "@/types";
-import { supabase } from "@/lib/supabase";
+import { freshUser, supabase } from "@/lib/supabase";
 import { readSnapshot } from "@/lib/data/snapshot";
 import { getStore } from "@/lib/data/store";
 import { studentEmail } from "@/lib/config";
@@ -358,8 +358,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (document.visibilityState !== "visible") return;
       // Unsaved changes on this phone go up first; the server copy would be older.
       if (retryUnsaved()) return;
-      void supabase()
-        .auth.getUser()
+      void freshUser()
         .then(({ data }) => {
           const p = (data.user?.user_metadata as Record<string, unknown> | undefined)?.profile as Profile | undefined;
           // Only redraw when something actually changed on another device.

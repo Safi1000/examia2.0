@@ -1,9 +1,10 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import { Avatar } from "@/components/student/Avatar";
 import { levelFor } from "@/lib/focus";
-import { Welcome } from "@/components/student/Welcome";
+import type { Welcome as WelcomeScreen } from "@/components/student/Welcome";
 import { NotifyNudge } from "@/components/student/NotifyNudge";
 import { ScheduleGate } from "@/components/ScheduleGate";
 import { useNow } from "@/hooks/useNow";
@@ -20,8 +21,6 @@ import { LogoTight } from "@/components/Brand";
 import { Splash } from "@/components/Splash";
 import { PortalSkeleton } from "@/components/PortalSkeleton";
 import { useAccessPaused } from "@/lib/access-paused";
-import { PausedScreen } from "@/components/student/PausedScreen";
-import { FarewellScreen, postFarewell } from "@/components/student/FarewellScreen";
 import { NotificationBell } from "@/components/NotificationBell";
 import { Button, CohortTag } from "@/components/ui";
 import { NavIcon } from "@/components/nav/NavIcons";
@@ -38,6 +37,11 @@ import { setActivityPath, startActivity } from "@/lib/activity-tracker";
 import { supabase } from "@/lib/supabase";
 import { DEMO } from "@/lib/demo";
 import { BackRow, EmptyArt } from "@/components/student/PortalKit";
+
+// Seen once, or never, by most students: each is fetched only when it is about to show.
+const Welcome = dynamic(() => import("@/components/student/Welcome").then((m) => m.Welcome), { ssr: false });
+const PausedScreen = dynamic(() => import("@/components/student/PausedScreen").then((m) => m.PausedScreen), { ssr: false, loading: () => <Splash /> });
+const FarewellScreen = dynamic(() => import("@/components/student/FarewellScreen").then((m) => m.FarewellScreen), { ssr: false, loading: () => <Splash /> });
 
 const TITLES: Record<string, string> = {
   "/dashboard": "Home",
@@ -124,7 +128,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
           send={async (note) => {
             if (DEMO) return new Promise<boolean>((r) => setTimeout(() => r(true), 600));
             const bearer = (await supabase().auth.getSession()).data.session?.access_token;
-            return bearer ? postFarewell(note, { bearer }) : false;
+            return bearer ? (await import("@/components/student/FarewellScreen")).postFarewell(note, { bearer }) : false;
           }}
         />
       );
@@ -540,7 +544,7 @@ function AccountMenu({
  * class until it ends, the Join button stays in reach and the welcome waits.
  * Once it has started it stays, so a student part way through never loses their picks.
  */
-function WelcomeWhenFree({ db, student }: { db: Parameters<typeof Welcome>[0]["db"]; student: NonNullable<ReturnType<typeof studentById>> }) {
+function WelcomeWhenFree({ db, student }: { db: Parameters<typeof WelcomeScreen>[0]["db"]; student: NonNullable<ReturnType<typeof studentById>> }) {
   const nowMs = useNow();
   useSchedule(); // re-check when the timetable arrives
   const busy = slotsForStudent(db, student, pkDate(nowMs)).some((s) => nowMs >= s.startMs - 10 * 60_000 && nowMs < s.endMs);

@@ -162,12 +162,6 @@ export const REASON_WEIGHT: Record<ReasonKind, number> = {
 export const FADING: ReasonKind[] = ["absent_streak", "signin", "recording", "missed_test", "homework_missing"];
 /** Each fading sign past the first adds this much on top. */
 const FADING_BONUS = 3;
-/**
- * A score at or above this is shown as "At risk of leaving". Two sick days on
- * their own score 5 (the missed recordings are the same classes, so they are
- * shown but not counted again): it takes a second, different sign to get here.
- */
-export const AT_RISK = 8;
 /** Below this a row is a small thing (No Groundwork, one late homework): it waits under "more", not at the top. */
 export const NEEDS_YOU = 3;
 /**

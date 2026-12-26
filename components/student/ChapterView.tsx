@@ -8,7 +8,7 @@ import { studentById } from "@/lib/data/selectors";
 import { useNow } from "@/hooks/useNow";
 import { NoteViewer, preloadNote } from "@/components/NoteViewer";
 import { PageHeader } from "@/components/student/PortalKit";
-import { openRecordings } from "@/components/student/ClassesView";
+import { openRecordings } from "@/lib/open-recordings";
 import { useTopicalIndex } from "@/components/student/SyllabusCard";
 import { EmptyState, Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
