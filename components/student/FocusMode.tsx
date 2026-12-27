@@ -1153,7 +1153,7 @@ export default function FocusMode({
           <div className="room-foot shrink-0">
             <div role="alertdialog" aria-labelledby="gw-away-title" className="w-card away-in mx-auto w-full max-w-sm rounded-[28px] p-5 text-center">
               <p id="gw-away-title" className="w-ink text-base font-medium leading-snug [text-wrap:balance]">
-                You were away {awayLabel(sheet.ms)}. Your world waited for you.
+                You were away {awayLabel(sheet.ms)}. Timer paused. Nothing fell over.
               </p>
               <button ref={resumeBtn} type="button" onClick={backAndResume} className={cn(gold, "mt-4 w-full")}>
                 Resume

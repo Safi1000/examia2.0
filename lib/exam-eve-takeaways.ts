@@ -27,7 +27,7 @@ export const EXAM_EVE_TAKEAWAYS: Record<string, { series: string; lines: [string
   "0455": {
     series: "m26",
     lines: [
-      "Do not answer an opposite question by flipping your earlier sentence.",
+      "Asked for the other side? Make a new point. Do not just flip your first sentence.",
       "Explain every point you list.",
       "Discussion questions need both sides and a conclusion.",
     ],

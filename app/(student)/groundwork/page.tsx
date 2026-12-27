@@ -178,7 +178,7 @@ export default function GroundworkPage() {
                     <Link href={p.href} className="row-link flex w-full items-center gap-4 px-5 py-4 text-left">
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 block text-sm text-ink-3">
-                          {p.subject} past papers, {p.fresh ? "new this week" : "keep it fresh"}
+                          {p.subject} past papers, {p.fresh ? "new this week" : "go over it again"}
                         </span>
                         <span className="line-clamp-2 block text-base font-semibold text-ink">{p.chapter.name}</span>
                       </span>

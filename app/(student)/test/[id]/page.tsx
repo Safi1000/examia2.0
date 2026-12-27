@@ -876,7 +876,7 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
   useEffect(() => {
     // Only while they're actually sitting it (not on a "test closed" or "unavailable" screen).
     if (state !== prevState.current && test && visible && armed) {
-      if (state === "warning" && !(uploading && test.uploadMinutes <= 5)) toast(uploading ? "5 minutes left to upload." : uploadEndMs != null ? "5 minutes left to write. Your upload timer starts right after." : hasPhotoQuestion ? "5 minutes left. Upload your pages now." : "5 minutes left. Wrap it up.", uploading || hasPhotoQuestion ? "error" : "info");
+      if (state === "warning" && !(uploading && test.uploadMinutes <= 5)) toast(uploading ? "5 minutes left to upload." : uploadEndMs != null ? "5 minutes left to write. Your upload timer starts right after." : hasPhotoQuestion ? "5 minutes left. Upload your pages now." : "5 minutes left. Check your answers.", uploading || hasPhotoQuestion ? "error" : "info");
       if (state === "critical") {
         toast(uploading ? "60 seconds. Hand in now." : "Last 60 seconds.", "error");
         if (uploading) try { navigator.vibrate?.([300, 120, 300, 120, 300]); } catch {}
@@ -1157,7 +1157,7 @@ function TestRunner({ id, boot }: { id: string; boot: Boot }) {
       >
         <p className="text-sm text-ink-2">
           <span className="font-semibold text-ink">{answeredCount}/{test.questions.length}</span> answered.
-          {answeredCount < test.questions.length && " Blanks stay blank."}
+          {answeredCount < test.questions.length && " Blank answers get no marks. Try them all."}
         </p>
         {photoAnswers.length > 0 && (
           <p className={cn("mt-2 text-base font-semibold", emptyPhotos.length ? "text-error" : "text-ink")}>

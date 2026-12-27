@@ -395,7 +395,7 @@ function Sheet({
                 {pick && solved && (
                   <div className="flex items-center justify-between gap-3">
                     <p className={cn("text-base font-semibold", pick === q.a ? "text-brand" : "text-ink")}>
-                      {pick === q.a ? "Right." : `That's it, ${q.a}. Your first pick is the one that counts.`}
+                      {pick === q.a ? "Right." : `That's it, ${q.a}. Your score keeps your first pick.`}
                     </p>
                     <Button size="lg" onClick={next} autoFocus className="shrink-0">
                       {again ? (again.at + 1 < again.list.length ? "Next" : "Done") : i + 1 < total ? "Next" : "See score"}
@@ -414,14 +414,14 @@ function Sheet({
               </p>
               <p className="mx-auto mt-4 max-w-xs text-base text-ink-2">
                 {score === total
-                  ? "Every one right. That's how topics stick."
+                  ? "Every one right. Show off a little."
                   : againDone
                     ? againDone.right === againDone.of
-                      ? "Second go: every one right. That's the one that counts."
-                      : `Second go: ${againDone.right} of ${againDone.of} right. Those topics are worth ten minutes this week.`
+                      ? "Second go: every one right. Nice comeback."
+                      : `Second go: ${againDone.right} of ${againDone.of} right. Give those topics ten minutes this week.`
                     : score >= total - 2
                       ? `Good work. The ${missed.length === 1 ? "one" : missed.length === 2 ? "two" : missed.length} you missed ${missed.length === 1 ? "is" : "are"} saved for another go.`
-                      : `Tough set. The notes on ${toughTopic ?? "these topics"} will help.`}
+                      : `That set had teeth. The notes on ${toughTopic ?? "these topics"} will help.`}
               </p>
               {finished && score < total && !againDone && missed.length > 0 && (
                 score >= total - 2 ? (

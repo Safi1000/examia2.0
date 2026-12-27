@@ -167,7 +167,7 @@ export function SlotsCard({ nowMs }: { nowMs: number }) {
               "Pick when you'll study"
             )}
           </p>
-          <p className="mt-1 text-sm text-ink-3">{next ? "Your phone reminds you at each one." : "A set time, every week, is what turns studying into a habit."}</p>
+          <p className="mt-1 text-sm text-ink-3">{next ? "Your phone reminds you at each one." : "Pick your times. Your phone does the nagging."}</p>
         </div>
         <button type="button" onClick={startEdit} className={buttonClasses({ variant: "secondary", size: "sm", className: "shrink-0" })}>
           {slots.length ? "Edit" : "Set times"}
@@ -298,7 +298,7 @@ export function SundayReview({ week, name }: { week: string; nowMs: number; name
         ))}
       </dl>
       <p className="mt-4 text-base text-ink-2">
-        {studied >= target ? "Target hit. Keep the same times next week." : "Next week, pick times you can keep. A few kept times beat many missed ones."}
+        {studied >= target ? "Target hit. Keep the same times next week." : "Next week, pick fewer times. Be honest about Fridays."}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={() => updateProfile({ weekReviewed: week })} className={buttonClasses({ variant: "secondary" })}>

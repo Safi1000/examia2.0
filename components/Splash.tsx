@@ -9,7 +9,7 @@ const TIPS = [
   "Twenty focused minutes beat an hour with your phone face up.",
   "Read the mark scheme like an examiner. The marks are in the wording.",
   "Explain a topic out loud in a minute. If you can't, that's the one to revise.",
-  "Little and often wins. A short session today is better than a long one on Sunday.",
+  "Do a little today. Sunday has other plans.",
   "Show every step of your working. Method marks add up.",
   "Mixed practice feels harder, and that's why it works.",
 ];

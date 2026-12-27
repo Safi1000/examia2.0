@@ -340,7 +340,7 @@ export const QUOTES: readonly Quote[] = [
   { text: "A wrong answer today is cheaper than a wrong answer in May." },
   { text: "Talent without work is nothing and work without talent is nothing.", by: "Cristiano Ronaldo" },
   { text: "Passion is never enough; neither is skill. But try.", by: "Toni Morrison" },
-  { text: "Ceteris paribus, you are doing better than you think." },
+  { text: "Ceteris paribus, ten minutes is better than none." },
   { text: "Evaluate means a judgement. Pick a side and say why." },
   { text: "The test of all knowledge is experiment.", by: "Richard Feynman" },
   { text: "Life would be tragic if it weren't funny.", by: "Stephen Hawking" },

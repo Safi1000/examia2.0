@@ -42,8 +42,8 @@ export function eveTakeaways(p: Pick<ExamPaper, "level" | "subject">): string[] 
 export const EXAM_EVE_COPY = {
   takeawaysIntro: "Three things the examiners keep saying about this paper:",
   button: "Ten minute last look",
-  sleep: "You've done the work. Close the books and sleep. Good luck tomorrow.",
+  sleep: "Check the start time. Pack your bag. Sleep. Good luck tomorrow.",
   /** The same line once it is past midnight, when the paper is today. */
-  sleepToday: "You've done the work. Close the books and sleep. Good luck today.",
-  morning: "Today's the day. Breakfast, pens, calculator. You've got this.",
+  sleepToday: "It is late. Check the start time and sleep. Good luck today.",
+  morning: "Exam day. Breakfast, pens, calculator with some battery left. Good luck.",
 };

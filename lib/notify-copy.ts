@@ -30,9 +30,9 @@ function sure(parts: unknown[], copy: Copy, plain: Copy): Copy {
  */
 export function awayCopy(seed: string): Copy {
   return pick(seed, [
-    { title: "Your work is waiting", body: "Ten minutes today keeps you on track. Open your portal and pick up where you left off." },
-    { title: "Quick one from me", body: "A short session today makes the rest of the week easier. Your notes and work are ready for you." },
-    { title: "Let's keep going", body: "Small steps every day add up by exam time. Open your portal and do one thing today." },
+    { title: "Pick up where you left off", body: "Your work is on Home. It hasn’t moved." },
+    { title: "A quick look at today", body: "Two minutes now. No surprises later." },
+    { title: "Just one thing today", body: "Do one. Then the day is yours." },
   ]);
 }
 
@@ -40,7 +40,7 @@ export function awayCopy(seed: string): Copy {
 export function classCopy(seed: string, subject: string, minutesIn: number): Copy {
   const m = minutesIn <= 1 ? "a minute" : `${minutesIn} minutes`;
   const copy = pick(seed, [
-    { title: `${subject} has started`, body: "I’m keeping your seat. Tap to join." },
+    { title: `${subject} has started`, body: "Your seat is getting cold. Tap to join." },
     { title: `${subject} started ${m} ago`, body: "You can still join. Tap to come in." },
     { title: `${subject} is on now`, body: "Come in when you’re ready. Tap to join." },
   ]);
@@ -52,7 +52,7 @@ export function studyCopy(seed: string, label: string): Copy {
   const copy = pick(seed, [
     { title: "Study time", body: `Your ${label} slot. 25 minutes, then you’re free.` },
     { title: `It’s ${label}`, body: "This is the time you picked to study. Start with something small." },
-    { title: "Study time", body: "Phone away, timer on. You’ll feel better once you start." },
+    { title: "Study time", body: "Phone away. Timer on. The group chat will survive." },
   ]);
   return sure([label], copy, { title: "Study time", body: "This is the time you picked to study. Start with something small." });
 }
@@ -143,12 +143,12 @@ export function resultCopy(seed: string, count: number, test?: string): Copy {
     return sure(
       [name],
       pick(seed, [
-        { title: "Marked", body: `${name} is back. Have a look at my comments.` },
-        { title: `${name} is marked`, body: "Read my comments, that’s where the marks are." },
+        { title: "Marked", body: `${name} is back, comments and all.` },
+        { title: `${name} is marked`, body: "Read the comments. Your next marks are hiding there." },
       ]),
-      { title: "Marked", body: "Your test is back. Have a look at my comments." },
+      { title: "Marked", body: "Your test is back, comments and all." },
     );
-  return sure([count], { title: `${count} tests marked`, body: "They’re back. Have a look at my comments." }, { title: "Tests marked", body: "They’re back. Have a look at my comments." });
+  return sure([count], { title: `${count} tests marked`, body: "They’re back, comments and all." }, { title: "Tests marked", body: "They’re back, comments and all." });
 }
 
 /** Hamza changed a class on the timetable. Clear first. */
@@ -156,7 +156,7 @@ export function classChangeCopy(kind: "back" | "cancelled" | "extra" | "moved" |
   const Day = String(day ?? "").charAt(0).toUpperCase() + String(day ?? "").slice(1);
   // A change with a detail missing still tells them to look, without guessing the detail.
   const plain = { title: "A class time has changed", body: "Your timetable is on your Classes page." };
-  if (kind === "cancelled") return sure([name, day], { title: `${name} cancelled ${day}`, body: "No class this time. I’ll see you in the next one." }, plain);
+  if (kind === "cancelled") return sure([name, day], { title: `${name} cancelled ${day}`, body: "No class this time. Enjoy the break." }, plain);
   if (kind === "extra") return sure([name, day, time], { title: `Extra ${name} class`, body: `${Day} at ${time}. Join from Home as usual.` }, plain);
   if (kind === "joint") return sure([name, day, time, until], { title: `${name} joint class`, body: `${Day}, ${time} to ${until}. One class together, join from Home as usual.` }, plain);
   if (kind === "moved") return sure([name, day, time], { title: `${name} moved`, body: `${Day}, now at ${time}.` }, plain);

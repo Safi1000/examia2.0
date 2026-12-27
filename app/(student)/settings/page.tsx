@@ -70,7 +70,7 @@ function ChangePassword() {
     if (check.error) {
       setBusy(false);
       if (check.error.status === 0 || /fetch|network/i.test(check.error.message)) {
-        return setError({ field: "current", msg: "Couldn't reach the server. Check your internet and try again." });
+        return setError({ field: "current", msg: "Couldn't change your password. Check your internet and try again." });
       }
       return setError({ field: "current", msg: "That isn't your current password." });
     }

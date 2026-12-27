@@ -83,7 +83,7 @@ export default function SubmittedPage() {
         </div>
         <h1 className="mt-5 text-title font-bold tracking-[-0.025em] text-ink sm:text-title-lg">Done.</h1>
         <p className="mt-2 text-base leading-relaxed text-ink-2">
-          {submission.autoSubmitted ? "Time ran out, so I handed it in for you." : "Your answers are saved. Sit tight."}
+          {submission.autoSubmitted ? "Time ran out, so I handed it in for you." : "Your answers are saved."}
         </p>
       </div>
       )}

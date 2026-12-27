@@ -143,7 +143,7 @@ export function AttendanceCard({ db, studentId, nowMs }: { db: Pick<Database, "a
           </div>
         ))}
       </dl>
-      {pct < 85 && <p className="mt-4 text-sm text-ink-2">Every class you make is a topic you don&apos;t have to catch up on alone.</p>}
+      {pct < 85 && <p className="mt-4 text-sm text-ink-2">Something stopping you? Message me.</p>}
     </section>
   );
 }

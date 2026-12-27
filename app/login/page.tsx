@@ -61,7 +61,7 @@ export default function StudentLoginPage() {
     } catch (err) {
       setError(
         err instanceof Error && err.message === "network"
-          ? "Can't reach the server. Check your internet and try again."
+          ? "Couldn't sign you in. Check your internet and try again."
           : "You're signed in, but your portal didn't load. Check your internet and tap Sign in again.",
       );
       setBusy(false);

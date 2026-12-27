@@ -104,7 +104,7 @@ export function Welcome({ db, student }: { db: Database; student: Student }) {
   const steps = [
     {
       title: `Welcome, ${first}.`,
-      sub: "This is where everything for your classes lives. Here's how it works, in 20 seconds.",
+      sub: "Here’s your portal, in less time than a reel.",
       body: (
         <ul className="surface divide-y divide-hairline rounded-card">
           {[
@@ -177,7 +177,7 @@ export function Welcome({ db, student }: { db: Database; student: Student }) {
     },
     {
       title: "How much will you study each week?",
-      sub: "Outside class. Focus keeps count for you.",
+      sub: "Outside class. The Focus timer counts your hours.",
       body: (
         <div className="grid grid-cols-2 gap-2.5">
           {WEEKLY_GOALS.map((h) => (
@@ -200,15 +200,15 @@ export function Welcome({ db, student }: { db: Database; student: Student }) {
     // Only where notifications can really be turned on: without the push key
     // this step could only say "coming soon", so it is left out.
     !app && !!VAPID && {
-      title: "Stay on top of things.",
-      sub: "A quiet note when your class is starting, your result is out, a test is about to open or work is due tomorrow. Never at night, and only a few.",
+      title: "Turn on notifications.",
+      sub: "Class starting, results out, work due: your phone tells you. Never at night.",
       body: (
         <NotifyStep />
       ),
     },
     {
       title: "You're set.",
-      sub: picked.length > 0 ? `Your ${picked.length} target ${picked.length === 1 ? "grade is" : "grades are"} saved.` : "Here's your portal, made for you.",
+      sub: picked.length > 0 ? `Your ${picked.length} target ${picked.length === 1 ? "grade is" : "grades are"} saved.` : "Your portal is ready. Come on in.",
       body: (
         // One card, a row each, split by hairlines.
         <div className="surface divide-y divide-hairline rounded-card">

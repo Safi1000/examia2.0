@@ -420,7 +420,7 @@ function CaughtUpStep({ db, student, books, perf, nowMs, nextTest, gold }: { db:
     if (resume) {
       return { line: `Nothing due. You stopped on page ${resume[1].page} of ${readable.get(resume[0])}.`, label: "Carry on reading", href: `/notes?open=${encodeURIComponent(resume[0])}&page=${resume[1].page}` };
     }
-    return { line: "Nothing due. Good time for one focus block.", label: "Start a focus block", onClick: () => setFocusOpen(true) };
+    return { line: "Nothing due. Enjoy it, or get ahead.", label: "Open the Focus timer", onClick: () => setFocusOpen(true) };
   })();
 
   return (
@@ -494,7 +494,7 @@ function ExamEveCard({ eve, db, student, gold }: { eve: ExamEve; db: Database; s
       )}
       {glance.length > 0 && (
         <p className="mt-4 text-base text-ink-2">
-          {glance.length === 2 ? "Your two to glance at: " : "One to glance at: "}
+          {glance.length === 2 ? "Look over these two: " : "Look over this one: "}
           <span className="font-semibold text-ink">{glance.join(", ")}</span>.
         </p>
       )}

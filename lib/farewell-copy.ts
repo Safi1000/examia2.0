@@ -49,7 +49,7 @@ export const PAUSE_COPY = {
   body: {
     fees: "This month's fees are still due. Once that's sorted, everything opens again, just as you left it.",
     break: "You're on a break for now. Your notes, tests and results are all safe for when you're back.",
-    none: "Nothing of yours is gone. Message me and we'll get you back in.",
+    none: "Nothing of yours is gone. Message me and I'll get you back in.",
   },
   whatsapp: "Message Hamza on WhatsApp",
   signOut: "Sign out",

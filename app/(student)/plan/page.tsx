@@ -85,7 +85,7 @@ export default function PlanPage() {
         {done ? (
           <EmptyState icon={<Icon.Flag />} title="Your exams are done" message="Well done for getting through them. Your next plan shows here once I add your next exam dates." />
         ) : (
-          <EmptyState icon={<Icon.Flag />} title="Exams are here" message="Good luck. Rest well and trust the work you've done." />
+          <EmptyState icon={<Icon.Flag />} title="Exams are here" message="Good luck. Sleep, eat, then show them." />
         )}
       </div>
     );

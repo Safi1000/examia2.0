@@ -270,5 +270,5 @@ function studyAmount(minutes: number, maxMinutes: number) {
 export function wellBuilt(w: { id: string; username: string | null | undefined; minutes: number; maxMinutes: number }) {
   const p = people({ ...w, intro: false });
   const amount = studyAmount(w.minutes, w.maxMinutes);
-  return student(p, `${cap(p.hi)} well built this week.${amount ? ` ${cap(amount)} of focus shows.` : ""} Keep going.`);
+  return student(p, `${cap(p.hi)} good work this week.${amount ? ` You studied for ${amount}.` : ""} More, please.`);
 }

@@ -41,7 +41,7 @@ export function RecordingGuide({ recording, studentId, onOpen, parts = [] }: Pro
       if (next.length) localStorage.setItem(storageKey, JSON.stringify(next));
       else localStorage.removeItem(storageKey);
       setMessage(status);
-    } catch { setMessage("Storage unavailable. Changes last only while this panel is open."); }
+    } catch { setMessage("Notes can’t save in this browser. Copy them before you close this."); }
   };
   const input = "min-h-11 min-w-0 w-full rounded-lg border border-border-strong bg-bg px-3 text-base text-ink";
   const open = (at: string) => { select(at); setTime(at); onOpen(); };
