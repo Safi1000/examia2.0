@@ -11,6 +11,9 @@ import { waTextLink } from "@/lib/landing";
 import { AuthAlert } from "@/components/auth/AuthShell";
 import { DoorButton, DoorField, DoorFoot, DoorPassword, DoorShell } from "@/components/auth/DoorSignIn";
 
+/** The longest wait on the open door for the portal to be ready. */
+const HOLD_MS = 1500;
+
 export default function StudentLoginPage() {
   const router = useRouter();
   const { loginStudent, session, initializing, loadFailed, retryLoad } = useAuth();
@@ -29,11 +32,14 @@ export default function StudentLoginPage() {
     if (initializing || !session) return;
     router.replace(session.role === "admin" ? "/admin" : "/dashboard");
   }, [session, initializing, router]);
-  // The password was just accepted (their portal has started loading): move now.
-  // The portal shows its own outline while the rest arrives, so nobody waits here.
+  // The password was just accepted and their portal is loading: hold on the open door, so the
+  // effect above takes them straight into the finished page. A slow line never keeps them
+  // here: after HOLD_MS they go in anyway, and the portal's outline covers the rest.
   const accepted = busy && initializing;
   useEffect(() => {
-    if (accepted) router.replace("/dashboard");
+    if (!accepted) return;
+    const t = setTimeout(() => router.replace("/dashboard"), HOLD_MS);
+    return () => clearTimeout(t);
   }, [accepted, router]);
   // The portal's page is fetched while they type, so it is there when they tap.
   const formShown = !initializing && !session;
