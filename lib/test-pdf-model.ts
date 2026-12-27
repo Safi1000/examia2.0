@@ -112,7 +112,7 @@ export function describeQuestion(q: Question, n: number): PdfQuestion<string> {
   };
 }
 
-const LEVEL_LABEL: Record<string, string> = { "IGCSE and O Level": "O Level / IGCSE", AS: "AS Level", A2: "A2 Level" };
+const LEVEL_LABEL: Record<string, string> = { "IGCSE and O Level": "IGCSE and O Level", AS: "AS Level", A2: "A2 Level" };
 
 /** The test, ready to have its pictures loaded. */
 export function describeTest(test: Test, opts: { level?: string | null; grid?: boolean; logo: string }): PdfPaper<string> {

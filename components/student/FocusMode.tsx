@@ -1205,7 +1205,7 @@ export default function FocusMode({
               <h2 className="w-ink gw-step text-[2.5rem] font-semibold leading-tight tracking-[-0.03em]" style={step(0)}>{afterBreak ? "Break over." : "Nicely done."}</h2>
               <p className="w-soft gw-step mt-1 text-base [text-wrap:balance]" style={step(1)}>
                 {afterBreak
-                  ? "Ready for another block?"
+                  ? "Ready for another session?"
                   : `${receipt.focusedMin} ${receipt.focusedMin === 1 ? "minute" : "minutes"} of ${mission?.item ? mission.item.title : subject === OTHER_CHOICE ? "study" : subject}`}
               </p>
               {/* The middle line: a quick question when there is one (how the topic went, or whether they finished), else the nearest goal. */}
@@ -1670,7 +1670,7 @@ function SetupSheet({
         ref={box}
         role="dialog"
         aria-modal="true"
-        aria-label="Subject, sound and world"
+        aria-label="Subject, sound and scene"
         className="w-card gw-sheet mx-3 mb-[calc(var(--room-pb)+0.5rem)] w-full max-w-md rounded-[28px] p-5"
       >
         <p className="w-soft text-xs font-medium">Subject</p>
@@ -1690,15 +1690,15 @@ function SetupSheet({
           ))}
         </div>
         <div className="mt-5 flex items-center justify-between gap-3">
-          <p className="w-soft text-xs font-medium">World</p>
+          <p className="w-soft text-xs font-medium">Scene</p>
           <BuilderSwitch on={!surprise && world === BUILDER_WORLD} onChange={onBuilder} />
         </div>
-        <div role="radiogroup" aria-label="World" className="mt-2 grid grid-cols-4 gap-2">
+        <div role="radiogroup" aria-label="Scene" className="mt-2 grid grid-cols-4 gap-2">
           <button
             type="button"
             role="radio"
             aria-checked={surprise}
-            aria-label="Surprise me: a different world each block"
+            aria-label="Surprise me: a different scene each session"
             onClick={onSurprise}
             className={cn("w-press flex aspect-[3/4] items-center justify-center rounded-2xl border transition-colors duration-150", surprise ? "w-chip-on" : "w-chip")}
           >

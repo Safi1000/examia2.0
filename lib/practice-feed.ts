@@ -162,7 +162,7 @@ function summary(s: PastPaperSyllabus, papers: Paper[]): SyllabusSummary {
     ...(s.next ? { nextCode: s.next.code } : {}),
     level: LEVEL[s.level],
     subject: s.subject as Subject,
-    name: s.name.replace(/\s+\d{4}$/, "").replace("AS and A Level", "AS & A Level"),
+    name: s.name.replace(/\s+\d{4}$/, ""),
     mcqCount: papers.reduce((n, p) => n + (p.questions?.length ?? 0), 0),
     paperCount: papers.length,
   };

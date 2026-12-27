@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LEVEL_SHORT } from "@/lib/notes-library";
 import { ProgressRing } from "@/components/student/PortalKit";
 import { chapterHref } from "@/lib/chapter-page";
 import { topicalFor, type BookProgress, type TopicalIndex } from "@/lib/syllabus-progress";
@@ -50,7 +49,7 @@ export function SyllabusCard({ books, index }: { books: BookProgress[]; index: T
         const latest = b.latest ? topicalFor(index, b.paperCode, b.latest.num) : null;
         const open = openKey === b.key;
         const done = b.chapters.filter((c) => c.out);
-        const name = multiLevel ? `${LEVEL_SHORT[b.level]} ${b.subject}` : b.subject;
+        const name = multiLevel ? `${b.level} ${b.subject}` : b.subject;
         const quiet = "inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline";
         return (
           <li key={b.key} className="px-5 py-4 sm:px-6">

@@ -27,13 +27,15 @@ export interface Slot {
 }
 
 export const LEVEL_LABEL: Record<LevelKey, string> = { A2: "A2", AS: "AS", O: "IGCSE / O Level" };
+/** The same names as students read them in the portal and in alerts. */
+export const STUDENT_LEVEL_LABEL: Record<LevelKey, string> = { ...LEVEL_LABEL, O: "IGCSE and O Level" };
 /** Two levels taught together for a day: "IG + AS". */
 const LEVEL_SHORT: Record<LevelKey, string> = { O: "IG", AS: "AS", A2: "A2" };
 export const jointLabel = (a: LevelKey, b: LevelKey) =>
   (["O", "AS", "A2"] as LevelKey[]).filter((l) => l === a || l === b).map((l) => LEVEL_SHORT[l]).join(" + ");
 /** The level name to show for a class: its own, or "IG + AS" while it is taught together with another. */
-export const levelName = (s: { level: LevelKey; cancelled?: boolean; joint?: { level: LevelKey } }) =>
-  s.joint && !s.cancelled ? jointLabel(s.level, s.joint.level) : LEVEL_LABEL[s.level];
+export const levelName = (s: { level: LevelKey; cancelled?: boolean; joint?: { level: LevelKey } }, labels = LEVEL_LABEL) =>
+  s.joint && !s.cancelled ? jointLabel(s.level, s.joint.level) : labels[s.level];
 
 /** A weekly class. `days` (0 = Sunday … 6) overrides the schedule's class days. */
 export interface WeekSlot extends Slot {

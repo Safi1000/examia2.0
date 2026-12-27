@@ -1,7 +1,7 @@
 import type { Student } from "@/types";
 import type { Database } from "@/lib/data/seed";
 import { joinedMs } from "@/lib/data/selectors";
-import { LEVEL_LABEL, RECORDING_HOURS, addDays, levelOf, pkDate, slotKey, slotsForStudent, type useClassLinks } from "@/lib/classes";
+import { STUDENT_LEVEL_LABEL, RECORDING_HOURS, addDays, levelOf, pkDate, slotKey, slotsForStudent, type useClassLinks } from "@/lib/classes";
 import { anythingOpen, type RecordingRow, type useStudentAccess } from "@/lib/recordings";
 import { openUntil } from "@/lib/recording-access";
 import { missedDates } from "@/lib/missed-class";
@@ -65,7 +65,7 @@ export function openRecordings(db: Database, student: Student | null, links: Cla
 export const describeClass = (db: Database, classId: string, subjectId: string) => {
   const cls = db.classes.find((c) => c.id === classId);
   const lvl = cls ? levelOf(cls) : null;
-  return { subject: db.subjects.find((s) => s.id === subjectId)?.name ?? "Class", level: lvl ? LEVEL_LABEL[lvl] : (cls?.name ?? "") };
+  return { subject: db.subjects.find((s) => s.id === subjectId)?.name ?? "Class", level: lvl ? STUDENT_LEVEL_LABEL[lvl] : (cls?.name ?? "") };
 };
 
 /** Is this level and subject one of mine? */

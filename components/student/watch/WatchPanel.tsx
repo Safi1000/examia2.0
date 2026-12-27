@@ -85,8 +85,8 @@ export function WatchPanel({
   return (
     <div className="space-y-7 pb-6">
       {parts.length > 0 && (
-        <section aria-label="Parts of this class">
-          <h3 className="px-3 text-base font-bold tracking-tight text-ink">Parts of this class</h3>
+        <section aria-label="Parts">
+          <h3 className="px-3 text-base font-bold tracking-tight text-ink">Parts</h3>
           <ol className="mt-1">
             {parts.map((p, i) => (
               <li key={p.s}>

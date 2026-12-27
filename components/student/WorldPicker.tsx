@@ -91,19 +91,19 @@ export function WorldPicker({
     <div
       ref={ref}
       role="dialog"
-      aria-label="Choose your world"
+      aria-label="Choose your scene"
       className={`absolute z-20 w-[min(22.5rem,calc(100vw-2rem))] rounded-card border border-hairline-strong bg-surface p-4 text-left text-ink shadow-[0_24px_60px_-24px_rgba(0,0,0,.8)] motion-safe:transition-[opacity,transform] motion-safe:duration-200 motion-safe:ease-[var(--ease-out)] ${
         above ? "bottom-full left-0 mb-2.5 origin-bottom-left" : "right-0 top-full mt-2.5 origin-top-right"
       } ${open ? "scale-100 opacity-100" : "scale-[0.96] opacity-0"}`}
     >
-      <p className="label-quiet px-1 pb-3 text-ink-2">World</p>
-      <div role="radiogroup" aria-label="World" onKeyDown={onKey} className={`grid gap-2.5 ${onSurprise ? "grid-cols-4" : "grid-cols-3"}`}>
+      <p className="label-quiet px-1 pb-3 text-ink-2">Scene</p>
+      <div role="radiogroup" aria-label="Scene" onKeyDown={onKey} className={`grid gap-2.5 ${onSurprise ? "grid-cols-4" : "grid-cols-3"}`}>
         {onSurprise && (
           <button
             type="button"
             role="radio"
             aria-checked={surprise}
-            aria-label="Surprise me: a different world each block"
+            aria-label="Surprise me: a different scene each session"
             tabIndex={surprise ? 0 : -1}
             onClick={() => {
               if (!surprise) onSurprise();

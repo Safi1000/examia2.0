@@ -55,7 +55,7 @@ export function RecordingGuide({ recording, studentId, onOpen, parts = [] }: Pro
   };
   return <div className="min-w-0 space-y-3 text-sm text-ink">
     <div className="flex items-center justify-between gap-2">
-      <h3 className="text-lg font-semibold tracking-tight">{guide ? "Parts of this class" : "My notes"}</h3>
+      <h3 className="text-lg font-semibold tracking-tight">{guide ? "Parts and notes" : "My notes"}</h3>
       {guide && <button type="button" onClick={()=>timeField.current?.focus()} className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-brand hover:bg-surface-2">
         <Icon.Plus className="size-4"/> Add note
       </button>}
@@ -69,7 +69,7 @@ export function RecordingGuide({ recording, studentId, onOpen, parts = [] }: Pro
         </div>
         {step(index+1,"Next part",<Icon.ChevronRight />)}
       </div>
-      <nav aria-label="Parts of this class" className="flex gap-0.5">
+      <nav aria-label="Parts" className="flex gap-0.5">
       {guide.points.map(([at, label], i) => <a key={at} title={at + ", " + label} aria-label={at + ", " + label}
         href={driveAt(recording.url,at) ?? undefined} target="_blank" rel="noreferrer" onClick={()=>open(at)}
         style={{ flex: secondsAt(guide.points[i+1]?.[0] ?? guide.length) - secondsAt(at), minWidth: 12 }}

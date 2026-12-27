@@ -8,7 +8,7 @@ import { ClassNow } from "@/components/student/ClassNow";
 import { Badge, Icon, Skeleton } from "@/components/ui";
 import type { Student } from "@/types";
 import type { Database } from "@/lib/data/seed";
-import { useSchedule, levelName, getSchedule, addDays, isClassDay, pkDate, slotKey, slotsForStudent, slotsOn, span, useClassLinks } from "@/lib/classes";
+import { useSchedule, levelName, STUDENT_LEVEL_LABEL, getSchedule, addDays, isClassDay, pkDate, slotKey, slotsForStudent, slotsOn, span, useClassLinks } from "@/lib/classes";
 import { useRecordingRows, useStudentAccess, type RecordingRow } from "@/lib/recordings";
 import { describeClass, isMine, openRecordings, pendingRecordings, type RecordingItem } from "@/lib/open-recordings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -216,7 +216,7 @@ export function ClassesView({ only }: { only?: "recordings" }) {
                   })()}
                   {(severalLevels || (s.joint && !s.cancelled)) && (
                     <span className="block text-sm text-ink-3">
-                      {severalLevels ? levelName(s) : ""}
+                      {severalLevels ? levelName(s, STUDENT_LEVEL_LABEL) : ""}
                       {s.joint && !s.cancelled ? (severalLevels ? ", joint class" : "Joint class") : ""}
                     </span>
                   )}

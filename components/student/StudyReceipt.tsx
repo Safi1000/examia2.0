@@ -53,7 +53,7 @@ export function receiptId(startedAt: number) {
 function lines(r: ReceiptData) {
   const { date, time } = when(r.startedAt);
   let n = 0;
-  const items = r.blocks.map((b) => ({ l: b.kind === "focus" ? `FOCUS BLOCK ${++n}` : "BREAK", r: `${b.min} MIN`, dim: b.kind === "rest" }));
+  const items = r.blocks.map((b) => ({ l: b.kind === "focus" ? `FOCUS SESSION ${++n}` : "BREAK", r: `${b.min} MIN`, dim: b.kind === "rest" }));
   return {
     date,
     time,

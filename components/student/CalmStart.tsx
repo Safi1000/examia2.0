@@ -235,7 +235,7 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
               type="button"
               role="radio"
               aria-checked={surprise}
-              aria-label="Surprise me: a different world each block"
+              aria-label="Surprise me: a different scene each session"
               tabIndex={surprise ? 0 : -1}
               onClick={() => {
                 if (surprise) return;
@@ -295,7 +295,7 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
               type="button"
               onClick={() => setTray((v) => !v)}
               aria-expanded={tray}
-              aria-label={`World: ${world.title}. Change world`}
+              aria-label={`Scene: ${world.title}. Change scene`}
               className="group flex min-h-11 items-center gap-2 text-left text-xs text-white/70 transition-colors duration-150 hover:text-white"
             >
               <WorldGlyph />

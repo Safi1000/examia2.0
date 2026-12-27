@@ -175,7 +175,7 @@ export function IslandHeader({
     `/portal-art/scenes/island-bare/header-${timeOfDay}-${layout}`;
   const caption =
     pieces === 0
-      ? "Finish a Focus session to add the first piece"
+      ? "Finish a focus session to add the first piece"
       : `${pieces} ${pieces === 1 ? "piece" : "pieces"} built`;
 
   return (

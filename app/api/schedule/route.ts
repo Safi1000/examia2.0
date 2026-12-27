@@ -4,7 +4,7 @@ import { staffWith } from "@/lib/admin-auth";
 import { addStaffLine } from "@/lib/staff-log-server";
 import { notifyClassChange, pushReady, serviceClient } from "@/lib/push-server";
 import {
-  LEVEL_LABEL,
+  STUDENT_LEVEL_LABEL,
   addDays,
   applyDayChange,
   cleanSchedule,
@@ -104,7 +104,7 @@ async function tellStudents(sb: ReturnType<typeof serviceClient>, c: DayChange) 
       ? "today"
       : new Date(`${c.date}T12:00:00+05:00`).toLocaleDateString("en-GB", { timeZone: "Asia/Karachi", weekday: "long", day: "numeric", month: "short" });
   const joint = c.change && !c.change.cancelled ? c.change.joint : undefined;
-  const name = `${joint ? jointLabel(c.level, joint.level) : LEVEL_LABEL[c.level]} ${c.subject}`;
+  const name = `${joint ? jointLabel(c.level, joint.level) : STUDENT_LEVEL_LABEL[c.level]} ${c.subject}`;
   const { title, body } = classChangeCopy(
     !c.change ? "back" : c.change.cancelled ? "cancelled" : joint ? "joint" : c.change.extra ? "extra" : "moved",
     name,
