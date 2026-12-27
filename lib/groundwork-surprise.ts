@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { WORLDS, type WorldId } from "@/lib/groundwork-worlds/list";
+import { BUILDER_WORLD, SCENES, WORLDS, type WorldId } from "@/lib/groundwork-worlds/list";
 
 /**
  * "Surprise me": the default world choice. A student who never picked a world (or picked Surprise me) gets a
@@ -29,7 +29,8 @@ function readLast(): WorldId | null {
 
 function pickNew(avoid?: string): WorldId {
   const last = current ?? readLast();
-  const pool = WORLDS.filter((w) => w.id !== last && w.id !== avoid);
+  // The builder's tower never comes up by surprise: it has its own switch.
+  const pool = SCENES.filter((w) => w.id !== last && w.id !== avoid);
   const id = pool[Math.floor(Math.random() * pool.length)].id;
   current = id;
   try {
@@ -51,6 +52,24 @@ const subscribe = (f: () => void) => {
 };
 // The first read in the browser picks one (quietly: it happens during a render).
 const snapshot = () => current ?? pickNew();
+
+const BEFORE = "gw_scene_before";
+/**
+ * The Builder switch: what to save as profile.world. On keeps the choice it replaces on this device,
+ * off goes back to it (or to Surprise me).
+ */
+export function builderChoice(on: boolean, now: string | undefined | null): string {
+  try {
+    if (on) {
+      localStorage.setItem(BEFORE, isSurprise(now) || now === BUILDER_WORLD ? SURPRISE : (now as string));
+      return BUILDER_WORLD;
+    }
+    const before = localStorage.getItem(BEFORE);
+    return SCENES.some((w) => w.id === before) ? (before as string) : SURPRISE;
+  } catch {
+    return on ? BUILDER_WORLD : SURPRISE;
+  }
+}
 
 /** The current random world; null on the server and in the first hydration pass. */
 export function useSurpriseWorld(): WorldId | null {

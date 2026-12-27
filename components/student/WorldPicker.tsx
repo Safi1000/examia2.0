@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { WORLDS, type WorldId } from "@/lib/groundwork-worlds";
+import { SCENES, type WorldId } from "@/lib/groundwork-worlds/list";
 
 /**
- * The Groundwork world picker, in the spirit of the iOS wallpaper picker: four
+ * The Groundwork world picker, in the spirit of the iOS wallpaper picker: a few
  * portrait stills in a row with a short name under each, the current one
  * ringed. No paragraphs; the full line about each world is its accessible
  * description. Opens with a small scale and fade (none with reduced motion),
@@ -97,7 +97,7 @@ export function WorldPicker({
       } ${open ? "scale-100 opacity-100" : "scale-[0.96] opacity-0"}`}
     >
       <p className="label-quiet px-1 pb-3 text-ink-2">World</p>
-      <div role="radiogroup" aria-label="World" onKeyDown={onKey} className={`grid gap-2.5 ${onSurprise ? "grid-cols-5" : "grid-cols-4"}`}>
+      <div role="radiogroup" aria-label="World" onKeyDown={onKey} className={`grid gap-2.5 ${onSurprise ? "grid-cols-4" : "grid-cols-3"}`}>
         {onSurprise && (
           <button
             type="button"
@@ -122,7 +122,7 @@ export function WorldPicker({
             <span className={`max-w-full truncate text-xs leading-none ${surprise ? "font-semibold text-ink" : "font-medium text-ink-3"}`}>Surprise</span>
           </button>
         )}
-        {WORLDS.map((w) => {
+        {SCENES.map((w) => {
           const on = !surprise && w.id === current;
           const short = w.title.replace(/^The\s+/, "");
           return (

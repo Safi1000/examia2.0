@@ -13,9 +13,11 @@ import { cn } from "@/lib/cn";
 import { buttonClasses } from "@/components/ui/Button";
 import { displayName } from "@/lib/display-name";
 import { worldScene, reviewDone, topicKey, weekDays, weekStreak, DEFAULT_DAYS_TARGET } from "@/lib/groundwork";
-import { SURPRISE, isSurprise, nextSurprise, useSurpriseWorld } from "@/lib/groundwork-surprise";
+import { SURPRISE, builderChoice, isSurprise, nextSurprise, useSurpriseWorld } from "@/lib/groundwork-surprise";
 import { ShuffleGlyph } from "@/components/student/WorldPicker";
-import { WORLDS, type WorldId } from "@/lib/groundwork-worlds";
+import { type WorldId } from "@/lib/groundwork-worlds";
+import { BUILDER_WORLD, SCENES } from "@/lib/groundwork-worlds/list";
+import { BuilderSwitch } from "@/components/student/BuilderSwitch";
 import { worldFor, type BuilderBeat, type BuilderMood, type WorldPhase } from "@/lib/groundwork-worlds";
 import { pkDate, addDays } from "@/lib/timetable";
 import { setStudying } from "@/components/student/StudyRoom";
@@ -1288,6 +1290,7 @@ export default function FocusMode({
           world={world.id}
           surprise={surprise}
           onWorld={(id) => updateProfile({ world: id })}
+          onBuilder={(on) => updateProfile({ world: builderChoice(on, profile.world) })}
           noteHref={mission?.noteHref}
           onSurprise={() => {
             if (surprise) return;
@@ -1636,6 +1639,7 @@ function SetupSheet({
   world,
   surprise,
   onWorld,
+  onBuilder,
   onSurprise,
   noteHref,
 }: {
@@ -1650,6 +1654,8 @@ function SetupSheet({
   world: WorldId;
   surprise: boolean;
   onWorld: (id: WorldId) => void;
+  /** The Builder switch: his tower at night, or back to the scene before it. */
+  onBuilder: (on: boolean) => void;
   onSurprise: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -1683,8 +1689,11 @@ function SetupSheet({
             </button>
           ))}
         </div>
-        <p className="w-soft mt-5 text-xs font-medium">World</p>
-        <div role="radiogroup" aria-label="World" className="mt-2 grid grid-cols-5 gap-2">
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <p className="w-soft text-xs font-medium">World</p>
+          <BuilderSwitch on={!surprise && world === BUILDER_WORLD} onChange={onBuilder} />
+        </div>
+        <div role="radiogroup" aria-label="World" className="mt-2 grid grid-cols-4 gap-2">
           <button
             type="button"
             role="radio"
@@ -1695,7 +1704,7 @@ function SetupSheet({
           >
             <ShuffleGlyph size={20} />
           </button>
-          {WORLDS.map((w) => {
+          {SCENES.map((w) => {
             const on = !surprise && w.id === world;
             return (
               <button

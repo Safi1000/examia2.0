@@ -77,6 +77,10 @@ export const WORLDS: WorldInfo[] = [
   },
 ];
 
+/** The tower at night belongs to the Builder switch on Focus; the scenes to pick from are the others. */
+export const BUILDER_WORLD: WorldId = "tower";
+export const SCENES: WorldInfo[] = WORLDS.filter((w) => w.id !== BUILDER_WORLD);
+
 export const DEFAULT_WORLD: WorldId = "summit";
 
 /** The chosen world, or The Summit when nothing (or something unknown) is saved. */

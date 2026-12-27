@@ -87,62 +87,93 @@ export function preloadNote(noteId: string, fileType: string) {
   void noteFile(noteId, ticket).catch(() => {});
 }
 
-/** Prints a note: every page drawn as a picture into a sheet only the printer sees (see globals.css). */
-async function printPages(blob: Blob) {
-  document.getElementById("note-print")?.remove();
+/** The app's door for "Keep offline" (mobile boot script, site-webview.tsx). Missing on the website and in older apps. */
+type KeepMsg = { op: "ask" } | { op: "start"; id: string; title: string; pages: number } | { op: "page"; id: string; n: number; w: number; h: number; base64: string } | { op: "end"; id: string } | { op: "cancel"; id: string } | { op: "remove"; id: string };
+const keepDoor = () => (typeof window === "undefined" ? undefined : (window as unknown as { __htKeepNote?: (m: KeepMsg) => void }).__htKeepNote);
+
+/** Waits for the app to say it wrote page n (so pages never pile up in memory). */
+function pageSaved(id: string, n: number): Promise<void> {
+  return new Promise((ok, no) => {
+    const done = (e: Event) => {
+      const d = (e as CustomEvent<{ id?: string; n?: number; ok?: boolean }>).detail;
+      if (d?.id !== id || d.n !== n) return;
+      window.removeEventListener("ht-kept-ack", done);
+      clearTimeout(timer);
+      if (d.ok) ok();
+      else no(new Error("not saved"));
+    };
+    const timer = setTimeout(() => {
+      window.removeEventListener("ht-kept-ack", done);
+      no(new Error("timeout"));
+    }, 20_000);
+    window.addEventListener("ht-kept-ack", done);
+  });
+}
+
+/**
+ * Keeps a note inside the app, offline: every page drawn as a picture and
+ * handed to the app one by one. The app keeps them in its own private folder,
+ * never the phone's files, so there is still no PDF to pass around.
+ */
+async function keepPages(noteId: string, title: string, bytes: ArrayBuffer, onProgress: (done: number, of: number) => void) {
+  const door = keepDoor();
+  if (!door) throw new Error("no app");
   const lib = await loadPdfJs();
   type Page = {
     getViewport: (o: { scale: number }) => { width: number; height: number };
     render: (o: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> };
   };
-  const doc = (await lib.getDocument({ data: await blob.arrayBuffer() }).promise) as unknown as {
+  const doc = (await lib.getDocument({ data: bytes.slice(0) }).promise) as unknown as {
     numPages: number;
     getPage: (n: number) => Promise<Page>;
     destroy?: () => Promise<void>;
   };
-  const sheet = document.createElement("div");
-  sheet.id = "note-print";
-  sheet.setAttribute("aria-hidden", "true");
-  const urls: string[] = [];
+  door({ op: "start", id: noteId, title, pages: doc.numPages });
   try {
     for (let i = 1; i <= doc.numPages; i++) {
       const pg = await doc.getPage(i);
-      // About 200 dpi on A4: sharp on paper without a huge file.
-      const vp = pg.getViewport({ scale: 2.8 });
+      // About 1400 px wide: sharp on any phone, a few hundred KB a page.
+      const base = pg.getViewport({ scale: 1 });
+      const vp = pg.getViewport({ scale: Math.min(3, 1400 / base.width) });
       const c = document.createElement("canvas");
       c.width = Math.floor(vp.width);
       c.height = Math.floor(vp.height);
       const ctx = c.getContext("2d");
       if (!ctx) throw new Error("no canvas");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, c.width, c.height);
       await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-      const img = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no image"))), "image/jpeg", 0.92));
-      const url = URL.createObjectURL(img);
-      urls.push(url);
-      const el = document.createElement("img");
-      el.src = url;
-      el.alt = "";
-      sheet.appendChild(el);
+      const url = c.toDataURL("image/jpeg", 0.85);
+      c.width = c.height = 0;
+      const saved = pageSaved(noteId, i);
+      door({ op: "page", id: noteId, n: i, w: Math.floor(vp.width), h: Math.floor(vp.height), base64: url.slice(url.indexOf(",") + 1) });
+      await saved;
+      onProgress(i, doc.numPages);
     }
+    door({ op: "end", id: noteId });
+  } catch (e) {
+    door({ op: "cancel", id: noteId });
+    throw e;
   } finally {
     void doc.destroy?.();
   }
-  document.body.appendChild(sheet);
-  await Promise.all([...sheet.querySelectorAll("img")].map((el) => el.decode().catch(() => undefined)));
-  const html = document.documentElement;
-  let cleaned = false;
-  const clean = () => {
-    if (cleaned) return;
-    cleaned = true;
-    window.removeEventListener("afterprint", clean);
-    html.classList.remove("note-printing");
-    sheet.remove();
-    urls.forEach((u) => URL.revokeObjectURL(u));
-  };
-  window.addEventListener("afterprint", clean);
-  html.classList.add("note-printing");
-  window.print();
-  // Some browsers never send "afterprint"; the sheet is invisible on screen, so tidy up later.
-  setTimeout(clean, 5 * 60_000);
+}
+
+/** Which notes the app holds offline, kept up to date by the app's "ht-kept" event. */
+function useKept(): string[] | null {
+  const [kept, setKept] = useState<string[] | null>(null);
+  useEffect(() => {
+    const door = keepDoor();
+    if (!door) return;
+    const on = (e: Event) => {
+      const ids = (e as CustomEvent<{ ids?: unknown }>).detail?.ids;
+      if (Array.isArray(ids)) setKept(ids.filter((x): x is string => typeof x === "string"));
+    };
+    window.addEventListener("ht-kept", on);
+    door({ op: "ask" });
+    return () => window.removeEventListener("ht-kept", on);
+  }, []);
+  return kept;
 }
 
 /**
@@ -150,8 +181,8 @@ async function printPages(blob: Blob) {
  *
  * The file is streamed through a link that is signed server-side and expires in
  * minutes, so there is nothing on the page worth copying and passing around.
- * Saving a copy and printing are there for the students who need them, but
- * kept quiet: a small three-dot button beside Close, never a headline action.
+ * Notes are read here only: no saving a copy, no printing (Hamza, Dec 2026).
+ * Inside the app there is one extra: "Keep offline" (keepPages).
  */
 export function NoteViewer({
   noteId,
@@ -200,45 +231,27 @@ export function NoteViewer({
     return () => setActivityNote(null);
   }, [noteId]);
 
-  // The quiet menu (three dots): save a copy, or print. `busy` names the one in progress.
-  const [menu, setMenu] = useState(false);
-  const [busy, setBusy] = useState<"save" | "print" | null>(null);
-  const [menuError, setMenuError] = useState("");
-  async function fetchCopy(): Promise<Blob> {
-    if (!state) throw new Error("not ready");
-    // The PDF already read is saved or printed as it is, with no second download.
-    if (state.data) return new Blob([state.data], { type: state.fileType || "application/pdf" });
-    if (state.direct) return new Blob([await fetchNoteBytes(state).catch(() => { throw new Error("expired"); })], { type: state.fileType || "application/pdf" });
-    const res = await fetch(state.url, state.token ? { headers: { Authorization: `Bearer ${state.token}` } } : undefined);
-    if (!res.ok) throw new Error("expired");
-    return res.blob();
-  }
-  async function takeCopy(kind: "save" | "print") {
-    if (busy) return;
-    setBusy(kind);
-    setMenuError("");
+  // Inside the app only: keep this note offline, or let it go. `keeping` is the progress while saving.
+  const kept = useKept();
+  const [keeping, setKeeping] = useState<{ done: number; of: number } | null>(null);
+  const [keepError, setKeepError] = useState("");
+  const isKept = !!kept?.includes(noteId);
+  async function toggleKeep() {
+    const door = keepDoor();
+    if (!door || keeping || !state) return;
+    setKeepError("");
+    if (isKept) {
+      door({ op: "remove", id: noteId });
+      return;
+    }
+    setKeeping({ done: 0, of: 0 });
     try {
-      const blob = await fetchCopy();
-      const href = URL.createObjectURL(blob);
-      if (kind === "save") {
-        const a = document.createElement("a");
-        a.href = href;
-        a.download = state?.fileName || title;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      } else {
-        // A PDF inside a hidden frame doesn't print in most browsers (blank page, or the
-        // page behind it). So each page is drawn as a picture into a print-only sheet
-        // and the page itself prints: the same in Chrome, Safari, Firefox and on phones.
-        await printPages(blob);
-      }
-      setTimeout(() => URL.revokeObjectURL(href), 120_000);
-      setMenu(false);
+      const bytes = state.data ?? (await fetchNoteBytes(state));
+      await keepPages(noteId, title, bytes, (done, of) => setKeeping({ done, of }));
     } catch {
-      setMenuError("That didn't work. Close this note, open it again, and try once more.");
+      setKeepError("Couldn't keep it offline. Check your space and internet, then try again.");
     } finally {
-      setBusy(null);
+      setKeeping(null);
     }
   }
 
@@ -273,8 +286,8 @@ export function NoteViewer({
           first.focus();
         }
       }
-      // Notes are read on screen only: Ctrl+P / Cmd+P does nothing while one is open.
-      if ((e.ctrlKey || e.metaKey) && (e.key === "p" || e.key === "P")) {
+      // Notes are read on screen only: Ctrl+P / Cmd+P (print) and Ctrl+S / Cmd+S (save page) do nothing while one is open.
+      if ((e.ctrlKey || e.metaKey) && /^[ps]$/i.test(e.key)) {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -345,40 +358,21 @@ export function NoteViewer({
             </span>
           ) : null}
         </span>
-        {state && (isPdfFile(state, title) || state.fileType?.startsWith("image/")) && (
-          <div className="relative ml-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setMenuError("");
-                setMenu((m) => !m);
-              }}
-              aria-label="More"
-              aria-haspopup="menu"
-              aria-expanded={menu}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3/70 transition-colors hover:bg-surface-2 hover:text-ink active:bg-surface-2"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
-                <circle cx="5" cy="12" r="1.6" />
-                <circle cx="12" cy="12" r="1.6" />
-                <circle cx="19" cy="12" r="1.6" />
+        {kept && state && isPdfFile(state, title) && (
+          <button
+            type="button"
+            onClick={() => void toggleKeep()}
+            disabled={!!keeping}
+            aria-label={isKept ? "Kept offline. Tap to remove it from this phone." : "Keep offline"}
+            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-150 disabled:opacity-80 ${isKept ? "text-ink-3 hover:bg-surface-2" : "border border-gold-border bg-gold-tint text-ink hover:bg-gold/20"}`}
+          >
+            {isKept ? (
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
-            </button>
-            {menu && (
-              <>
-                <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(false)} />
-                <div role="menu" className="absolute right-0 top-12 z-20 w-56 animate-fade-up rounded-tile border border-hairline-strong bg-surface p-1.5 shadow-[var(--shadow-lg)]">
-                  <button type="button" role="menuitem" disabled={!!busy} onClick={() => void takeCopy("save")} className="flex min-h-11 w-full items-center rounded-field px-3 text-left text-base font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-60">
-                    {busy === "save" ? "Saving…" : "Save a copy"}
-                  </button>
-                  <button type="button" role="menuitem" disabled={!!busy} onClick={() => void takeCopy("print")} className="flex min-h-11 w-full items-center rounded-field px-3 text-left text-base font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-60">
-                    {busy === "print" ? "Getting it ready…" : "Print"}
-                  </button>
-                  {menuError && <p role="alert" className="px-3 pb-2 pt-1 text-sm text-error">{menuError}</p>}
-                </div>
-              </>
-            )}
-          </div>
+            ) : null}
+            {keeping ? (keeping.of ? `Saving ${keeping.done} of ${keeping.of}` : "Saving") : isKept ? "Offline" : "Keep offline"}
+          </button>
         )}
         <button
           onClick={onClose}
@@ -444,6 +438,11 @@ export function NoteViewer({
           />
         ) : (
           <iframe src={state.url} title={title} className="h-full w-full rounded-field border border-hairline bg-surface" />
+        )}
+        {keepError && (
+          <p role="alert" className="absolute inset-x-4 top-3 z-10 mx-auto max-w-sm rounded-tile bg-surface px-4 py-3 text-center text-sm text-error shadow-[var(--shadow-lg)]">
+            {keepError}
+          </p>
         )}
         {checking && quiz && (
           <QuickCheck book={quiz.book} slot={quiz.slot} onDone={(r, n) => onQuiz?.(r, n)} onClose={() => setChecking(false)} />

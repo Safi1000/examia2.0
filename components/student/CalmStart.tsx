@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { greeting, quoteFor } from "@/lib/groundwork";
-import { WORLDS, worldFor, type WorldId } from "@/lib/groundwork-worlds";
+import { worldFor, type WorldId } from "@/lib/groundwork-worlds";
+import { BUILDER_WORLD, SCENES } from "@/lib/groundwork-worlds/list";
 import { GroundworkWorld } from "@/components/student/GroundworkWorld";
+import { BuilderSwitch } from "@/components/student/BuilderSwitch";
 import { ShuffleGlyph, WorldGlyph, WorldPicker } from "@/components/student/WorldPicker";
-import { SURPRISE, isSurprise, nextSurprise, useSurpriseWorld } from "@/lib/groundwork-surprise";
+import { SURPRISE, builderChoice, isSurprise, nextSurprise, useSurpriseWorld } from "@/lib/groundwork-surprise";
 import { buttonClasses } from "@/components/ui/Button";
 
 /** The one time "Swipe to change the scene" hint: gone after the first swipe or the first block. */
@@ -48,6 +50,8 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
   const surprise = isSurprise(profile.world);
   const surpriseId = useSurpriseWorld();
   const world = worldFor(surprise ? surpriseId : profile.world);
+  // The Builder switch: his tower at night, with no scenes to swipe through until it is off.
+  const builder = profile.world === BUILDER_WORLD;
   // The random world is known only in the browser: until then the backdrop shows just a sky (no 3D world started twice).
   const known = !surprise || surpriseId != null;
   // Back from the focus room: the next block gets a different world.
@@ -84,8 +88,8 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
   };
 
   // ---- Changing the scene.
-  const at = Math.max(0, WORLDS.findIndex((w) => w.id === world.id));
-  const step = (dir: 1 | -1) => WORLDS[(at + dir + WORLDS.length) % WORLDS.length];
+  const at = Math.max(0, SCENES.findIndex((w) => w.id === world.id));
+  const step = (dir: 1 | -1) => SCENES[(at + dir + SCENES.length) % SCENES.length];
   /** The new world's still, held over the live one for a moment while it loads, then faded away. */
   const [cover, setCover] = useState<{ id: WorldId; fading: boolean } | null>(null);
   const pick = (id: WorldId, withCover: boolean) => {
@@ -113,7 +117,7 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
   const swipedAt = useRef(0);
   const onPointerDown = (e: React.PointerEvent) => {
     // A swipe is for fingers and pens; a mouse uses the dots, the arrow keys or the picker.
-    if (e.pointerType === "mouse" || settling || cover || away) return;
+    if (e.pointerType === "mouse" || settling || cover || away || builder) return;
     if ((e.target as Element).closest("button, a, select, input, [role=dialog]")) return;
     // Never from the edges, where the phone's own back swipe lives.
     if (e.clientX < 20 || e.clientX > window.innerWidth - 20) return;
@@ -169,7 +173,7 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
     e.stopPropagation();
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (builder || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
     if ((e.target as Element).closest("[role=dialog]")) return;
     e.preventDefault();
@@ -183,7 +187,7 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
   // The neighbours' stills are fetched once the page is idle, so a first swipe never shows an empty frame.
   useEffect(() => {
     const t = setTimeout(() => {
-      for (const w of WORLDS) {
+      for (const w of SCENES) {
         const img = new Image();
         img.src = w.still;
       }
@@ -220,8 +224,11 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
             {time}
             <span className="ml-2 text-2xl font-medium tracking-normal text-white/70 sm:text-3xl">{meridiem}</span>
           </p>
-          {/* Which world: four small dots, the current one off-white. One tab stop; arrows move. */}
-          <div role="radiogroup" aria-label="Scene" className="mt-1 flex items-center justify-center">
+          <div className="mt-4">
+            <BuilderSwitch on={builder} onChange={(on) => updateProfile({ world: builderChoice(on, profile.world) })} />
+          </div>
+          {/* Which scene: small dots, the current one off-white. One tab stop; arrows move. Out of the way while the builder is on. */}
+          <div role="radiogroup" aria-label="Scene" className={`mt-1 flex items-center justify-center ${builder ? "invisible" : ""}`}>
             {/* First: Surprise me, a different world each block. */}
             <button
               id="gw-dot-surprise"
@@ -242,7 +249,7 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
                 <ShuffleGlyph size={13} />
               </span>
             </button>
-            {WORLDS.map((w) => {
+            {SCENES.map((w) => {
               const on = !surprise && w.id === world.id;
               return (
                 <button
@@ -308,7 +315,7 @@ export function CalmStart({ name, nowMs, onStart, away = false }: { name: string
             )}
           </div>
           <div className="flex flex-col items-center">
-            {hint && (
+            {hint && !builder && (
               <p className="calm-hint mb-4 rounded-full bg-black/30 px-3 py-1.5 text-xs font-medium text-white/75 md:hidden" aria-hidden>
                 Swipe to change the scene
               </p>
