@@ -9,6 +9,8 @@ import { NotifyNudge } from "@/components/student/NotifyNudge";
 import { ScheduleGate } from "@/components/ScheduleGate";
 import { useNow } from "@/hooks/useNow";
 import { pkDate, slotsForStudent, useSchedule } from "@/lib/classes";
+import { DeskBar, LiveGate, PhoneBar, type BarPlace } from "@/components/nav/StudentBar";
+import { BarIcon } from "@/components/nav/BarIcons";
 import { waTextLink } from "@/lib/landing";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -55,8 +57,9 @@ const TITLES: Record<string, string> = {
   "/settings": "Settings",
   "/notifications": "Notifications",
   "/results": "Result",
-  "/study": "Study",
-  "/more": "More",
+  "/study": "Tests and homework",
+  "/topics": "Topics",
+  "/more": "Everything",
 };
 
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
@@ -66,6 +69,9 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   const db = useDatabase();
   const ready = useDataReady();
   const nowMs = useNow();
+  useSchedule(); // the bar's Live place follows the timetable
+  // Whether this student joins live classes; asked only while one is on (LiveGate).
+  const [joinsLive, setJoinsLive] = useState(false);
   // The header is see-through until the page scrolls (on Groundwork, until
   // past its photo), then turns to the plain page colour with a hairline (no glass).
   const [scrolled, setScrolled] = useState(false);
@@ -203,28 +209,34 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   const due = dueFor(db, student, nowMs);
   const testsDue = due.openTests.length;
   const homeworkDue = due.overdue.length + due.dueSoon.filter((a) => +new Date(a.dueAt) - nowMs < 3 * 86_400_000).length;
-  // One bar for phones and laptops (Nov 2026): Home, Study, Focus, Notes, More. Classes, My plan, Progress,
-  // Settings and Notifications open from Home and More, and light More; tests, homework and results light Study.
-  const phoneLinks: PhoneTab[] = [
-    { href: "/dashboard", label: "Home", Icon: NavIcon.Home, lights: (p) => p === "/dashboard" },
+  // A class of theirs is on now: Classes turns gold in the bar for those who join online.
+  const classOn = slotsForStudent(db, student, pkDate(nowMs)).some((s) => nowMs >= s.startMs && nowMs < s.endMs);
+  // One menu for phones, laptops and the phone app (27 Dec 2026): Home, Notes, Classes, Tests, Topics.
+  // Progress, Settings, Focus and the full list open from the picture in the top corner.
+  const places: BarPlace[] = [
+    { href: "/dashboard", label: "Home", Icon: BarIcon.Home, lights: (p) => p === "/dashboard" || p.startsWith("/groundwork") },
+    { href: "/notes", label: "Notes", Icon: BarIcon.Notes, lights: (p) => p.startsWith("/notes") },
+    { href: "/classes", label: "Classes", Icon: BarIcon.Classes, live: classOn && joinsLive, lights: (p) => p.startsWith("/classes") || p.startsWith("/recordings") },
     {
       href: "/study",
-      label: "Study",
-      Icon: NavIcon.Tests,
+      label: "Tests",
+      Icon: BarIcon.Tests,
       badge: testsDue + homeworkDue,
       lights: (p) => p === "/study" || p.startsWith("/tests") || p.startsWith("/assignments") || p.startsWith("/test/") || p.startsWith("/results"),
     },
-    { href: "/groundwork", label: "Focus", Icon: NavIcon.Groundwork, centre: true, lights: (p) => p.startsWith("/groundwork") },
-    { href: "/notes", label: "Notes", Icon: NavIcon.Notes, lights: (p) => p.startsWith("/notes") },
-    { href: "/more", label: "More", Icon: NavIcon.More, lights: (p) => p === "/more" || p.startsWith("/progress") || p.startsWith("/settings") || p.startsWith("/notifications") || p.startsWith("/classes") || p.startsWith("/recordings") || p === "/plan" },
+    { href: "/topics", label: "Topics", Icon: BarIcon.Topics, lights: (p) => p.startsWith("/topics") || p === "/plan" },
   ];
   const name = displayName(student.username);
-  // Phones in the browser: pages opened from More (or Study) get a way back. The app draws its own back.
-  const back = /^\/(progress|settings|notifications|classes|recordings|plan)(\/|$)/.test(pathname)
-    ? { href: "/more", label: "More" }
-    : /^\/(results\/|tests$|assignments$)/.test(pathname)
-      ? { href: "/study", label: "Study" }
-      : null;
+  // Phones in the browser: a page with no place in the bar gets a way back to the one it belongs to. The app draws its own back.
+  const back = /^\/(progress|settings|notifications|more)(\/|$)/.test(pathname)
+    ? { href: "/dashboard", label: "Home" }
+    : /^\/recordings(\/|$)/.test(pathname)
+      ? { href: "/classes", label: "Classes" }
+      : /^\/plan(\/|$)/.test(pathname)
+        ? { href: "/topics", label: "Topics" }
+        : /^\/(results\/|tests$|assignments$)/.test(pathname)
+          ? { href: "/study", label: "Tests" }
+          : null;
   // Every page sits on warm charcoal with a faint grid (PortalAmbient);
   // Groundwork lays its full photo on top.
   const signOut = () => { logout(); router.replace("/login"); };
@@ -254,35 +266,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
               <LogoTight className="h-[18px] sm:h-5" />
             </Link>
 
-            {/* Desktop: a floating dock in the middle. */}
-            <nav aria-label="Primary" className="hidden md:block">
-              <ul className="flex items-center gap-0.5 rounded-full border border-hairline bg-surface/50 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                {phoneLinks.map((l) => {
-                  const active = l.lights(pathname);
-                  return (
-                    <li key={l.href}>
-                      <Link
-                        href={l.href}
-                        aria-current={active ? "page" : undefined}
-                        aria-label={l.label}
-                        title={l.label}
-                        className={cn(
-                          // Tablets (768 to 1023px): the label sits under the icon, like the phone tabs, so every tab is named.
-                          // Laptops: icon and label side by side.
-                          "relative flex h-12 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-xs font-semibold transition-colors duration-150 ease-[var(--ease-out)] lg:h-9 lg:flex-row lg:gap-2 lg:px-3.5 lg:text-sm lg:before:absolute lg:before:inset-x-0 lg:before:-inset-y-1 lg:before:content-['']",
-                          active
-                            ? "bg-white/[0.09] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                            : "text-ink-3 hover:bg-white/[0.04] hover:text-ink",
-                        )}
-                      >
-                        <l.Icon active={active} className="h-[18px] w-[18px]" />
-                        <span className="leading-none lg:leading-normal">{l.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
+            <DeskBar places={places} pathname={pathname} />
 
             <div className="flex shrink-0 items-center gap-1.5">
               <NotificationBell />
@@ -302,103 +286,13 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       {!inRunner && !profile.onboarded && <WelcomeWhenFree db={db} student={student} />}
       {!inRunner && <NotifyNudge />}
 
-      {/* Phones: a floating dock at the thumb, the same shape as the phone app's bar. */}
-      {!inRunner && <PhoneDock tabs={phoneLinks} pathname={pathname} />}
+      {classOn && !inRunner && <LiveGate studentId={student.id} onChange={setJoinsLive} />}
+      {!inRunner && <PhoneBar places={places} pathname={pathname} />}
     </div>
   );
 }
 
-type PhoneTab = {
-  href: string;
-  label: string;
-  Icon: (p: { active?: boolean; className?: string }) => React.ReactNode;
-  badge?: number;
-  /** The gold Focus button in the middle. */
-  centre?: boolean;
-  /** The pages that light this tab up. */
-  lights: (pathname: string) => boolean;
-};
-
-/**
- * The phone dock (below md): a floating capsule with five even columns, an
- * off-white highlight on the current tab (never gold), and the gold Focus
- * button raised in the middle, like the phone app (mobile-1.2 components/portal.tsx Dock).
- */
-function PhoneDock({ tabs, pathname }: { tabs: PhoneTab[]; pathname: string }) {
-  return (
-    <nav
-      aria-label="Primary"
-      data-tabbar
-      className="web-only fixed inset-x-3 bottom-3 z-40 md:hidden"
-      style={{ marginBottom: "env(safe-area-inset-bottom)" }}
-    >
-      <ul className="relative grid h-16 grid-cols-5 rounded-full border border-white/[0.08] bg-surface/[0.92] p-1.5 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] backdrop-blur-xl">
-        {tabs.map((t) => {
-          const active = t.lights(pathname);
-          if (t.centre) {
-            return (
-              <li key={t.href} className="relative flex justify-center">
-                <Link
-                  href={t.href}
-                  aria-label="Focus timer"
-                  aria-current={active ? "page" : undefined}
-                  className="group absolute -top-[21px] flex h-16 w-16 items-center justify-center rounded-full bg-[#25282B] outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
-                >
-                  {/* The soft gold glow under the disc. */}
-                  <span aria-hidden className="absolute h-[54px] w-[54px] rounded-full bg-brand/45 blur-[10px]" />
-                  <span
-                    aria-hidden
-                    className="relative flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[linear-gradient(180deg,#FFDF94,#FBC159_55%,#F4B444)] text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] transition-transform duration-150 ease-[var(--ease-out)] group-active:scale-[0.92] motion-reduce:transition-none motion-reduce:group-active:scale-100"
-                  >
-                    <FocusGlyph className="h-[26px] w-[26px]" />
-                  </span>
-                </Link>
-              </li>
-            );
-          }
-          const badge = t.badge ? (t.badge > 9 ? "9+" : String(t.badge)) : null;
-          return (
-            <li key={t.href} className="min-w-0">
-              <Link
-                href={t.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex h-full flex-col items-center justify-center gap-1 rounded-full text-xs leading-none whitespace-nowrap outline-none transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.94] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink motion-reduce:transition-none motion-reduce:active:scale-100",
-                  active ? "bg-white/[0.09] font-semibold text-ink" : "font-medium text-ink-2",
-                )}
-              >
-                <span className="relative">
-                  <t.Icon active={active} className="h-[22px] w-[22px]" />
-                  {badge && (
-                    <span aria-hidden className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-ink px-1 text-center text-[10px] font-bold leading-[18px] text-paper tabular-nums ring-2 ring-surface">
-                      {badge}
-                    </span>
-                  )}
-                </span>
-                {t.label}
-                {badge && <span className="sr-only">, {t.badge} to do</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-/** The Focus button's glyph: a filled stopwatch in dark charcoal. */
-function FocusGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="none">
-      <rect x="9.5" y="2" width="5" height="2.2" rx="1.1" fill="currentColor" />
-      <path d="M18.4 6.2l1.3-1.3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="12" cy="13.5" r="7.5" fill="currentColor" />
-      <path d="M12 9.5v4.2l2.6 1.6" stroke="#FBC159" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Initials button: opens the student's name, class and sign out. */
+/** The student's picture: their progress, settings and everything with no place in the bar. */
 function AccountMenu({
   name,
   cohort,
@@ -454,7 +348,7 @@ function AccountMenu({
         onClick={() => { setOpen((o) => !o); setConfirming(false); }}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Account"
+        aria-label="You: progress and settings"
         className="flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.98]"
       >
         <Avatar id={avatar} initials={initials} level={level} still className="h-10 w-10" />
@@ -466,13 +360,12 @@ function AccountMenu({
             {cohort && <CohortTag color={cohort.color} name={cohort.name} className="mt-1 text-xs" />}
           </div>
           <div className="mb-1 h-px bg-hairline" />
-          {/* Phones: the two pages with no tab of their own. */}
           <Link
             role="menuitem"
             href="/progress"
             replace
             onClick={go}
-            className="flex h-11 w-full items-center gap-3 rounded-field px-3 text-base font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink active:bg-surface-2 md:hidden"
+            className="flex h-11 w-full items-center gap-3 rounded-field px-3 text-base font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink active:bg-surface-2"
           >
             <NavIcon.Progress className="h-5 w-5" />
             Progress
@@ -482,10 +375,10 @@ function AccountMenu({
             href="/groundwork"
             replace
             onClick={go}
-            className="flex h-11 w-full items-center gap-3 rounded-field px-3 text-base font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink active:bg-surface-2 md:hidden"
+            className="flex h-11 w-full items-center gap-3 rounded-field px-3 text-base font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink active:bg-surface-2"
           >
             <NavIcon.Groundwork className="h-5 w-5" />
-            Focus
+            Focus timer
           </Link>
           <Link
             role="menuitem"
@@ -496,6 +389,16 @@ function AccountMenu({
           >
             <NavIcon.Settings className="h-5 w-5" />
             Settings
+          </Link>
+          <Link
+            role="menuitem"
+            href="/more"
+            replace
+            onClick={go}
+            className="flex h-11 w-full items-center gap-3 rounded-field px-3 text-base font-medium text-ink-2 transition-colors duration-150 hover:bg-surface-2 hover:text-ink active:bg-surface-2"
+          >
+            <NavIcon.More className="h-5 w-5" />
+            Everything
           </Link>
           <a
             role="menuitem"

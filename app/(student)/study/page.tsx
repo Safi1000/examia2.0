@@ -17,7 +17,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { CaughtUpMark, PageHeader, SectionTitle } from "@/components/student/PortalKit";
 
 /**
- * Study (phones, Nov 2026, to match the phone app's Study tab): ONE list of
+ * Tests (the bar's fourth place, the same as the phone app's): ONE list of
  * everything to do, tests and homework together, no switch. Built from the
  * same rule as Home and the dock's badge (dueFor), so the three always agree.
  *
@@ -145,9 +145,7 @@ export default function StudyPage() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-6 sm:pt-8">
       <div className="rise space-y-10">
-        <PageHeader title="Study">
-          {toDo === 0 ? "Nothing to do right now." : toDo === 1 ? "One thing to do." : `${toDo} things to do.`} Your tests and homework, together.
-        </PageHeader>
+        <PageHeader title="Tests and homework">{toDo === 0 ? "Nothing to do right now." : `${toDo} to do`}</PageHeader>
 
         {toDo === 0 && (
           <div className="flex items-center gap-4">

@@ -93,7 +93,7 @@ export default function ProgressPage() {
   // The one gold action: practise the weakest topic. The rest stay quiet links.
   const [lead, ...otherWeak] = data.weak;
   // Where "Practise" goes: that topic's past paper questions; when it has none,
-  // its notes; when there are no notes either, the Study list.
+  // its notes; when there are no notes either, Topics.
   const practiseLink = (m: (typeof data.weak)[number]): { href: string; label: string } => {
     const subj = subjectOfName(m.subject);
     for (const s of shelves) {
@@ -104,7 +104,7 @@ export default function ProgressPage() {
     }
     const notes = notesFor?.(m.subject, m.name) ?? null;
     if (notes) return { href: notes.href, label: `Read the notes on ${m.name}` };
-    return { href: "/study", label: "Open your study list" };
+    return { href: "/topics", label: "Open your topics" };
   };
   const leadLink = lead ? practiseLink(lead) : null;
   const lastN = snap ? Math.min(5, snap.marked) : 0;

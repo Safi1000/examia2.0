@@ -90,7 +90,7 @@ export default function StudentAssignmentsPage() {
     if (test) return { label: `Next: ${test.title}`, href: `/test/${test.id}` };
     const late = past.find((a) => a.id !== id && !handedIn(a));
     if (late) return { label: `Next: ${late.title}`, href: `#a-${late.id}` };
-    return { label: "Back to Study", href: "/study" };
+    return { label: "Back to your tests", href: "/study" };
   };
   const [doneOpen, setDoneOpen] = useState(() => {
     try {

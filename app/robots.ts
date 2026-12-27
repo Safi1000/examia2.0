@@ -22,6 +22,7 @@ export default function robots(): MetadataRoute.Robots {
         "/plan",
         "/settings",
         "/study",
+        "/topics",
         "/more",
         "/test/",
         "/results/",

@@ -31,7 +31,7 @@ export default function SubmittedPage() {
           icon={<Icon.Doc />}
           title="Nothing handed in yet"
           message="Open the test from Study to start it."
-          action={<Link href="/study" className={buttonClasses({ fullWidth: true })}>Go to Study</Link>}
+          action={<Link href="/study" className={buttonClasses({ fullWidth: true })}>Go to your tests</Link>}
         />
       </div>
     );

@@ -225,10 +225,22 @@ export default function DashboardPage() {
       </div>
 
       <div className={`${enter} min-w-0 space-y-6`}>
-        {/* Daily 5: five quick past paper questions from covered chapters. Gone, card and all, before any chapter is out. */}
+        {/* Daily 5: five quick past paper questions from covered chapters. Hidden before any chapter is out. Then Focus, which has no place in the bar. */}
         <section aria-label="Study" className="not-has-[li]:hidden">
           <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile">
             <DailyFive books={books} />
+            <li>
+              <Link href="/groundwork" className="row-link flex items-center gap-4 px-5 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand sm:px-6">
+                <span className="flex w-10 shrink-0 justify-center">
+                  <NavIcon.Groundwork className="h-6 w-6 text-ink-2" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold text-ink">Focus timer</span>
+                  <span className="block text-sm text-ink-2">Study one thing at a time.</span>
+                </span>
+                <Icon.ChevronRight className="h-4 w-4 shrink-0 text-ink-2" />
+              </Link>
+            </li>
           </ul>
         </section>
 
@@ -391,7 +403,7 @@ function CaughtUpStep({ db, student, books, perf, nowMs, nextTest, gold }: { db:
         if (t) return { line: `Nothing due. Your weakest topic is ${weak.name} at ${weak.percent}%.`, label: `Practise ${weak.name}`, href: t.href };
       }
       const notes = notesFor(weak.subject, weak.name);
-      return { line: `Nothing due. Your weakest topic is ${weak.name} at ${weak.percent}%.`, label: notes ? `Read the notes on ${weak.name}` : "Open your study list", href: notes?.href ?? "/study" };
+      return { line: `Nothing due. Your weakest topic is ${weak.name} at ${weak.percent}%.`, label: notes ? `Read the notes on ${weak.name}` : "Open your topics", href: notes?.href ?? "/topics" };
     }
     // The note they were last reading (the same rule as Notes' "Carry on reading").
     const readable = new Map<string, string>();

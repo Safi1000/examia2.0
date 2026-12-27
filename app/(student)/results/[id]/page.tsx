@@ -279,7 +279,7 @@ function finishFor(
   } else if (next) {
     primary = { label: `Next: ${next.title}`, href: `/test/${next.id}` };
   } else {
-    primary = { label: "Back to Study", href: "/study" };
+    primary = { label: "Back to your tests", href: "/study" };
   }
   return { title, line, primary };
 }
@@ -481,14 +481,14 @@ function personalBest(db: Database, studentId: string, test: { id: string; subje
 }
 
 /**
- * Back to Study on laptops in the browser. Phones get the layout's own back
+ * Back to Tests on laptops in the browser. Phones get the layout's own back
  * row, and inside the phone app its own back is the one way back.
  */
 function BackLink() {
   return (
     <div className="web-only hidden md:block">
       <Link href="/study" className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-ink-2 hover:text-ink">
-        <Icon.ArrowLeft className="h-4 w-4" /> Study
+        <Icon.ArrowLeft className="h-4 w-4" /> Tests
       </Link>
     </div>
   );

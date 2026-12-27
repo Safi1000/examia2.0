@@ -13,7 +13,7 @@ import { Button, Icon } from "@/components/ui";
 import { PageHeader } from "@/components/student/PortalKit";
 
 /**
- * More (phones, Nov 2026, to match the phone app's More tab): a short
+ * Everything (the phone app's "Everything in the app"), opened from the student's picture: a short
  * directory with a "Find anything" search that knows the simple words a
  * student would type ("marks" finds Progress, "pdf" finds Past papers,
  * "timer" finds Focus). Reference: mobile-1.2 src/lib/more-directory.ts.
@@ -63,10 +63,11 @@ const ROWS: DirRow[] = [
   { id: "help", group: "you", title: "Help and contact", detail: "Message Hamza on WhatsApp", external: true, Icon: ChatIcon, words: ["help", "contact", "whatsapp", "message", "support", "problem", "call", "hamza"] },
   // The pages in the bar: shown only while searching, so "homework" or "timer" still finds its place.
   { id: "home", title: "Home", detail: "Your next step", href: "/dashboard", Icon: NavIcon.Home, words: ["start", "today", "main"], searchOnly: true },
-  { id: "study", title: "Study", detail: "Your tests and homework", href: "/study", Icon: NavIcon.Tests, words: ["test", "tests", "quiz", "exam", "homework", "assignment", "assignments", "task", "due", "late", "submit", "hw"], searchOnly: true },
+  { id: "study", title: "Tests and homework", detail: "Everything to do", href: "/study", Icon: NavIcon.Tests, words: ["test", "tests", "quiz", "exam", "homework", "assignment", "assignments", "task", "due", "late", "submit", "hw"], searchOnly: true },
+  { id: "topics", title: "Topics", detail: "Your syllabus, one topic at a time", href: "/topics", Icon: NavIcon.Plan, words: ["topic", "topics", "syllabus", "chapter", "chapters", "learn", "revise"], searchOnly: true },
   { id: "tests", title: "All tests", detail: "Every test, open and past", href: "/tests", Icon: NavIcon.Tests, words: ["test", "tests", "exam", "quiz"], searchOnly: true },
   { id: "homework", title: "All homework", detail: "Every piece of homework", href: "/assignments", Icon: NavIcon.Assignments, words: ["homework", "assignment", "assignments", "hw", "submit", "hand in"], searchOnly: true },
-  { id: "focus", group: "practise", title: "Focus", detail: "The gold timer in the middle of the bar", href: "/groundwork", Icon: NavIcon.Groundwork, words: ["timer", "pomodoro", "study time", "clock", "concentrate", "stopwatch", "block"] },
+  { id: "focus", group: "practise", title: "Focus timer", detail: "Study one thing at a time", href: "/groundwork", Icon: NavIcon.Groundwork, words: ["timer", "pomodoro", "study time", "clock", "concentrate", "stopwatch", "block"] },
   { id: "notes", title: "Notes", detail: "Notes from every class", href: "/notes", Icon: NavIcon.Notes, words: ["note", "notes", "reading", "chapter", "chapters", "slides", "handout"], searchOnly: true },
   { id: "plan", group: "progress", title: "My plan", detail: "What each week is for, up to your exams", href: "/plan", Icon: NavIcon.Plan, words: ["plan", "week", "revision", "exam date", "countdown"] },
 ];
@@ -166,7 +167,7 @@ export default function MorePage() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-6 sm:pt-8">
       <div className="rise space-y-6">
-        <PageHeader title="More">Everything else in your portal.</PageHeader>
+        <PageHeader title="Everything">Find any page in your portal.</PageHeader>
 
         <div role="search" className="relative">
           <label htmlFor="more-search" className="sr-only">
