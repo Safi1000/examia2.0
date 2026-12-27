@@ -7,13 +7,15 @@ import { usePathname } from "next/navigation";
 import { isPublicPath } from "@/lib/public-paths";
 import { Splash as PortalSplash } from "@/components/Splash";
 import { PortalSkeleton } from "@/components/PortalSkeleton";
+import { doorSide, useDoorUp } from "@/lib/sign-in-door";
 
 /**
  * Client root. Public pages render straight into the server HTML with nothing
  * else around them. Portal pages depend on localStorage (mock store + session),
  * so they show a splash until hydration to keep server and client markup
  * identical, then load the portal tree (auth, data store, toasts) as its own
- * chunk: the public pages never download Supabase or the store.
+ * chunk: the public pages never download Supabase or the store. The sign in form
+ * does not wait for any of that: it is in the server's page (SignInGate).
  */
 /** True only after hydration. No setState-in-effect; the server snapshot is false. */
 const subscribeNoop = () => () => {};
@@ -38,6 +40,13 @@ function Splash() {
  */
 function PortalWait() {
   const pathname = usePathname() ?? "";
+  // The sign in form is up: it is the page.
+  const up = useDoorUp(doorSide(pathname));
+  if (up) return null;
+  return <div data-door-wait={up === null ? "" : undefined}>{waitFor(pathname)}</div>;
+}
+
+function waitFor(pathname: string) {
   if (pathname.startsWith("/login") || pathname.startsWith("/test/")) return <Splash />;
   return (
     <div className="bg-paper">
@@ -48,6 +57,8 @@ function PortalWait() {
 
 const loadPortal = () => import("@/components/PortalProviders");
 const PortalProviders = dynamic(loadPortal, { ssr: false, loading: PortalWait });
+// Its own small file, so the public pages never download it.
+const SignInGate = dynamic(() => import("@/components/auth/SignInGate"));
 
 /** Starts downloading the portal early (e.g. when a visitor reaches for Login). */
 export function preloadPortal() {
@@ -72,7 +83,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
   // Said in the page itself, so the line to the data is open by the time the portal asks for it.
   if (DATA_URL) preconnect(DATA_URL, { crossOrigin: "anonymous" });
 
-  if (!mounted) return <PortalWait />;
-
-  return <PortalProviders>{children}</PortalProviders>;
+  // The portal keeps its place when the door goes, so signing in never loads it twice.
+  const side = doorSide(pathname ?? "");
+  return (
+    <>
+      {side && <SignInGate key={side} side={side} />}
+      {mounted ? <PortalProviders key="portal">{children}</PortalProviders> : <PortalWait key="wait" />}
+    </>
+  );
 }

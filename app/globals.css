@@ -1154,3 +1154,10 @@ html[data-app]:not([data-app-bar="0"]) [data-quick] {
 }
 /* M5: while the sliding pill is in place, the chosen option gives up its own highlight to it. */
 [data-glide] > [aria-selected="true"] { background-color: transparent !important; box-shadow: none !important; }
+
+/* The server's page for a sign in address holds both the form and the loading screen.
+   Until the scripts are here, a device that is signed in sees the second (lib/sign-in-door.ts). */
+html[data-saved] [data-door],
+html:not([data-saved]) [data-door-wait] {
+  display: none;
+}

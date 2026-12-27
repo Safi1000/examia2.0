@@ -12,16 +12,17 @@ function Picture({ state, className }: { state: "rest" | "open"; className: stri
 }
 
 /**
- * The doorway behind the student sign in form: two still pictures, nothing else.
+ * The doorway behind the sign in form: two still pictures, nothing else.
+ * The open one is fetched once the form is up (`ready`), never before it.
  * Opening it is one quick fade, so it can't lag. Keep it that way: a moving
  * door (48 pictures on a canvas) was tried in Dec 2026 and lagged on a real Mac.
  */
-export function DoorScene({ open }: { open: boolean }) {
+export function DoorScene({ open, ready }: { open: boolean; ready: boolean }) {
   return (
     <div aria-hidden className={css.scene} data-open={open || undefined}>
       <div className={css.stage}>
         <Picture state="rest" className={css.picture} />
-        <Picture state="open" className={`${css.picture} ${css.lit}`} />
+        {ready && <Picture state="open" className={`${css.picture} ${css.lit}`} />}
       </div>
       <div className={css.shade} />
     </div>

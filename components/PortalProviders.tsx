@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
-import { AuthProvider } from "@/lib/auth-context";
+import { useEffect, useLayoutEffect } from "react";
+import { usePathname } from "next/navigation";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { isTa, taHome } from "@/lib/staff";
+import { doorSide, publishAuth, useDoorUp } from "@/lib/sign-in-door";
 import { ToastProvider, useToast } from "@/components/toast";
 import { getStore } from "@/lib/data/store";
 import { ThemeManager } from "@/components/ThemeManager";
@@ -19,12 +22,30 @@ export default function PortalProviders({ children }: { children: React.ReactNod
       <AuthProvider>
         <ThemeManager />
         <DataSync />
-        <div className="relative z-10 flex min-h-dvh flex-col">
-          <div className="flex-1">{children}</div>
-        </div>
+        <DoorBridge />
+        <BehindDoor>
+          <div className="relative z-10 flex min-h-dvh flex-col">
+            <div className="flex-1">{children}</div>
+          </div>
+        </BehindDoor>
       </AuthProvider>
     </ToastProvider>
   );
+}
+
+/** Tells the sign in form (outside this tree, on screen before it) who is signed in. */
+function DoorBridge() {
+  const { session, initializing, loadFailed, retryLoad, loginStudent, loginAdmin } = useAuth();
+  useLayoutEffect(() => {
+    publishAuth({ session, initializing, loadFailed, retryLoad, loginStudent, loginAdmin, home: isTa(session) ? taHome(session) : "/admin/today" });
+  }, [session, initializing, loadFailed, retryLoad, loginStudent, loginAdmin]);
+  useEffect(() => () => publishAuth(null), []);
+  return null;
+}
+
+/** Nothing is drawn behind the sign in form until it steps aside. */
+function BehindDoor({ children }: { children: React.ReactNode }) {
+  return useDoorUp(doorSide(usePathname() ?? "")) ? null : children;
 }
 
 /**

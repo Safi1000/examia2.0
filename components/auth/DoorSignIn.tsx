@@ -3,35 +3,30 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogoTight } from "@/components/Brand";
 import { DoorScene } from "@/components/auth/DoorScene";
-import { cn } from "@/lib/cn";
 import css from "./DoorSignIn.module.css";
 
-/**
- * The student sign in page's own look: "Come in." beside a doorway that opens
- * when Sign in is pressed. The teacher's sign in keeps AuthShell.
- *
- * `onSecret`, as in AuthShell: press and hold the logo for a moment, or press
- * Alt+Shift+A. Nothing on screen says so.
- */
-export function DoorShell({ open, onSecret, children }: { open: boolean; onSecret: () => void; children: ReactNode }) {
-  const [holding, setHolding] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+export { css as doorCss };
 
+/**
+ * The sign in page's look, for students and teachers alike: "Come in." beside a
+ * doorway that opens when Sign in is pressed.
+ *
+ * `onSecret` (student page): press and hold the logo for a moment, or press
+ * Alt+Shift+A, for the teacher's sign in. Nothing on screen says so.
+ */
+export function DoorShell({ open, ready, says, onSecret, children }: { open: boolean; ready: boolean; says: string; onSecret?: () => void; children: ReactNode }) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const endHold = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    setHolding(false);
   };
   const startHold = () => {
     endHold();
-    setHolding(true);
-    timer.current = setTimeout(() => {
-      setHolding(false);
-      onSecret();
-    }, 1200);
+    if (onSecret) timer.current = setTimeout(onSecret, 1200);
   };
 
   useEffect(() => {
+    if (!onSecret) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && e.shiftKey && e.code === "KeyA") {
         e.preventDefault();
@@ -47,7 +42,7 @@ export function DoorShell({ open, onSecret, children }: { open: boolean; onSecre
 
   return (
     <>
-      <DoorScene open={open} />
+      <DoorScene open={open} ready={ready} />
       <main className={css.page}>
         <div
           onPointerDown={startHold}
@@ -56,13 +51,12 @@ export function DoorShell({ open, onSecret, children }: { open: boolean; onSecre
           onPointerCancel={endHold}
           onContextMenu={(e) => e.preventDefault()}
           className={css.logo}
-          data-holding={holding || undefined}
         >
           <LogoTight className="pointer-events-none block h-[25px] lg:h-[30px]" />
         </div>
         <div className={css.form}>
           <h1 className={css.title}>
-            <span className="sr-only">Student sign in. </span>Come in.
+            <span className="sr-only">{says} </span>Come in.
           </h1>
           {children}
         </div>
@@ -71,30 +65,26 @@ export function DoorShell({ open, onSecret, children }: { open: boolean; onSecre
   );
 }
 
-type FieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "className"> & {
-  id: string;
-  label: string;
-  onValue: (v: string) => void;
-};
+type FieldProps = React.ComponentPropsWithRef<"input"> & { id: string };
 
-export function DoorField({ label, onValue, ...input }: FieldProps) {
+export function DoorField({ label, ...input }: FieldProps & { label: string }) {
   return (
     <div className={css.field}>
       <label htmlFor={input.id}>{label}</label>
-      <input autoCapitalize="none" autoCorrect="off" spellCheck={false} required {...input} onChange={(e) => onValue(e.target.value)} />
+      <input autoCapitalize="none" autoCorrect="off" spellCheck={false} required {...input} />
     </div>
   );
 }
 
 /** Password with show/hide and a Caps Lock note. */
-export function DoorPassword({ label, onValue, ...input }: FieldProps) {
+export function DoorPassword(input: FieldProps) {
   const [shown, setShown] = useState(false);
   const [caps, setCaps] = useState(false);
   const checkCaps = (e: React.KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.("CapsLock") ?? false);
   return (
     <>
-      <div className={cn(css.field, css.secret)}>
-        <label htmlFor={input.id}>{label}</label>
+      <div className={`${css.field} ${css.secret}`}>
+        <label htmlFor={input.id}>Password</label>
         <input
           name="password"
           autoComplete="current-password"
@@ -105,7 +95,6 @@ export function DoorPassword({ label, onValue, ...input }: FieldProps) {
           required
           {...input}
           type={shown ? "text" : "password"}
-          onChange={(e) => onValue(e.target.value)}
           onKeyDown={checkCaps}
           onKeyUp={checkCaps}
           onBlur={() => setCaps(false)}
@@ -133,14 +122,20 @@ export function DoorPassword({ label, onValue, ...input }: FieldProps) {
   );
 }
 
-export function DoorButton({ busy, disabled, children }: { busy: boolean; disabled: boolean; children: ReactNode }) {
+/** What went wrong, read out as it appears. */
+export function DoorAlert({ children }: { children: ReactNode }) {
   return (
-    <button type="submit" disabled={disabled || busy} data-busy={busy || undefined} className={css.go}>
-      {busy ? "Signing in" : children}
-    </button>
+    <p role="alert" className={css.alert}>
+      {children}
+    </p>
   );
 }
 
-export function DoorFoot({ children }: { children: ReactNode }) {
-  return <p className={css.foot}>{children}</p>;
+/** Always gold and ready: with an empty box it says which one, instead of sitting there grey. */
+export function DoorButton({ busy, disabled }: { busy: boolean; disabled: boolean }) {
+  return (
+    <button type="submit" disabled={disabled} aria-disabled={busy || undefined} className={css.go}>
+      {busy ? "Signing in" : "Sign in"}
+    </button>
+  );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { ScheduleGate } from "@/components/ScheduleGate";
-import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
@@ -28,7 +27,6 @@ import { PortalManifest } from "@/components/PortalManifest";
 import { pageTitle, useDocumentTitle } from "@/hooks/usePageTitle";
 
 // Only someone signed out sees the sign in page: fetched then, not on every page.
-const AdminLogin = dynamic(() => import("@/components/admin/AdminLogin").then((m) => m.AdminLogin), { ssr: false, loading: () => <Splash /> });
 
 // Long enough to teach a block of back-to-back classes in Meet without being signed out.
 const IDLE_MS = 3 * 60 * 60 * 1000;
@@ -172,7 +170,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (initializing) {
     return <PortalSkeleton side="admin" />;
   }
-  if (!isAdmin) return <AdminLogin />;
+  if (!isAdmin) return null; // the sign in form is up (components/auth/SignInGate.tsx)
   // The assistant only ever lands on her own pages; anything else sends her to her marking list.
   if (ta && !taMayOpen(pathname, session)) return <Splash />;
   if (!ready) {
