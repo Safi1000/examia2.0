@@ -79,7 +79,7 @@ export function SectionTitle({
           )}
         >
           {children}
-          {typeof count === "number" && count > 0 && <span className="text-sm font-semibold text-ink-3 tabular-nums">{count}</span>}
+          {typeof count === "number" && count > 0 && <span className="inline-grid min-h-6 min-w-6 place-items-center rounded-full bg-white/[0.08] px-1.5 text-sm font-semibold text-ink-2 tabular-nums">{count}</span>}
           {/* After the words, so every section title starts on the same line. */}
         </h2>
         {sub && <p className="mt-0.5 text-sm text-ink-3">{sub}</p>}
@@ -409,6 +409,32 @@ export function BackRow({ href, label }: { href: string; label: string }) {
         <Icon.ChevronLeft className="h-4 w-4" />
         {label}
       </Link>
+    </div>
+  );
+}
+
+/**
+ * The page's outline while its numbers are worked out (Home, Progress, My plan), so the
+ * screen is never empty under the header. Plain bars on the page, no boxes, the same
+ * width as the page that replaces it.
+ */
+export function PageOutline({ wide = false }: { wide?: boolean }) {
+  const bar = "rounded-full bg-white/[0.06]";
+  return (
+    <div aria-hidden className={`mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-6 sm:pt-8 ${wide ? "lg:max-w-6xl" : ""}`}>
+      <div className={`h-8 w-40 ${bar}`} />
+      <div className={`mt-4 h-4 w-64 max-w-full ${bar}`} />
+      <div className="mt-12 space-y-7">
+        {[0, 1, 2, 3].map((k) => (
+          <div key={k} className="flex items-center gap-4">
+            <div className={`h-10 w-10 shrink-0 ${bar}`} />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className={`h-4 ${k % 2 ? "w-1/2" : "w-2/3"} ${bar}`} />
+              <div className={`h-3 w-1/3 ${bar}`} />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

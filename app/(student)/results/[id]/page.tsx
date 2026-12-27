@@ -110,7 +110,7 @@ export default function ResultsPage() {
       <BackLink />
 
       {/* No picture behind the score: a top grade shows in the drawn medallion (A* in gold), a personal best in its line. */}
-      <Card className="mt-4 p-5 sm:p-6">
+      <div className="mt-4">
         {/* The test code is Hamza's own reference: students only need the subject. */}
         <p className="min-w-0 text-sm font-semibold text-ink-2">{test.subject}</p>
         <h1 className="mt-2 text-balance text-title font-bold tracking-[-0.025em] text-ink">{test.title}</h1>
@@ -154,7 +154,7 @@ export default function ResultsPage() {
         )}
 
         {lost.length > 0 && (
-          <nav aria-label="Where marks went" className="mt-6 border-t border-hairline pt-5">
+          <nav aria-label="Where marks went" className="mt-7">
             <p className="label-quiet text-ink-3">Where marks went</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {lost.map((x) => (
@@ -172,34 +172,18 @@ export default function ResultsPage() {
           </nav>
         )}
 
-        <div className="mt-6 flex flex-wrap gap-x-5 gap-y-1 border-t border-hairline pt-4 text-sm text-ink-2 tabular-nums">
-          {/* No time on record (an older paper): say nothing rather than "Handed in not yet" on a marked paper. */}
-          {submission.submittedAt && (
-            <span className="inline-flex items-center gap-1.5">
-              <Icon.Check className="h-4 w-4 text-ink-3" />
-              Handed in {formatTimestamp(submission.submittedAt)}
-            </span>
-          )}
-          {/* Unknown on older papers: say nothing rather than "0s". */}
-          {!!submission.durationSeconds && submission.durationSeconds > 0 && (
-            <span className="inline-flex items-center gap-1.5">
-              <Icon.Clock className="h-4 w-4 text-ink-3" />
-              Time taken {formatDuration(submission.durationSeconds)}
-            </span>
-          )}
-        </div>
-      </Card>
+      </div>
 
       {/* The one topic to fix. With nothing to fix (or nothing certain), the usual ending. */}
       {fix ? (
-        <div className="mt-4">
+        <div className="mt-8">
           <FixCard fix={fix} now={openedAt} noteHref={noteHref} onStart={() => setFixing(true)} />
         </div>
       ) : fix === undefined ? (
-        <div role="status" aria-label="One moment" className="skeleton mt-4 h-72 rounded-card" />
+        <div role="status" aria-label="One moment" className="skeleton mt-8 h-72 rounded-card" />
       ) : (
         <>
-          <div className="mt-4">
+          <div className="mt-8">
             <StudyCoach db={db} student={student} test={test} submission={submission} />
           </div>
 
@@ -216,6 +200,22 @@ export default function ResultsPage() {
 
       <section id="breakdown" className="mt-12 scroll-mt-24">
         <SectionTitle count={test.questions.length}>Question breakdown</SectionTitle>
+        <div className="-mt-2 mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-3 tabular-nums">
+          {/* No time on record (an older paper): say nothing rather than "Handed in not yet" on a marked paper. */}
+          {submission.submittedAt && (
+            <span className="inline-flex items-center gap-1.5">
+              <Icon.Check className="h-4 w-4 text-ink-3" />
+              Handed in {formatTimestamp(submission.submittedAt)}
+            </span>
+          )}
+          {/* Unknown on older papers: say nothing rather than "0s". */}
+          {!!submission.durationSeconds && submission.durationSeconds > 0 && (
+            <span className="inline-flex items-center gap-1.5">
+              <Icon.Clock className="h-4 w-4 text-ink-3" />
+              Time taken {formatDuration(submission.durationSeconds)}
+            </span>
+          )}
+        </div>
         <div className="space-y-3">
           {test.questions.map((q, i) => {
             const a = submission.answers.find((x) => x.questionId === q.id);
@@ -273,7 +273,7 @@ function finishFor(
   if (topic) {
     const notes = topicNotesFinder(db, student)(topic.subject, topic.name);
     primary = {
-      label: `Practise ${topic.name}`,
+      label: "Practise this topic",
       onClick: () => onPractise({ subject: topic.subject, topic: topic.name, noteHref: notes?.exact ? notes.href : undefined }),
     };
   } else if (next) {

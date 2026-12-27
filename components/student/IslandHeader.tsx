@@ -29,6 +29,7 @@ export function IslandHeader({
   totalMinutes,
   timeOfDay,
   children,
+  compact = false,
   className,
 }: {
   studentId: string;
@@ -37,6 +38,7 @@ export function IslandHeader({
   timeOfDay: IslandTimeOfDay;
   /** The greeting (date, hello, status line). */
   children: React.ReactNode;
+  compact?: boolean;
   className?: string;
 }) {
   const pieces = piecesFor(totalMinutes);
@@ -179,11 +181,14 @@ export function IslandHeader({
   return (
     <header
       className={cn(
-        "surface relative isolate overflow-hidden rounded-card",
+        "relative isolate max-sm:-mx-5 max-sm:-mt-16 sm:overflow-hidden sm:rounded-card",
         className,
       )}
     >
-      <div className="relative aspect-[390/210] w-full [mask-image:linear-gradient(180deg,#000_62%,transparent)] sm:absolute sm:inset-0 sm:-z-20 sm:aspect-auto sm:[mask-image:none]">
+      <div className={cn(
+        "w-full sm:absolute sm:inset-0 sm:-z-20",
+        compact ? "absolute inset-x-0 top-0 -z-20 max-sm:h-[290px] max-sm:[mask-image:linear-gradient(180deg,#000_62%,transparent)]" : "relative max-sm:aspect-[390/210] max-sm:max-h-[22svh] max-sm:min-h-28 max-sm:[mask-image:linear-gradient(180deg,#000_62%,transparent)]",
+      )}>
         {/* Plain img: the art is already web sized, and it must show before any script runs.
             One <picture>, so a phone downloads only the phone art (two eager imgs, one
             display:none, made phones fetch the 50 to 60 KB desktop art too).
@@ -213,9 +218,10 @@ export function IslandHeader({
           className="absolute inset-0 transition-opacity duration-[900ms] ease-out"
           style={{ opacity: live ? 1 : 0 }}
         />
+        {compact && <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,22,24,.55)_0%,transparent_34%),linear-gradient(90deg,rgba(20,22,24,.72)_0%,rgba(20,22,24,.25)_44%,transparent_62%)] sm:hidden" />}
         {/* A quiet note in the corner, first two visits only. */}
         {showNote && (
-          <p className="absolute right-3 top-3 rounded-full bg-[rgba(20,22,24,0.55)] px-2.5 py-1 text-xs font-medium tabular-nums text-ink-2 sm:bottom-3 sm:right-4 sm:top-auto">
+          <p className={cn(compact ? "hidden sm:block" : "right-3 top-1.5", "absolute rounded-full bg-[rgba(20,22,24,0.55)] px-2.5 py-1 text-xs font-medium tabular-nums text-ink-2 sm:bottom-3 sm:right-4 sm:top-auto")}>
             {caption}
           </p>
         )}
@@ -226,7 +232,10 @@ export function IslandHeader({
         className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,rgba(20,22,24,0.55)_0%,rgba(20,22,24,0.2)_42%,rgba(20,22,24,0)_60%)] sm:block"
       />
       {/* The words stay inside the picture's safe zone: the left half, middle band. */}
-      <div className="px-5 pb-6 pt-2 sm:flex sm:min-h-[232px] sm:max-w-[50%] sm:flex-col sm:justify-center sm:px-6 sm:py-8 lg:max-w-[48%]">
+      <div className={cn(
+        "px-4 sm:flex sm:min-h-[216px] sm:flex-col sm:justify-center sm:px-6 sm:py-6",
+        compact ? "max-sm:px-5 max-sm:pt-[232px] sm:max-w-[60%]" : "pb-4 pt-1 sm:max-w-[50%] lg:max-w-[48%]",
+      )}>
         {children}
       </div>
     </header>

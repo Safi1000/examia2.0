@@ -249,7 +249,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
             scrolled ? "border-hairline bg-paper" : "border-transparent bg-transparent",
           )}
         >
-          <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-6">
+          <div className="mx-auto flex h-14 max-w-6xl sm:h-[68px] items-center justify-between gap-4 px-5 sm:px-6">
             <Link href="/dashboard" className="flex min-h-11 shrink-0 items-center" aria-label="Home">
               <LogoTight className="h-[18px] sm:h-5" />
             </Link>
@@ -364,7 +364,7 @@ function PhoneDock({ tabs, pathname }: { tabs: PhoneTab[]; pathname: string }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-1 rounded-full text-xs leading-none whitespace-nowrap outline-none transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.94] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink motion-reduce:transition-none motion-reduce:active:scale-100",
-                  active ? "bg-white/[0.09] font-semibold text-ink" : "font-medium text-ink/55",
+                  active ? "bg-white/[0.09] font-semibold text-ink" : "font-medium text-ink-2",
                 )}
               >
                 <span className="relative">

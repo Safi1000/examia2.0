@@ -27,11 +27,11 @@ export function AnnouncementsPanel({ student }: { student: Student }) {
   return (
     <section aria-labelledby="ann-title">
       <SectionTitle id="ann-title">From me</SectionTitle>
-      <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+      <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile">
         {shown.map((a) => {
           const isOpen = open === a.id;
           return (
-            <li key={a.id} className="flex items-start gap-3 py-3.5 pl-5 pr-2 sm:pl-6">
+            <li key={a.id} className="flex items-start gap-3 px-5 py-3.5 sm:px-6">
               {a.pinned ? <Icon.Flag className="mt-1 h-4 w-4 shrink-0 text-ink-2" /> : <Icon.Megaphone className="mt-1 h-4 w-4 shrink-0 text-ink-3" />}
               <button type="button" onClick={() => setOpen(isOpen ? null : a.id)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left">
                 {/* Spans, not paragraphs (a button can't hold one). A long link wraps instead of running off the card. */}

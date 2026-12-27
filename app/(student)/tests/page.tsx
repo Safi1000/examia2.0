@@ -104,7 +104,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section>
       <SectionTitle>{title}</SectionTitle>
-      <div className="space-y-3">{children}</div>
+      <div className="space-y-1">{children}</div>
     </section>
   );
 }

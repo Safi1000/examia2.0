@@ -21,6 +21,14 @@ import { PageHeader } from "@/components/student/PortalKit";
 
 type IconC = (p: { active?: boolean; className?: string }) => React.ReactNode;
 
+type GroupId = "classes" | "practise" | "progress" | "you";
+const GROUPS: Array<{ id: GroupId; label: string }> = [
+  { id: "classes", label: "Your classes" },
+  { id: "practise", label: "Practise" },
+  { id: "progress", label: "Your progress" },
+  { id: "you", label: "You" },
+];
+
 type DirRow = {
   id: string;
   title: string;
@@ -29,6 +37,8 @@ type DirRow = {
   href?: string;
   external?: boolean;
   Icon: IconC;
+  /** Which group it sits under while nothing is typed (the same four names as the phone app's More). */
+  group?: GroupId;
   /** Only listed when a search finds it (pages already in the bar). */
   searchOnly?: boolean;
 };
@@ -43,22 +53,22 @@ function ChatIcon({ className }: { active?: boolean; className?: string }) {
 
 const ROWS: DirRow[] = [
   // Classes and Recordings lead the list (Dec 2026: students could not find them).
-  { id: "classes", title: "Classes", detail: "Your timetable and live classes", href: "/classes", Icon: NavIcon.Classes, words: ["class", "timetable", "live", "meet", "zoom", "lesson", "lessons", "schedule", "join"] },
-  { id: "recordings", title: "Recordings", detail: "Watch a class again", href: "/recordings", Icon: NavIcon.Recordings, words: ["recording", "recordings", "recorded", "video", "videos", "watch", "replay", "missed", "class", "lesson", "lecture", "catch up"] },
-  { id: "papers", title: "Past papers", detail: "Every paper with answers", href: "/past-papers", Icon: NavIcon.Tasks, words: ["paper", "pdf", "past", "pastpaper", "pp", "question paper", "ms", "cambridge", "written"] },
-  { id: "practice", title: "Practice", detail: "Past paper questions by topic", href: "/past-papers/topics", Icon: NavIcon.Today, words: ["mcq", "questions", "quiz", "revise", "drill", "topical", "topic", "mistakes"] },
-  { id: "progress", title: "Progress", detail: "Marks, grades and attendance", href: "/progress", Icon: NavIcon.Progress, words: ["marks", "mark", "grade", "grades", "report", "score", "scores", "result", "results", "how am i doing", "attendance", "medal", "medals", "badge"] },
-  { id: "notifications", title: "Notifications", detail: "New tests, notes and results", href: "/notifications", Icon: NavIcon.Megaphone, words: ["bell", "alerts", "alert", "inbox", "updates", "notice", "notices", "announcement", "news"] },
-  { id: "settings", title: "Settings", detail: "Account, avatar and reminders", href: "/settings", Icon: NavIcon.Settings, words: ["setting", "account", "password", "avatar", "picture", "photo", "face", "dp", "profile", "reminders", "target", "targets", "privacy"] },
-  { id: "help", title: "Help and contact", detail: "Message Hamza on WhatsApp", external: true, Icon: ChatIcon, words: ["help", "contact", "whatsapp", "message", "support", "problem", "call", "hamza"] },
+  { id: "classes", group: "classes", title: "Classes", detail: "Your timetable and live classes", href: "/classes", Icon: NavIcon.Classes, words: ["class", "timetable", "live", "meet", "zoom", "lesson", "lessons", "schedule", "join"] },
+  { id: "recordings", group: "classes", title: "Recordings", detail: "Watch a class again", href: "/recordings", Icon: NavIcon.Recordings, words: ["recording", "recordings", "recorded", "video", "videos", "watch", "replay", "missed", "class", "lesson", "lecture", "catch up"] },
+  { id: "papers", group: "practise", title: "Past papers", detail: "Every paper with answers", href: "/past-papers", Icon: NavIcon.Tasks, words: ["paper", "pdf", "past", "pastpaper", "pp", "question paper", "ms", "cambridge", "written"] },
+  { id: "practice", group: "practise", title: "Practice", detail: "Past paper questions by topic", href: "/past-papers/topics", Icon: NavIcon.Today, words: ["mcq", "questions", "quiz", "revise", "drill", "topical", "topic", "mistakes"] },
+  { id: "progress", group: "progress", title: "Progress", detail: "Marks, grades and attendance", href: "/progress", Icon: NavIcon.Progress, words: ["marks", "mark", "grade", "grades", "report", "score", "scores", "result", "results", "how am i doing", "attendance", "medal", "medals", "badge"] },
+  { id: "notifications", group: "you", title: "Notifications", detail: "New tests, notes and results", href: "/notifications", Icon: NavIcon.Megaphone, words: ["bell", "alerts", "alert", "inbox", "updates", "notice", "notices", "announcement", "news"] },
+  { id: "settings", group: "you", title: "Settings", detail: "Account, avatar and reminders", href: "/settings", Icon: NavIcon.Settings, words: ["setting", "account", "password", "avatar", "picture", "photo", "face", "dp", "profile", "reminders", "target", "targets", "privacy"] },
+  { id: "help", group: "you", title: "Help and contact", detail: "Message Hamza on WhatsApp", external: true, Icon: ChatIcon, words: ["help", "contact", "whatsapp", "message", "support", "problem", "call", "hamza"] },
   // The pages in the bar: shown only while searching, so "homework" or "timer" still finds its place.
   { id: "home", title: "Home", detail: "Your next step", href: "/dashboard", Icon: NavIcon.Home, words: ["start", "today", "main"], searchOnly: true },
   { id: "study", title: "Study", detail: "Your tests and homework", href: "/study", Icon: NavIcon.Tests, words: ["test", "tests", "quiz", "exam", "homework", "assignment", "assignments", "task", "due", "late", "submit", "hw"], searchOnly: true },
   { id: "tests", title: "All tests", detail: "Every test, open and past", href: "/tests", Icon: NavIcon.Tests, words: ["test", "tests", "exam", "quiz"], searchOnly: true },
   { id: "homework", title: "All homework", detail: "Every piece of homework", href: "/assignments", Icon: NavIcon.Assignments, words: ["homework", "assignment", "assignments", "hw", "submit", "hand in"], searchOnly: true },
-  { id: "focus", title: "Focus", detail: "The gold timer in the middle of the bar", href: "/groundwork", Icon: NavIcon.Groundwork, words: ["timer", "pomodoro", "study time", "clock", "concentrate", "stopwatch", "block"] },
+  { id: "focus", group: "practise", title: "Focus", detail: "The gold timer in the middle of the bar", href: "/groundwork", Icon: NavIcon.Groundwork, words: ["timer", "pomodoro", "study time", "clock", "concentrate", "stopwatch", "block"] },
   { id: "notes", title: "Notes", detail: "Notes from every class", href: "/notes", Icon: NavIcon.Notes, words: ["note", "notes", "reading", "chapter", "chapters", "slides", "handout"], searchOnly: true },
-  { id: "plan", title: "My plan", detail: "What each week is for, up to your exams", href: "/plan", Icon: NavIcon.Plan, words: ["plan", "week", "revision", "exam date", "countdown"] },
+  { id: "plan", group: "progress", title: "My plan", detail: "What each week is for, up to your exams", href: "/plan", Icon: NavIcon.Plan, words: ["plan", "week", "revision", "exam date", "countdown"] },
 ];
 
 /** Lower case, accents and punctuation gone, spaces squeezed. */
@@ -101,7 +111,7 @@ function score(row: DirRow, query: string): number {
 }
 
 const rowClass =
-  "row-link flex min-h-[60px] w-full items-center gap-4 px-5 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand sm:px-6";
+  "row-link flex min-h-[60px] w-full items-center gap-4 rounded-tile px-5 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand sm:px-6";
 
 export default function MorePage() {
   const { session, logout } = useAuth();
@@ -123,6 +133,34 @@ export default function MorePage() {
   const signOut = () => {
     logout();
     router.replace("/login");
+  };
+
+  const renderRow = (r: DirRow) => {
+              const body = (
+            <>
+              <r.Icon className="h-5 w-5 shrink-0 text-ink-2" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold text-ink">{r.title}</span>
+                <span className="block truncate text-sm text-ink-3">{r.detail}</span>
+              </span>
+              <Icon.ChevronRight className="h-5 w-5 shrink-0 text-ink-3" />
+            </>
+          );
+          return (
+            <li key={r.id}>
+              {r.external ? (
+                <a href={waTextLink(`Hi Hamza, it's ${name}. `)} target="_blank" rel="noopener noreferrer" className={rowClass}>
+                  {body}
+                  <span className="sr-only"> (opens WhatsApp)</span>
+                </a>
+              ) : (
+                <Link href={r.href!} className={rowClass}>
+                  {body}
+                </Link>
+              )}
+            </li>
+          );
+        
   };
 
   return (
@@ -148,44 +186,28 @@ export default function MorePage() {
         </div>
 
         {rows.length > 0 ? (
-          <ul className="surface divide-y divide-hairline overflow-hidden rounded-card" aria-label={searching ? "Search results" : "Pages"}>
-            {rows.map((r) => {
-              const body = (
-                <>
-                  <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-tile bg-white/[0.05] text-ink-2">
-                    <r.Icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold text-ink">{r.title}</span>
-                    <span className="block truncate text-sm text-ink-3">{r.detail}</span>
-                  </span>
-                  <Icon.ChevronRight className="h-5 w-5 shrink-0 text-ink-3" />
-                </>
-              );
-              return (
-                <li key={r.id}>
-                  {r.external ? (
-                    <a href={waTextLink(`Hi Hamza, it's ${name}. `)} target="_blank" rel="noopener noreferrer" className={rowClass}>
-                      {body}
-                      <span className="sr-only"> (opens WhatsApp)</span>
-                    </a>
-                  ) : (
-                    <Link href={r.href!} className={rowClass}>
-                      {body}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          searching ? (
+            <ul className="-mx-5 sm:-mx-6" aria-label="Search results">
+              {rows.map(renderRow)}
+            </ul>
+          ) : (
+            <div className="space-y-8">
+              {GROUPS.map((g) => (
+                <section key={g.id} aria-labelledby={`more-${g.id}`}>
+                  <h2 id={`more-${g.id}`} className="label-quiet mb-1 text-ink-3">{g.label}</h2>
+                  <ul className="-mx-5 sm:-mx-6">{rows.filter((r) => r.group === g.id).map(renderRow)}</ul>
+                </section>
+              ))}
+            </div>
+          )
         ) : (
-          <p className="surface rounded-card p-5 text-base text-ink-2" role="status">
+          <p className="text-base text-ink-2" role="status">
             Nothing matches &ldquo;{query.trim()}&rdquo;. Try a simpler word, like marks, paper or homework.
           </p>
         )}
 
         {!searching && (
-          <div className="surface overflow-hidden rounded-card">
+          <div className="-mx-5 sm:-mx-6">
             {confirming ? (
               <div className="px-5 py-4 sm:px-6" role="group" aria-label="Sign out of the portal?">
                 <p className="text-base font-semibold text-ink">Sign out of the portal?</p>
@@ -201,9 +223,7 @@ export default function MorePage() {
               </div>
             ) : (
               <button type="button" onClick={() => setConfirming(true)} className={rowClass}>
-                <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-tile bg-white/[0.05] text-ink-2">
-                  <NavIcon.Logout className="h-5 w-5" />
-                </span>
+                <NavIcon.Logout className="h-5 w-5 shrink-0 text-ink-2" />
                 <span className="flex-1 text-base font-semibold text-ink">Sign out</span>
               </button>
             )}

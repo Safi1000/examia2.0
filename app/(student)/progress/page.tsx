@@ -24,7 +24,7 @@ import { shelvesFor } from "@/lib/note-shelves";
 import { matchChapter, subjectOfName } from "@/lib/notes-library";
 import { useTopicalIndex } from "@/components/student/SyllabusCard";
 import { AttendanceCard } from "@/components/student/AttendanceCard";
-import { EmptyArt, GradeMedallion, PageHeader, ProgressRing, SectionTitle } from "@/components/student/PortalKit";
+import { EmptyArt, GradeMedallion, PageHeader, PageOutline, ProgressRing, SectionTitle } from "@/components/student/PortalKit";
 
 /** Results shown before "See all": the latest, so subjects and topics stay near the top. */
 const RESULTS_SHOWN = 5;
@@ -75,7 +75,8 @@ export default function ProgressPage() {
     };
   }, [db, student, nowMs]);
 
-  if (!student || !data) return null;
+  if (!student) return null;
+  if (!data) return <PageOutline />;
   const { results, snap } = data;
   const targetFor = (subject: string) => pickedTarget(profile.targets, student, subject);
   // One target beside the overall grade, only when every subject's target is the same.
@@ -121,7 +122,7 @@ export default function ProgressPage() {
       {snap && (
         <>
           {/* 1. Where am I, and the one thing to do next. */}
-          <section aria-labelledby="grade-h" className="surface rounded-card p-5 sm:p-6">
+          <section aria-labelledby="grade-h">
             <p id="grade-h" className="text-sm font-semibold text-ink-3">{snap.marked >= 3 ? "On track for" : "Your grade"}</p>
             {snap.marked < 3 ? (
               <div className="mt-4 flex items-center gap-5">
@@ -157,7 +158,7 @@ export default function ProgressPage() {
               </div>
             )}
             {lead && leadLink && (
-              <div className="mt-5 border-t border-hairline pt-5">
+              <div className="mt-7">
                 <p className="text-sm text-ink-2 tabular-nums">
                   Your weakest topic is <span className="font-semibold text-ink">{lead.name}</span> in {lead.subject}, at {Math.round(lead.percent)}%.
                 </p>
@@ -187,7 +188,7 @@ export default function ProgressPage() {
           {/* 2. How did each test go? Students come here straight after a result, so it sits under the summary. */}
           <section>
             <SectionTitle count={results.length}>Results</SectionTitle>
-            <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+            <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile [&>li>a]:rounded-tile">
               {(allResults ? results : results.slice(0, RESULTS_SHOWN)).map(({ test, sub, pct }) => (
                 <li key={sub.id}>
                   <Link href={`/results/${test.id}`} className="row-link flex items-center gap-4 px-5 py-4 sm:px-6">
@@ -219,7 +220,7 @@ export default function ProgressPage() {
           {/* 3. Which subject needs me? A ring for each, never a bar. */}
           <section>
             <SectionTitle>Subjects</SectionTitle>
-            <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+            <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile [&>li>a]:rounded-tile">
               {snap.bySubject.map((s) => {
                 const target = targetFor(s.subject);
                 const gap = target ? Math.max(0, Math.ceil(GRADE_FLOOR[target] - s.recent)) : null;
@@ -270,7 +271,7 @@ function TopicTracker({ books }: { books: BookProgress[] }) {
   return (
     <section aria-labelledby="topics-h">
       <SectionTitle id="topics-h">Topic tracker</SectionTitle>
-      <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+      <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile [&>li>a]:rounded-tile">
         {books.map((b) => (
           <li key={b.key}>
             <Link href={`/notes?shelf=${encodeURIComponent(b.key)}`} className="row-link flex items-center gap-4 px-5 py-4 sm:px-6">

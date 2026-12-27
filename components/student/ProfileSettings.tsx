@@ -22,7 +22,7 @@ export function ProfileSettings({ db, student }: { db: Database; student: Studen
   return (
     <section aria-labelledby="portal-title">
       <SectionTitle id="portal-title" sub="Saved as soon as you tap.">Your portal</SectionTitle>
-      <div className="surface divide-y divide-hairline rounded-card">
+      <div className="-mx-5 sm:-mx-6">
       <div className="px-5 py-4 sm:px-6">
         <p className="text-base font-semibold text-ink">Avatar</p>
         <div className="mt-3 flex flex-wrap gap-2">

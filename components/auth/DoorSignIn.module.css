@@ -1,0 +1,76 @@
+/* The student sign in: a doorway that opens when Sign in is pressed.
+   Speed first: two still pictures and one short fade. No canvas, no zoom, no
+   blur, nothing that moves while someone types. */
+.scene { position: fixed; left: 0; top: 0; z-index: 0; width: 100%; height: 100vh; height: 100lvh; overflow: hidden; background: #141414; pointer-events: none; }
+/* As tall as the screen ever gets (lvh), so the picture never shifts when a
+   phone's address bar or keyboard comes and goes. */
+.stage { --ar: 390 / 844; --up: 30%; position: absolute; left: 50%; top: var(--up); width: max(100vw, calc(100vh * var(--ar))); width: max(100vw, calc(100lvh * var(--ar))); aspect-ratio: var(--ar); transform: translate(-50%, calc(-1 * var(--up))); }
+.picture { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lit { opacity: 0; will-change: opacity; transition: opacity 0.18s ease-out; }
+.scene[data-open] .lit { opacity: 1; }
+.shade { position: absolute; inset: 0; background: linear-gradient(transparent 46%, rgb(16 17 19 / 0.7) 62%, rgb(16 17 19 / 0.85)); }
+
+.page { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100dvh; padding: calc(44px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+.logo { align-self: flex-start; user-select: none; -webkit-touch-callout: none; transition: transform 1.2s ease-out; }
+.logo[data-holding] { transform: scale(1.05); }
+.form { width: 100%; max-width: 440px; margin: auto auto 0; padding-top: 32px; }
+/* The form arrives in one short move, all together, like every portal page (.rise in globals.css). */
+.form { animation: rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+.title { margin: 0 0 22px; font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -0.035em; color: var(--color-ink); }
+
+.field { position: relative; height: 64px; margin-bottom: 12px; border-radius: 18px; background: rgb(20 22 24 / 0.78); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.12); transition: background-color 0.15s; }
+.field:hover { background: rgb(24 26 29 / 0.82); }
+.field:focus-within { background: rgb(20 22 24 / 0.9); box-shadow: inset 0 0 0 2px var(--color-brand); }
+.field label { position: absolute; left: 18px; top: 11px; font-size: 13px; line-height: 16px; font-weight: 500; color: #c0c5c9; pointer-events: none; }
+.field input { width: 100%; height: 100%; padding: 25px 18px 7px; border: 0; border-radius: inherit; background: none; color: var(--color-ink); font-size: 18px; font-weight: 500; outline: none; }
+.field input:focus-visible { outline: none; }
+.field input:disabled { opacity: 0.65; }
+.secret input { padding-right: 60px; }
+/* A browser's saved password paints its own pale box: keep the field's colour. */
+.field input:-webkit-autofill { -webkit-text-fill-color: var(--color-ink) !important; caret-color: var(--color-ink); box-shadow: inset 0 0 0 1000px #17191c, inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+.field:focus-within input:-webkit-autofill { box-shadow: inset 0 0 0 1000px #17191c; }
+.field:has(input:-webkit-autofill) label { z-index: 1; }
+.field:focus-within::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--color-brand); pointer-events: none; }
+.eye { position: absolute; right: 8px; top: 10px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: #a9afb4; }
+.eye:hover { color: var(--color-ink); }
+
+.go { display: flex; align-items: center; justify-content: center; width: 100%; height: 58px; margin-top: 20px; border-radius: 29px; background: var(--color-brand); color: var(--color-on-brand); font-size: 17px; font-weight: 700; transition: background-color 0.18s, color 0.18s, transform 0.12s; }
+.go:hover { background: var(--color-gold-hover); }
+.go:active { transform: scale(0.98); }
+.go:disabled { background: rgb(42 45 49 / 0.92); color: #b4babf; cursor: not-allowed; transform: none; }
+.go[data-busy] { background: var(--color-brand); color: var(--color-on-brand); }
+.foot { margin-top: 12px; text-align: center; font-size: 15px; color: #c9cdd0; }
+
+/* Short phones: the door sits higher so the whole form fits under it. */
+@media (max-aspect-ratio: 60/100) and (max-height: 760px) {
+  .page { padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: 8px; }
+  .stage { --up: 70%; }
+  .logo > * { height: 20px; }
+  .title { font-size: 38px; margin-bottom: 16px; }
+  .shade { background: linear-gradient(transparent 38%, rgb(16 17 19 / 0.7) 54%, rgb(16 17 19 / 0.85)); }
+}
+@media (min-aspect-ratio: 6001/10000) and (max-aspect-ratio: 105/100) {
+  .stage { --ar: 3 / 4; }
+}
+@media (min-width: 700px) {
+  .page { padding: 56px 64px 72px; }
+  .title { font-size: 64px; margin-bottom: 28px; }
+  .shade { background: linear-gradient(transparent 46%, rgb(16 17 19 / 0.6) 66%, rgb(16 17 19 / 0.75)); }
+}
+/* Laptops and phones on their side: the form stands left, the door right. */
+@media (min-aspect-ratio: 10501/10000) {
+  .page { padding: 32px 8.5% 24px; }
+  .form { width: 380px; max-width: 46vw; margin: auto 0; padding-top: 16px; }
+  .title { font-size: 40px; margin-bottom: 18px; }
+  .stage { --ar: 8 / 5; --up: 60%; }
+  .shade { background: linear-gradient(90deg, rgb(16 17 19 / 0.5), transparent 55%); }
+  @media (min-height: 640px) {
+    .page { padding-top: 56px; padding-bottom: 72px; }
+    .title { font-size: clamp(56px, 5.3vw, 84px); margin-bottom: 34px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form { animation: none; }
+  .lit { transition: none; }
+}

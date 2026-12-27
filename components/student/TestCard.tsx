@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Submission, Test } from "@/types";
-import { Badge, Card, Icon } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 import { testWindow, formatRelative, formatWhen } from "@/lib/time";
 import { gradeSubmission } from "@/lib/grading";
@@ -53,74 +53,102 @@ export function TestCard({
   // Under a day left reads as urgent.
   const closingSoon = window === "open" && +new Date(test.closesAt) - nowMs < 24 * 3600 * 1000;
 
-  return (
-    <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-      <div className="min-w-0">
-        {/* The test code is Hamza's own reference: students only need the subject. */}
-        <p className="text-sm font-medium text-ink-3">{test.subject}</p>
-        <h3 className="mt-1 text-base font-semibold leading-snug text-ink">{test.title}</h3>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-2 tabular-nums">
-          <span className="inline-flex items-center gap-1"><Icon.Clock className="h-4 w-4" />{test.durationMinutes} min</span>
-          {/* Questions stay hidden until a test opens: don't show "0 questions". */}
-          {test.questions.length > 0 && <span>{test.questions.length} {test.questions.length === 1 ? "question" : "questions"}</span>}
-        </p>
-      </div>
+  // Open rows on the page, no box (portal polish, Dec 2026): one gold Start on the lead test,
+  // quiet words on the rest, and a marked test leads with its grade.
+  const facts = (
+    <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-3 tabular-nums">
+      <span>{test.subject}</span>
+      <span>{test.durationMinutes} min</span>
+      {/* Questions stay hidden until a test opens: don't show "0 questions". */}
+      {test.questions.length > 0 && <span>{test.questions.length} {test.questions.length === 1 ? "question" : "questions"}</span>}
+    </p>
+  );
+  const quietWord = "inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-ink-2";
 
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 sm:flex-col sm:flex-nowrap sm:items-end sm:gap-2">
-        {window === "future" && (
+  // Marked: the whole row opens the result, with the grade first.
+  if (released && result) {
+    return (
+      <Link href={`/results/${test.id}`} className="row-link -mx-5 flex min-h-16 items-center gap-4 rounded-tile px-5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand sm:-mx-6 sm:px-6">
+        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline-strong text-lg font-bold text-ink">{result.letter}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold leading-snug text-ink">{test.title}</span>
+          <span className="mt-0.5 block text-sm text-ink-3 tabular-nums">
+            <span className="sr-only">Grade {result.letter}, </span>
+            {result.awarded} of {result.total}, {test.subject}
+          </span>
+        </span>
+        <span className={quietWord}>
+          <span className="max-sm:sr-only">View result</span> <Icon.ChevronRight className="h-4 w-4" />
+        </span>
+      </Link>
+    );
+  }
+
+  // Open and not sat yet. The lead test carries the gold button (and Focus beside it).
+  if (window === "open" && !submission) {
+    const closes = (
+      <span className={closingSoon ? "font-semibold text-ink" : undefined}>
+        {test.reopened ? "Opened for you, closes" : "Closes"} {formatRelative(test.closesAt, nowMs)}
+      </span>
+    );
+    if (!lead) {
+      return (
+        <Link href={`/test/${test.id}`} className="row-link -mx-5 flex min-h-16 items-center gap-4 rounded-tile px-5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand sm:-mx-6 sm:px-6">
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold leading-snug text-ink">{test.title}</span>
+            <span className="mt-0.5 block text-sm text-ink-3 tabular-nums">{closes}, {test.durationMinutes} min</span>
+          </span>
+          <span className={quietWord}>
+            Start <Icon.ChevronRight className="h-4 w-4" />
+          </span>
+        </Link>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold leading-snug text-ink">{test.title}</h3>
+          {facts}
+          <p className="mt-0.5 text-sm text-ink-2 tabular-nums">{closes}</p>
+        </div>
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+          <FocusOnThis kind="test" title={test.title} subject={test.subject} />
+          <Link href={`/test/${test.id}`} className={buttonClasses({ variant: "primary", className: "flex-1 sm:flex-none" })}>
+            Start test
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Still to open, handed in and waiting, or closed without an attempt.
+  return (
+    <div className="flex items-start justify-between gap-4 py-3">
+      <div className="min-w-0">
+        <h3 className="text-base font-semibold leading-snug text-ink">{test.title}</h3>
+        {facts}
+        {window === "future" && calendar && (
+          <div className="mt-2">
+            <AddToCalendar test={test} />
+          </div>
+        )}
+        {window === "closed" && !submission && <AskToReopen id={test.id} title={test.title} />}
+      </div>
+      <p className="shrink-0 pt-0.5 text-right text-sm text-ink-2 tabular-nums">
+        {window === "future" && <>Opens {formatWhen(test.opensAt)}</>}
+        {submitted && (
           <>
-            <Badge tone="neutral"><Icon.Lock className="h-3 w-3" /> Locked</Badge>
-            <span className="text-sm text-ink-3">Opens {formatWhen(test.opensAt)}</span>
-            {calendar && <AddToCalendar test={test} />}
+            Handed in
+            <span className="block text-ink-3">I&apos;ll mark it soon.</span>
           </>
         )}
-
-        {window === "open" && !submission && (
-          // Under a day left: the same words, just firmer (gold stays for the Start button).
-          <span className={closingSoon ? "text-sm font-semibold text-ink tabular-nums" : "text-sm text-ink-2 tabular-nums"}>
-            {test.reopened ? "Opened for you, closes" : "Closes"} {formatRelative(test.closesAt, nowMs)}
-          </span>
-        )}
-
-        {window === "open" && !submission && (
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            {/* Start test is the one action here; Focus stays as a quiet outline pill beside it. */}
-            <FocusOnThis kind="test" title={test.title} subject={test.subject} />
-            <Link href={`/test/${test.id}`} className={buttonClasses({ variant: lead ? "primary" : "secondary", className: "flex-1 sm:flex-none" })}>
-              Start test
-            </Link>
-          </div>
-        )}
-
-        {/* Waiting for marks reads the same whether the test is still open for others or has closed. */}
-        {submitted && (
-          <div className="sm:text-right">
-            <Badge tone="neutral">Handed in</Badge>
-            <p className="mt-1 text-sm text-ink-3">I&apos;ll mark it soon.</p>
-          </div>
-        )}
-
-        {result && (
-          <span className="text-sm tabular-nums text-ink-2">
-            <span className="font-bold text-ink">{result.awarded} of {result.total}</span>, grade <span className="font-semibold text-ink">{result.letter}</span>
-          </span>
-        )}
-
-        {released && (
-          <Link href={`/results/${test.id}`} className={buttonClasses({ variant: "secondary", className: "ml-auto sm:ml-0" })}>
-            View result
-          </Link>
-        )}
-
         {window === "closed" && !submission && (
-          // Left on phones like every other card's status, right beside the title on wider screens.
-          <div className="sm:text-right">
-            <Badge tone="neutral">Closed</Badge>
-            <p className="mt-1 text-sm text-ink-3">Not attempted</p>
-            <AskToReopen id={test.id} title={test.title} />
-          </div>
+          <>
+            Closed
+            <span className="block text-ink-3">Not attempted</span>
+          </>
         )}
-      </div>
-    </Card>
+      </p>
+    </div>
   );
 }

@@ -15,7 +15,7 @@ import { formatWhen } from "@/lib/time";
 import { TopicChip } from "@/components/student/TopicChip";
 import { topicNotesFinder } from "@/components/student/topic-notes";
 import { EmptyState, Icon } from "@/components/ui";
-import { PageHeader, SectionTitle } from "@/components/student/PortalKit";
+import { PageHeader, PageOutline, SectionTitle } from "@/components/student/PortalKit";
 
 /** A task with `href` opens where it is done; the rest are reminders. */
 type Task = string | { text: string; href: string };
@@ -67,7 +67,8 @@ export default function PlanPage() {
   const notesFor = useMemo(() => (student ? topicNotesFinder(db, student) : null), [db, student]);
   const [allWeeks, setAllWeeks] = useState(false);
 
-  if (!student || !plan) return null;
+  if (!student) return null;
+  if (!plan) return <PageOutline />;
   // This week's homework only (overdue, or due before next Monday); later ones are counted in a quiet line.
   const weekEnds = (() => {
     const w = plan.weeks.find((x) => x.isCurrent) ?? plan.weeks[0];
@@ -103,8 +104,8 @@ export default function PlanPage() {
       </PageHeader>
 
       {/* Countdown: one surface, two numbers split by a hairline. */}
-      <div className="surface grid grid-cols-2 divide-x divide-hairline rounded-card">
-        <div className="p-5 sm:p-6">
+      <div className="grid grid-cols-2 gap-6">
+        <div>
           {/* One-line labels on both sides, so the two numbers sit on the same line. */}
           <p className="text-sm text-ink-2">{paper ? `${plan.papers[0] === paper ? "First" : "Next"} paper in` : "Exams in"}</p>
           <p className="mt-2 flex items-baseline gap-1.5 text-title-lg font-bold leading-none tracking-[-0.025em] text-ink tabular-nums">
@@ -115,7 +116,7 @@ export default function PlanPage() {
             {paper ? `${paperName(paper)}, ${examDateLabel(paper.date, nowMs)}` : `Until ${examStart({ day: "numeric", month: "short", year: "numeric" })}`}
           </p>
         </div>
-        <div className="p-5 sm:p-6">
+        <div>
           <p className="text-sm text-ink-2">Weeks to go</p>
           <p className="mt-2 text-title-lg font-bold leading-none tracking-[-0.025em] text-ink tabular-nums">{plan.weeksLeft}</p>
         </div>
@@ -127,7 +128,7 @@ export default function PlanPage() {
           <SectionTitle id="papers-title" count={plan.papers.length}>
             Your papers
           </SectionTitle>
-          <ol className="surface divide-y divide-hairline overflow-hidden rounded-card">
+          <ol className="-mx-5 sm:-mx-6 [&>li]:rounded-tile">
             {plan.papers.map((p) => {
               const d = daysUntil(p.date, nowMs);
               return (
@@ -155,7 +156,7 @@ export default function PlanPage() {
       )}
 
       {/* This week */}
-      <section className="surface rounded-card p-5 sm:p-6">
+      <section className="">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <SectionTitle size="card">This week</SectionTitle>
           <p className="text-sm text-ink-2">
@@ -176,7 +177,7 @@ export default function PlanPage() {
         )}
 
         <p className="label-quiet mt-6 text-ink-3">To do</p>
-        <ul className="mt-3 divide-y divide-hairline border-t border-hairline">
+        <ul className="mt-3">
           {current.tests.map((t) => {
             // Not open yet: say when it opens, so it doesn't look doable today.
             const opensAt = testById(db, t.id)?.opensAt;
@@ -246,7 +247,7 @@ export default function PlanPage() {
       {upcoming.length > 0 && (
         <section aria-labelledby="ahead">
           <SectionTitle id="ahead">The weeks ahead</SectionTitle>
-          <ol className="surface divide-y divide-hairline overflow-hidden rounded-card">
+          <ol className="-mx-5 sm:-mx-6 [&>li]:rounded-tile">
             {(allWeeks ? upcoming : upcoming.slice(0, AHEAD_SHOWN)).map((w) => (
               <li key={w.index} className="flex flex-col gap-1.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <span className="shrink-0 text-base text-ink-2">

@@ -10,7 +10,7 @@ import { useToast } from "@/components/toast";
 import { PageStack } from "@/components/PageStack";
 import { PastPaperHomework } from "@/components/student/PastPaperHomework";
 import { SOURCES_PREFIX, withoutSourcesLine } from "@/lib/paper-builder";
-import { Card, Button, Badge, EmptyState, Icon } from "@/components/ui";
+import { Button, Badge, EmptyState, Icon } from "@/components/ui";
 import { formatRelative, formatTimestamp, formatWhen } from "@/lib/time";
 import { cn } from "@/lib/cn";
 import { useNow } from "@/hooks/useNow";
@@ -133,11 +133,11 @@ export default function StudentAssignmentsPage() {
           message="When I set homework, it appears here with its due date."
         />
       ) : assignmentsShown.length === 0 ? (
-        <div className="surface flex items-center gap-4 rounded-card p-5 sm:p-6">
+        <div className="flex items-center gap-4">
           <p className="text-base font-semibold text-ink">All handed in. Nothing to do right now.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-12">
           {assignmentsShown.map((a) => (
             <AssignmentCard
               key={a.id}
@@ -154,14 +154,14 @@ export default function StudentAssignmentsPage() {
 
       {done.length > 0 && (
         <details open={doneOpen} onToggle={(e) => setDoneOpen(e.currentTarget.open)} className="group">
-          <summary className="surface surface-link flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-card px-5 text-base font-semibold text-ink sm:px-6 [&::-webkit-details-marker]:hidden">
+          <summary className="row-link -mx-5 flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-tile px-5 text-base font-semibold text-ink sm:-mx-6 sm:px-6 [&::-webkit-details-marker]:hidden">
             <span>
               Done <span className="ml-1 font-normal text-ink-3 tabular-nums">{done.length}</span>
             </span>
             <Icon.ChevronRight className="h-5 w-5 text-ink-3 transition-transform duration-200 ease-[var(--ease-out)] group-open:rotate-90" />
           </summary>
           {doneOpen && (
-            <div className="mt-3 space-y-3">
+            <div className="mt-5 space-y-12">
               {done.map((a) => (
                 <AssignmentCard key={a.id} assignment={a} studentId={studentId} next={nextAfter(a.id)} />
               ))}
@@ -359,7 +359,7 @@ function AssignmentCard({
   }
 
   return (
-    <Card id={`a-${assignment.id}`} className="scroll-mt-24 p-5 sm:p-6">
+    <section id={`a-${assignment.id}`} className="scroll-mt-24">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 truncate text-sm font-medium text-ink-3">{subjectName ?? "Homework"}</p>
         {newReply ? (
@@ -519,6 +519,6 @@ function AssignmentCard({
         {/* One line of small print: the button already says "Hand in late" when it is late. */}
         {!mine && !uploading && <p className="mt-2 text-sm text-ink-3">A clear photo of each page, or one PDF.</p>}
       </div>
-    </Card>
+    </section>
   );
 }

@@ -521,17 +521,12 @@ body {
 }
 
 /* ---- Page entrance (one per page) -------------------------------------------
-   The direct children of `.rise` come up 14px and fade in, 70ms apart, once.
+   The direct children of `.rise` come up 14px and fade in together, once, in one
+   short move (portal polish, Dec 2026: four staggered pieces read as a slow page).
    Visible by default where animations don't run; reduced motion shows all. */
 .rise > * {
-  animation: rise 0.64s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.rise > :nth-child(2) { animation-delay: 70ms; }
-.rise > :nth-child(3) { animation-delay: 140ms; }
-.rise > :nth-child(4) { animation-delay: 210ms; }
-.rise > :nth-child(5) { animation-delay: 280ms; }
-.rise > :nth-child(6) { animation-delay: 350ms; }
-.rise > :nth-child(n + 7) { animation-delay: 420ms; }
 @media (prefers-reduced-motion: reduce) {
   .rise > * { animation: none !important; }
   /* The animate-* entrances (question changes, sheets, toasts) appear in place. */

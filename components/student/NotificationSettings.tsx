@@ -80,7 +80,7 @@ export function NotificationSettings({ studentId }: { studentId: string }) {
     return (
       <section aria-labelledby="notify-title">
         <SectionTitle id="notify-title">Phone notifications</SectionTitle>
-        <p className="surface rounded-card px-5 py-4 text-base text-ink-2 sm:px-6">Notifications for the app are in the Me tab.</p>
+        <p className="text-base text-ink-2">Notifications for the app are in the Me tab.</p>
       </section>
     );
 
@@ -162,7 +162,7 @@ export function NotificationSettings({ studentId }: { studentId: string }) {
       </SectionTitle>
       {/* Off: the title, its line and Turn on say it all, so no empty card. */}
       {status !== "off" && (
-      <div className="surface rounded-card">
+      <div className="-mx-5 sm:-mx-6">
       {/* Holds the card's shape while this phone is checked, so the card below doesn't jump. */}
       {status === "loading" && (
         <div className="px-5 py-4 sm:px-6" aria-hidden>
@@ -183,7 +183,7 @@ export function NotificationSettings({ studentId }: { studentId: string }) {
       {status === "unsupported" && <p className="px-5 py-4 text-base text-ink-2 sm:px-6">This browser can&apos;t show notifications.</p>}
 
       {status === "on" && (
-        <ul className="divide-y divide-hairline">
+        <ul>
           {/* The class reminder's switch is kept on the student's profile. */}
           <li className="flex min-h-16 items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
             <span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Input } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
@@ -86,7 +86,7 @@ function ChangePassword() {
   return (
     <section aria-labelledby="password-title">
     <SectionTitle id="password-title" sub="Replace the password I gave you with your own.">Change password</SectionTitle>
-    <Card className="p-5 sm:p-6">
+    <div>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Input
           label="Current password"
@@ -136,7 +136,7 @@ function ChangePassword() {
           Change password
         </Button>
       </form>
-    </Card>
+    </div>
     </section>
   );
 }

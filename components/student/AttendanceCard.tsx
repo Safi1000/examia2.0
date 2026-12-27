@@ -72,7 +72,7 @@ export function AttendanceCard({ db, studentId, nowMs }: { db: Pick<Database, "a
   const tone = pct >= 75 ? "text-ink" : "text-error";
 
   return (
-    <section className="surface rounded-card p-5 sm:p-6" aria-labelledby="att-h">
+    <section aria-labelledby="att-h">
       <SectionTitle
         size="card"
         id="att-h"
@@ -114,7 +114,7 @@ export function AttendanceCard({ db, studentId, nowMs }: { db: Pick<Database, "a
                         "h-7 w-full max-w-3 rounded-full transition-opacity duration-150",
                         STATUS[x.status].dot,
                         x.status === "present" && !on && "opacity-75",
-                        on && "ring-2 ring-ink ring-offset-2 ring-offset-surface",
+                        on && "ring-2 ring-ink ring-offset-2 ring-offset-paper",
                       )}
                     />
                   </button>
@@ -131,7 +131,7 @@ export function AttendanceCard({ db, studentId, nowMs }: { db: Pick<Database, "a
         </>
       )}
 
-      <p className="label-quiet mt-5 border-t border-hairline pt-4 text-ink-3">In {monthName(data.headMonth)}</p>
+      <p className="label-quiet mt-6 text-ink-3">In {monthName(data.headMonth)}</p>
       <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
         {(["present", "late", "absent"] as const).map((k) => (
           <div key={k}>

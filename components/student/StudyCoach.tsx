@@ -7,7 +7,6 @@ import { liveStatus, submissionFor, testById, testsForStudent } from "@/lib/data
 import { topicMastery } from "@/lib/scoring";
 import { waTextLink } from "@/lib/landing";
 import { displayName } from "@/lib/display-name";
-import { Card } from "@/components/ui";
 import { topicNotesFinder } from "@/components/student/topic-notes";
 import { ProgressRing } from "@/components/student/PortalKit";
 
@@ -92,7 +91,7 @@ export function StudyCoach({
   const first = displayName(student.username).split(" ")[0];
 
   return (
-    <Card className="p-5 sm:p-6">
+    <section>
       <h2 className="text-xl font-bold tracking-[-0.015em] text-ink">
         {test ? "What to work on next" : "Your next three steps"}
       </h2>
@@ -101,13 +100,13 @@ export function StudyCoach({
           {test ? "Full marks on this one. Nothing to fix here." : "No weak topics right now. Keep doing the weekly tests to stay sharp."}
         </p>
       ) : (
-        <ol className="mt-4 space-y-4">
+        <ol className="mt-4 space-y-8">
           {steps.map((s, i) => {
             const notes = notesFor(s.subject, s.name);
             const pct = s.overall != null ? Math.round(s.overall) : undefined;
             return (
-              <li key={`${s.subject}|${s.name}`} className="border-t border-hairline pt-4 first:border-t-0 first:pt-0">
-                <div className="flex items-center justify-between gap-3">
+              <li key={`${s.subject}|${s.name}`}>
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <p className="font-semibold text-ink">
                     <span className="mr-2 text-sm font-bold text-ink-3 tabular-nums">{i + 1}</span>
                     {s.name}
@@ -155,6 +154,6 @@ export function StudyCoach({
           })}
         </ol>
       )}
-    </Card>
+    </section>
   );
 }

@@ -62,7 +62,7 @@ export function ClassNow({ db, student, nowMs, nextOnPhone = true, canJoin = tru
     return (
       <Link
         href="/classes"
-        className={`surface surface-link flex items-center justify-between gap-3 rounded-card p-5 sm:p-6${nextOnPhone ? "" : " max-md:hidden"}`}
+        className={`row-link -mx-5 flex min-h-14 items-center justify-between gap-3 rounded-tile px-5 py-3 sm:-mx-6 sm:px-6${nextOnPhone ? "" : " max-md:hidden"}`}
       >
         <span className="min-w-0">
           <span className="label-quiet block text-ink-3">Next class</span>
@@ -99,7 +99,7 @@ export function ClassNow({ db, student, nowMs, nextOnPhone = true, canJoin = tru
   }
 
   return (
-    <section className="surface relative overflow-hidden rounded-card p-5 sm:p-6">
+    <section className="relative">
       {/* Live is status: a green dot and plain words, never gold. */}
       <p className="label-quiet flex items-center gap-2 text-ink-2">
         <span aria-hidden className={started ? "h-2 w-2 rounded-full bg-success" : "h-2 w-2 rounded-full bg-ink-3"} />

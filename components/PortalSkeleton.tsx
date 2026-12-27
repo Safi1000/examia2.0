@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LogoTight } from "@/components/Brand";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 /**
@@ -66,14 +67,28 @@ export function PortalSkeleton({ side = "student" }: { side?: "student" | "admin
         </div>
       </div>
     );
+  // The student's side: the real logo in its real place and open rows, like Home. After Sign in
+  // this is on screen within a moment of the tap, so it should already look like the portal.
   return (
     <div className="min-h-dvh" aria-busy>
-      <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-6">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-10 w-10 rounded-full" />
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 sm:h-[68px] sm:px-6">
+        <LogoTight className="h-[18px] sm:h-5" />
+        <Skeleton className="h-9 w-9 rounded-full" />
       </div>
-      <div className="mx-auto max-w-3xl px-5 py-8 sm:px-6">
-        {cards}
+      <div className="mx-auto max-w-3xl px-5 pb-8 pt-6 sm:px-6 sm:pt-8">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="mt-3 h-9 w-56 max-w-full" />
+        <div className="mt-12 space-y-8">
+          {[0, 1, 2, 3].map((k) => (
+            <div key={k} className="flex items-center justify-between gap-6">
+              <div className="min-w-0 flex-1">
+                <Skeleton className={k % 2 ? "h-5 w-1/2" : "h-5 w-2/3"} />
+                <Skeleton className="mt-2 h-4 w-1/3" />
+              </div>
+              <Skeleton className="h-4 w-12" />
+            </div>
+          ))}
+        </div>
         {note}
       </div>
     </div>

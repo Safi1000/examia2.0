@@ -205,7 +205,7 @@ export function DailyFive({ books }: { books: BookProgress[] }) {
                 : "Five questions from topics you've covered. About 3 min."}
           </span>
         </span>
-        <span className={buttonClasses({ variant: "secondary", size: "sm", className: "shrink-0 group-hover:border-ink-3" })}>
+        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-ink-2 group-hover:text-ink">
           {done ? "Review" : answered ? "Continue" : "Start"}
           <Icon.ChevronRight className="h-4 w-4" />
         </span>

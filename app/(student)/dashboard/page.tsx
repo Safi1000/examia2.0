@@ -18,7 +18,7 @@ import { NotifyCard } from "@/components/student/NotifyCard";
 import { TopicChip } from "@/components/student/TopicChip";
 import { Icon } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
-import { formatRelative, formatWhen } from "@/lib/time";
+import { formatWhen } from "@/lib/time";
 import { buildStudyPlan, type PlanWeek, type StudyPlan } from "@/lib/study-plan";
 import { examDateLabel, nextExam, paperName, type ExamPaper } from "@/lib/exam-dates";
 import { EXAM_EVE_COPY, examEveNow, eveTakeaways, type ExamEve } from "@/lib/exam-eve";
@@ -37,7 +37,7 @@ import { NavIcon } from "@/components/nav/NavIcons";
 import { FocusOnThis } from "@/components/student/FocusOnThis";
 import { IslandHeader } from "@/components/student/IslandHeader";
 import { overallTarget } from "@/components/student/targets";
-import { SectionTitle } from "@/components/student/PortalKit";
+import { PageOutline, SectionTitle } from "@/components/student/PortalKit";
 import type { Database } from "@/lib/data/seed";
 import type { Student } from "@/types";
 import { JOIN_EARLY_MIN, addDays, clockHere, pkDate, slotKey, slotsForStudent, useSchedule, type DaySlot } from "@/lib/classes";
@@ -86,7 +86,9 @@ export default function DashboardPage() {
     return { plan: buildStudyPlan(db, student, at), perf: performanceSnapshot(db, student), books: syllabusProgress(db, student) };
   }, [db, student, hourBucket]);
 
-  if (!student || !work || !heavy.plan) return null;
+  if (!student || !work) return null;
+  // The numbers are worked out a moment after the page opens: its outline holds the place.
+  if (!heavy.plan) return <PageOutline wide />;
 
   const { todo, due, recAccess, recLine, missedTests, comingTests } = work;
   const { dueSoon, overdue } = due;
@@ -106,18 +108,6 @@ export default function DashboardPage() {
   // Exam eve: from 6 pm the evening before one of their own papers, the hero is the calm card.
   const eve = demoEve(plan.papers, nowMs) ?? examEveNow(plan.papers, nowMs);
 
-  // One line that answers "what do I do now?".
-  const first = tests.open[0];
-  const status = first
-    ? `${tests.open.length === 1 ? "One test" : `${tests.open.length} tests`} to do. ${first.title} closes ${formatRelative(first.closesAt, nowMs)}.`
-    : overdue.length
-      ? `${overdue.length === 1 ? `${overdue[0].title} is` : `${overdue.length} pieces of homework are`} overdue. Hand ${overdue.length === 1 ? "it" : "them"} in when you can.`
-      : dueSoon.length
-      ? `${dueSoon[0].title} is due ${formatRelative(dueSoon[0].dueAt, nowMs)}.`
-      : tests.next
-        ? `Nothing due. Next test opens ${formatWhen(tests.next.opensAt)}.`
-        : "You're all caught up.";
-
   const toDoCount = todo.filter(needsDoing).length;
   // A class about to start or running shows its gold Join button on the class
   // card: then that is the one gold action on Home, and everything else stays outlined.
@@ -135,16 +125,16 @@ export default function DashboardPage() {
   return (
     // Phones and tablets: one column. Laptops: what to do now on the left, how
     // the week is going on the right (the same order, read left then right).
-    <div className="mx-auto max-w-3xl px-5 pb-16 pt-4 sm:px-6 sm:pt-8 lg:max-w-6xl">
-      <div className="space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)] lg:items-start lg:gap-x-8 lg:space-y-0">
+    <div className="mx-auto max-w-3xl px-5 pb-16 pt-2 sm:px-6 sm:pt-5 lg:max-w-6xl">
+      <div className="space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)] lg:items-start lg:gap-x-14 lg:space-y-0">
       {/* One entrance for the page: each block rises in, 70ms apart.
           Phones read the day's work first: hero, To do, Your classes, reminders, notices,
           so the gold Start sits on the first screen. From 768px up the reminder card
           goes back above To do (md:order), as it always was on laptops. */}
-      <div className={`${enter} flex flex-col gap-10`}>
+      <div className={`${enter} flex min-w-0 flex-col gap-8 sm:gap-9`}>
         {/* The greeting and the next class are one thought: 12px apart, then the usual gap to the next section. */}
-        <div className="space-y-3 md:order-1">
-          <HomeHero studentId={student.id} totalMinutes={profile.focus?.totalMinutes}>
+        <div className="md:order-1">
+          <HomeHero compact={!caughtUp && !eve} studentId={student.id} totalMinutes={profile.focus?.totalMinutes}>
             {eve ? (
               <ExamEveCard eve={eve} db={db} student={student} gold={!classOn} />
             ) : (
@@ -153,22 +143,18 @@ export default function DashboardPage() {
                 {caughtUp ? (
                   <CaughtUpStep db={db} student={student} books={books} perf={perf} nowMs={nowMs} nextTest={tests.next && !comingTests.length ? formatWhen(tests.next.opensAt) : null} gold={!classOn} />
                 ) : (
-                  <p className="mt-3 max-w-[40ch] text-base leading-relaxed text-pretty text-ink-2">{status}</p>
+                  <nav aria-label="Study shortcuts" className="hidden flex-wrap items-center gap-6 sm:mt-2 sm:flex">
+                    <StudyShortcut href="/tests" label="Tests" count={tests.open.length} />
+                    <StudyShortcut href="/assignments" label="Homework" count={overdue.length + dueSoon.filter((a) => +new Date(a.dueAt) - nowMs < 3 * 86_400_000).length} />
+                  </nav>
                 )}
               </>
             )}
           </HomeHero>
-          <ClassNow db={db} student={student} nowMs={nowMs} nextOnPhone={false} canJoin={recAccess.live === true} />
-          {!recAccess.off && (
-            <Link href="/recordings" className="surface surface-link flex min-h-14 items-center gap-3.5 rounded-card px-5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-6">
-              <NavIcon.Recordings className="h-5 w-5 shrink-0 text-ink-2" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold text-ink">Recordings</span>
-                <span className="block text-sm text-ink-3 tabular-nums">{recLine}</span>
-              </span>
-              <Icon.ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
-            </Link>
-          )}
+          <div className="grid gap-3 has-[section]:mt-6 md:mt-5 md:grid-cols-2 md:[&>section]:col-span-full md:[&>a:only-child]:col-span-full md:[&>section+a]:col-span-full empty:hidden">
+            <ClassNow db={db} student={student} nowMs={nowMs} nextOnPhone={false} canJoin={recAccess.live === true} />
+            {!recAccess.off && <RecordingsLink summary={recLine} className="hidden md:flex" />}
+          </div>
         </div>
 
         {todo.length > 0 && (
@@ -176,14 +162,18 @@ export default function DashboardPage() {
             <SectionTitle id="todo-title" count={toDoCount}>
               {todo.some((x) => x.focus || news.has(x.key)) ? "To do" : "New for you"}
             </SectionTitle>
-            <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+            <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile">
               {todo.map((x) => (
                 // The whole row opens the item (a stretched link); "Focus on this" sits on top of it.
                 // Phones: the title gets the full width, with the date and buttons on the line under it.
                 // Wider screens: title and date on the left, buttons on the right.
                 <li
                   key={x.key}
-                  className="row-link relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-5 py-4 [grid-template-areas:'title_title'_'meta_meta'_'actions_actions'] sm:gap-y-0.5 sm:px-6 sm:[grid-template-areas:'title_actions'_'meta_actions']"
+                  className={cn(
+                    "row-link relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-5 py-3.5 sm:gap-y-0.5 sm:px-6 sm:[grid-template-areas:'title_actions'_'meta_actions']",
+                    // Phones: only the gold row gives its buttons a line of their own; quiet rows keep theirs beside the title.
+                    x.key === lead ? "gap-y-0.5 [grid-template-areas:'title_title'_'meta_meta'_'actions_actions']" : "gap-y-0.5 [grid-template-areas:'title_actions'_'meta_actions']",
+                  )}
                 >
                   <Link
                     href={x.href}
@@ -194,13 +184,13 @@ export default function DashboardPage() {
                     {x.title}
                     <span className="sr-only">, {x.cta}</span>
                   </Link>
-                  <span className={cn("block text-sm tabular-nums [grid-area:meta]", x.urgent ? "font-semibold text-error" : "text-ink-3")}>{x.meta}</span>
-                  <span className="flex items-center justify-end gap-3 max-sm:mt-1 [grid-area:actions]">
+                  <span className={cn("block text-sm tabular-nums [grid-area:meta]", x.urgent ? "font-semibold text-error" : x.key === lead ? "text-ink-2" : "text-ink-3")}>{x.meta}</span>
+                  <span className={cn("flex items-center justify-end gap-2 [grid-area:actions] sm:gap-3", x.key === lead && "max-sm:mt-3 max-sm:[&>*]:flex-1")}>
                     {/* One Focus button on the list: on the lead row only. */}
-                    {x.focus && x.key === lead && <FocusOnThis kind={x.focus.kind} title={x.title} subject={x.focus.subject} href={x.href} id={x.focus.id} />}
+                    {x.focus && x.key === lead && <FocusOnThis className="max-[360px]:px-2" kind={x.focus.kind} title={x.title} subject={x.focus.subject} href={x.href} id={x.focus.id} />}
                     <span
                       aria-hidden
-                      className={buttonClasses({ variant: x.key === lead ? "primary" : "secondary", size: "sm", className: "shrink-0" })}
+                      className={x.key === lead ? buttonClasses({ variant: "primary", className: "shrink-0 max-[360px]:px-2" }) : "inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-ink-2"}
                     >
                       {x.ctaShort ? (
                         <>
@@ -219,6 +209,8 @@ export default function DashboardPage() {
           </section>
         )}
 
+        {!recAccess.off && <RecordingsLink summary={recLine} className="flex md:hidden" />}
+
         {/* Phones: Classes has no tab of its own (it lives on Home, like the phone app). */}
         <YourClasses db={db} student={student} nowMs={nowMs} />
         {/* Hidden when the card has nothing to say, so it leaves no gap. */}
@@ -232,21 +224,37 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className={`${enter} space-y-10`}>
+      <div className={`${enter} min-w-0 space-y-6`}>
         {/* Daily 5: five quick past paper questions from covered chapters. Gone, card and all, before any chapter is out. */}
         <section aria-label="Study" className="not-has-[li]:hidden">
-          <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+          <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile">
             <DailyFive books={books} />
           </ul>
         </section>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-1">
           <PerformanceCard perf={perf} attendance={attendance} syllabus={syllabus} target={target} />
           <PlanCard week={week} plan={plan} nowMs={nowMs} workOn={perf && perf.marked >= 3 ? perf.weakest : []} />
         </div>
       </div>
       </div>
     </div>
+  );
+}
+
+function RecordingsLink({ summary, className }: { summary: string; className: string }) {
+  return (
+    <Link
+      href="/recordings"
+      className={cn("row-link -mx-5 min-h-14 items-center gap-3 rounded-tile px-5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand sm:-mx-6 sm:px-6", className)}
+    >
+      <NavIcon.Recordings className="h-5 w-5 shrink-0 text-ink-2" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold text-ink">Recordings</span>
+        <span className="block text-sm text-ink-2 tabular-nums">{summary}</span>
+      </span>
+      <Icon.ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+    </Link>
   );
 }
 
@@ -272,7 +280,7 @@ function YourClasses({ db, student, nowMs }: { db: Database; student: Student; n
   return (
     <section aria-labelledby="classes-title" className="md:hidden">
       <SectionTitle id="classes-title">Your classes</SectionTitle>
-      <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+      <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile">
         {next.length === 0 && <li className="px-5 py-4 text-base text-ink-2">No classes in the next three weeks.</li>}
         {next.map((sl) => (
           <li key={slotKey(sl)} className="flex items-center justify-between gap-3 px-5 py-3.5">
@@ -311,21 +319,31 @@ function partOfDay(d = new Date()) {
  * The greeting band at the top of Home: the student's own island, which gains a
  * piece for every full focus block (IslandHeader), lit for the time of day.
  */
-function HomeHero({ studentId, totalMinutes, children }: { studentId: string; totalMinutes: number | undefined; children: React.ReactNode }) {
+function HomeHero({ compact, studentId, totalMinutes, children }: { compact: boolean; studentId: string; totalMinutes: number | undefined; children: React.ReactNode }) {
   return (
-    <IslandHeader studentId={studentId} totalMinutes={totalMinutes} timeOfDay={partOfDay()}>
+    <IslandHeader compact={compact} studentId={studentId} totalMinutes={totalMinutes} timeOfDay={partOfDay()}>
       {children}
     </IslandHeader>
+  );
+}
+
+function StudyShortcut({ href, label, count }: { href: string; label: string; count: number }) {
+  return (
+    <Link href={href} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink hover:underline focus-visible:outline-brand">
+      {label}
+      {count > 0 && <span className="text-ink-2 tabular-nums">({count})</span>}
+      <Icon.ChevronRight className="size-3.5 text-ink-2" />
+    </Link>
   );
 }
 
 function HeroGreeting({ name }: { name: string }) {
   return (
     <>
-      <p className="label-quiet text-ink-2">
+      <p className="label-quiet text-ink-2 max-sm:text-xs">
         {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Karachi" })}
       </p>
-      <h1 className="mt-2 break-words text-title font-bold tracking-[-0.025em] text-ink [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] sm:text-title-lg">
+      <h1 className="mt-1 break-words sm:mt-2 text-title font-bold tracking-[-0.025em] text-ink [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] sm:text-title-lg">
         {greeting()}, {name}.
       </h1>
     </>
@@ -515,7 +533,7 @@ function PerformanceCard({ perf, attendance, syllabus, target }: { perf: Snapsho
   const graded = !!perf && perf.marked >= 3;
   return (
     <MorphTo page="progress">
-    <Link href="/progress" className="surface surface-link block rounded-card p-5 sm:p-6">
+    <Link href="/progress" className="row-link -mx-5 block rounded-tile px-5 py-3 sm:-mx-6 sm:px-6">
       <CardHead title="How you're doing" more="Progress" />
       {!graded && (
         <p className="mt-2 text-base text-ink-2">
@@ -523,13 +541,13 @@ function PerformanceCard({ perf, attendance, syllabus, target }: { perf: Snapsho
         </p>
       )}
       {(graded || attendance != null || syllabus != null) && (
-        <dl className="mt-3 grid grid-cols-3 gap-3">
+        <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(5rem,100%),1fr))] gap-2">
           {graded && (
             <div>
               <dt className="text-xs text-ink-3">Grade</dt>
-              <dd className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
-                <span className="text-lg font-bold text-ink">{perf.grade}</span>
-                <span className="text-xs text-ink-2">{shownPercent(perf.recent)}% avg</span>
+              <dd className="mt-1 tabular-nums">
+                <span className="block text-xl font-bold text-ink">{perf.grade}</span>
+                <span className="mt-0.5 block text-xs text-ink-2">{shownPercent(perf.recent)}% avg</span>
               </dd>
               {target && <dd className="mt-0.5 text-xs text-ink-3">Target {target}</dd>}
             </div>
@@ -537,16 +555,16 @@ function PerformanceCard({ perf, attendance, syllabus, target }: { perf: Snapsho
           {attendance != null && (
             <div>
               <dt className="text-xs text-ink-3">Attendance</dt>
-              <dd className={cn("mt-0.5 text-lg font-bold tabular-nums", attendance.percent >= 75 ? "text-ink" : "text-error")}>{Math.round(attendance.percent)}%</dd>
-              <dd className="mt-0.5 text-xs text-ink-3">{attendance.month}</dd>
+              <dd className={cn("mt-1 text-xl font-bold tabular-nums", attendance.percent >= 75 ? "text-ink" : "text-error")}>{Math.round(attendance.percent)}%</dd>
+              <dd className="mt-0.5 text-xs text-ink-2">{attendance.month}</dd>
             </div>
           )}
           {syllabus != null && (
             <div>
               <dt className="text-xs text-ink-3">Topic tracker</dt>
-              <dd className="mt-0.5 flex items-baseline gap-1 tabular-nums">
-                <span className="text-lg font-bold text-ink">{syllabus.covered}</span>
-                <span className="text-xs text-ink-2">of {syllabus.total} chapters</span>
+              <dd className="mt-1 tabular-nums">
+                <span className="block text-xl font-bold text-ink">{syllabus.covered}</span>
+                <span className="mt-0.5 block text-xs text-ink-2">of {syllabus.total} chapters</span>
               </dd>
             </div>
           )}
@@ -583,7 +601,7 @@ function PlanCard({ week, plan, nowMs, workOn }: { week: PlanWeek | null; plan: 
   const newTopics = topics.some((t) => !shown.has(topicKey(t)));
   return (
     <MorphTo page="plan">
-    <Link href="/plan" className="surface surface-link block rounded-card p-5 sm:p-6">
+    <Link href="/plan" className="row-link -mx-5 block rounded-tile px-5 py-3 sm:-mx-6 sm:px-6">
       <CardHead title="This week" more="My plan" />
       {paper ? (
         // The countdown to their own paper: the number, then which paper and the day it is sat.
@@ -608,7 +626,7 @@ function PlanCard({ week, plan, nowMs, workOn }: { week: PlanWeek | null; plan: 
         </p>
       )}
       {week && (
-        <p className={cn("text-sm text-ink-2 tabular-nums", paper ? "mt-3 border-t border-hairline pt-3" : "mt-1")}>
+        <p className={cn("text-sm text-ink-2 tabular-nums", paper ? "mt-3" : "mt-1")}>
           {PHASE_LABEL[week.phase]}
           {week.tests.length > 0 && <>. {week.tests.length === 1 ? "1 test" : `${week.tests.length} tests`} this week.</>}
         </p>

@@ -1,21 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { preconnect } from "react-dom";
 import { Splash } from "@/components/Splash";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useLockout } from "@/hooks/useLockout";
 import { formatCountdown } from "@/lib/time";
 import { waTextLink } from "@/lib/landing";
-import {
-  AuthAlert,
-  AuthShell,
-  Field,
-  PasswordField,
-  SubmitButton,
-  fieldClass,
-  labelClass,
-} from "@/components/auth/AuthShell";
+import { AuthAlert } from "@/components/auth/AuthShell";
+import { DoorButton, DoorField, DoorFoot, DoorPassword, DoorShell } from "@/components/auth/DoorSignIn";
 
 export default function StudentLoginPage() {
   const router = useRouter();
@@ -35,6 +29,18 @@ export default function StudentLoginPage() {
     if (initializing || !session) return;
     router.replace(session.role === "admin" ? "/admin" : "/dashboard");
   }, [session, initializing, router]);
+  // The password was just accepted (their portal has started loading): move now.
+  // The portal shows its own outline while the rest arrives, so nobody waits here.
+  const accepted = busy && initializing;
+  useEffect(() => {
+    if (accepted) router.replace("/dashboard");
+  }, [accepted, router]);
+  // The portal's page is fetched while they type, so it is there when they tap.
+  const formShown = !initializing && !session;
+  useEffect(() => {
+    if (formShown) router.prefetch("/dashboard");
+  }, [formShown, router]);
+  const toConsole = useCallback(() => router.push("/admin"), [router]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -57,83 +63,52 @@ export default function StudentLoginPage() {
     }
     if (ok) {
       lock.reset();
-      router.replace("/dashboard");
     } else {
       lock.registerFailure();
-      setError("Wrong username or password.");
+      setError("That username or password isn't right. Tap the eye to check your typing, or message me and I'll reset it.");
       setBusy(false);
     }
   }
+
+  // Opens the line to the server while the password is typed: one wait less after the tap.
+  const warmUp = () => preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", { crossOrigin: "anonymous" });
 
   const forgotLink = waTextLink(
     `Hi Hamza, I forgot my portal password. My username is ${username.trim() || "[your username]"}.`,
   );
 
   // Checking for an earlier sign-in, or on the way in: no form to flash.
-  if ((initializing && !busy) || session) {
+  if ((initializing && !busy) || (session && !busy)) {
     return <Splash label="Opening your portal…" tips />;
   }
 
   return (
-    // The script "Welcome." is off white here, so the logo is the one brand gold and Sign in turns gold when ready.
-    <div className="contents [&_p[style*='font-caveat']]:!text-ink">
-    <AuthShell
-      kicker="Private, students only"
-      title="Student sign in"
-      greeting="Welcome."
-      onSecret={() => router.push("/admin")}
-      footer={
-        <>
-          Forgot your password?{" "}
-          <a
-            href={forgotLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-ink-2 underline decoration-white/20 underline-offset-4 transition-colors duration-200 hover:text-ink hover:decoration-current"
-          >
-            Message me
-          </a>
-        </>
-      }
-    >
+    <DoorShell open={busy} onSecret={toConsole}>
       <form onSubmit={onSubmit} noValidate>
-        <div className="space-y-7">
-          <div>
-            <label htmlFor="login-username" className={labelClass}>
-              Username
-            </label>
-            <Field>
-              <input
-                id="login-username"
-                value={username}
-                onChange={(e) => {
-                  setUsername(e.target.value);
-                  setError(null);
-                }}
-                placeholder=""
-                name="username"
-                autoComplete="username"
-                enterKeyHint="next"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                required
-                disabled={busy || lock.isLocked}
-                className={fieldClass}
-              />
-            </Field>
-          </div>
-          <PasswordField
-            id="login-password"
-            label="Password"
-            value={password}
-            onChange={(v) => {
-              setPassword(v);
-              setError(null);
-            }}
-            disabled={busy || lock.isLocked}
-          />
-        </div>
+        <DoorField
+          id="login-username"
+          label="Username"
+          name="username"
+          autoComplete="username"
+          enterKeyHint="next"
+          value={username}
+          onValue={(v) => {
+            setUsername(v);
+            setError(null);
+          }}
+          disabled={busy || lock.isLocked}
+        />
+        <DoorPassword
+          id="login-password"
+          label="Password"
+          value={password}
+          onValue={(v) => {
+            setPassword(v);
+            setError(null);
+          }}
+          onFocus={warmUp}
+          disabled={busy || lock.isLocked}
+        />
 
         {/* Signed in, but the portal didn't load (weak signal): no need to type it all again. */}
         {loadFailed && !busy && (
@@ -142,7 +117,7 @@ export default function StudentLoginPage() {
             <button
               type="button"
               onClick={retryLoad}
-              className="mt-3 inline-flex min-h-11 items-center rounded-full border border-white/[0.16] px-5 text-sm font-semibold text-ink transition-colors duration-200 hover:bg-white/[0.05] active:scale-[0.98]"
+              className="mt-3 inline-flex min-h-11 items-center rounded-full bg-white/[0.1] px-5 text-sm font-semibold text-ink transition-colors duration-200 hover:bg-white/[0.16] active:scale-[0.98]"
             >
               Try again
             </button>
@@ -152,18 +127,25 @@ export default function StudentLoginPage() {
         {lock.isLocked && (
           <AuthAlert tone="warning">
             Too many wrong tries. Try again in{" "}
-            <span className="tabular-nums">
-              {formatCountdown(lock.remainingSeconds)}
-            </span>
-            .
+            <span className="tabular-nums">{formatCountdown(lock.remainingSeconds)}</span>.
           </AuthAlert>
         )}
 
-        <SubmitButton busy={busy} disabled={!canSubmit}>
+        <DoorButton busy={busy} disabled={!canSubmit}>
           Sign in
-        </SubmitButton>
+        </DoorButton>
       </form>
-    </AuthShell>
-    </div>
+      <DoorFoot>
+        Forgot your password?{" "}
+        <a
+          href={forgotLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center font-semibold text-ink underline decoration-white/25 underline-offset-4 transition-colors duration-200 hover:decoration-current"
+        >
+          Message me
+        </a>
+      </DoorFoot>
+    </DoorShell>
   );
 }

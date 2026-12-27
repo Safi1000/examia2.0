@@ -158,7 +158,7 @@ export function StudyBuddy({
           type="button"
           onClick={() => setOpen("free")}
           aria-label={`Start a ${STUDY_NAME} focus block`}
-          className={buttonClasses({ variant: quiet ? "secondary" : "primary", className: "relative shrink-0 gap-1 px-4" })}
+          className={quiet ? "relative inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full pl-3 text-sm font-semibold text-ink-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand" : buttonClasses({ variant: "primary", className: "relative shrink-0 gap-1 px-4" })}
         >
           Start <Icon.ChevronRight className="h-4 w-4" />
         </button>

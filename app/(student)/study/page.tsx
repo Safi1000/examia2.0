@@ -150,7 +150,7 @@ export default function StudyPage() {
         </PageHeader>
 
         {toDo === 0 && (
-          <div className="surface flex items-center gap-4 rounded-card p-5 sm:p-6">
+          <div className="flex items-center gap-4">
             <CaughtUpMark />
             <p className="text-base text-ink-2">
               <span className="block font-semibold text-ink">You&apos;re all caught up.</span>
@@ -166,7 +166,7 @@ export default function StudyPage() {
               <SectionTitle id={`study-${s.id}`} count={s.id === "done" ? undefined : s.rows.length}>
                 {s.title}
               </SectionTitle>
-              <ul className="surface divide-y divide-hairline overflow-hidden rounded-card">
+              <ul className="-mx-5 sm:-mx-6 [&>li]:rounded-tile">
                 {rows.map((r) => (
                   <StudyRow key={r.key} row={r} lead={r.key === lead} />
                 ))}
