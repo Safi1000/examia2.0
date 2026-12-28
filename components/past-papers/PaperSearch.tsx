@@ -116,7 +116,6 @@ export function PaperSearch({ autoFocus, compact, quiet, className }: { autoFocu
           aria-autocomplete="list"
           autoComplete="off"
           spellCheck={false}
-          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={autoFocus}
           value={q}
           onFocus={() => {

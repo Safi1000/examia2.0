@@ -51,20 +51,3 @@ export function subscribeFocusRoom(l: () => void): () => void {
 }
 
 export const focusRoomOpen = () => roomOpen;
-
-const TIP_KEY = "gw_tip_dnd_off";
-
-/** The Do Not Disturb tip shows until it is dismissed on this device. */
-export function tipHidden(): boolean {
-  try {
-    return localStorage.getItem(TIP_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function hideTip() {
-  try {
-    localStorage.setItem(TIP_KEY, "1");
-  } catch {}
-}

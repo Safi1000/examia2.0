@@ -65,12 +65,6 @@ export function retestMinutes(sources: RetestSource[]): number {
   return Math.min(60, Math.max(10, Math.round((marks * 1.5) / 5) * 5));
 }
 
-/** Students a retest for this cohort would reach (for the button label). */
-export function retestReach(db: Database, cohortId: string | null): number {
-  const probe = { cohortId, classId: null, subjectId: null } as Test;
-  return db.students.filter((s) => testCoversStudent(probe, s)).length;
-}
-
 type StoreLike = {
   addTest: (input: Omit<Test, "id" | "createdAt" | "questions">) => string;
   importBankItems: (testId: string, bankIds: string[]) => void;

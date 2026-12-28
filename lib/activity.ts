@@ -115,14 +115,6 @@ export function fmtTime(secs: number) {
   return m && h < 10 ? `${h} h ${m} min` : `${h} h`;
 }
 
-/** Short form for tight spaces: "45m", "2h 15m". */
-export function fmtShort(secs: number) {
-  const min = Math.round(secs / 60);
-  if (min < 1) return secs > 0 ? "<1m" : "0";
-  if (min < 60) return `${min}m`;
-  return `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ""}`;
-}
-
 /** "Today", "Yesterday", "3 days ago", "Never". */
 export function fmtAgo(ms: number | null, nowMs: number) {
   if (!ms) return "Never";

@@ -30,6 +30,9 @@ export async function GET(req: NextRequest) {
   const sb = serviceClient();
   const { data: me } = await sb.from("students").select("id,cohort_id").eq("user_id", who.user.id).maybeSingle();
   if (!me?.cohort_id) return NextResponse.json({ top: [], me: null });
+  // A switched-off class: no names or hours for a student who has left it.
+  const { data: cohort } = await sb.from("cohorts").select("active").eq("id", me.cohort_id).maybeSingle();
+  if (cohort && cohort.active === false) return NextResponse.json({ top: [], me: null });
 
   let entry = cache.get(me.cohort_id);
   if (!entry || Date.now() - entry.at > 10 * 60_000) {

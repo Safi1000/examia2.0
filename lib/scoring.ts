@@ -12,11 +12,6 @@ export function masteryBand(percent: number): MasteryBand {
   return "critical";
 }
 
-/** Maps a band to the semantic role token name used for color. */
-export function bandRole(band: MasteryBand): "success" | "warning" | "error" {
-  return band === "mastery" ? "success" : band === "weak" ? "warning" : "error";
-}
-
 export function clampPercent(n: number): number {
   if (Number.isNaN(n)) return 0;
   return Math.max(0, Math.min(100, n));

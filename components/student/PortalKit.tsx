@@ -303,31 +303,6 @@ export function ProgressRing({
   );
 }
 
-/**
- * Where you are in a short set (12 or fewer): one 6px dot per step, done and
- * current off white, the rest faint. Too few for a ring, too many to read.
- *
- * Props: `at` (the current step, from 1), `total`, `words?` (adds "Step 2 of
- * 5" beside the dots), `className?`.
- *
- * @example
- * <StepDots at={2} total={5} words />
- */
-export function StepDots({ at, total, words, className }: { at: number; total: number; words?: boolean; className?: string }) {
-  const now = Math.max(0, Math.min(at, total));
-  const text = `Step ${now} of ${total}`;
-  return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <span role={words ? undefined : "img"} aria-label={words ? undefined : text} aria-hidden={words || undefined} className="flex items-center gap-1.5">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={cn("h-1.5 w-1.5 rounded-full transition-colors", i < now ? "bg-ink" : "bg-white/15")} />
-        ))}
-      </span>
-      {words && <span className="text-sm text-ink-3 tabular-nums">{text}</span>}
-    </div>
-  );
-}
-
 /** One action for `FinishMoment`: a link when it has `href`, else a button. */
 export type FinishAction = { label: React.ReactNode; href?: string; onClick?: () => void };
 
@@ -353,7 +328,7 @@ function FinishButton({ action, primary }: { action: FinishAction; primary?: boo
  * <FinishMoment mark="tick" title="Done." line="Your answers are saved."
  *   facts={[{ value: "5/5", label: "Answered" }]}
  *   primary={{ label: "Next: Algebra foundations", href: "/test/t2" }}
- *   secondary={{ label: "Back to Study", href: "/study" }} />
+ *   secondary={{ label: "Back to your tests", href: "/study" }} />
  */
 export function FinishMoment({ mark, title, line, facts, primary, secondary, className }: {
   mark?: "tick" | React.ReactNode;
@@ -400,7 +375,7 @@ export function FinishMoment({ mark, title, line, facts, primary, secondary, cla
  * Props: `href`, `label` (the page you go back to, for example "More").
  *
  * @example
- * <BackRow href="/more" label="More" />
+ * <BackRow href="/classes" label="Classes" />
  */
 export function BackRow({ href, label }: { href: string; label: string }) {
   return (

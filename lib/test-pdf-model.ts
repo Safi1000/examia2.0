@@ -144,5 +144,3 @@ export function describeTest(test: Test, opts: { level?: string | null; grid?: b
   };
 }
 
-/** Default for the answer grid: on when the test has ten or more multiple choice questions. */
-export const gridByDefault = (test: Pick<Test, "questions">) => test.questions.filter((q) => q.type === "mcq").length >= 10;

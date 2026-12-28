@@ -118,8 +118,6 @@ export function stopSound() {
   playing = "off";
 }
 
-export const soundPlaying = () => !!el && !el.paused;
-
 // ---- Lock screen and notification shade (Media Session) ----
 
 type MediaActions = { play: () => void; pause: () => void; stop: () => void };

@@ -13,7 +13,6 @@ import { PaperPicker, SessionFiles } from "@/components/past-papers/SessionPanel
 import { PaperTabs, type PaperTab } from "@/components/past-papers/PaperTabs";
 import { SharePaper } from "@/components/past-papers/SharePaper";
 import {
-  PAPERS_UPDATED,
   PAST_PAPER_SYLLABI,
   answerKey,
   cieCode,
@@ -32,7 +31,7 @@ import {
   type Paper,
 } from "@/lib/past-papers";
 import { absolute, breadcrumbLd } from "@/lib/seo";
-import { articlesForPaper, articlesForPaperNumber, paperDescription, paperQuestions, paperSeoTitle } from "@/lib/paper-seo";
+import { articlesForPaper, articlesForPaperNumber, paperDescription, paperPageUpdated, paperQuestions, paperSeoTitle } from "@/lib/paper-seo";
 import { reportForPaper } from "@/lib/examiner-reports";
 import { QuestionByQuestion } from "@/components/papers/QuestionByQuestion";
 import { WorkedSolution, solutionFor } from "@/components/papers/WorkedSolution";
@@ -168,8 +167,7 @@ export default async function PaperPage({ params }: Props) {
   // Up to two articles for this syllabus and paper, ahead of the calculator link.
   const articles = await articlesForPaper(s, p);
   const report = reportForPaper(p);
-  // The newest real change behind this page: the paper data, or the examiner report notes shown on it.
-  const updated = [PAPERS_UPDATED, ...(report && report.mistakes.length > 0 ? [report.published] : [])].sort().at(-1)!;
+  const updated = paperPageUpdated(p, report?.mistakes.length ? report.published : undefined);
   const related = [
     ...syllabusLinks(s.code, ["tool", "report", "tuition", "sheet", "diagrams"]),
     ...(hasTopical(s.code) ? [{ href: `/past-papers/${s.slug}/most-repeated-topics`, label: `${s.code} most repeated topics` }] : []),
@@ -215,7 +213,7 @@ export default async function PaperPage({ params }: Props) {
   // Everything written about this paper, behind one toggle: only the parts this paper has.
   const tabs: PaperTab[] = [
     ...(solved ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} pageHref={(n) => `${url}/question-${n}`} /> }] : []),
-    ...(questions.length ? [{ id: "questions", label: key ? "Questions and answers" : "Questions", content: <QuestionByQuestion rows={questions} code={code} /> }] : []),
+    ...(questions.length ? [{ id: "questions", label: key ? "Answer key and topics" : "Questions", content: <QuestionByQuestion rows={questions} code={code} /> }] : []),
     ...(t
       ? [
           {
@@ -296,7 +294,7 @@ export default async function PaperPage({ params }: Props) {
           isAccessibleForFree: true,
           ...(p.minutes ? { timeRequired: `PT${p.minutes}M` } : {}),
           provider: { "@type": "Organization", name: "Hamza Teaches", url: absolute("/") },
-          author: { "@type": "Organization", name: "Hamza Teaches", url: absolute("/") },
+          description: paperDescription(s, p),
           dateModified: updated,
           isPartOf: { "@type": "CollectionPage", name: `${s.name} past papers`, url: absolute(`/past-papers/${s.slug}`) },
         }}

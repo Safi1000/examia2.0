@@ -154,5 +154,3 @@ export function freeTime(db: Database, student: Student, nowMs: number): FreeTim
   };
 }
 
-/** "1 h 40 min" */
-export const fmtMin = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`);

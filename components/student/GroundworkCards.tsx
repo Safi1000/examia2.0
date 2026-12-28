@@ -11,8 +11,6 @@ import {
   SLOT_TIMES,
   clock12,
   nextSlot,
-  reviewDone,
-  reviewQueue,
   worldScene,
   slotLabel,
   sortSlots,
@@ -21,7 +19,7 @@ import {
   type StudySlot,
 } from "@/lib/groundwork";
 import { ShareMoment } from "@/components/student/ShareMoment";
-import { Icon, chipClass } from "@/components/ui";
+import { chipClass } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -222,46 +220,6 @@ export function SlotsCard({ nowMs }: { nowMs: number }) {
             Reminders need notifications on (<Link href="/settings" className="underline">Settings</Link>). No reminders after 10 pm.
           </p>
         </div>
-      )}
-    </section>
-  );
-}
-
-/** Review due: weak topics back after 1, 3, 7 and 14 days. */
-export function ReviewCard({ weak, nowMs, onStudy }: { weak: Array<{ subject: string; topic: string }>; nowMs: number; onStudy: (t: { subject: string; topic: string }) => void }) {
-  const { profile, updateProfile } = useAuth();
-  const queue = reviewQueue(weak, profile.reviews, nowMs);
-  const due = queue.filter((q) => q.isDue);
-  const later = queue.filter((q) => !q.isDue);
-  return (
-    <section className={card}>
-      <p className={kicker}>Review due</p>
-      {!weak.length ? (
-        <p className="mt-2 text-base text-ink-2">Topics you lose marks on in tests come back here to review, until they stick.</p>
-      ) : !due.length ? (
-        <p className="mt-2 text-base text-ink-2">
-          All caught up. {later.length ? `Next review: ${later[0].topic}, ${new Date(`${later[0].due}T12:00:00+05:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}.` : ""}
-        </p>
-      ) : (
-        <ul className="mt-3 divide-y divide-hairline">
-          {due.slice(0, 5).map((q) => (
-            <li key={q.key} className="flex items-center justify-between gap-3 py-3">
-              <button type="button" onClick={() => onStudy(q)} className="min-w-0 text-left">
-                <span className="block truncate text-base font-semibold text-ink">{q.topic}</span>
-                <span className="block text-sm text-ink-3">
-                  {q.subject}, review {q.step + 1} of 4
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => updateProfile((p) => ({ reviews: reviewDone(p.reviews, q.key, nowMs) }))}
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-border-strong px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:border-ink-3 hover:bg-surface-2"
-              >
-                <Icon.Check className="h-4 w-4" /> Reviewed
-              </button>
-            </li>
-          ))}
-        </ul>
       )}
     </section>
   );

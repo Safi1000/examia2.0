@@ -129,7 +129,3 @@ export function topicalHrefFor(syllabusCode: string, subNum: string): string | n
   return e ? `/past-papers/${s.slug}/topics/${e.slug}` : null;
 }
 
-/** Topics a paper's questions test, in syllabus order (for "Topics in this paper"). */
-export function topicsInPaper(code: string, paperKey: string): TopicEntry[] {
-  return topicalFor(code).filter((e) => e.questions.some((q) => q.id.startsWith(`${paperKey}#`)));
-}

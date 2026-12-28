@@ -70,6 +70,8 @@ export function WatchPlayer({
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(true);
   const [slow, setSlow] = useState(false);
+  /** It keeps stopping and starting: three stops in a minute. */
+  const [choppy, setChoppy] = useState(false);
   const [ended, setEnded] = useState(false);
   /** Third try: without asking to read the picture (some phones refuse that). It plays, only the board stays as recorded. */
   const [plain, setPlain] = useState(false);
@@ -112,7 +114,7 @@ export function WatchPlayer({
   const view = useBoardView(video, big && !plain);
 
   /** Things the video's own events need, that never change what is drawn. */
-  const live = useRef({ resume: start, want: true, tries: 0, broke: 0, alive: true });
+  const live = useRef({ resume: start, want: true, tries: 0, broke: 0, alive: true, good: false, timer: 0, fixing: false, heard: 0, stops: [] as number[], skipped: 0 });
 
   // ---- Opening and closing ---------------------------------------------------
   useEffect(() => {
@@ -125,6 +127,7 @@ export function WatchPlayer({
     l.alive = true;
     return () => {
       l.alive = false;
+      window.clearTimeout(l.timer);
       document.body.style.overflow = overflow;
       modal.close();
     };
@@ -135,7 +138,9 @@ export function WatchPlayer({
     const v = video.current;
     live.current.want = true;
     // A browser may refuse to start with sound until the screen is tapped: the big Play button is there for that.
-    v?.play().catch(() => {
+    v?.play().catch((e: unknown) => {
+      // A new address replaced this one while it was still starting: the new one starts by itself, so keep waiting for it.
+      if ((e as Error)?.name === "AbortError" && live.current.want && !video.current?.readyState) return;
       setPlaying(false);
       if (video.current?.paused) setBusy(false);
     });
@@ -144,6 +149,8 @@ export function WatchPlayer({
     live.current.want = false;
     video.current?.pause();
   }, []);
+  /** Where they are in the class. While a new address loads, the video itself says 0:00. */
+  const placeNow = useCallback(() => (video.current?.readyState ? video.current.currentTime : live.current.resume), []);
   const poke = useCallback(() => {
     setShown(true);
     setStir((n) => n + 1);
@@ -176,10 +183,10 @@ export function WatchPlayer({
     (by: number, side?: "l" | "r") => {
       const v = video.current;
       if (!v) return;
-      seek(v.currentTime + by);
+      seek(placeNow() + by);
       if (side) setHop((h) => ({ side, n: h?.side === side ? h.n + 10 : 10, id: (h?.id ?? 0) + 1 }));
     },
-    [seek],
+    [seek, placeNow],
   );
   useEffect(() => {
     if (!hop) return;
@@ -191,38 +198,64 @@ export function WatchPlayer({
   }, [rate]);
 
   // The address ran out, or the internet dropped: get a new one and carry on from the same second.
+  // One mend at a time: errors that arrive while one is on its way are the same break, not a new one.
+  const onBreak = useRef(() => {});
   const again = useCallback(async () => {
     const l = live.current;
+    window.clearTimeout(l.timer);
+    l.fixing = true;
     setTrouble("");
     setBusy(true);
     const s = await renew();
     if (!l.alive) return;
+    l.fixing = false;
+    l.heard = Date.now();
     if (!s) {
-      setBusy(false);
-      setTrouble(navigator.onLine ? "failed" : "offline");
+      onBreak.current();
       return;
     }
+    // Never played at all, twice: perhaps this browser won't let the picture be read. Ask without that (no board view).
+    // Once a class has played, it keeps the way that worked through any number of breaks.
+    setPlain((was) => (l.good ? was : l.tries >= 2));
     setSrc(s.src);
     // The same address again (a passing blip): React won't reload it, so say so.
     if (video.current?.getAttribute("src") === s.src) video.current.load();
   }, [renew]);
-  const broke = () => {
+  const broke = useCallback(() => {
     const l = live.current;
+    if (l.fixing) return;
     if (!navigator.onLine) {
       setBusy(false);
       setTrouble("offline");
       return;
     }
     l.broke = Date.now();
-    if (++l.tries > 3) {
+    // Mid class it keeps trying for about 20 seconds; one that never started says so sooner.
+    const waits = l.good ? [0, 1500, 3000, 6000, 9000] : [0, 1500, 3000];
+    if (++l.tries > waits.length) {
       setBusy(false);
       setTrouble("failed");
       return;
     }
     setBusy(true);
-    if (l.tries === 2) setPlain(true);
-    window.setTimeout(() => l.alive && void again(), (l.tries - 1) * 1500);
-  };
+    l.fixing = true;
+    l.timer = window.setTimeout(() => l.alive && void again(), waits[l.tries - 1]);
+  }, [again]);
+  useEffect(() => {
+    onBreak.current = broke;
+  }, [broke]);
+  // Waiting, and not one byte for 15 seconds: the connection went silent without saying so. Start a new one.
+  // While a class is still opening it gets 45: an iPhone reports no bytes until it knows the length, so a slow start looks silent.
+  useEffect(() => {
+    if (!busy || trouble) return;
+    live.current.heard = Date.now();
+    const id = window.setInterval(() => {
+      if (Date.now() - live.current.heard < (video.current?.readyState ? 15_000 : 45_000)) return;
+      live.current.heard = Date.now();
+      broke();
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [busy, trouble, broke]);
   useEffect(() => {
     if (trouble !== "offline") return;
     const back = () => {
@@ -238,6 +271,12 @@ export function WatchPlayer({
     const id = window.setTimeout(() => setSlow(true), 12_000);
     return () => window.clearTimeout(id);
   }, [busy, trouble]);
+
+  useEffect(() => {
+    if (!choppy) return;
+    const id = window.setTimeout(() => setChoppy(false), 12_000);
+    return () => window.clearTimeout(id);
+  }, [choppy]);
 
   // ---- Buttons that come and go ----------------------------------------------
   const calm = playing && !menu && !hold && !trouble && !ended;
@@ -409,8 +448,8 @@ export function WatchPlayer({
     live.current.want = !video.current?.paused;
     video.current?.pause();
     setPanel(true);
-    setWriting(video.current?.currentTime ?? 0);
-  }, []);
+    setWriting(placeNow());
+  }, [placeNow]);
   const endNote = () => {
     setWriting(null);
     setDraft("");
@@ -642,6 +681,10 @@ export function WatchPlayer({
               style={spot ? { width: spot.w, height: spot.h, transform: `translate3d(${spot.x}px,${spot.y}px,0) scale(${spot.s})`, clipPath: clip } : { width: "100%", height: "100%" }}
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget;
+                live.current.good = true;
+                live.current.heard = Date.now();
+                // Half a minute of good play is counted from here, not from the break: a slow mend must not count as playing.
+                if (live.current.tries) live.current.broke = Date.now();
                 setSize({ w: v.videoWidth || 1280, h: v.videoHeight || 720 });
                 setD(v.duration);
                 length(v.duration);
@@ -662,9 +705,15 @@ export function WatchPlayer({
               }}
               onProgress={(e) => {
                 const v = e.currentTarget;
+                live.current.heard = Date.now();
                 for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) >= v.currentTime) setBuffered(v.buffered.end(i));
               }}
-              onSeeking={jump}
+              onSeeking={(e) => {
+                jump();
+                live.current.skipped = Date.now();
+                // However they moved (a headset, the phone's own controls), a break now must come back to this spot.
+                if (e.currentTarget.readyState >= 1) live.current.resume = e.currentTarget.currentTime;
+              }}
               onPlay={() => {
                 setPlaying(true);
                 setEnded(false);
@@ -673,7 +722,16 @@ export function WatchPlayer({
                 setPlaying(false);
                 save("pause");
               }}
-              onWaiting={() => setBusy(true)}
+              onWaiting={(e) => {
+                setBusy(true);
+                // Waiting after a skip is normal; stopping mid sentence is not.
+                if (e.currentTarget.seeking || Date.now() - live.current.skipped < 4000) return;
+                const l = live.current;
+                l.stops = [...l.stops.filter((at) => Date.now() - at < 60_000), Date.now()];
+                if (l.stops.length < 3) return;
+                l.stops = [];
+                setChoppy(true);
+              }}
               onPlaying={() => {
                 setBusy(false);
                 setSlow(false);
@@ -769,7 +827,7 @@ export function WatchPlayer({
 
           {/* One line at a time over the picture. */}
           <div role="status" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-4", stacked ? "bottom-2" : over ? "bottom-28" : "bottom-6")}>
-            {showPlayer && slow ? (
+            {showPlayer && (slow || choppy) ? (
               <Note>
                 Slow internet.
                 <NoteButton onClick={onGoogle}>Try Google&apos;s player</NoteButton>

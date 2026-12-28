@@ -28,11 +28,6 @@ export function timerState(remainingSeconds: number): TimerState {
   return "normal";
 }
 
-/** Whole seconds between two ISO timestamps (b - a). */
-export function secondsBetween(aIso: string, bIso: string): number {
-  return Math.round((new Date(bIso).getTime() - new Date(aIso).getTime()) / 1000);
-}
-
 /** Human duration like "42m 10s" from a second count. */
 export function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));

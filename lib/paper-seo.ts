@@ -11,6 +11,7 @@ import tags from "@/lib/past-paper-tags.json";
 import solutions from "@/lib/worked-solutions.json";
 import { allArticles, type Article } from "@/lib/blog";
 import {
+  PAPERS_UPDATED,
   answerKey,
   cieCode,
   fileName,
@@ -50,9 +51,18 @@ const writtenNumbers = (p: Paper) => (M.w?.[p.key] ?? []).map(([n]) => n).sort((
 export const hasWorkedSolution = (p: Paper): boolean =>
   fileName(p.code, p.session, "qp", p.pv).replace("_qp_", "_") in (solutions as Record<string, unknown>);
 
+/** Keep the sitemap and LearningResource dates in sync. */
+export function paperPageUpdated(p: Paper, reportDate?: string): string {
+  const dates = [PAPERS_UPDATED];
+  if (reportDate) dates.push(reportDate);
+  if (answerKey(p)) dates.push("2026-12-28");
+  return dates.sort().at(-1)!;
+}
+
 /** The page title: code first, then what the page holds. */
 export function paperSeoTitle(s: PastPaperSyllabus, p: Paper): string {
   if (hasWorkedSolution(p)) return `${cieCode(p)} Worked Solutions, Paper and Mark Scheme`;
+  if (answerKey(p)) return `${cieCode(p)} ${s.subject} MCQ Paper, Answers${p.ms ? " & Mark Scheme" : ""}`;
   // Code first, then the subject in words, so the result reads clearly in Google.
   return `${cieCode(p)} ${s.subject} Past Paper${p.ms ? " and Mark Scheme" : ""}`;
 }
@@ -74,6 +84,14 @@ export function paperDescription(s: PastPaperSyllabus, p: Paper): string {
 
   const name = `${s.code} ${sessionLabel(p.session)} Paper ${p.pv}`;
   const file = `${sk} qp ${p.pv}${p.ms ? `, ms ${p.pv}` : ""}`;
+
+  // Put the key and instant marking ahead of file shorthand on MCQ pages.
+  if (key && !hasWorkedSolution(p)) {
+    const grade = a && t ? ` A grade: ${a[1]} out of ${t.max}.` : "";
+    const intro = `${name}. Check the ${count} MCQ answers or take a timed test for an instant score.${grade}`;
+    const withFile = `${intro} (${file})`;
+    return withFile.length <= MAX ? withFile : intro;
+  }
 
   const facts: string[] = [];
   if (hasWorkedSolution(p)) facts.push("Every question solved step by step.");
@@ -224,9 +242,9 @@ export async function articlesForPaper(s: PastPaperSyllabus, p: Paper, limit = 2
       const hit = codes.find((c) => new RegExp(`\\b${c}\\b`).test(a.code));
       if (!hit) return null;
       // "9708 Paper 2 · 9609 Paper 3": the code line ties the article to one paper.
-      const tied = a.code.match(new RegExp(`\\b${hit}\\s+Paper\\s+(\\d)`, "i"))?.[1];
+      const tied = a.code.match(new RegExp(`\\b${hit}\\s+Paper\\s+(\\d)\\b`, "i"))?.[1];
       if (tied && tied !== p.num) return null;
-      const inTitle = [...a.title.matchAll(/\bPaper\s+(\d)/gi)].map((m) => m[1]);
+      const inTitle = [...a.title.matchAll(/\bPaper\s+(\d)\b/gi)].map((m) => m[1]);
       if (!tied && inTitle.length && !inTitle.includes(p.num)) return null;
       const score = (tied === p.num ? 4 : 0) + (inTitle.includes(p.num) ? 4 : 0) + (a.type === "Exam technique" || a.type === "Past paper" ? 1 : 0);
       return { a, score };
@@ -245,11 +263,11 @@ export function articlePaperNumbers(a: Article, s: PastPaperSyllabus): string[] 
   const codes = [s.code, s.next?.code].filter((c): c is string => !!c);
   const hit = codes.find((c) => new RegExp(`\\b${c}\\b`).test(a.code));
   if (!hit) return [];
-  const tied = a.code.match(new RegExp(`\\b${hit}\\s+Paper\\s+(\\d)`, "i"))?.[1];
+  const tied = a.code.match(new RegExp(`\\b${hit}\\s+Paper\\s+(\\d)\\b`, "i"))?.[1];
   if (tied) return [tied];
   // A code line that ties other syllabuses to papers ("9708 Paper 2 · 9609 Paper 3") says nothing about this one in the title.
-  if (/\bPaper\s+\d/i.test(a.code)) return [];
-  return [...new Set([...a.title.matchAll(/\bPaper\s+(\d)/gi)].map((m) => m[1]))];
+  if (/\bPaper\s+\d\b/i.test(a.code)) return [];
+  return [...new Set([...a.title.matchAll(/\bPaper\s+(\d)\b/gi)].map((m) => m[1]))];
 }
 
 /** Articles about one paper number of a syllabus ("9706 Paper 2 tips"), newest first. */

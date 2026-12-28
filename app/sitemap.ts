@@ -1,3 +1,4 @@
+import { paperPageUpdated } from "@/lib/paper-seo";
 import { DIAGRAM_SETS } from "@/lib/econ-diagrams";
 import { FORMULA_SHEETS } from "@/lib/formula-sheets";
 import { KEY_TERMS, KEY_TERMS_UPDATED } from "@/lib/key-terms";
@@ -87,7 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...PAST_PAPER_SYLLABI.flatMap((s) =>
       papersFor(s.code).map((p) => {
         const report = reportForPaper(p);
-        return { url: absolute(paperHref(s.slug, p)), lastModified: latest(PAPERS_UPDATED, report && report.mistakes.length > 0 ? report.published : undefined), changeFrequency: "yearly" as const, priority: 0.6 };
+        return { url: absolute(paperHref(s.slug, p)), lastModified: paperPageUpdated(p, report?.mistakes.length ? report.published : undefined), changeFrequency: "yearly" as const, priority: 0.6 };
       }),
     ),
     // One page per past paper question with a full worked solution (lib/question-pages.ts).

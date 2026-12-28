@@ -25,5 +25,7 @@ export async function GET(req: NextRequest) {
     runReminders().catch((e) => ({ error: String(e) })),
     googleReady() && pushReady() ? runClassAutomation(serviceClient()).catch((e) => ({ error: String(e) })) : null,
   ]);
-  return NextResponse.json({ automations, reminders, classes });
+  // A part that threw must not read as a healthy run to the timer.
+  const failed = [automations, reminders, classes].some((p) => !!p && typeof p === "object" && "error" in p);
+  return NextResponse.json({ automations, reminders, classes }, { status: failed ? 500 : 200 });
 }

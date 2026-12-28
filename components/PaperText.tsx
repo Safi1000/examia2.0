@@ -20,5 +20,3 @@ export function PaperText({ text, className }: { text: string; className?: strin
   );
 }
 
-/** The same text without the bold marks (for labels read aloud or shown plain). */
-export const plainPaperText = (text: string) => text.replace(/\*\*([^*]+)\*\*/g, "$1");

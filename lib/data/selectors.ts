@@ -339,13 +339,3 @@ export function attendancePercent(db: AttendanceDb, studentId: string, month: st
   return Math.round((score / days.length) * 1000) / 10;
 }
 
-/** Consecutive absences ending at the most recent counted day. */
-export function absenceStreak(db: Pick<AttendanceDb, "attendanceDays" | "students">, studentId: string): number {
-  const days = countedDays(db, studentId).sort((a, b) => b.date.localeCompare(a.date));
-  let n = 0;
-  for (const d of days) {
-    if (d.status !== "absent") break;
-    n++;
-  }
-  return n;
-}

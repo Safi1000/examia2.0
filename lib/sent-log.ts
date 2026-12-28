@@ -153,9 +153,6 @@ export function sentHistory(db: Pick<Database, "remindersSent" | "reports">, stu
   return [...out, ...skips].sort((a, b) => b.at - a.at);
 }
 
-/** The newest real message (marks and skips aside), or null. */
-export const lastSent = (db: Pick<Database, "remindersSent" | "reports">, studentId: string) => sentHistory(db, studentId).find((e) => e.message) ?? null;
-
 /** How many real messages have gone to this person (pre-written WhatsApps opened, reports sent). */
 export function sentCount(db: Pick<Database, "remindersSent" | "reports">, studentId: string, audience: Audience): number {
   return sentHistory(db, studentId).filter((e) => e.message && e.audience === audience).length;

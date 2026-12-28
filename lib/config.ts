@@ -18,8 +18,6 @@ export const COMPANY_SLUG = COMPANY_NAME.toLowerCase()
 export const STUDENT_EMAIL_DOMAIN =
   process.env.NEXT_PUBLIC_STUDENT_EMAIL_DOMAIN || "students.examia.local";
 
-export const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "admin@examia.local";
-
 export const studentEmail = (username: string) =>
   `${username.trim().toLowerCase()}@${STUDENT_EMAIL_DOMAIN}`;
 

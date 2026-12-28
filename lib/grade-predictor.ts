@@ -30,11 +30,6 @@ export function gradeLabel(q: Qualification, grade: string): string {
   return q === "AS Level" && grade !== "U" ? grade.toLowerCase() : grade;
 }
 
-/** Variants published for a session, e.g. ["1", "2", "3"]. */
-export function variantsFor(s: SyllabusThresholds, session: (typeof SESSIONS)[number]): string[] {
-  return Object.keys(s.sessions[session]?.variants ?? {}).sort();
-}
-
 /** Cambridge's weighted total, rounded to a whole mark. */
 export function weightedTotal(s: SyllabusThresholds, marks: number[]): number {
   return Math.round(marks.reduce((sum, m, i) => sum + m * s.factors[i], 0));

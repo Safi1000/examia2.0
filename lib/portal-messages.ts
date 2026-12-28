@@ -79,13 +79,6 @@ export function parentMissedTest(w: Who & { title?: string; subject?: string }) 
   return parent(p, `${p.hello} ${p.who} didn't hand in ${testRef(w.title, w.subject)} before it closed. i'll go through it with ${p.them} in class.`);
 }
 
-/** Missed every class at their level lately (the fallback when classes can't be told apart by subject). */
-export function parentAbsent(w: Who & { streak: number }) {
-  const p = people(w);
-  const n = inWords(w.streak);
-  return parent(p, `${p.hello} ${p.who} has missed the last ${w.streak > 1 && n ? `${n} classes` : "class"}. is everything ok?`);
-}
-
 /**
  * Missed the last few classes in one subject. `days` are "tue 18" style,
  * `fine` the subjects they are still coming to.
@@ -132,17 +125,6 @@ export function parentTestClosing(w: Who & { title?: string; when?: string }) {
   const when = low(w.when);
   const test = t ? `${p.whose} test, "${t}",` : `${p.whose} test`;
   return parent(p, `${p.hello} ${test} closes${when ? ` ${when}` : " soon"} and i haven't got it yet. can you remind ${p.them} to sit it?`);
-}
-
-export function parentMissedClass(w: Who & { subject?: string; day?: string; close?: string }) {
-  const p = people(w, w.subject);
-  const s = low(w.subject);
-  const day = low(w.day);
-  const close = low(w.close);
-  return parent(
-    p,
-    `${p.hello} ${p.who} wasn't in the ${s ? `${s} class` : "class"}${day ? ` on ${day}` : ""}. the recording is on the portal${close ? ` until ${close}` : ""}, so ${p.them} can still catch up.`,
-  );
 }
 
 export function parentReopened(w: Who & { title?: string; until?: string }) {

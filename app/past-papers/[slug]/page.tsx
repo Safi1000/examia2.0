@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** One row of the "Keep exploring" list: the same quiet rows as on every other study page. */
 const pill =
-  "flex min-h-14 items-center justify-between gap-4 py-3 font-semibold text-foreground transition-colors duration-150 after:shrink-0 after:font-normal after:text-faint after:content-['→'] hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
+  "flex min-h-14 items-center justify-between gap-4 py-3 font-semibold text-foreground transition-colors duration-150 after:h-2 after:w-2 after:shrink-0 after:rotate-45 after:border-r-[1.5px] after:border-t-[1.5px] after:border-faint after:content-[''] hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
 export default async function PastPaperSyllabusPage({ params }: Props) {
   const s = pastPaperSyllabus((await params).slug);

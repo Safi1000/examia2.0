@@ -15,7 +15,6 @@
  */
 import raw from "@/lib/past-paper-data.json";
 import meta from "@/lib/past-paper-meta.json";
-import tags from "@/lib/past-paper-tags.json";
 import type { LevelName, SubjectName } from "@/lib/landing";
 
 export interface PaperSession {
@@ -129,9 +128,6 @@ export const pageCount = (name: string) => M.n[name] ?? 0;
 /** Height ÷ width of each page, or null when they're all portrait A4. */
 export const pageRatios = (name: string) => M.r?.[name] ?? null;
 
-/** "12" → "Paper 1, variant 2". */
-export const paperLabel = (pv: string) => `Paper ${pv.slice(0, -1)}${pv.length > 1 ? `, variant ${pv.slice(-1)}` : ""}`;
-
 export interface Paper {
   /** "2281_s25_12" */
   key: string;
@@ -220,12 +216,6 @@ export function thresholdsFor(p: Paper): ComponentThresholds | null {
   return { max, grades: g[0].map((letter, i) => [letter, mins[i]] as [string, number]).filter(([, n]) => typeof n === "number" && n >= 0) };
 }
 
-/** Grade for a raw mark on one paper, or "U" below the lowest grade. */
-export function gradeFor(score: number, t: ComponentThresholds): string {
-  for (const [g, min] of t.grades) if (score >= min) return g;
-  return "U";
-}
-
 /** "BBACD..." from the mark scheme. Only for multiple choice papers. */
 export const answerKey = (p: Paper) => M.k[p.key] ?? null;
 
@@ -285,7 +275,7 @@ export function searchRows(): SearchRow[] {
     papersFor(s.code).map((p) => ({
       u: paperHref(s.slug, p),
       c: cieCode(p),
-      l: `${s.level === "AS and A Level" ? "A Level" : s.level} ${s.subject === "Business" && s.level !== "AS and A Level" ? "Business Studies" : s.subject} · ${sessionLabel(p.session)} · ${paperTitle(p)}${p.pv.length > 1 ? `, variant ${p.pv.slice(-1)}` : ""}`,
+      l: `${s.level === "AS and A Level" ? "A Level" : s.level} ${s.subject === "Business" && s.level !== "AS and A Level" ? "Business Studies" : s.subject}, ${sessionLabel(p.session)}, ${paperTitle(p)}${p.pv.length > 1 ? `, variant ${p.pv.slice(-1)}` : ""}`,
       w: [
         s.code,
         `${s.code}/${p.pv}`,
@@ -313,42 +303,3 @@ export const YEAR_RANGE = (() => {
   return `${Math.min(...ys)} to ${Math.max(...ys)}`;
 })();
 
-/** One multiple choice question for quick practice, cut from its page image. */
-export interface PracticeQuestion {
-  /** "2281_s25_12#5" */
-  id: string;
-  img: string;
-  /** Top and bottom of the question on the page, as fractions of the page height. */
-  t: number;
-  b: number;
-  /** Page height ÷ width. */
-  r: number;
-  a: string;
-  /** "2281/12/M/J/25" */
-  c: string;
-  n: number;
-  num: string;
-  y: number;
-  href: string;
-  /** Syllabus subtopic it tests ("2.3"), if tagged. */
-  sub?: string;
-}
-
-/** Every multiple choice question for a syllabus that can be shown on its own (skips questions Cambridge removed). */
-export function practiceQuestions(code: string): PracticeQuestion[] {
-  const s = syllabusByPaperCode(code);
-  if (!s) return [];
-  return papersFor(code)
-    .filter((p) => p.mcq && M.q?.[p.key])
-    .flatMap((p) => {
-      const key = M.k[p.key];
-      const name = fileName(p.code, p.session, "qp", p.pv);
-      return M.q[p.key].flatMap(([page, t, b, r], i) =>
-        key[i] && key[i] !== "-" && key[i] !== "*"
-          ? [{ id: `${p.key}#${i + 1}`, img: pageUrl(name, page), t, b, r: r ?? 1.414, a: key[i], c: cieCode(p), n: i + 1, num: p.num, y: p.session.y, href: paperHref(s.slug, p), sub: (tags as unknown as Record<string, string[]>)[`${p.key}#${i + 1}`]?.[0] }]
-          : [],
-      );
-    });
-}
-
-export const hasPractice = (code: string) => papersFor(code).some((p) => p.mcq && !!M.q?.[p.key]);

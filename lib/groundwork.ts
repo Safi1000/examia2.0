@@ -21,11 +21,6 @@ export interface ReviewState {
   /** YYYY-MM-DD the next review is due. */
   due: string;
 }
-export interface TodayFocus {
-  date: string;
-  text: string;
-  done?: boolean;
-}
 
 export const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** Reminders don't go out at night (see isQuietHours), so slots run 8 am to 9:45 pm. */
@@ -259,25 +254,6 @@ export const CALM_SCENES: Scene[] = [
 
 /** Every scene: the calm washes first, then photos, then the drawn ones. */
 export const SCENES: Scene[] = [...HD_SCENES, ...CALM_SCENES, ...PHOTO_SCENES, ...DRAWN];
-/** What the background tray offers: the HD photos, then the calm colours. */
-export const TRAY_SCENES: Scene[] = [...HD_SCENES, ...CALM_SCENES];
-
-/** Photos that suit each part of the day; a different one each day within it. */
-const BY_TIME: Array<[number, string[]]> = [
-  [5, ["starlit-peak", "annapurna-night", "vestrahorn"]],
-  [11, ["patagonia-dawn", "misty-path", "forest-mist", "alpine-valley"]],
-  [16, ["braies", "dolomites-hut", "alpine-valley", "sun-rays"]],
-  [19, ["golden-shore", "yosemite-dusk", "sun-rays"]],
-  [24, ["vestrahorn", "starlit-peak", "annapurna-night"]],
-];
-export function sceneFor(id: string | undefined, nowMs: number): Scene {
-  const chosen = SCENES.find((s) => s.id === id);
-  if (chosen) return chosen;
-  const h = new Date(nowMs).getHours();
-  const ids = BY_TIME.find(([until]) => h < until)![1];
-  const day = Math.floor(Date.parse(`${pkDate(nowMs)}T00:00:00Z`) / 864e5);
-  return SCENES.find((s) => s.id === ids[day % ids.length])!;
-}
 
 /**
  * The student's 3D world as a scene, for share images: its still as the

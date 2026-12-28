@@ -135,5 +135,3 @@ export function guardMessage(text: string, fallback: string, allow: string[] = [
   return t && !BROKEN.test(t) ? show(t) : show(tidy(hide(String(fallback ?? ""))));
 }
 
-/** True when a message would pass the guard unchanged in meaning (for tests). */
-export const isBroken = (text: string) => BROKEN.test(text);

@@ -12,7 +12,6 @@
 import type { NoteActivity } from "@/lib/activity";
 import type { Profile } from "@/lib/profile";
 import type { Student } from "@/types";
-import type { Database } from "@/lib/data/seed";
 import { shelvesFor } from "@/lib/note-shelves";
 
 /** A quick check result: right answers, out of how many, when, and how many times it was done. */
@@ -63,11 +62,6 @@ export function quizSlotFor(db: Parameters<typeof shelvesFor>[0], student: Stude
     for (const [slot, list] of s.byChapter) if (list.some((n) => n.id === noteId)) return { book: s.book.key, slot };
   }
   return null;
-}
-
-/** Every student who can read this note (its assignments), for the teacher's "who read it". */
-export function noteReaders(db: Database, noteId: string, students: Student[]): Student[] {
-  return students.filter((st) => shelvesFor(db, st).some((s) => [...s.byChapter.values(), s.more].some((list) => list.some((n) => n.id === noteId))));
 }
 
 // ---- Building a quick check -------------------------------------------------------

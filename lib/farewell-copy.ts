@@ -1,5 +1,3 @@
-import { displayName } from "@/lib/display-name";
-
 /**
  * The words for a paused or a leaving student, in Hamza's voice, and the
  * shapes of the marks the server keeps on a student's sign-in account
@@ -88,14 +86,6 @@ export const FAREWELL_COPY = {
 } as const;
 
 /* ---- WhatsApp farewell, sent by Hamza one by one from Students ---- */
-
-/** First word of the student's display name, lower case ("amelia.k" → "amelia"). */
-export const farewellFirst = (username: string) => (displayName(username).split(" ")[0] ?? "").toLowerCase();
-
-/** The farewell WhatsApp text from a username (the first name is taken from it). */
-export function farewellWhatsAppText(kind: LeftKind, username: string, link: string): string {
-  return farewellWhatsApp(kind, farewellFirst(username), link);
-}
 
 /** The farewell WhatsApp text, given the first name already (lower case). */
 export function farewellWhatsApp(kind: LeftKind, first: string, link: string): string {

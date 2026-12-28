@@ -19,8 +19,33 @@ export function QuestionByQuestion({ rows, code }: { rows: QuestionRow[]; code: 
   return (
     <section aria-labelledby="qbq-h" className="mt-14 max-w-[70ch]">
       <h2 id="qbq-h" className="text-lg font-semibold text-foreground">
-        Question by question
+        {answers.length ? `${code} MCQ answers and topics` : "Question by question"}
       </h2>
+      {answers.length > 0 && (
+        <details className="pc-surface group my-4 rounded-card px-5 py-1 open:pb-5">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            Answer key ({answers.length} questions)
+            <span aria-hidden className="text-lg text-faint transition-transform duration-200 group-open:rotate-45">
+              +
+            </span>
+          </summary>
+          <p className="mt-1 text-sm text-muted-foreground">From the {code} mark scheme. Try the paper first, then check.</p>
+          <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 text-sm">
+            {answers.map((r) => (
+              <li key={r.n} className="flex items-baseline justify-between gap-2 rounded-tile border border-hairline px-2.5 py-1.5">
+                <span className="tabular-nums text-faint">{r.n}</span>
+                <span className="font-semibold text-foreground" title={r.answer === "-" || r.answer === "*" ? answerText(r.answer!) : undefined}>
+                  {r.answer === "-" ? "None" : r.answer === "*" ? "Any" : r.answer}
+                  {(r.answer === "-" || r.answer === "*") && <span className="sr-only"> ({answerText(r.answer)})</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {answers.some((r) => r.answer === "-" || r.answer === "*") && (
+            <p className="mt-3 text-xs text-faint">None: question removed by Cambridge. Any: mark given to everyone.</p>
+          )}
+        </details>
+      )}
       {tagged && (
         <>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -64,31 +89,6 @@ export function QuestionByQuestion({ rows, code }: { rows: QuestionRow[]; code: 
             </tbody>
           </table>
         </>
-      )}
-      {answers.length > 0 && (
-        <details className="pc-surface group mt-6 rounded-card px-5 py-1 open:pb-5">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-            Answer key ({answers.length} questions)
-            <span aria-hidden className="text-lg text-faint transition-transform duration-200 group-open:rotate-45">
-              +
-            </span>
-          </summary>
-          <p className="mt-1 text-sm text-muted-foreground">From the {code} mark scheme. Try the paper first, then check.</p>
-          <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 text-sm">
-            {answers.map((r) => (
-              <li key={r.n} className="flex items-baseline justify-between gap-2 rounded-tile border border-hairline px-2.5 py-1.5">
-                <span className="tabular-nums text-faint">{r.n}</span>
-                <span className="font-semibold text-foreground" title={r.answer === "-" || r.answer === "*" ? answerText(r.answer!) : undefined}>
-                  {r.answer === "-" ? "None" : r.answer === "*" ? "Any" : r.answer}
-                  {(r.answer === "-" || r.answer === "*") && <span className="sr-only"> ({answerText(r.answer)})</span>}
-                </span>
-              </li>
-            ))}
-          </ol>
-          {answers.some((r) => r.answer === "-" || r.answer === "*") && (
-            <p className="mt-3 text-xs text-faint">None: question removed by Cambridge. Any: mark given to everyone.</p>
-          )}
-        </details>
       )}
     </section>
   );

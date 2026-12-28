@@ -102,13 +102,16 @@ export async function GET(req: NextRequest) {
     if ((files ?? []).length < 1000) break;
   }
   const leads: Array<Lead | null> = [];
+  let unread = 0;
   // 20 at a time: hundreds of downloads at once get throttled, and a lead that
   // fails to download would silently drop off the list.
   for (let i = 0; i < names.length; i += 20) {
     leads.push(
       ...(await Promise.all(
         names.slice(i, i + 20).map(async (name) => {
-          const { data } = await sb.storage.from(BUCKET).download(name);
+          const get = async () => (await sb.storage.from(BUCKET).download(name)).data;
+          const data = (await get()) ?? (await get());
+          if (!data) unread++;
           try {
             return data ? (JSON.parse(await data.text()) as Lead) : null;
           } catch {
@@ -118,5 +121,7 @@ export async function GET(req: NextRequest) {
       )),
     );
   }
+  // A lead that wouldn't download must not pass for "that's everyone".
+  if (unread) return NextResponse.json({ error: "Couldn't read the waitlist just now. Try again." }, { status: 503 });
   return NextResponse.json({ leads: leads.filter(Boolean) }, { headers: { "Cache-Control": "no-store" } });
 }

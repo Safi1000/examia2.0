@@ -4,14 +4,6 @@ import { addDays, pkDate } from "@/lib/timetable";
 /** The study space's name, in one place so it can be changed in one line. */
 export const STUDY_NAME = "Focus";
 
-/** Session lengths offered by the study timer, in minutes. */
-export const FOCUS_MODES = [
-  { id: "pomodoro", label: "Classic", focus: 25, rest: 5 },
-  { id: "deep", label: "Deep work", focus: 50, rest: 10 },
-  { id: "quick", label: "Quick start", focus: 15, rest: 3 },
-] as const;
-export type FocusMode = (typeof FOCUS_MODES)[number];
-
 /** Shortest stretch that still counts towards the week (so a mis-tap isn't logged). */
 export const MIN_COUNTED = 5;
 
@@ -113,23 +105,3 @@ export function levelFor(totalMinutes: number) {
   const next = LEVELS[i + 1];
   return { index: i, ...LEVELS[i], next: next ?? null, toNext: next ? Math.max(0, next.hours - h) : 0, progress: next ? (h - LEVELS[i].hours) / (next.hours - LEVELS[i].hours) : 1 };
 }
-
-/**
- * A line for the focus screen. Classic, short and public-domain, plus Iqbal,
- * and a few plain study reminders (no attribution).
- */
-export const QUOTES: Array<{ text: string; by?: string }> = [
-  { text: "Well begun is half done.", by: "Aristotle" },
-  { text: "Energy and persistence conquer all things.", by: "Benjamin Franklin" },
-  { text: "Knowledge is power.", by: "Francis Bacon" },
-  { text: "What we learn with pleasure we never forget.", by: "Alfred Mercier" },
-  { text: "Khudi ko kar buland itna ke har taqdeer se pehle, Khuda bande se khud pooche, bata teri raza kya hai.", by: "Allama Iqbal" },
-  { text: "Sitaron se aage jahan aur bhi hain.", by: "Allama Iqbal" },
-  { text: "One focused hour beats three distracted ones." },
-  { text: "Phone face down. Just this one session." },
-  { text: "Past papers show you exactly what the examiner wants." },
-  { text: "Stuck for five minutes? Mark it, move on, come back." },
-  { text: "Small daily wins add up to an A*." },
-];
-
-export const quoteFor = (seed: number) => QUOTES[Math.abs(seed) % QUOTES.length];

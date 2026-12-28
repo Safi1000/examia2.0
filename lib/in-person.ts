@@ -11,7 +11,6 @@
 import type { Student } from "@/types";
 import type { Database } from "@/lib/data/seed";
 
-export const IN_PERSON = "In person";
 export const IN_PERSON_TYPE = "student_in_person" as const;
 
 /** Every tagged student's id. */

@@ -36,23 +36,6 @@ export const LANDING = {
  * instead of an empty black iframe.
  * ------------------------------------------------------------------------- */
 
-/** Trial lessons, keyed `${subject}|${level}`. */
-const TRIAL_VIDEOS: Partial<Record<string, string>> = {
-  // "Accounting|O Level / IGCSE": "https://www.youtube.com/watch?v=XXXXXXXXXXX",
-  // "Accounting|AS Level": "",
-  // "Accounting|A2 Level": "",
-  // "Business|O Level / IGCSE": "",
-  // "Business|AS Level": "",
-  // "Business|A2 Level": "",
-  // "Economics|O Level / IGCSE": "",
-  // "Economics|AS Level": "",
-  // "Economics|A2 Level": "",
-};
-
-export function trialVideoFor(subject: SubjectName, level: LevelName): string | null {
-  return TRIAL_VIDEOS[`${subject}|${level}`] || null;
-}
-
 /** The file id out of any Google Drive link shape, or null. */
 export function driveId(url: string): string | null {
   const m =
@@ -137,28 +120,12 @@ export function waTextLink(text: string): string {
   return `https://wa.me/${LANDING.waNumber}?text=${encodeURIComponent(text)}`;
 }
 
-/** Accepts local (03xx xxxxxxx) and international forms; 10-15 digits. */
-export function validatePhone(value: string): boolean {
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 10 && digits.length <= 15;
-}
-
 export interface Lead {
   name: string;
   number: string;
   subject?: SubjectName;
   level?: LevelName;
   message?: string;
-}
-
-/**
- * Capture-only. There is no `leads` table in the Examia schema and adding one
- * was explicitly out of scope, so this resolves without persisting. Point it at
- * a table or an edge function when lead storage is wanted — every caller
- * already awaits it and handles rejection.
- */
-export async function submitLead(lead: Lead): Promise<void> {
-  track("lead_captured", { subject: lead.subject, level: lead.level });
 }
 
 /**
@@ -184,18 +151,6 @@ export function track(event: string, props: Record<string, unknown> = {}): void 
   // (GoogleAnalytics.tsx), so they are not sent twice from here.
   if (event !== "whatsapp_click") window.gtag?.("event", event, props);
 }
-
-/** Right-hand scroll rail. Ids must match the section ids rendered on `/`. */
-export const RAIL_SECTIONS: Array<{ id: string; label: string }> = [
-  { id: "top", label: "Top" },
-  { id: "picker", label: "Free lesson" },
-  { id: "compare", label: "Difference" },
-  { id: "teach", label: "How I teach" },
-  { id: "inside", label: "Inside a class" },
-  { id: "meet", label: "Meet Hamza" },
-  { id: "reviews", label: "Reviews" },
-  { id: "faq", label: "FAQ" },
-];
 
 /** Homepage FAQ. Lives here (not in the client Sections file) so server pages
  *  can print it as FAQPage structured data too. */

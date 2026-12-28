@@ -45,6 +45,28 @@ async function readMonth(sb: Sb, path: string): Promise<MonthFile | null> {
   }
 }
 
+/**
+ * For saving: null only when the month file truly isn't there yet. A download
+ * that fails throws, so one storage hiccup never replaces a month with one day.
+ */
+async function readMonthToSave(sb: Sb, path: string): Promise<MonthFile | null> {
+  const { data, error } = await sb.storage.from(BUCKET).download(path);
+  if (data) {
+    try {
+      const v = JSON.parse(await data.text()) as MonthFile;
+      return v && v.days && v.notes ? v : null;
+    } catch {
+      return null;
+    }
+  }
+  const cut = path.lastIndexOf("/");
+  const name = path.slice(cut + 1);
+  const { data: found, error: listError } = await sb.storage.from(BUCKET).list(path.slice(0, cut), { search: name, limit: 10 });
+  if (listError || !found) throw new Error(`could not read ${path}: ${(listError ?? error)?.message ?? "no answer"}`);
+  if (found.some((f) => f.name === name)) throw new Error(`could not read ${path}: ${error?.message ?? "download failed"}`);
+  return null;
+}
+
 const num = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.min(v, max) : 0);
 const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 const isId = (id: string) => /^[A-Za-z0-9_-]{1,64}$/.test(id);
@@ -119,7 +141,7 @@ export async function POST(req: NextRequest) {
       const itemRoom = { left: BATCH_CAP };
       for (const [month, entries] of byMonth) {
         const path = `${studentId}/${month}.json`;
-        const file: MonthFile = (await readMonth(sb, path)) ?? { v: 1, days: {}, notes: {} };
+        const file: MonthFile = (await readMonthToSave(sb, path)) ?? { v: 1, days: {}, notes: {} };
         for (const [day, raw] of entries) {
           const h = addItems(file.h, raw.h, itemRoom);
           if (h) file.h = h;

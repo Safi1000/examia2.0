@@ -28,11 +28,3 @@ export function cohortVar(c: CohortColor): string {
   return `var(--color-cohort-${c})`;
 }
 
-/** Tailwind text/bg class fragments keyed by semantic role, for badges/pills. */
-export const semanticClass = {
-  success: { text: "text-success", bg: "bg-success-soft", solid: "bg-success" },
-  warning: { text: "text-warning", bg: "bg-warning-soft", solid: "bg-warning" },
-  error: { text: "text-error", bg: "bg-error-soft", solid: "bg-error" },
-  info: { text: "text-info", bg: "bg-info-soft", solid: "bg-info" },
-  brand: { text: "text-brand", bg: "bg-brand-soft", solid: "bg-brand" },
-} as const;

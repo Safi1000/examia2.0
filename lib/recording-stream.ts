@@ -41,7 +41,11 @@ export async function askParts(key: string): Promise<ClassPart[]> {
 
 export async function askStream(key: string, signal?: AbortSignal): Promise<Stream | null> {
   // The demo plays one sample class kept on the developer's computer (never uploaded).
-  if (DEMO) return { src: "/demo/class.mp4", ends: Date.now() + 3_600_000 };
+  // With rec-relay/watch-bench.ts running, `localStorage["ht-bench"]` sends it through the real relay code instead.
+  if (DEMO) {
+    const bench = window.localStorage.getItem("ht-bench");
+    return { src: bench ? await (await fetch(bench)).text() : "/demo/class.mp4", ends: Date.now() + 3_600_000 };
+  }
   if (!ownPlayer()) return null;
   try {
     const { data } = await supabase().auth.getSession();
