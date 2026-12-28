@@ -22,6 +22,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { CommandPalette } from "@/components/admin/CommandPalette";
 import { SaveStatus } from "@/components/admin/SaveStatus";
 import { isTa, taHome, taMayOpen } from "@/lib/staff";
+import { openAppMenu } from "@/lib/in-app";
 import { PortalAmbient } from "@/components/PortalAmbient";
 import { PortalManifest } from "@/components/PortalManifest";
 import { pageTitle, useDocumentTitle } from "@/hooks/usePageTitle";
@@ -108,7 +109,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   // The marking screen has no top bar of its own menu button: it asks for the phone menu here.
   useEffect(() => {
-    const show = () => setMobileOpen(true);
+    const show = () => {
+      if (!openAppMenu()) setMobileOpen(true);
+    };
     window.addEventListener("ht-menu", show);
     return () => window.removeEventListener("ht-menu", show);
   }, []);
@@ -225,7 +228,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setMobileOpen(true)}
+                onClick={() => {
+                  if (!openAppMenu()) setMobileOpen(true);
+                }}
                 className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 md:hidden"
                 aria-label="Open menu"
                 aria-haspopup="dialog"

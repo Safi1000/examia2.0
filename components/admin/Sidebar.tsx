@@ -97,7 +97,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const [moreOpen, setMoreOpen] = useState(false);
 
   return (
-    <div className="flex h-full flex-col bg-paper pb-[env(safe-area-inset-bottom)]">
+    // Clear of the phone app's tab bar too: it used to cover Sign out.
+    <div className="flex h-full flex-col bg-paper pb-[max(env(safe-area-inset-bottom),var(--app-dock,0px))]">
       <div className="px-5 pb-5 pt-6">
         <Link href={ta ? taHome(session) : "/admin/today"} onClick={onNavigate} className="inline-flex">
           <LogoTight className="h-[22px]" />

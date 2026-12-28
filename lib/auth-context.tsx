@@ -12,7 +12,7 @@ import { getStore } from "@/lib/data/store";
 import { studentEmail } from "@/lib/config";
 import { AuthContext, type AuthContextValue } from "@/lib/auth-core";
 import { DEMO, DEMO_STUDENT_ID, demoRole, setDemoRole, type DemoRole } from "@/lib/demo";
-import { inApp } from "@/lib/in-app";
+import { inApp, signOutOfApp } from "@/lib/in-app";
 import {
   DEFAULT_THEME_ID,
   loadLastThemeId,
@@ -251,6 +251,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (DEMO) setDemoRole(null);
     // Signing out of a shared phone stops this student's notifications on it.
     void (async () => {
+      // Inside the phone app, the app signs out (this device, every open page). An older app isn't asked: it does as before.
+      if (signOutOfApp()) return;
       // The phone app has no service worker: it handles its own device on sign-out.
       if (!inApp())
         try {

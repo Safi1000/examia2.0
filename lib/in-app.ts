@@ -22,9 +22,13 @@ export const inAppUA = (userAgent: string | null | undefined) => !!userAgent?.in
  * The app keeps the whiteboard on a tab of its own, so one board stays open while Hamza looks something up.
  * These ask the app to switch. False: a browser, or an app from before it could, so the page does its usual thing.
  */
-type AppTabs = Window & { __htBoard?: () => boolean; __htConsole?: () => boolean };
+type AppTabs = Window & { __htBoard?: () => boolean; __htConsole?: () => boolean; __htMenu?: () => boolean; __htSignOut?: () => boolean };
 export const openBoardTab = (): boolean => typeof window !== "undefined" && !!(window as AppTabs).__htBoard?.();
 export const leaveBoardTab = (): boolean => typeof window !== "undefined" && !!(window as AppTabs).__htConsole?.();
+/** The teacher pages' menu button on a phone: the app's own More screen, so there is one menu. */
+export const openAppMenu = (): boolean => typeof window !== "undefined" && !!(window as AppTabs).__htMenu?.();
+/** Sign out: the app holds the session for every open page, so it does the whole job, then clears this page. */
+export const signOutOfApp = (): boolean => typeof window !== "undefined" && !!(window as AppTabs).__htSignOut?.();
 
 const noSubscribe = () => () => {};
 
