@@ -1,3 +1,5 @@
+import { termChecks } from "@/lib/term-checks";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
@@ -9,7 +11,7 @@ import { MarketingShell } from "@/components/landing/MarketingShell";
 import { Crumbs } from "@/components/study/StudyBits";
 import { questionsById } from "@/lib/article-question";
 import { allArticles } from "@/lib/blog";
-import { EXAMPLES, KEY_TERMS, QUESTIONS, keyTermBySlug, nextTerm, practiceFor, syllabusLinkFor } from "@/lib/key-terms";
+import { EXAMPLES, KEY_TERMS, QUESTIONS, keyTermBySlug, nextTerm, termPractice, syllabusLinkFor } from "@/lib/key-terms";
 import { absolute, breadcrumbLd, fitTitle } from "@/lib/seo";
 import { SUBJECT_PAGES, tuitionPath } from "@/lib/subjects";
 import { mixedUpForTerm } from "@/lib/mixed-up";
@@ -40,9 +42,9 @@ export default async function KeyTermPage({ params }: Props) {
   const path = `/key-terms/${t.slug}`;
   const articles = (await allArticles()).filter((a) => t.articles.includes(a.slug));
   const links: Array<{ href: string; label: string }> = [];
+  const practice = termPractice(t);
+  const [example, test, answer] = termChecks[t.slug] ?? [];
   for (const l of t.levels) {
-    const p = practiceFor(l.deck, l.cards[0].topic);
-    if (p) links.push({ href: p.href, label: `${p.count} past paper questions on ${p.name.toLowerCase()} (${l.codes})` });
     const s = syllabusLinkFor(l.deck);
     if (s) links.push(s);
   }
@@ -87,10 +89,19 @@ export default async function KeyTermPage({ params }: Props) {
               <p className="mt-5 max-w-[64ch] text-lg leading-relaxed text-body">
                 <span className="font-semibold text-foreground">{main.tipLabel}.</span> {main.tip}
               </p>
-              {i === 0 && EXAMPLES[t.slug] && (
+              {i === 0 && (example || EXAMPLES[t.slug]) && (
                 <p className="mt-4 max-w-[64ch] text-lg leading-relaxed text-body">
-                  <span className="font-semibold text-foreground">Example.</span> {EXAMPLES[t.slug]}
+                  <span className="font-semibold text-foreground">Example.</span> {example || EXAMPLES[t.slug]}
                 </p>
+              )}
+              {i === 0 && test && (
+                <div className="mt-6 max-w-[64ch]">
+                  <p className="text-balance text-lg font-semibold text-foreground">{test}</p>
+                  <details>
+                    <summary className="cursor-pointer py-3 font-semibold text-body focus-visible:outline-gold">Check your answer</summary>
+                    <p className="leading-relaxed text-body">{answer}</p>
+                  </details>
+                </div>
               )}
               {rest.length > 0 && (
                 <dl className="mt-8 space-y-6">
@@ -111,6 +122,12 @@ export default async function KeyTermPage({ params }: Props) {
 
         {questions && <TryOne slug={`key-terms/${t.slug}`} questions={questions} heading="Can you spot it in a real question?" />}
 
+        {practice.length > 0 && (
+          <nav aria-label="Past paper practice" className="mt-10">
+            <h2 className="text-lg font-semibold text-foreground">Past paper questions on this</h2>
+            {practice.map(p => <Link key={p.href} prefetch={false} href={p.href} className="block py-3 font-semibold text-body underline underline-offset-4 focus-visible:outline-gold">{p.label}</Link>)}
+          </nav>
+        )}
         {next && <NextStep step={{ href: `/key-terms/${next.slug}`, title: next.h1 }} />}
 
         <AskTermLine slug={t.slug} term={t.term} />

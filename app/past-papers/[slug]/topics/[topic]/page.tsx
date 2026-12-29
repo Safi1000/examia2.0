@@ -1,3 +1,4 @@
+import { termsOnTopic } from "@/lib/key-terms";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -90,6 +91,7 @@ export default async function TopicPage({ params }: Props) {
   const lesson = rules.length ? articles.shift() : undefined;
   reading.push(...articles);
   const intro = topicIntro(s, e, syl);
+  const terms = termsOnTopic(`${base}/${e.slug}`);
   const mistakes = topicMistakes(s.code, e.slug);
   const mixed = mixedUpForTopic(s.code, e.slug);
   const updated = mistakes.length ? TOPIC_INSIGHTS_ADDED : PAPERS_UPDATED;
@@ -120,6 +122,12 @@ export default async function TopicPage({ params }: Props) {
           Prepared by Hamza Teaches. Updated <time dateTime={updated}>{formatDate(updated)}</time>
         </p>
 
+        {terms.length > 0 && (
+          <nav aria-label="Key terms for this topic" className="mt-4 max-w-[64ch] text-sm text-body">
+            <span className="mr-3 font-semibold">Key terms</span>
+            {terms.map(t => <Link key={t.slug} prefetch={false} className="mr-4 inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-gold" href={`/key-terms/${t.slug}`}>{t.term}</Link>)}
+          </nav>
+        )}
         <TopicTen
           questions={forPage(questions, s.code, e.sub.num, reasons)}
           hasMcq={hasMcq}

@@ -38,6 +38,7 @@ const GROUPS: ToolGroup[] = [
       { href: "/tools/formula-sheet", name: "Formula sheets", what: "Every formula for your syllabus code on one page. Free to print.", own: own(/^\/tools\/formula-sheet\//) },
       { href: "/past-papers", name: "Past papers", what: `Every paper from ${YEAR_RANGE} with mark schemes, inserts, examiner reports and thresholds.`, own: own(/^\/past-papers\/[^/]+$/) },
       { href: "/past-papers/2027-mocks", name: "2027 Paper 1 mocks", what: "Four practice papers for Accounting and Economics. Each has 40 questions, the new 2027 length, with a reason for every answer." },
+      { href: "/key-terms", name: "Key terms", what: "Check a definition, follow a worked example and test yourself before opening the answer." },
       { href: "/past-papers/topics", name: "Questions by topic", what: "Real past paper questions, sorted by syllabus topic.", own: own(/\/topics$/) },
     ],
   },

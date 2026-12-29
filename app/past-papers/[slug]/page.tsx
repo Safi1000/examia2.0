@@ -1,3 +1,6 @@
+import { QUESTION_PAGES, questionHref } from "@/lib/question-pages";
+import { mapInSearch, questionMapHref } from "@/lib/question-map";
+import { mockHref, mockInSearch, MOCKS } from "@/lib/mocks-2027";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,6 +51,13 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
   const s = pastPaperSyllabus((await params).slug);
   if (!s) notFound();
   const papers = papersFor(s.code);
+  const worked = QUESTION_PAGES.filter(q => q.s.code === s.code);
+  const mock = MOCKS.find(m => mockInSearch(m) && m.levels.some(l => l.code === s.code));
+  const practice = [
+    ...(mapInSearch(s) ? [{ href: questionMapHref(s), label: "Find a question by topic and year" }] : []),
+    ...(mock ? [{ href: mockHref(mock.id), label: `Try a 2027 Paper 1 mock in ${mock.minutes} minutes` }] : []),
+    ...(["0452", "7707"].includes(s.code) ? [{ href: "/tools/accounting-formats", label: "Print the accounting formats" }] : []),
+  ];
   const series: BrowserSeries[] = sessionsFor(s.code).map((x) => ({
     id: sessionKey(x),
     label: sessionLabel(x),
@@ -95,6 +105,11 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
               Revise by topic
             </Link>
           )}
+          {worked.length > 0 && (
+            <a href="#worked" className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
+              Worked solutions
+            </a>
+          )}
           {hasTopical(s.code) && (
             <Link prefetch={false} href={`/past-papers/${s.slug}/most-repeated-topics`} className="inline-flex min-h-11 items-center text-muted-foreground underline decoration-hairline-strong underline-offset-[6px] transition-colors duration-150 hover:text-foreground">
               Most repeated topics
@@ -121,6 +136,29 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
         <div className="mt-10">
           <SyllabusBrowser series={series} papers={paperNumbers(s.code)} />
         </div>
+
+        {worked.length > 0 && (
+          <details id="worked" className="mt-8 scroll-mt-28">
+            <summary className="cursor-pointer py-4 text-lg font-semibold text-foreground focus-visible:outline-gold">
+              Worked solutions: {worked.length} questions
+            </summary>
+            <ul className="pb-3">
+              {worked.map(q => (
+                <li key={q.id}>
+                  <Link prefetch={false} href={questionHref(q)} className="block py-3 focus-visible:outline-gold">
+                    <span className="block text-sm tabular-nums text-muted-foreground">Paper {q.p.pv}, {sessionLabel(q.p.session)}, question {q.n}, {q.marks} marks</span>
+                    <span className="text-balance font-semibold text-foreground">{q.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {practice.length > 0 && (
+          <nav aria-label="Practise this syllabus" className="mt-6 flex flex-wrap gap-x-6">
+            {practice.map(l => <Link prefetch={false} key={l.href} href={l.href} className="py-3 font-semibold text-body underline underline-offset-4 focus-visible:outline-gold">{l.label}</Link>)}
+          </nav>
+        )}
 
         <QuietClassLine subject={s.subject} level={s.level} />
 

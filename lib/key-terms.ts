@@ -189,3 +189,20 @@ export const syllabusLinkFor = (deck: string) => {
   const s = syllabusByCode(deck);
   return s ? { href: `/syllabus/${s.slug}`, label: `${s.name} syllabus checklist` } : null;
 };
+
+// Each link goes to one collection. Business uses earlier paper codes for the new syllabus.
+export function termPractice(t: KeyTerm) {
+  const links = new Map<string, { href: string; label: string }>();
+  for (const level of t.levels) {
+    for (const code of level.codes.split(", ")) {
+      const p = practiceFor(code, level.cards[0].topic);
+      if (!p) continue;
+      links.set(p.href, { href: p.href, label: `${p.name}: ${p.count} ${p.count === 1 ? "question" : "questions"} (${code})` });
+    }
+  }
+  return [...links.values()];
+}
+
+export function termsOnTopic(href: string) {
+  return KEY_TERMS.filter(t => termPractice(t).some(p => p.href === href));
+}
