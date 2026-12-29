@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { JsonLd } from "@/components/JsonLd";
 import { FaqList, MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, QuietClassLine, Section } from "@/components/study/StudyBits";
 import { WaitlistBox } from "@/components/tools/WaitlistBox";
 import { absolute, breadcrumbLd, faqLd } from "@/lib/seo";
 import type { LevelName, SubjectName } from "@/lib/landing";
@@ -18,7 +18,6 @@ export function ToolShell({
   faq,
   related,
   subject,
-  level,
 }: {
   slug: string;
   name: string;
@@ -28,8 +27,10 @@ export function ToolShell({
   how: ReactNode;
   faq: Array<{ q: string; a: string }>;
   related?: Array<{ href: string; label: string }>;
-  subject: SubjectName;
-  level: LevelName;
+  /** The one subject the tool is for: its class page is linked. Left out when the tool covers all three. */
+  subject?: SubjectName;
+  /** Who the tool is for. Not shown on the page. */
+  level?: LevelName;
 }) {
   const path = `/tools/${slug}`;
   return (
@@ -53,14 +54,7 @@ export function ToolShell({
         <h1 className="mt-8 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-foreground md:text-5xl">{h1}</h1>
         <div className="mt-8">{children}</div>
         <Section title="How it works">{how}</Section>
-        <TrialBox
-          from={`tool:${slug}`}
-          classes
-          subject={subject}
-          level={level}
-          title="Know the formula. Win the marks."
-          body="The calculation is half the marks. The other half is explaining what it means, which is what my classes drill every week. Start with one free lesson."
-        />
+        <QuietClassLine subject={subject} />
         <Section title="Questions students ask">
           <FaqList items={faq} />
         </Section>
@@ -79,7 +73,9 @@ export function ToolShell({
                     className="group flex min-h-14 items-center justify-between gap-4 py-3 font-semibold text-foreground transition-colors duration-150 hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                   >
                     {r.label}
-                    <span aria-hidden className="text-faint transition-colors duration-150 group-hover:text-foreground">→</span>
+                    <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-faint transition-colors duration-150 group-hover:text-foreground" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m8 5 5 5-5 5" />
+                    </svg>
                   </Link>
                 </li>
               ))}

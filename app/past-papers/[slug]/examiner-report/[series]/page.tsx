@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, Section, QuietClassLine } from "@/components/study/StudyBits";
 import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
 import { cieCode, pastPaperSyllabus } from "@/lib/past-papers";
 import { hasTopical } from "@/lib/topical";
@@ -223,14 +223,7 @@ export default async function ExaminerReportPage({ params }: Props) {
           );
         })}
 
-        <TrialBox
-          from={`examiner-report:${s.code}_${r.series}`}
-          classes
-          subject={s.subject}
-          level={s.trialLevel}
-          title="Want these mistakes gone before your exam?"
-          body={`That is what I fix in class: the exact ${s.short} questions students keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
-        />
+        <QuietClassLine subject={s.subject} level={s.level} />
 
         {others.length > 0 && (
           <Section title={`Other ${s.code} examiner reports`}>

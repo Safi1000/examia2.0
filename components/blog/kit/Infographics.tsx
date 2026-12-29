@@ -244,13 +244,13 @@ const money = (v: number) => (v < 0 ? `(${Math.abs(v).toLocaleString("en-US").re
 
 /** rows: [label, change, "t" for a running total]. shares: [name, amount] for the last total. */
 export function Split({ rows, shares, caption }: { rows: Array<[ReactNode, number, string?]>; shares?: Array<[ReactNode, number]>; caption?: ReactNode }) {
-  let run = 0;
-  const steps = rows.map(([label, v, kind]) => {
+  const steps: Array<{ label: ReactNode; v: number; kind?: string; to: number; lo: number; hi: number }> = [];
+  for (const [label, v, kind] of rows) {
+    const run = steps[steps.length - 1]?.to ?? 0;
     const from = kind === "t" ? 0 : run;
     const to = kind === "t" ? v : run + v;
-    run = to;
-    return { label, v, kind, lo: Math.min(from, to), hi: Math.max(from, to) };
-  });
+    steps.push({ label, v, kind, to, lo: Math.min(from, to), hi: Math.max(from, to) });
+  }
   const bottom = Math.min(0, ...steps.map((s) => s.lo));
   const span = Math.max(...steps.map((s) => s.hi)) - bottom;
   const whole = shares?.reduce((t, s) => t + Math.abs(s[1]), 0) ?? 1;

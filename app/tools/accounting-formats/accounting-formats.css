@@ -1,0 +1,359 @@
+/* Accounting formats: ruled account layouts. Dark on screen; black on white, one format to an A4 page, on paper. */
+.af-sheet {
+  --af-ink: var(--color-foreground);
+  --af-text: var(--color-body);
+  --af-soft: var(--color-faint);
+  --af-total: var(--color-gold);
+  --af-line: rgba(255, 255, 255, 0.5);
+  --af-rule: rgba(255, 255, 255, 0.13);
+}
+.af-format {
+  margin-top: 5rem;
+  scroll-margin-top: 6rem;
+}
+.af-format h2 {
+  color: var(--af-ink);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.af-intro {
+  margin-top: 0.75rem;
+  max-width: 62ch;
+  color: var(--color-muted-foreground);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.af-rules {
+  margin-top: 1.75rem;
+  max-width: 62ch;
+  padding-left: 1.25rem;
+  list-style: disc;
+  color: var(--af-text);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.af-rules li + li {
+  margin-top: 0.375rem;
+}
+.af-rules li::marker {
+  color: var(--af-soft);
+}
+.af-foot {
+  display: none;
+}
+
+/* Every table */
+.af-format table {
+  width: 100%;
+  margin-top: 2rem;
+  border-collapse: collapse;
+  color: var(--af-text);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  text-align: left;
+}
+.af-format caption {
+  padding-bottom: 0.625rem;
+  text-align: left;
+}
+.af-format caption strong,
+.af-format caption span {
+  display: block;
+}
+.af-format caption strong {
+  color: var(--af-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.af-format caption span {
+  color: var(--af-soft);
+  font-size: 0.875rem;
+}
+.af-format th {
+  color: var(--af-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.af-format :is(th, td) {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  vertical-align: baseline;
+}
+
+/* Statements: two ruled money columns */
+.af-statement,
+.af-working {
+  max-width: 35rem;
+}
+.af-statement :is(th, td):nth-child(n + 2),
+.af-working td:nth-child(2),
+.af-columns :is(th, td):nth-child(n + 2) {
+  width: 5.75rem;
+  padding-inline: 0.5rem;
+  border-left: 1px solid var(--af-rule);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.af-statement .af-h td {
+  padding-top: 0.625rem;
+}
+.af-statement :is(.af-h, .af-s, .af-t) td:first-child {
+  color: var(--af-ink);
+  font-weight: 600;
+}
+.af-statement .af-i td:first-child {
+  padding-left: 1.125rem;
+}
+.af-statement .af-u td:nth-child(2) span,
+.af-statement :is(.af-s, .af-t) td:nth-child(3) span,
+.af-format .af-total td > span {
+  display: inline-block;
+  padding-top: 2px;
+  border-top: 1px solid var(--af-line);
+}
+.af-statement .af-t td:nth-child(3) span,
+.af-format .af-total td > span {
+  border-bottom: 3px double var(--af-total);
+  color: var(--af-total);
+  font-weight: 700;
+}
+.af-format .af-total td:first-child {
+  color: var(--af-ink);
+  font-weight: 600;
+}
+
+/* Tables with a heading on every column */
+.af-columns {
+  max-width: 35rem;
+}
+.af-columns.af-wide {
+  max-width: none;
+}
+.af-columns thead th {
+  vertical-align: bottom;
+}
+.af-columns thead th:nth-child(n + 2) {
+  white-space: normal;
+}
+.af-columns th span {
+  display: block;
+}
+
+/* Ledger accounts */
+.af-taccount {
+  table-layout: fixed;
+}
+.af-taccount caption {
+  text-align: center;
+}
+.af-taccount .af-c-date {
+  width: 6.25rem;
+}
+.af-taccount .af-c-credit {
+  width: 7rem;
+}
+.af-taccount .af-c-money {
+  width: 4.25rem;
+}
+.af-taccount thead tr {
+  border-top: 2px solid var(--af-line);
+}
+.af-taccount th {
+  color: var(--af-ink);
+}
+.af-format .af-money {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.af-taccount .af-credit {
+  padding-left: 0.625rem;
+  border-left: 2px solid var(--af-line);
+  text-align: left;
+}
+.af-taccount td:is(:first-child, .af-credit) {
+  color: var(--af-soft);
+}
+.af-day {
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .af-format table {
+    font-size: 0.875rem;
+  }
+  .af-statement :is(th, td):nth-child(n + 2),
+  .af-working td:nth-child(2) {
+    width: 4.75rem;
+    padding-inline: 0.375rem;
+  }
+  .af-format .af-taccount,
+  .af-format .af-columns {
+    font-size: 0.78125rem;
+  }
+  .af-taccount .af-c-date {
+    width: 2.75rem;
+  }
+  .af-taccount .af-c-credit {
+    width: 3.2rem;
+  }
+  .af-taccount .af-c-money {
+    width: 3rem;
+  }
+  .af-taccount :is(th, td) {
+    padding-right: 0.25rem;
+  }
+  .af-taccount .af-credit {
+    padding-left: 0.375rem;
+  }
+  .af-year {
+    display: block;
+  }
+  .af-columns th {
+    font-size: 0.6875rem;
+  }
+  .af-columns :is(th, td):nth-child(n + 2) {
+    width: 3.7rem;
+    padding-inline: 0.25rem;
+  }
+}
+
+/* Paper */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html:has(.af-sheet),
+  html:has(.af-sheet) body {
+    background: #fff !important;
+    color-scheme: light !important;
+  }
+  html:has(.af-sheet) *,
+  html:has(.af-sheet) *::before,
+  html:has(.af-sheet) *::after {
+    background: transparent !important;
+    background-image: none !important;
+  }
+  html:has(.af-sheet) :is(header, footer, .wa-float, .af-noprint, nextjs-portal) {
+    display: none !important;
+  }
+  html:has(.af-sheet) .af-page {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .af-sheet {
+    --af-ink: #000;
+    --af-text: #000;
+    --af-soft: #333;
+    --af-total: #000;
+    --af-line: #000;
+    --af-rule: #a8a8a8;
+  }
+  .af-sheet h1 {
+    margin: 0 0 9pt !important;
+    color: #000 !important;
+    font-size: 15pt !important;
+    letter-spacing: 0 !important;
+    line-height: 1.2 !important;
+  }
+  /* Short of a full page, so it still fits US Letter and wider browser margins. */
+  .af-format {
+    display: flex;
+    flex-direction: column;
+    min-height: 245mm;
+    margin: 0;
+    break-inside: avoid;
+  }
+  .af-format + .af-format {
+    break-before: page;
+  }
+  .af-format h2 {
+    font-size: 13pt;
+    letter-spacing: 0;
+  }
+  .af-intro {
+    max-width: none;
+    margin-top: 3pt;
+    color: #000;
+    font-size: 9.5pt;
+    line-height: 1.4;
+  }
+  .af-format table,
+  .af-format .af-taccount,
+  .af-format .af-columns {
+    margin-top: 12pt;
+    font-size: 9.5pt;
+    line-height: 1.25;
+    break-inside: avoid;
+  }
+  .af-format caption {
+    padding-bottom: 4pt;
+  }
+  .af-format caption strong {
+    font-size: 10.5pt;
+  }
+  .af-format caption span,
+  .af-format th {
+    font-size: 9pt;
+  }
+  .af-format :is(th, td) {
+    padding-block: var(--af-pad, 1.25pt);
+  }
+  #partnership {
+    --af-pad: 0.6pt;
+  }
+  /* The line above a total pushes its figure down; printing ignores baselines, so the label follows it. */
+  .af-statement :is(.af-s, .af-t) td:first-child,
+  .af-format .af-total td:first-child {
+    padding-top: calc(var(--af-pad, 1.25pt) + 2pt);
+  }
+  #partnership table {
+    margin-top: 10pt;
+  }
+  .af-statement .af-h td {
+    padding-top: 4pt;
+  }
+  .af-statement,
+  .af-working,
+  .af-columns:not(.af-wide) {
+    max-width: 150mm;
+  }
+  .af-statement :is(th, td):nth-child(n + 2),
+  .af-working td:nth-child(2),
+  .af-columns :is(th, td):nth-child(n + 2) {
+    width: 25mm;
+    padding-inline: 6pt;
+  }
+  .af-taccount .af-c-date {
+    width: 26mm;
+  }
+  .af-taccount .af-c-credit {
+    width: 28mm;
+  }
+  .af-taccount .af-c-money {
+    width: 18mm;
+  }
+  .af-year {
+    display: inline;
+  }
+  .af-rules {
+    max-width: none;
+    margin-top: 12pt;
+    font-size: 9.5pt;
+    line-height: 1.4;
+  }
+  .af-rules li + li {
+    margin-top: 1pt;
+  }
+  .af-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 8pt;
+    color: #333;
+    font-size: 8.5pt;
+  }
+}

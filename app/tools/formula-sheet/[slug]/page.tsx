@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, QuietClassLine } from "@/components/study/StudyBits";
 import { PrintButton } from "@/components/tools/PrintButton";
 import { FORMULA_SHEETS, formulaCount, formulaSheetBySlug, type Formula } from "@/lib/formula-sheets";
 import { PAST_PAPER_SYLLABI } from "@/lib/past-papers";
@@ -137,14 +137,7 @@ export default async function FormulaSheetPage({ params }: Props) {
             </ul>
           </nav>
 
-          <TrialBox
-            from={`tool:formula-sheet:${s.code}`}
-            classes
-            subject={s.syllabus.subject}
-            level={s.syllabus.levelName}
-            title="Know the formula. Win the marks."
-            body="The calculation is half the marks. The other half is explaining what it means, which is what my classes drill every week. Start with one free lesson."
-          />
+          <QuietClassLine subject={s.syllabus.subject} level={s.syllabus.level} />
 
           {others.length > 0 && (
             <nav aria-label="Other formula sheets" className="mt-14">

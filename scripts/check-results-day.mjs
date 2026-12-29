@@ -17,6 +17,8 @@ const R = await jiti.import(`${root}/app/results-day/rules.ts`);
 const { EXAM_PAPERS } = await jiti.import(`${root}/lib/exam-dates.ts`);
 const { NEXT_SESSION } = await jiti.import(`${root}/lib/grade-thresholds.ts`);
 const { isPublicPath } = await jiti.import(`${root}/lib/public-paths.ts`);
+const { THRESHOLD_PAGES, pendingOf } = await jiti.import(`${root}/lib/threshold-pages.ts`);
+const { RESULTS_ROW, isStudyPath, showResultsRow } = await jiti.import(`${root}/lib/study-paths.ts`);
 const { withSource } = await jiti.import(`${root}/lib/wa-source.ts`);
 
 let pass = 0;
@@ -47,6 +49,36 @@ eq("last late entry day", on("2027-04-17"), ["none", false, "late"]);
 eq("entries closed", on("2027-04-18"), ["none", false, "closed"]);
 // The page tells a family not to wait for a remark before entering: that line shows only while a remark is open.
 eq("entry is always still possible while a remark is open", R.DATES.remark <= R.DATES.lateEntries, true);
+
+// On a results day the page waits for 11 in the morning in Pakistan (06:00 in London).
+const clock = (iso) => {
+  const now = new Date(iso);
+  const t = R.todayOn(R.dayInPakistan(now), R.resultsDayNow(now));
+  return [t.waiting, t.allOut];
+};
+eq("6 January, evening", clock("2027-01-06T15:00:00Z"), ["both", false]);
+eq("7 January, 10:59 in Pakistan", clock("2027-01-07T05:59:00Z"), ["both", false]);
+eq("7 January, 11:00 in Pakistan", clock("2027-01-07T06:00:00Z"), ["o-level", false]);
+eq("13 January", clock("2027-01-13T12:00:00Z"), ["o-level", false]);
+eq("14 January, 10:59 in Pakistan", clock("2027-01-14T05:59:00Z"), ["o-level", false]);
+eq("14 January, 11:00 in Pakistan", clock("2027-01-14T06:00:00Z"), ["none", true]);
+eq("26 February", clock("2027-02-26T12:00:00Z"), ["none", true]);
+eq("28 February is the last day of the news line", clock("2027-02-28T12:00:00Z"), ["none", true]);
+eq("1 March: the news line is gone", clock("2027-03-01T00:00:00Z"), ["none", false]);
+
+// The menu row: first results day to the last remark day.
+eq("the menu row has the page's own days", RESULTS_ROW, { from: R.DATES.resultsALevel, until: R.DATES.remark });
+eq("the menu row", ["2027-01-06T12:00:00Z", "2027-01-07T06:00:00Z", "2027-01-14T12:00:00Z", "2027-02-26T12:00:00Z", "2027-02-27T12:00:00Z", "2027-03-01T12:00:00Z"].map((t) => showResultsRow(new Date(t))), [false, true, true, true, false, false]);
+eq("study pages", ["/", "/online-classes", "/grade-thresholds", "/grade-thresholds/a-level-business-9609", "/results-day", "/blog/x", "/toolsmith"].map(isStudyPath), [false, false, true, true, true, true, false]);
+
+// The threshold pages never say "not out yet" once the results are out.
+if (NEXT_SESSION?.name === R.DATES.series)
+  for (const p of THRESHOLD_PAGES) {
+    const first = p.level === "AS and A Level" ? R.DATES.resultsALevel : R.DATES.resultsOLevel;
+    const before = new Date(Date.parse(first) - 864e5).toISOString().slice(0, 10);
+    if (p.syllabuses.every((s) => s.sessions[NEXT_SESSION.name])) eq(`${p.code} table is held, so no note`, pendingOf(p, first), null);
+    else eq(`${p.code} note the day before, the day itself, and in March`, [before, first, "2027-03-01"].map((d) => pendingOf(p, d).out), [false, true, true]);
+  }
 
 const months = (day) => R.planFrom(day).map((m) => m.name);
 eq("whole plan in December", months("2026-12-25"), ["January", "February", "March", "April"]);
@@ -92,7 +124,8 @@ eq("the private candidate page gives the same days", [R.DATES.privatePakistan, R
 
 // The words: nothing banned, and no date typed into the page by hand.
 const page = readFileSync(`${root}/app/results-day/page.tsx`, "utf8");
-const seen = page.slice(page.indexOf("<article")) + JSON.stringify(R.PLAN) + R.MESSAGE;
+const check = readFileSync(`${root}/components/study/ResultsCheck.tsx`, "utf8") + readFileSync(`${root}/components/study/YourResult.tsx`, "utf8");
+const seen = page.slice(page.indexOf("const datesPart")) + check.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "") + JSON.stringify(R.PLAN) + R.MESSAGE;
 for (const [name, re] of [
   ["dashes, dots or arrows", /[\u2013\u2014\u00b7\u2192]/],
   ["we, us or our", /\b(we|us|our|ours)\b/i],

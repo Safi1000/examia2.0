@@ -1,5 +1,5 @@
 /**
- * Search snippets and the short factual introduction for the topical past
+ * Search snippets and the short factual note for the topical past
  * paper pages (/past-papers/[slug]/topics and each topic under it). Built only
  * from data the site already holds: the page's own question list, the
  * Cambridge syllabus content (lib/syllabus-data) and the blog's article meta.
@@ -19,9 +19,6 @@ const SEASON: Record<string, string> = { m: "February/March", s: "May/June", w: 
 const SEASON_ORDER: Record<string, number> = { m: 0, s: 1, w: 2 };
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
-const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
-/** "1 and 3", "1, 2 and 3". */
-const andList = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 /** No en or em dashes anywhere in generated copy. */
 const clean = (t: string) => t.replace(/\s*[–—]\s*/g, ", ").replace(/\s+/g, " ").trim();
 
@@ -40,7 +37,6 @@ export function lowerName(name: string): string {
     .map((w) => (/^[(]?[A-Z]{2,}/.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1)))
     .join(" ");
 }
-const lowerFirst = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
 /** First candidate that fits a title; the last one cut at a word if none do. */
 function fitTitleText(candidates: string[], max = TITLE_MAX): string {
@@ -102,7 +98,6 @@ export function topicStats(questions: TopicalQuestion[]): TopicStats {
   };
 }
 
-const paperWord = (nums: string[]) => (nums.length === 1 ? `Paper ${nums[0]}` : `Papers ${andList(nums)}`);
 
 /** Subtopic names that appear twice in one syllabus (9706, 9708) get their number, so titles stay unique. */
 function displayName(e: TopicEntry, all: TopicEntry[]) {
@@ -167,69 +162,17 @@ export function topicDescription(s: PastPaperSyllabus, e: TopicEntry, all: Topic
   return fitDescription(out);
 }
 
-/** Short syllabus points, cleaned for a sentence (no dashes, no lead-in lists). */
-function usablePoints(e: TopicEntry, maxLen: number): string[] {
-  return e.sub.parts
-    .flatMap((p) => p.points)
-    .filter((p) => !/[–—]/.test(p) && !/:\s*$/.test(p))
-    .map((p) => clean(p).replace(/[.;:,]+$/, ""))
-    .filter((p) => p.length <= maxLen)
-    .map(lowerFirst);
-}
-
-/** The syllabus sentence: what Cambridge lists under this subtopic. */
-function syllabusSentence(e: TopicEntry, syl: SyllabusInfo | null, maxPoints: number, maxParts = 3): string {
-  const who = syl ? `The ${syl.name} syllabus` : "The Cambridge syllabus";
-  const lname = lowerName(e.sub.name);
-  const parts = e.sub.parts.filter((p) => p.name && p.name.trim().toLowerCase() !== e.sub.name.trim().toLowerCase());
-  if (e.sub.parts.length > 1 && parts.length > 1) {
-    const names = parts.map((p) => lowerFirst(clean(p.name).replace(/[.;:,]+$/, "")));
-    const sep = names.some((x) => x.includes(",")) ? "; " : ", ";
-    const cap = Math.max(1, maxParts);
-    const shown = names.length > cap + 1 ? names.slice(0, cap) : names;
-    const list =
-      names.length > cap + 1
-        ? `${shown.join(sep)}${sep}and ${names.length - cap} more`
-        : `${shown.slice(0, -1).join(sep)}${sep === "; " ? ";" : ""} and ${shown[shown.length - 1]}`;
-    return `${who} splits ${lname} into ${names.length} parts: ${list}.`;
-  }
-  const total = e.sub.parts.reduce((k, p) => k + p.points.length, 0);
-  const pts = usablePoints(e, 85).slice(0, maxPoints);
-  if (total && pts.length)
-    return `${who} lists ${plural(total, "learning point")} for ${lname}, including ${andList(pts)}.`;
-  return `${who} covers ${lname} under topic ${e.topic.num}, ${lowerName(e.topic.name)}.`;
-}
-
 /**
- * Two to four plain sentences for the top of a topic page: what the syllabus
- * asks, how often the topic came up (counted from this page's questions), and
- * what kind of questions they are.
+ * Under "About these questions": how far back they go, and why older ones carry another code. The count,
+ * the kinds of question and the topic are already at the top of the page, so nothing here repeats them.
  */
 export function topicIntro(s: PastPaperSyllabus, e: TopicEntry, syl: SyllabusInfo | null): string[] {
   const st = topicStats(e.questions);
-  const qWord = st.n === 1 ? "past paper question" : "past paper questions";
-  const when =
-    st.series === 1
-      ? `from the ${st.newest} exams`
-      : `from ${fmt(st.series)} exam series across ${plural(st.years, "year")}, ${st.minY} to ${st.maxY}, newest first`;
-  const count = `This page has ${fmt(st.n)} ${s.name} ${qWord} on ${lowerName(e.sub.name)}, ${when}.`;
-  const kinds =
-    st.mcq && st.written
-      ? `${fmt(st.mcq)} ${st.mcq === 1 ? "is" : "are"} multiple choice from ${paperWord(st.mcqPapers)}, which you can answer on screen, and ${fmt(st.written)} ${st.written === 1 ? "is a written question" : "are written questions"} from ${paperWord(st.writtenPapers)}, each with its mark scheme.`
-      : st.mcq
-        ? `${st.n === 1 ? "It is a multiple choice question" : "All of them are multiple choice questions"} from ${paperWord(st.mcqPapers)}, which you can answer on screen.`
-        : `${st.n === 1 ? "It is a written question" : "All of them are written questions"} from ${paperWord(st.writtenPapers)}, each with its mark scheme.`;
-  const renamed = s.next && syl ? `Older ${s.code} questions are filed under the new ${syl.code} syllabus topics.` : "";
-  const where = renamed ? "" : `It sits in topic ${e.topic.num} of the syllabus, ${lowerName(e.topic.name)}.`;
-  const words = (xs: string[]) => xs.join(" ").split(/\s+/).filter(Boolean).length;
-  let out: string[] = [];
-  for (const [maxPoints, maxParts] of [[2, 3], [2, 2], [1, 1], [0, 1]]) {
-    out = [syllabusSentence(e, syl, maxPoints, maxParts), count, kinds, renamed].filter(Boolean);
-    if (words(out) <= 120) break;
-  }
-  // Very short pages (one or two questions) get the topic it belongs to, so the intro still says something useful.
-  if (where && words(out) < 60 && words([...out, where]) <= 120) out.push(where);
-  return out.map(clean);
+  const span = st.minY === st.maxY ? `${st.maxY}` : `${st.minY} to ${st.maxY}`;
+  return [
+    st.series === 1 ? `From the ${st.newest} exams.` : `From ${fmt(st.series)} exam series, ${span}, newest first.`,
+    s.next && syl ? `Older ${s.code} questions are filed under the new ${syl.code} syllabus topics.` : "",
+  ].filter(Boolean);
 }
 
 /* Blog articles that clearly match a topic. */

@@ -15,7 +15,7 @@ import { classDaysWords, classHours } from "@/lib/timetable";
  * they say and gives the questions to put to the office. Add a dates table
  * once the British Council publishes one.
  */
-const title = "Private Candidate Guide Saudi Arabia: IGCSE and A Level";
+const title = "IGCSE, A Level Private Candidate Saudi Arabia: Register";
 const description =
   "How to sit Cambridge IGCSE and A Level as a private candidate in Saudi Arabia through the British Council in Riyadh, Jeddah or Al Khobar, and what to ask first.";
 const PUBLISHED = "2026-10-23";
@@ -81,7 +81,7 @@ export default function PrivateCandidatesSaudiArabia() {
             </li>
             <li>
               <strong className="text-foreground">Mistakes have a deadline too.</strong> If anything in your entry is wrong, contact the
-              office straight away. Each session has a cut-off for corrections.
+              office straight away. Each session has a last day for corrections.
             </li>
           </ul>
         </Section>
@@ -99,20 +99,18 @@ export default function PrivateCandidatesSaudiArabia() {
           </p>
         </Section>
 
-        <Section title="Fitting study around a Saudi week">
+        <Section title="When to study in a Saudi week">
           <p className="text-lg leading-relaxed text-body">
-            The school week here runs Sunday to Thursday, and my classes run {classDaysWords()}, from {classHours(2).from} Saudi time. The{" "}
-            <Link href="/online-classes/riyadh" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Riyadh</Link> and{" "}
-            <Link href="/online-classes/jeddah" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Jeddah</Link> pages show every class on your clock and how
-            the two weeks fit together.
+            The school week in Saudi Arabia runs Sunday to Thursday, and my classes run {classDaysWords()}, from {classHours(2).from} Saudi time. The{" "}
+            <Link href="/online-classes/gulf#saudi-arabia" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Gulf page</Link> shows every class on your clock.
           </p>
         </Section>
 
         <TrialBox
           from="private-candidates:saudi-arabia"
           classes
-          title="Your entry. My marking."
-          body="Private candidates in Saudi Arabia join the same live classes as school students, and every weekly test is marked by me with written feedback. Start with one free lesson."
+          title="Classes for private candidates"
+          body="Private candidates in Saudi Arabia join the same live classes as school students, and every weekly test is marked by me with written feedback. Your first lesson is free."
         />
 
         <RelatedLinks

@@ -1,68 +1,67 @@
-import { BookButton } from "@/components/landing/BookingModal";
+import Link from "next/link";
 import { TrackedLink } from "@/components/landing/TrackedLink";
-import { waTextLink, type LevelName, type SubjectName } from "@/lib/landing";
-
-const gold =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-gold px-6 text-base font-semibold text-band-b transition-colors duration-200 hover:bg-gold-hover active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:w-auto";
-const ghost =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-full border border-hairline-strong px-6 text-base font-semibold text-body transition-colors duration-200 hover:border-white/[0.28] hover:text-ink active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:w-auto";
+import { waLink, waTextLink, type LevelName, type SubjectName } from "@/lib/landing";
+import { SUBJECT_PAGES, levelPath, levelSlugFor } from "@/lib/subjects";
+import { noWeeklyClass } from "@/lib/timetable";
 
 /**
- * The two asks inside every article. "mid" is placed by the writer with
- * <BookingBox />; "end" is added by the page after the last paragraph.
+ * The two quiet lines in an article, where a gold trial box used to be. No box and no button:
+ * the navigation bar keeps "Book free trial".
  */
-export function ArticleCta({
-  variant,
-  slug,
-  topic,
-  subject,
-  level,
-}: {
-  variant: "mid" | "end";
-  slug: string;
-  topic: string;
-  subject: SubjectName;
-  level: LevelName;
-}) {
-  const from = `blog:${slug}`;
-  const ask = waTextLink(`Hi, I read your article on ${topic}. I have a question.`);
+const link =
+  "font-semibold text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
-  if (variant === "mid") {
-    return (
-      <aside className="pc-surface my-12 rounded-card p-6 md:p-7">
-        <p className="text-lg font-semibold text-foreground">Stuck on this topic?</p>
-        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-          Take one free trial lesson with me and we work through it together, live.
-        </p>
-        <div className="mt-5">
-          <BookButton from={`${from}:mid`} subject={subject} level={level} className={gold}>
-            Book your free trial lesson
-          </BookButton>
-        </div>
-      </aside>
-    );
-  }
-
+/** Where the writer put <BookingBox />, in an article with no exam question of its own. */
+export function AskLine({ slug, topic }: { slug: string; topic: string }) {
   return (
-    <aside className="pc-surface mt-16 rounded-card p-6 md:p-10">
-      <p className="text-sm font-semibold text-faint">
-        {subject} · {level}
-      </p>
-      <h2 className="mt-3 max-w-[22ch] text-2xl font-bold leading-tight text-foreground md:text-3xl">
-        Want this to finally click?
-      </h2>
-      <p className="mt-3 max-w-[52ch] text-lg leading-relaxed text-muted-foreground">
-        Live classes online, every lesson recorded the same night, and weekly tests I mark
-        myself. Start with one free lesson.
-      </p>
-      <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-        <BookButton from={`${from}:end`} subject={subject} level={level} className={gold}>
-          Book your free trial lesson
-        </BookButton>
-        <TrackedLink href={ask} props={{ from: `${from}:ask` }} className={ghost}>
-          Ask me about this topic
+    <p className="my-10 text-base leading-relaxed text-muted-foreground">
+      Stuck on this?{" "}
+      <TrackedLink href={waTextLink(`Hi, I read your article on ${topic}. I have a question.`)} props={{ from: `blog:${slug}:ask` }} className={link}>
+        Ask me on WhatsApp
+      </TrackedLink>
+      .
+    </p>
+  );
+}
+
+/** The same quiet line under a key term. */
+export function AskTermLine({ slug, term }: { slug: string; term: string }) {
+  return (
+    <p className="mt-10 text-base leading-relaxed text-muted-foreground">
+      Still not clear?{" "}
+      <TrackedLink href={waTextLink(`Hi, I read your page on ${term}. I have a question.`)} props={{ from: `key-term:${slug}:ask` }} className={link}>
+        Ask me on WhatsApp
+      </TrackedLink>
+      .
+    </p>
+  );
+}
+
+/**
+ * Part of the author line. A plain Link on purpose: TrackedLink would count as a WhatsApp lead.
+ * A subject and level with no weekly class on the timetable says so, and there the link is WhatsApp.
+ */
+export function ClassLine({ subject, level }: { subject: SubjectName; level: LevelName }) {
+  const page = SUBJECT_PAGES.find((p) => p.subject === subject);
+  const none = noWeeklyClass(level, subject);
+  if (none)
+    return (
+      <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
+        {none}{" "}
+        <TrackedLink href={waLink({ subject, level })} props={{ from: "blog:no_class", subject, level }} className={link}>
+          Message me for the next one
         </TrackedLink>
-      </div>
-    </aside>
+        .
+      </p>
+    );
+  const classes = `${level === "O Level / IGCSE" ? "O Level and IGCSE" : "A Level"} ${subject} classes`;
+  return (
+    <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
+      I teach {subject} live, with a test every week that I mark myself. See my{" "}
+      <Link prefetch={false} href={page ? levelPath(page.slug, levelSlugFor(level)) : "/online-classes"} className={link}>
+        {classes}
+      </Link>
+      .
+    </p>
   );
 }

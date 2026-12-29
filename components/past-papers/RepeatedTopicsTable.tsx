@@ -13,7 +13,19 @@ const rank = (rows: RepeatRow[], scope: string) =>
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
-export function RepeatedTopicsTable({ rows, scopes }: { rows: RepeatRow[]; scopes: Scope[] }) {
+export function RepeatedTopicsTable({
+  rows,
+  scopes,
+  topFive,
+  predicted,
+}: {
+  rows: RepeatRow[];
+  scopes: Scope[];
+  /** Paper number to the share of later questions its top five topics covered. A paper it was not tested on has no entry. */
+  topFive: Record<string, string>;
+  /** The page that explains the test. */
+  predicted: string;
+}) {
   const [scopeId, setScopeId] = useState("all");
   const [all, setAll] = useState(false);
   const scope = scopes.find((s) => s.id === scopeId) ?? scopes[0];
@@ -116,6 +128,14 @@ export function RepeatedTopicsTable({ rows, scopes }: { rows: RepeatRow[]; scope
         </button>
       )}
       <p className="mt-3 text-sm text-faint">Series: how many exam series it came up in, out of the series counted.</p>
+      {topFive[scope.id] && (
+        <p className="mt-4 text-base leading-relaxed text-body">
+          Ranked from older papers only, the top five covered {topFive[scope.id]} in 100 questions in later papers.{" "}
+          <Link prefetch={false} href={`${predicted}#how`} className={cn("font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-gold", FOCUS)}>
+            How I tested this
+          </Link>
+        </p>
+      )}
 
       <h2 className="mt-12 text-xl font-bold text-foreground">By main topic</h2>
       <ul className="mt-4 divide-y divide-hairline border-y border-hairline">

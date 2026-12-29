@@ -1,0 +1,392 @@
+/* The question map. One table: a grid on a laptop, a list that opens on a phone, black on white A4 on paper. */
+.qm-key {
+  margin-top: 1.5rem;
+  color: var(--color-faint);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.qm-key b {
+  color: var(--color-foreground);
+  font-weight: 600;
+}
+.qm-view {
+  display: none;
+}
+.qm table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.qm th {
+  font-weight: 600;
+}
+.qm-main th {
+  color: var(--color-foreground);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.qm-main th span,
+.qm-num,
+.qm-topic span {
+  color: var(--color-faint);
+  font-weight: 400;
+}
+.qm :is(a, button):focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.qm tfoot {
+  display: none;
+}
+
+/* ---------- Laptop: the grid ---------- */
+@media screen and (min-width: 1024px) {
+  /* The headings carry clear space above them for the floating top bar; the lines above the table sit in that space. */
+  .qm-key {
+    position: relative;
+    z-index: 3;
+  }
+  .qm table {
+    table-layout: fixed;
+    margin-top: -4.75rem;
+  }
+  .qm thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    /* The page's top bar floats over the first 88 pixels. */
+    padding: 6.25rem 0.375rem 0.625rem;
+    background: linear-gradient(to bottom, transparent 2.5rem, #181b1e 5.75rem);
+    color: var(--color-muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    vertical-align: bottom;
+  }
+  .qm thead th:first-child {
+    width: 13rem;
+    padding-left: 0;
+  }
+  .qm thead th span {
+    display: block;
+    color: var(--color-foreground);
+  }
+  .qm-main th {
+    padding: 2.25rem 0 0.625rem;
+  }
+  .qm tbody:first-of-type .qm-main th {
+    padding-top: 0.75rem;
+  }
+  .qm-row > * {
+    border-top: 1px solid var(--color-hairline);
+    padding: 0.5rem 0.375rem;
+    vertical-align: top;
+    transition: background-color 150ms;
+  }
+  .qm-row:hover > * {
+    background: rgba(255, 255, 255, 0.035);
+  }
+  .qm-row > th {
+    padding-left: 0;
+    padding-right: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .qm-topic {
+    display: block;
+    padding-block: 0.125rem;
+    color: var(--color-foreground);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 150ms;
+  }
+  a.qm-topic:hover {
+    text-decoration-color: var(--color-gold);
+  }
+  .qm-topic[data-plain] {
+    color: var(--color-faint);
+  }
+  .qm-row td {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+  .qm-row td div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3125rem;
+  }
+  .qm-refs {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.375rem;
+  }
+  .qm-pv {
+    color: var(--color-faint);
+    font-size: 0.75rem;
+  }
+  .qm-row td a {
+    min-height: 1.5rem;
+    line-height: 1.5rem;
+    color: var(--color-foreground);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+  }
+  .qm-row td a:hover {
+    text-decoration-color: var(--color-gold);
+  }
+  .qm-row td a.qm-second,
+  .qm-row .qm-empty {
+    color: var(--color-faint);
+  }
+  .qm-toggle,
+  .qm-all {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 1024px) and (max-width: 1199.98px) {
+  .qm thead th {
+    padding-inline: 0.1875rem;
+    font-size: 0.6875rem;
+    letter-spacing: -0.01em;
+  }
+  .qm-row td {
+    padding-inline: 0.1875rem;
+  }
+}
+
+/* ---------- Phone and tablet held tall: a list, one topic open at a time or several ---------- */
+@media screen and (max-width: 1023.98px) {
+  .qm table,
+  .qm tbody,
+  .qm tr,
+  .qm th,
+  .qm td {
+    display: block;
+  }
+  .qm thead,
+  .qm-topic,
+  .qm-row td {
+    display: none;
+  }
+  .qm-main th {
+    margin-top: 2.5rem;
+    padding-bottom: 0.5rem;
+  }
+  .qm-main th span {
+    margin-right: 0.375rem;
+  }
+  .qm-row {
+    border-top: 1px solid var(--color-hairline);
+  }
+  .qm-toggle {
+    display: flex;
+    width: 100%;
+    min-height: 3.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.625rem;
+    color: var(--color-foreground);
+    font-size: 1rem;
+    line-height: 1.35;
+    text-align: left;
+  }
+  .qm-toggle:disabled {
+    color: var(--color-faint);
+  }
+  .qm-num {
+    width: 2.25rem;
+    flex: none;
+    font-size: 0.875rem;
+  }
+  .qm-name {
+    flex: 1;
+  }
+  .qm-name small {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  .qm-count {
+    flex: none;
+    color: var(--color-faint);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  .qm-toggle svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+    color: var(--color-faint);
+    transition: transform 200ms var(--ease-out);
+  }
+  .qm-row[data-open] .qm-toggle svg {
+    transform: rotate(180deg);
+  }
+  .qm-row[data-open] {
+    padding-bottom: 1.25rem;
+  }
+  .qm-row[data-open] td[data-when] {
+    display: grid;
+    grid-template-columns: 7.25rem 1fr;
+    padding-left: 3rem;
+  }
+  .qm-row[data-open] td[data-when]::before {
+    content: attr(data-when);
+    grid-row: span 9;
+    color: var(--color-muted-foreground);
+    font-size: 0.875rem;
+    line-height: 2.75rem;
+  }
+  .qm-row td div {
+    display: flex;
+    grid-column: 2;
+  }
+  .qm-refs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .qm-pv {
+    width: 1.5rem;
+    flex: none;
+    color: var(--color-faint);
+    font-size: 0.875rem;
+    line-height: 2.75rem;
+  }
+  .qm-row td a {
+    display: inline-flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-foreground);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--color-hairline-strong);
+    text-underline-offset: 4px;
+  }
+  .qm-row td a.qm-second {
+    color: var(--color-faint);
+    font-weight: 400;
+  }
+  .qm-row[data-open] .qm-all {
+    display: block;
+    padding: 0.5rem 0 0 3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qm * {
+    transition: none !important;
+  }
+}
+
+/* ---------- Paper ---------- */
+@media print {
+  html:has(.qm),
+  html:has(.qm) body {
+    background: #fff !important;
+    color-scheme: light !important;
+  }
+  html:has(.qm) *,
+  html:has(.qm) *::before,
+  html:has(.qm) *::after {
+    background: transparent !important;
+    background-image: none !important;
+    color: #000 !important;
+  }
+  html:has(.qm) :is(header, footer, .wa-float, .qm-noprint, .qm-toggle, .qm-all, nextjs-portal) {
+    display: none !important;
+  }
+  html:has(.qm) .qm-page {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .qm-page > div:has(> .qm) {
+    margin-top: 0 !important;
+  }
+  .qm-page h1 {
+    margin: 0 !important;
+    font-size: 14pt !important;
+    letter-spacing: 0 !important;
+    line-height: 1.2 !important;
+  }
+  .qm-view {
+    display: block;
+    margin-top: 2pt;
+    font-size: 8.5pt;
+  }
+  .qm-key {
+    margin-top: 1pt;
+    font-size: 8.5pt;
+  }
+  .qm table {
+    table-layout: fixed;
+    margin-top: 6pt;
+    font-size: 7pt;
+    line-height: 1.25;
+  }
+  .qm thead {
+    display: table-header-group;
+  }
+  .qm tfoot {
+    display: table-footer-group;
+  }
+  .qm tfoot td {
+    padding-top: 5pt;
+    font-size: 7.5pt;
+  }
+  .qm thead th {
+    padding: 2pt 2pt 3pt;
+    border-bottom: 0.75pt solid #000;
+    font-size: 6.75pt;
+    vertical-align: bottom;
+  }
+  .qm thead th span {
+    display: block;
+  }
+  .qm thead th:first-child {
+    width: 46mm;
+    padding-left: 0;
+  }
+  .qm-main {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+  .qm-main th {
+    padding: 7pt 0 2pt;
+    font-size: 9pt;
+  }
+  .qm-row {
+    break-inside: avoid;
+  }
+  .qm-row > * {
+    padding: 2pt;
+    border-top: 0.4pt solid #a8a8a8;
+    vertical-align: top;
+  }
+  .qm-row > th {
+    padding-left: 0;
+    padding-right: 5pt;
+    font-size: 7.25pt;
+  }
+  .qm-row td div {
+    display: flex;
+    gap: 2.5pt;
+  }
+  .qm-refs {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 2.5pt;
+  }
+  .qm-pv {
+    color: #555 !important;
+  }
+  .qm-row td a:not(.qm-second) {
+    font-weight: 600;
+  }
+}

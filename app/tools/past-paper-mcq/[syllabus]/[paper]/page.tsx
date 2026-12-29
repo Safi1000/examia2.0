@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, QuietClassLine } from "@/components/study/StudyBits";
 import { McqChecker } from "@/components/tools/McqChecker";
 import { PAPERS, paperFor, paperName, paperSlug, syllabusBySlug, syllabusName } from "@/lib/mcq-papers";
 import { breadcrumbLd } from "@/lib/seo";
@@ -87,12 +87,7 @@ export default async function McqPaperPage({ params }: Props) {
           .
         </p>
 
-        <TrialBox
-          from={`tools:mcq:${s.slug}:${paperSlug(p)}`}
-          subject={s.subject}
-          title="One paper marked. Now fix it."
-          body="Bring this paper to a free trial lesson. We will go through the questions you got wrong and the method behind each one."
-        />
+        <QuietClassLine subject={s.subject} level={s.level} />
       </div>
     </MarketingShell>
   );

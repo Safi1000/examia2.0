@@ -398,6 +398,16 @@ export function noClassLine(): string | null {
   return `There is no weekly ${andList(gone)} class just now. Message me for the next one.`;
 }
 
+/**
+ * The same for one subject at one level, named as the pages name it ("O Level", "IGCSE",
+ * "O Level / IGCSE", "AS and A Level"), or null while it has a weekly class.
+ */
+export function noWeeklyClass(level: string, subject: string): string | null {
+  const o = /O Level|IGCSE/.test(level);
+  if ((o ? (["O"] as const) : (["AS", "A2"] as const)).some((k) => weeklyTime(k, subject))) return null;
+  return `There is no weekly ${o ? "O Level and IGCSE" : "A Level"} ${subject} class just now.`;
+}
+
 /** "15:00" as "3 pm" and "15:40" as "3:40 pm", for a time inside a sentence. */
 export const timeWords = (hhmm: string) => clock(hhmm).replace(":00", "").toLowerCase();
 /**

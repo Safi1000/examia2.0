@@ -11,6 +11,7 @@ import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { WaSource } from "@/components/WaSource";
 import { RouteProgress } from "@/components/RouteProgress";
 import { COMPANY_NAME, GSC_VERIFICATION } from "@/lib/config";
+import { CLEAN_ADDRESS } from "@/lib/search-words";
 import { SITE_URL } from "@/lib/seo";
 
 // The one brand typeface: public site and portal.
@@ -70,6 +71,8 @@ export default function RootLayout({
         {/* Inside the phone app (its browser name says HamzaTeachesApp), mark the page
             before it paints so web-only parts never flash (see lib/in-app.ts). */}
         <script dangerouslySetInnerHTML={{ __html: `try{if(navigator.userAgent.indexOf("HamzaTeachesApp/")>-1)document.documentElement.dataset.app="1"}catch(e){}` }} />
+        {/* Search words leave the address before the pixel or analytics can read it (see lib/search-words.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: CLEAN_ADDRESS }} />
         {/* Outside Providers on purpose: that gate renders a splash until
             hydration, which kept the pixel out of the server HTML entirely. */}
         <MetaPixel />

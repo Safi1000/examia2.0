@@ -48,9 +48,10 @@ ${PAPERS.length ? `- [Past paper MCQ checker](${absolute("/tools/past-paper-mcq"
 - [Formula sheets](${absolute("/tools/formula-sheet")}): every formula for each syllabus, free to print.
 - [Economics diagrams](${absolute("/tools/economics-diagrams")}): every diagram to draw for IGCSE 0455, O Level 2281 and AS and A Level 9708.
 - [Private candidate guide, Pakistan](${absolute("/private-candidates/pakistan")}): how to enter Cambridge exams through the British Council without a school, deadlines and a study plan.
-- [Online classes](${absolute("/online-classes")}): live online classes for students in Pakistan, with pages for Karachi, Lahore and Islamabad / Rawalpindi.
-- [Online classes for Gulf students](${absolute("/online-classes/gulf")}): the same live classes for students in the UAE, Saudi Arabia, Qatar, Oman, Kuwait and Bahrain, with class times in local time and pages for Dubai, Abu Dhabi, Riyadh, Jeddah and Doha.
-- [Online classes for students in India](${absolute("/online-classes/india")}), [Bangladesh](${absolute("/online-classes/bangladesh")}), [Malaysia](${absolute("/online-classes/malaysia")}) and [Indonesia](${absolute("/online-classes/indonesia")}): the same live classes with times in local time (Indonesia in WIB), the exams as Cambridge and the British Council describe them, and how private candidates enter.
+- [Online classes](${absolute("/online-classes")}): live online classes, with class times by country.
+- [Classes in Pakistan](${absolute("/online-classes/pakistan")}) and [in person in Islamabad and Rawalpindi](${absolute("/online-classes/islamabad-rawalpindi")}).
+- [Online classes for Gulf students](${absolute("/online-classes/gulf")}): the same live classes for students in the UAE, Saudi Arabia, Qatar, Oman, Kuwait and Bahrain, with class times in local time.
+- [Contact](${absolute("/contact")}) and [corrections](${absolute("/corrections")}): how to reach me, and what I have fixed.
 - [Private candidate guide, UAE](${absolute("/private-candidates/uae")}): how to enter Cambridge exams through the British Council in the UAE, documents, the No Objection Certificate and deadlines.
 - [Private candidate guide, Saudi Arabia](${absolute("/private-candidates/saudi-arabia")}): how private candidates enter Cambridge exams through the British Council in Saudi Arabia.
 

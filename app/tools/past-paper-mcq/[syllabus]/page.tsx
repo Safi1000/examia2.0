@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, Section, QuietClassLine } from "@/components/study/StudyBits";
 import { TopicPractice } from "@/components/tools/TopicPractice";
 import { liveSyllabuses, paperName, questionLink, paperSlug, papersFor, syllabusBySlug, syllabusName, topicQuestions } from "@/lib/mcq-papers";
 import { breadcrumbLd } from "@/lib/seo";
@@ -73,7 +73,7 @@ export default async function McqSyllabusPage({ params }: Props) {
                 >
                   <span className="min-w-0 text-base font-semibold">{paperName(s, p)}</span>
                   <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                    {p.answers.length} questions · {p.minutes} min
+                    {p.answers.length} questions, {p.minutes} minutes
                   </span>
                 </Link>
               </li>
@@ -87,12 +87,7 @@ export default async function McqSyllabusPage({ params }: Props) {
           </Section>
         )}
 
-        <TrialBox
-          from={`tools:mcq:${s.slug}`}
-          subject={s.subject}
-          title="Know your score. Fix the gaps."
-          body="Bring your marked papers to a free trial lesson, and we will work through the questions that keep costing you marks."
-        />
+        <QuietClassLine subject={s.subject} level={s.level} />
 
         <p className="mt-12 text-sm leading-relaxed text-faint">
           Question papers and mark schemes are Cambridge&apos;s, linked from its{" "}

@@ -24,7 +24,7 @@ const row =
 
 /** Study and exam questions; everything else that is not a comparison is about the classes. */
 const STUDY = ["starting-from-zero", "finish-syllabus-in-time", "teacher-or-self-study", "how-many-past-papers-should-i-do", "last-week-before-the-exam", "how-many-hours-should-i-study", "is-accounting-hard", "is-economics-hard", "is-business-hard"];
-const EXAMS = ["a-level-in-one-year", "a-level-without-o-level", "marks-for-points-not-in-mark-scheme", "old-past-papers-2027-syllabus", "when-are-cambridge-results", "which-cambridge-zone-am-i-in", "cambridge-or-edexcel-which-board"];
+const EXAMS = ["a-level-in-one-year", "a-level-without-o-level", "marks-for-points-not-in-mark-scheme", "old-past-papers-2027-syllabus", "which-cambridge-zone-am-i-in", "cambridge-or-edexcel-which-board"];
 
 export default function QuestionsHub() {
   const used = new Set([...STUDY, ...EXAMS]);
@@ -56,7 +56,7 @@ export default function QuestionsHub() {
             </ul>
           </Section>
         ))}
-        <TrialBox from="questions:hub" title="Try one class. Then decide." body="Join a real class at your level, free, and see how it works before you decide." classes />
+        <TrialBox from="questions:hub" title="Try one class before you decide" body="Join a real class at your level, free, and see how it works." classes />
       </div>
     </MarketingShell>
   );

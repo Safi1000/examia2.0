@@ -38,7 +38,7 @@ function Card({
 
 /* ---------------------------------------------------------------- 1. your teacher
    My photo in a fine gold bezel, and what I bring, as a short list. */
-const CREDENTIALS = ["Straight As", "ACCA", "BSc Applied Accountancy"];
+const CREDENTIALS = ["Straight As", "ACCA Affiliate", "BSc Applied Accountancy"];
 
 function TeacherArt() {
   return (

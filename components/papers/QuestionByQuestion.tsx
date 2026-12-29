@@ -12,7 +12,7 @@ const answerText = (a: string) => (a === "-" ? "Removed" : a === "*" ? "Any (mar
  * the answer key from the mark scheme, folded away so it does not spoil a timed
  * attempt. Renders nothing without data. Server component, no client script.
  */
-export function QuestionByQuestion({ rows, code }: { rows: QuestionRow[]; code: string }) {
+export function QuestionByQuestion({ rows, code, help = [] }: { rows: QuestionRow[]; code: string; /** Question numbers with help to open in the paper viewer ("#help-3", see PaperView). */ help?: number[] }) {
   if (!rows.length) return null;
   const tagged = rows.some((r) => r.topics.length);
   const answers = rows.filter((r) => r.answer);
@@ -61,6 +61,11 @@ export function QuestionByQuestion({ rows, code }: { rows: QuestionRow[]; code: 
                 <th scope="col" className="py-2 font-semibold">
                   Topic
                 </th>
+                {help.length > 0 && (
+                  <th scope="col" className="py-2">
+                    <span className="sr-only">Help</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
@@ -84,6 +89,15 @@ export function QuestionByQuestion({ rows, code }: { rows: QuestionRow[]; code: 
                       <span className="text-faint">Not tagged yet</span>
                     )}
                   </td>
+                  {help.length > 0 && (
+                    <td className="py-0 pl-3 text-right align-top">
+                      {help.includes(r.n) && (
+                        <a href={`#help-${r.n}`} className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+                          Help<span className="sr-only"> with question {r.n}</span>
+                        </a>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

@@ -5,11 +5,12 @@ import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { ChecklistProvider, Progress, Rate } from "@/components/syllabus/Checklist";
 import { Crumbs, TrialBox } from "@/components/study/StudyBits";
-import { edexcelLink, RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
+import { PRIVATE_LINKS, edexcelLink, RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
 import { WaitlistBox } from "@/components/tools/WaitlistBox";
 import { articleSlugs, getArticle } from "@/lib/blog";
 import { breadcrumbLd, fitTitle } from "@/lib/seo";
 import { SYLLABI, type SyllabusInfo, pointCount, resourcesFor, splitPoint, subtopicCount, syllabusBySlug } from "@/lib/syllabus";
+import { noWeeklyClass } from "@/lib/timetable";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { topicalHrefFor } from "@/lib/topical";
 
@@ -71,6 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SyllabusPage({ params }: Props) {
   const s = syllabusBySlug((await params).slug);
   if (!s) notFound();
+  const noClass = noWeeklyClass(s.level, s.subject);
   const subtopics = s.topics.flatMap((t) =>
     t.subs.map((u) => ({ num: u.num, name: u.name, topic: t.name, links: resourcesFor(`${t.name} ${u.name} ${u.parts.map((p) => p.name).join(" ")}`) })),
   );
@@ -177,7 +179,7 @@ export default async function SyllabusPage({ params }: Props) {
                               <span className="text-muted-foreground">Free help: </span>
                               {links.map((l, i) => (
                                 <span key={l.href}>
-                                  {i > 0 && " · "}
+                                  {i > 0 && ", "}
                                   <Link href={l.href} className="text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                                     {l.label}
                                   </Link>
@@ -229,10 +231,10 @@ export default async function SyllabusPage({ params }: Props) {
               ...syllabusLinks(s.code, ["checklist", "thresholds", "tool"]),
               ...syllabusLinks(s.code, ["papers", "topical", "checklist", "thresholds"]),
               ...[edexcelLink(s.code)].filter((l) => l !== null),
-              { href: "/private-candidates/pakistan", label: "Sitting as a private candidate? Registration guide" },
+              ...PRIVATE_LINKS,
               { href: "/tools/revision-planner", label: "Revision planner" },
             ]}
-            max={10}
+            max={12}
           />
 
           <TrialBox
@@ -240,8 +242,9 @@ export default async function SyllabusPage({ params }: Props) {
             classes
             subject={s.subject}
             level={s.levelName}
-            title="Every topic. Taught properly."
-            body="Live online classes that cover this whole syllabus, with weekly tests I mark myself. Start with one free lesson."
+            noClass={!!noClass}
+            title="Want a teacher for this syllabus?"
+            body={noClass ? `${noClass} Message me and I will tell you about the next one.` : "Live online classes that cover this whole syllabus, with weekly tests I mark myself. Start with one free lesson."}
           />
           <WaitlistBox source={`/syllabus/${s.slug}`} />
         </article>

@@ -5,9 +5,8 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { readRatings, type Rating } from "@/components/syllabus/Checklist";
 import { spread, splitWeeks } from "@/components/tools/calc";
 import { NumberField, chip, fieldBox, fieldLabel, fieldNote, goldAction, quietAction } from "@/components/tools/ToolBits";
-import { TrackedLink } from "@/components/landing/TrackedLink";
+import { WhatsAppButton } from "@/components/landing/WhatsAppButton";
 import { cn } from "@/lib/cn";
-import { waTextLink } from "@/lib/landing";
 import type { SyllabusInfo } from "@/lib/syllabus";
 
 /**
@@ -64,7 +63,7 @@ export function RevisionPlanner({ initial, syllabi: SYLLABI }: { initial?: strin
       setRatings(Object.fromEntries(SYLLABI.map((s) => [s.code, readRatings(s.code)])));
       const saved = readSaved();
       const known = (saved.codes ?? []).filter((c) => SYLLABI.some((x) => x.code === c));
-      // A link to one syllabus (?s=0452) adds it to what was saved, rather than wiping it.
+      // A link to one syllabus (?syllabus=0452) adds it to what was saved, rather than wiping it.
       if (known.length) setCodes(initial && !known.includes(initial) ? [...known, initial].slice(-4) : known);
       if (saved.exam) setExam(saved.exam);
       if (saved.hours !== undefined) setHours(saved.hours);
@@ -186,7 +185,7 @@ export function RevisionPlanner({ initial, syllabi: SYLLABI }: { initial?: strin
           {plan.map((w, i) => (
             <div key={i} className="pc-surface rounded-tile p-5">
               <p className="text-sm font-semibold tabular-nums text-muted-foreground">
-                Week {i + 1} · from {fmtDate(w.start)}
+                Week {i + 1}, from {fmtDate(w.start)}
               </p>
               {w.phase === "learn" && (
                 <ul className="mt-2 space-y-1.5 text-base text-body">
@@ -215,15 +214,13 @@ export function RevisionPlanner({ initial, syllabi: SYLLABI }: { initial?: strin
             </div>
           ))}
           <div className="flex flex-wrap gap-3 pt-2">
-            <TrackedLink
-              href={waTextLink(
-                `Hi, I made a revision plan on your site: ${codes.join(", ")}, first exam ${exam}, ${hours} hours a week, ${plan.length} weeks. Can you help me stick to it?`,
-              )}
+            <WhatsAppButton
+              text={`Hi, I made a revision plan on your site: ${codes.join(", ")}, first exam ${exam}, ${hours} hours a week, ${plan.length} weeks. Can you help me stick to it?`}
               props={{ from: "tool:revision-planner" }}
               className={goldAction}
             >
               Get help sticking to it
-            </TrackedLink>
+            </WhatsAppButton>
             <button type="button" onClick={() => window.print()} className={cn("web-only", quietAction)}>
               Print or save as PDF
             </button>

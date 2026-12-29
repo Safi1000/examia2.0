@@ -5,17 +5,22 @@ import { cn } from "@/lib/cn";
 
 /** One question to mark. `marks` is null when the paper's data doesn't say how many it carries. */
 export interface MarkQuestion {
+  n: number;
   title: string;
-  /** The topic page with more questions like this one, when the question is tagged. */
-  topic?: { name: string; href: string } | null;
+  /** The topic it tests, when the question is tagged. */
+  topic?: string | null;
   parts: Array<{ label: string; title: string; marks: number | null }>;
 }
-/** The part that cost the most marks, shown with the result. */
-export interface MarkLost {
-  name: string;
-  lost: number;
-  topic?: { name: string; href: string } | null;
+/** What one question scored. Handed over with the mark when every question's marks are known. */
+export interface MarkedQuestion {
+  n: number;
+  got: number;
+  of: number;
 }
+
+const partsTotal = (q: MarkQuestion) => (q.parts.every((p) => p.marks != null) ? q.parts.reduce((a, p) => a + (p.marks ?? 0), 0) : null);
+/** Every question's marks are known, so marking one by one can be checked and compared. */
+export const marksKnown = (questions: MarkQuestion[]) => questions.length > 0 && questions.every((q) => partsTotal(q) != null);
 
 const gold =
   "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-gold px-5 text-base font-semibold text-band-b transition-[background-color,transform] duration-150 hover:bg-gold-hover active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-40";
@@ -25,9 +30,25 @@ const box =
   "h-10 w-12 rounded-field bg-band-c text-center text-base font-semibold tabular-nums text-foreground [appearance:textfield] focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-gold pointer-coarse:h-11 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 const draftKey = (k: string) => `ht-pp-marking-${k}`;
+/** Half finished marking on this device, or null when there is none that fits this paper. */
+function readDraft<T>(key: string, fits: (v: unknown) => v is T): T | null {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
+    return fits(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+const writeDraft = (key: string, v: unknown) => {
+  try {
+    if (v == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(v));
+  } catch {}
+};
+const whole = (n: unknown) => Math.max(0, Math.round(Number(n)) || 0);
 
 /**
- * "Log my mark": mark a written paper with the mark scheme open beside it.
+ * "Log my mark" on a computer: mark a written paper with the mark scheme open beside it.
  * Question by question, the total adds itself; "Just my total" is one number.
  * Half-finished marking is kept on this device, so a reload loses nothing.
  */
@@ -45,23 +66,21 @@ export function MarkPanel({
   questions: MarkQuestion[];
   /** "That is a B. 4 more marks for an A.", from the paper's own thresholds. */
   hint: (score: number) => string;
-  onSave: (score: number, lost: MarkLost | null) => void;
+  onSave: (score: number, marked: MarkedQuestion[] | null) => void;
   onCancel: () => void;
   className?: string;
 }) {
   const byQuestion = questions.length > 0;
-  const [mode, setMode] = useState<"q" | "t">(byQuestion ? "q" : "t");
+  const [mode, setMode] = useState<"q" | "t">(marksKnown(questions) ? "q" : "t");
   const [got, setGot] = useState<number[][]>(() => questions.map((q) => q.parts.map(() => 0)));
   const [open, setOpen] = useState(0);
   const [typed, setTyped] = useState("");
 
   // Pick up marking they had started on this paper.
   useEffect(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem(draftKey(pkey)) ?? "null") as number[][] | null;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (Array.isArray(v) && v.length === questions.length && v.every((r, i) => Array.isArray(r) && r.length === questions[i].parts.length)) setGot(v.map((r) => r.map((n) => Math.max(0, Math.round(Number(n)) || 0))));
-    } catch {}
+    const v = readDraft(draftKey(pkey), (x): x is number[][] => Array.isArray(x) && x.length === questions.length && x.every((r, i) => Array.isArray(r) && r.length === questions[i].parts.length));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (v) setGot(v.map((r) => r.map(whole)));
   }, [pkey, questions]);
 
   const cap = (i: number, j: number) => questions[i].parts[j].marks ?? total ?? 999;
@@ -69,9 +88,7 @@ export function MarkPanel({
   const change = (i: number, j: number, to: (now: number) => number) =>
     setGot((prev) => {
       const next = prev.map((r, a) => (a === i ? r.map((x, b) => (b === j ? Math.max(0, Math.min(cap(i, j), Math.round(to(x)) || 0)) : x)) : r));
-      try {
-        localStorage.setItem(draftKey(pkey), JSON.stringify(next));
-      } catch {}
+      writeDraft(draftKey(pkey), next);
       return next;
     });
 
@@ -82,20 +99,9 @@ export function MarkPanel({
 
   const save = () => {
     if (!ok || score == null) return;
-    let lost: MarkLost | null = null;
-    if (mode === "q") {
-      questions.forEach((q, i) =>
-        q.parts.forEach((p, j) => {
-          if (p.marks == null) return;
-          const d = p.marks - got[i][j];
-          if (d > 0 && (!lost || d > lost.lost)) lost = { name: q.parts.length > 1 ? `${p.label} ${p.title}`.trim() : q.title, lost: d, topic: q.topic };
-        }),
-      );
-    }
-    try {
-      localStorage.removeItem(draftKey(pkey));
-    } catch {}
-    onSave(score, lost);
+    const known = mode === "q" && marksKnown(questions);
+    writeDraft(draftKey(pkey), null);
+    onSave(score, known ? questions.map((q, i) => ({ n: q.n, got: got[i].reduce((a, b) => a + b, 0), of: partsTotal(q)! })) : null);
   };
 
   const seg = "min-h-10 flex-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors duration-150 pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
@@ -130,12 +136,12 @@ export function MarkPanel({
             {questions.map((q, i) => {
               const single = q.parts.length === 1;
               const sub = got[i].reduce((a, b) => a + b, 0);
-              const max = q.parts.every((p) => p.marks != null) ? q.parts.reduce((a, p) => a + (p.marks ?? 0), 0) : null;
+              const max = partsTotal(q);
               const rows = q.parts.map((p, j) => (
                 <div key={j} className="flex items-center justify-between gap-3">
                   <span className="min-w-0 text-sm leading-snug text-muted-foreground">
                     <span className={cn("font-semibold text-foreground", single && "block")}>{single ? q.title : p.label}</span>
-                    {single ? (q.topic?.name ?? "") : ` ${p.title}`}
+                    {single ? (q.topic ?? "") : ` ${p.title}`}
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
                     <button type="button" className={round} onClick={() => change(i, j, (x) => x - 1)} disabled={got[i][j] <= 0} aria-label={`One mark less for ${single ? q.title : p.label}`}>
@@ -208,6 +214,136 @@ export function MarkPanel({
         <button type="button" onClick={onCancel} className="mt-1 min-h-11 w-full rounded-full text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
           Not now
         </button>
+      </div>
+    </form>
+  );
+}
+
+const small = "inline-flex min-h-11 items-center rounded-full px-2 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
+/** On the bar the field needs its own shade to show. */
+const barBox = cn(box, "bg-white/[0.07]");
+const barGold =
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-gold px-5 text-sm font-semibold text-band-b transition-[background-color,transform] duration-150 hover:bg-gold-hover active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-40";
+
+/**
+ * "Log my mark" on a phone: the mark scheme keeps the screen and one bar sits
+ * under the thumb. One question at a time, and "Next" turns the mark scheme to
+ * the next answer. Where a question's marks aren't certain it asks for the total.
+ */
+export function MarkBar({
+  pkey,
+  total,
+  questions,
+  at,
+  onAt,
+  hint,
+  onSave,
+  onCancel,
+}: {
+  pkey: string;
+  total: number | null;
+  questions: MarkQuestion[];
+  /** Which question is being marked (its place in the list). */
+  at: number;
+  /** Go to that question's answer. */
+  onAt: (i: number) => void;
+  hint: (score: number) => string;
+  onSave: (score: number, marked: MarkedQuestion[] | null) => void;
+  onCancel: () => void;
+}) {
+  const known = marksKnown(questions);
+  const [mode, setMode] = useState<"q" | "t">(known ? "q" : "t");
+  const [got, setGot] = useState<number[]>(() => questions.map(() => 0));
+  const [typed, setTyped] = useState("");
+  const key = `${draftKey(pkey)}-q`;
+
+  useEffect(() => {
+    const v = readDraft(key, (x): x is number[] => Array.isArray(x) && x.length === questions.length);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (v) setGot(v.map(whole));
+  }, [key, questions.length]);
+
+  const q = questions[at];
+  const max = q ? (partsTotal(q) ?? 0) : 0;
+  const set = (to: (now: number) => number) =>
+    setGot((prev) => {
+      const next = prev.map((x, i) => (i === at ? Math.max(0, Math.min(max, whole(to(x)))) : x));
+      writeDraft(key, next);
+      return next;
+    });
+  const sum = got.reduce((a, b) => a + b, 0);
+  const own = typed.trim() === "" ? null : Number(typed);
+  const over = own != null && total != null && own > total;
+  const ok = own != null && Number.isInteger(own) && own >= 0 && !over;
+  const lastOne = at >= questions.length - 1;
+
+  const save = () => {
+    if (mode === "t" && !ok) return;
+    writeDraft(key, null);
+    if (mode === "q") onSave(sum, questions.map((x, i) => ({ n: x.n, got: got[i], of: partsTotal(x)! })));
+    else onSave(own!, null);
+  };
+
+  return (
+    <form
+      aria-label="Log my mark"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (mode === "t" || lastOne) save();
+        else onAt(at + 1);
+      }}
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-hairline-strong bg-band-c px-4 pt-1"
+      style={{ paddingBottom: "max(10px, env(safe-area-inset-bottom))" }}
+    >
+      <div className="flex min-h-11 items-center gap-3">
+        <p className="text-base font-semibold text-foreground">{mode === "q" ? `Question ${q.n}` : "Your total"}</p>
+        <p aria-live="polite" className={cn("min-w-0 flex-1 truncate text-sm tabular-nums", over ? "text-error-x" : "text-muted-foreground")}>
+          {mode === "q" ? `${sum} so far` : over ? `The most is ${total}.` : ok ? hint(own!) : ""}
+        </p>
+        {known && (
+          <button type="button" onClick={() => setMode(mode === "q" ? "t" : "q")} className={cn(small, "-mr-2 shrink-0")}>
+            {mode === "q" ? "Just my total" : "One by one"}
+          </button>
+        )}
+      </div>
+      <div className="flex min-h-14 items-center justify-between gap-2">
+        {mode === "q" && at > 0 ? (
+          <button type="button" onClick={() => onAt(at - 1)} className={cn(small, "-ml-2")}>
+            Back
+          </button>
+        ) : (
+          <button type="button" onClick={onCancel} className={cn(small, "-ml-2")}>
+            Not now
+          </button>
+        )}
+        {mode === "q" ? (
+          <span className="flex items-center gap-1.5">
+            <button type="button" className={round} onClick={() => set((x) => x - 1)} disabled={got[at] <= 0} aria-label={`One mark less for question ${q.n}`}>
+              −
+            </button>
+            <input id="mb-q" type="number" inputMode="numeric" min={0} max={max} value={got[at]} onChange={(e) => set(() => Number(e.target.value))} onFocus={(e) => e.target.select()} className={barBox} aria-label={`Marks for question ${q.n}, out of ${max}`} />
+            <button type="button" className={round} onClick={() => set((x) => x + 1)} disabled={got[at] >= max} aria-label={`One mark more for question ${q.n}`}>
+              +
+            </button>
+            <span className="whitespace-nowrap pl-0.5 text-sm tabular-nums text-muted-foreground">of {max}</span>
+          </span>
+        ) : (
+          <label className="flex items-center gap-2 text-sm tabular-nums text-muted-foreground">
+            <span className="sr-only">My total mark</span>
+            <input id="mb-t" type="number" inputMode="numeric" min={0} max={total ?? undefined} value={typed} onChange={(e) => setTyped(e.target.value)} className={cn(barBox, "w-16")} />
+            {total != null && `of ${total}`}
+          </label>
+        )}
+        {mode === "t" || lastOne ? (
+          <button type="submit" className={barGold} disabled={mode === "t" && !ok}>
+            Save
+            <span className="sr-only"> my mark</span>
+          </button>
+        ) : (
+          <button type="submit" className={cn(round, "w-auto px-4 text-sm font-semibold pointer-coarse:w-auto")}>
+            Next
+          </button>
+        )}
       </div>
     </form>
   );

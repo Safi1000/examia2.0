@@ -63,6 +63,30 @@ export const EXAMPLES: Record<string, string> = {
     "A mug sells for $8 and its variable cost is $5, so the contribution is $3 per mug. Sell 1,000 mugs and total contribution is $3,000. If fixed costs are $2,000, the profit is $1,000.",
 };
 
+/** Real exam questions that use the word, one or two a term. Each has its official answer and a reason on file. */
+export const QUESTIONS: Record<string, string[]> = {
+  "opportunity-cost": ["0455_w25_13#2", "0455_w25_11#2"],
+  "gdp": ["0455_w22_13#20", "0455_w24_12#17"],
+  "economies-of-scale": ["0455_w25_11#14", "0455_m23_12#15"],
+  "monopoly": ["0455_m24_12#16", "0455_w25_13#16"],
+  "externalities": ["0455_m25_12#9", "0455_w24_12#9"],
+  "monetary-policy": ["0455_s25_11#19", "0455_w25_11#19"],
+  "supply-side-policy": ["0455_w25_11#20", "0455_s25_11#20"],
+  "money-supply": ["0455_w24_12#18"],
+  "division-of-labour": ["0455_w23_11#27", "0455_s25_11#27"],
+  "limited-liability": ["0452_w22_12#20", "0452_w24_11#23"],
+  "sole-trader": ["0452_m25_12#21", "0452_s24_12#20"],
+  "net-realisable-value": ["0452_s24_11#18", "0452_m24_12#18"],
+  "credit-note-and-debit-note": ["0452_w25_12#6"],
+  "direct-and-indirect-costs": ["0452_s24_11#29", "0452_w23_11#29"],
+  "fixed-and-variable-costs": ["0455_s25_12#13", "0455_w24_11#15"],
+  "mark-up-and-margin": ["0452_w24_11#29", "0452_s24_12#30"],
+  "contribution": ["9706_w25_11#27", "9706_w25_12#28"],
+  "just-in-time": ["9706_w24_13#23", "9706_s23_11#24"],
+  "bonus-issue-and-rights-issue": ["9706_w24_13#19"],
+  "liquidity": ["0452_w22_12#18"],
+};
+
 export interface TermCard {
   q: string;
   a: string;
@@ -114,20 +138,22 @@ function build(t: RawTerm): KeyTerm {
       };
     })
     .sort((a, b) => (DECKS[a.deck].stage === DECKS[b.deck].stage ? 0 : DECKS[a.deck].stage === "igcse" ? -1 : 1));
+  // The IGCSE card for GDP defines real GDP per head, so the A Level definition of GDP itself leads the page.
+  const shown = t.slug === "gdp" ? [...levels].reverse() : levels;
   const stages = new Set(levels.map((l) => DECKS[l.deck].stage));
   const levelText = stages.size === 2 ? "IGCSE, O Level and A Level" : stages.has("igcse") ? "IGCSE and O Level" : "AS and A Level";
   const subjects = [...new Set(levels.map((l) => DECKS[l.deck].subject))];
   const subjectText = subjects.join(" and ");
   const full = `${t.term} Definition: ${levelText} ${subjectText}`;
   const title = full.length <= 60 ? full : `${t.term} Definition: ${subjectText}`;
-  const first = levels[0].cards[0];
+  const first = shown[0].cards[0];
   const description = trimTo(`${first.a} Definition, exam tip and past paper questions for ${levelText} ${subjectText}.`, 158);
   return {
     slug: t.slug,
     term: t.term,
     h1: H1[t.slug] ?? `What is ${t.term.toLowerCase()}?`,
     group: t.group as TermGroup,
-    levels,
+    levels: shown,
     articles: t.articles,
     title,
     description,
@@ -142,7 +168,13 @@ const cardCount = (t: RawTerm) => t.levels.reduce((n, l) => n + l.cards.length, 
  */
 export const KEY_TERMS: KeyTerm[] = (raw as RawTerm[]).filter((t) => cardCount(t) >= 2 || t.articles.length > 0).map(build);
 export const keyTermBySlug = (slug: string) => KEY_TERMS.find((t) => t.slug === slug) ?? null;
-export const KEY_TERMS_UPDATED = "2026-12-06";
+/** The next term in the same subject; after the last, the first again. */
+export function nextTerm(t: KeyTerm): KeyTerm | null {
+  const mine = KEY_TERMS.filter((o) => o.group === t.group);
+  const after = mine[(mine.findIndex((o) => o.slug === t.slug) + 1) % mine.length];
+  return after.slug === t.slug ? null : after;
+}
+export const KEY_TERMS_UPDATED = "2026-12-29";
 
 /** Past paper questions filed under the topic a card belongs to. */
 export function practiceFor(deck: string, topic: string): { href: string; name: string; count: number } | null {

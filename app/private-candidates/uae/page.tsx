@@ -14,11 +14,11 @@ import { classDaysWords, classHours } from "@/lib/timetable";
  * candidate information flyers and declaration form only; update the table
  * when the May / June 2027 flyer is out.
  */
-const title = "Private Candidate Guide UAE: IGCSE and A Level 2027";
+const title = "IGCSE, A Level Private Candidate UAE: How to Register, 2027";
 const description =
   "How to sit Cambridge IGCSE and A Level as a private candidate in the UAE: British Council registration, documents, the No Objection Certificate and deadlines.";
 const PUBLISHED = "2026-10-23";
-const UPDATED = "2026-12-25";
+const UPDATED = "2026-12-29";
 
 export const metadata: Metadata = {
   title: fitTitle(title),
@@ -43,7 +43,7 @@ const FAQ = [
   },
   {
     q: "Can I get my fee back if I change my mind?",
-    a: "No. The British Council says exam fees are non-refundable and non-transferable, and they are not carried forward to a later session.",
+    a: "No. The British Council says exam fees cannot be refunded or passed to someone else, and they do not move to a later session.",
   },
 ];
 
@@ -66,7 +66,7 @@ export default function PrivateCandidatesUae() {
         <h1 className="mt-8 text-title leading-[1.1] sm:text-title-lg">
           Sitting IGCSE or A Level as a private candidate in the UAE
         </h1>
-        <p className="mt-4 text-base text-muted-foreground">Updated 25 December 2026.</p>
+        <p className="mt-4 text-base text-muted-foreground">Updated 29 December 2026.</p>
 
         <Section title="Read these two rules first">
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
@@ -108,7 +108,7 @@ export default function PrivateCandidatesUae() {
         <Section title="Documents to keep ready">
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
             <li>Your passport or Emirates ID, valid, the original and a copy.</li>
-            <li>Three passport-size photographs taken within the last six months.</li>
+            <li>Three passport size photographs taken within the last six months.</li>
             <li>A copy of your online registration summary.</li>
             <li>The signed candidate declaration form.</li>
             <li>A No Objection Certificate. If you are at a school recognised by the Ministry of Education, it comes from that school.</li>
@@ -137,12 +137,16 @@ export default function PrivateCandidatesUae() {
 
         <Section title="Fees">
           <p className="text-lg leading-relaxed text-body">
-            The British Council publishes a Cambridge price list for each session, per subject. Fees are non-refundable and non-transferable,
-            and they are not carried forward to a later session, so check your subjects and paper options before you pay.
+            You pay for each subject. The British Council says the exact fee for each exam is inside its online{" "}
+            <a href="https://internationalschools.britishcouncil.org/students/private-candidates/registration" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current" rel="noopener">
+              registration system (SRS)
+            </a>
+            , so look there for the price for your session. You cannot get the fee back, pass it to someone else or move it to a later session.
+            Check your subjects and paper options before you pay.
           </p>
         </Section>
 
-        <Section title="Working back from the deadline">
+        <Section title="Plan back from the deadline">
           <p className="text-lg leading-relaxed text-body">
             Registration for May / June 2027 is open, and the regular deadline is 12 February 2027. Three things are worth doing now:
           </p>
@@ -162,17 +166,15 @@ export default function PrivateCandidatesUae() {
           </ul>
           <p className="mt-6 text-lg leading-relaxed text-body">
             Then the work that actually decides your grade: <Link href="/past-papers" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">past papers</Link>, marked properly. Classes run from {classHours(1).from} to {classHours(1).to} UAE time,{" "}
-            {classDaysWords()}, and the <Link href="/online-classes/dubai" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Dubai</Link> and{" "}
-            <Link href="/online-classes/abu-dhabi" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Abu Dhabi</Link> pages show each class on your
-            clock.
+            {classDaysWords()}, and the <Link href="/online-classes/gulf#uae" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">Gulf page</Link> shows each class on your clock.
           </p>
         </Section>
 
         <TrialBox
           from="private-candidates:uae"
           classes
-          title="On your own. Not alone."
-          body="Private candidates in the UAE join the same live classes as school students, and every weekly test is marked by me with written feedback. Start with one free lesson."
+          title="Classes for private candidates"
+          body="Private candidates in the UAE join the same live classes as school students, and every weekly test is marked by me with written feedback. The first lesson is free."
         />
 
         <Section title="Questions private candidates ask">
@@ -211,6 +213,10 @@ export default function PrivateCandidatesUae() {
           ,{" "}
           <a href="https://www.britishcouncil.ae/sites/default/files/declaration_by_candidate_0.pdf" className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:text-muted-foreground" rel="noopener">
             declaration by candidate
+          </a>
+          ,{" "}
+          <a href="https://internationalschools.britishcouncil.org/students/private-candidates/registration" className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:text-muted-foreground" rel="noopener">
+            British Council, exam registration
           </a>
           . Fees and dates change each session: always confirm with the British Council before you pay.
         </p>

@@ -34,7 +34,7 @@ export function GET(req: NextRequest) {
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 440, fontWeight: 800, lineHeight: 1, color: "#FBC159" }}>{grade}</div>
           <div style={{ display: "flex", marginTop: 40, fontSize: 64, fontWeight: 700 }}>{subject}</div>
-          <div style={{ display: "flex", marginTop: 12, fontSize: 44, color: "#B0B6BB" }}>{level} · Cambridge</div>
+          <div style={{ display: "flex", marginTop: 12, fontSize: 44, color: "#B0B6BB" }}>Cambridge {level}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 40, color: "#B0B6BB" }}>Check yours free at</div>

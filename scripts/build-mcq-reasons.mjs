@@ -88,6 +88,21 @@ for (const dir of MORE) {
   for (const [id, r] of Object.entries(mine)) reasons[id] ??= r;
   for (const [id, main] of Object.entries(json(path.join(dir, "same.json")))) if (reasons[main] && !reasons[id]) same[id] ??= main;
 }
+/**
+ * Rules that also stand alone under "Know these first" on a topic page, reworded to the 2027 syllabus
+ * (29 Dec 2026). The questions themselves are old and say "provision", so the new word comes with the old one.
+ */
+const RULE_WORDING = {
+  "0455_s22_13#16": "Aims: growth, full employment, stable prices, balance of payments stability, income redistribution, environmental sustainability.",
+  "0452_w22_12#34": "Business entity: the business is treated as separate from its owner.",
+  "0452_s25_12#11": "Bank statement to cash book: less unpresented cheques, plus uncredited deposits.",
+  "0452_s22_11#20": "Write off irrecoverable debts first, then work out the allowance (called a provision in older papers).",
+  "0452_s24_12#25": "A fall in the allowance (or provision) is income, a rise is an expense.",
+};
+for (const [id, rule] of Object.entries(RULE_WORDING)) {
+  if (reasons[id]) reasons[id] = [reasons[id][0], reasons[id][1], rule];
+  else problems.push(`${id}: a reworded rule with no reason`);
+}
 const dups = json(path.join(SITE, "lib/past-paper-dups.json")).d;
 const typed = json(path.join(SITE, "lib/past-paper-mcq.json")).q;
 

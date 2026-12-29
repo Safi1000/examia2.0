@@ -10,7 +10,7 @@
  * Pure rules only, tested by `node scripts/build-mcq-reasons.mjs --check`.
  */
 import { directPaperPdf } from "@/lib/paper-files";
-import type { Seg } from "@/lib/topical";
+import type { PageQuestion, QuestionText, Seg } from "@/lib/topical";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -31,6 +31,8 @@ export interface TopicItem {
   page?: number;
   /** The question on that page, as a picture. */
   seg?: Seg;
+  /** Its wording, where that is typed: shown instead of the picture. */
+  text?: QuestionText;
   n: number;
   correct: string;
   note?: string;
@@ -87,6 +89,13 @@ export function readTopicFile(f: unknown): TopicItem[] | null {
     });
   }
   return out;
+}
+
+/** A question from a topic page or /api/questions, as the practice card asks it. Null without an answer letter. */
+export function asItem(q: Pick<PageQuestion, "id" | "c" | "n" | "s" | "y" | "href" | "segs" | "a" | "text">, reason?: Reason): TopicItem | null {
+  if (!q.a) return null;
+  const [code, variant] = q.c.split("/");
+  return { id: q.id, paper: `${code}/${variant}, ${SERIES[q.s]} ${q.y}`, questionPaper: q.href, seg: q.segs[0], n: q.n, correct: q.a, text: q.text, reason };
 }
 
 /** The longest set. A topic with more is split into sets of nearly the same length. */

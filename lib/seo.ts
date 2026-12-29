@@ -22,6 +22,8 @@ export const fitTitle = (t: string) => (t.length + 16 <= 60 ? `${t} | Hamza Teac
 export const PUBLIC_ROUTES: Array<{ path: string; priority: number }> = [
   { path: "/", priority: 1 },
   { path: "/about", priority: 0.6 },
+  { path: "/contact", priority: 0.4 },
+  { path: "/corrections", priority: 0.3 },
   // /guides is hidden until the PDF pack launches (noindex on the page).
   { path: "/blog", priority: 0.7 },
   { path: "/tools/grade-predictor", priority: 0.6 },
@@ -99,7 +101,10 @@ export function organizationLd() {
   };
 }
 
-/** Hamza as a person: the teacher behind the brand (articles point their author here). */
+/**
+ * Hamza as a person: the teacher behind the brand. One @id everywhere (PERSON_ID),
+ * and the url is /about, the page that says who Hamza is.
+ */
 export function personLd() {
   return {
     "@context": "https://schema.org",
@@ -110,11 +115,11 @@ export function personLd() {
     givenName: "Hamza",
     familyName: "Sadakat",
     alternateName: ["Hamza Teaches", "Hamza Sadaqat"],
-    url: SITE_URL,
+    url: absolute("/about"),
     image: absolute("/hamza.jpg"),
     jobTitle: "Accounting, Business and Economics teacher",
     worksFor: { "@id": ORG_ID },
-    hasCredential: { "@type": "EducationalOccupationalCredential", name: "ACCA Affiliate" },
+    hasCredential: { "@type": "EducationalOccupationalCredential", name: "ACCA Affiliate", recognizedBy: { "@type": "Organization", name: "ACCA", url: "https://www.accaglobal.com" } },
     workLocation: AREA_SERVED,
     sameAs: SAME_AS,
     knowsAbout: ["Accounting", "Business Studies", "Economics", "Cambridge O Level", "Cambridge IGCSE", "Cambridge International AS & A Level", "Pearson Edexcel"],
@@ -134,8 +139,8 @@ export function websiteLd() {
 }
 
 /**
- * One Article (blog posts and the written guides). Author points at the Person on the
- * homepage by @id and repeats name and url, as Google asks for author markup. Dates
+ * One Article (blog posts and the written guides). Author points at the one Person
+ * by @id, with /about as the url, and repeats the name, as Google asks for author markup. Dates
  * must be the page's real published and last changed dates (yyyy-mm-dd).
  */
 export function articleLd(a: {
@@ -168,7 +173,7 @@ export function articleLd(a: {
       "@type": "Person",
       "@id": PERSON_ID,
       name: "Hamza Sadakat",
-      url: SITE_URL,
+      url: absolute("/about"),
       jobTitle: "Accounting, Business and Economics teacher",
     },
     publisher: { "@type": "EducationalOrganization", "@id": ORG_ID, name: COMPANY_NAME, url: SITE_URL },

@@ -83,6 +83,17 @@ const nextConfig: NextConfig = {
       // 13 Dec 2026: eight city pages were the same text with the city name swapped (Google calls that
       // doorway pages), so they were folded into the Pakistan page. Karachi, Lahore and Islamabad stay.
       ...["faisalabad", "multan", "peshawar", "sialkot", "gujranwala", "hyderabad", "quetta", "abbottabad"].map((city) => ({ source: `/online-classes/${city}`, destination: "/online-classes/pakistan", permanent: true })),
+      // 29 Dec 2026: the other city and country pages were mostly the same words too. What was local in each moved
+      // into the page it forwards to. Islamabad and Rawalpindi stays: I teach there in person.
+      { source: "/online-classes/:city(karachi|lahore)/:subject(accounting|business|economics)", destination: "/online-classes/pakistan", permanent: true },
+      { source: "/online-classes/islamabad-rawalpindi/:subject(accounting|business|economics)", destination: "/online-classes/islamabad-rawalpindi", permanent: true },
+      { source: "/online-classes/:city(karachi|lahore)", destination: "/online-classes/pakistan", permanent: true },
+      { source: "/online-classes/:city(dubai|abu-dhabi|sharjah|riyadh|jeddah|doha|kuwait|bahrain)", destination: "/online-classes/gulf", permanent: true },
+      { source: "/online-classes/:country(india|bangladesh|malaysia|indonesia)", destination: "/online-classes", permanent: true },
+      { source: "/questions/when-are-cambridge-results", destination: "/results-day", permanent: true },
+      { source: "/questions/in-person-classes-rawalpindi-islamabad", destination: "/online-classes/islamabad-rawalpindi", permanent: true },
+      // A search result Google picked up with a stray break in the address.
+      { source: "/past-papers/a-level-economics-9708/topics/4-4-economic-growt-h", destination: "/past-papers/a-level-economics-9708/topics/4-4-economic-growth", permanent: true },
       // 25 Dec 2026: overlapping articles were combined, so each old address goes to the page that now holds it.
       ...[
         ["igcse-economics-0455-syllabus-2027-changes", "/blog/o-level-economics-2281-syllabus-2027-changes"],
@@ -91,6 +102,10 @@ const nextConfig: NextConfig = {
         ["igcse-business-0450-justify-evaluate-questions", "/blog/igcse-o-level-business-application-marks"],
         ["cambridge-grade-thresholds-explained", "/blog/a-level-a-star-marks-9706-9708-9609"],
         ["private-candidate-pakistan-2027-registration", "/private-candidates/pakistan"],
+        // 29 Dec 2026
+        ["private-candidate-self-study-plan", "/private-candidates/pakistan"],
+        ["igcse-o-level-accounting-sole-trader-financial-statements-0452-7707", "/blog/igcse-o-level-accounting-income-statement-format"],
+        ["9708-paper-2-and-9609-paper-3-how-to-score", "/blog/as-level-economics-9708-8-and-12-mark-answers"],
       ].map(([from, destination]) => ({ source: `/blog/${from}`, destination, permanent: true })),
       // Practice was folded into Topics.
       { source: "/past-papers/practice", destination: "/past-papers/topics", permanent: true },

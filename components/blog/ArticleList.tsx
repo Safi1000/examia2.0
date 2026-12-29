@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { articleCodes } from "@/lib/article-codes";
 import type { Article } from "@/lib/blog";
 
 /**
@@ -74,7 +75,7 @@ export function ArticleList({ articles, dates }: { articles: Article[]; dates: R
               <p className="text-sm font-semibold text-faint">
                 <span className="text-muted-foreground">{a.subject}</span>
                 <span aria-hidden className="mx-2">/</span>
-                <span className="tabular-nums">{a.code}</span>
+                <span className="tabular-nums">{articleCodes(a.code)}</span>
               </p>
               <h2 className="mt-2.5 text-lg font-bold leading-snug text-ink md:text-xl">{a.title}</h2>
               <p className="mt-2.5 line-clamp-2 text-base leading-relaxed text-muted-foreground">{a.description}</p>

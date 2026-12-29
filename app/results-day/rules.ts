@@ -4,7 +4,8 @@
  *
  * Every date was read on 25 December 2026 from Cambridge's own documents (SOURCES).
  * The two British Council Pakistan dates come from its registration page, and are the
- * same ones the private candidate page gives. Other centres set their own dates.
+ * same ones the private candidate page gives. The June 2027 results days were read
+ * again on 29 December 2026 (key dates for 2027, and Cambridge's news page). Other centres set their own dates.
  *
  * When this window is over: read the new key dates documents, change DATES and
  * SERIES, and run the script.
@@ -12,6 +13,8 @@
 
 /** Days as YYYY-MM-DD. */
 export const DATES = {
+  /** The series this window is about, named as in lib/grade-thresholds.ts. */
+  series: "November 2026",
   resultsALevel: "2027-01-07",
   resultsOLevel: "2027-01-14",
   /** Cambridge's own last day. Schools and the British Council close earlier. */
@@ -24,6 +27,8 @@ export const DATES = {
   remark: "2027-02-26",
   examsStart: "2027-04-26",
   examsEnd: "2027-06-11",
+  /** "All the results are out" is news until this day. */
+  newsUntil: "2027-02-28",
   nextResultsALevel: "2027-07-28",
   nextResultsOLevel: "2027-08-17",
 } as const;
@@ -34,6 +39,7 @@ export const REMARK_DAYS = 30;
 export const SOURCES = [
   { label: "key dates for November 2026", href: "https://www.cambridgeinternational.org/Images/746006-key-dates-for-november-2026-series-international-.pdf" },
   { label: "key dates for June 2027", href: "https://www.cambridgeinternational.org/Images/766680-key-dates-for-june-2027-series-international-.pdf" },
+  { label: "A Level results moving earlier", href: "https://www.cambridgeinternational.org/news/news-details/view/as-a-level-june-results-released-earlier-from-2027-20261030/" },
   { label: "results", href: "https://www.cambridgeinternational.org/exam-administration/results/" },
   { label: "what a statement of results shows", href: "https://www.cambridgeinternational.org/exam-administration/results/statements-of-results" },
   { label: "enquiries about results", href: "https://www.cambridgeinternational.org/ear" },
@@ -60,6 +66,12 @@ const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
 /** The day it is in Pakistan. */
 export const dayInPakistan = (now: Date): string => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 
+/**
+ * The day it is for results: Cambridge releases them at 11 in the morning in
+ * Pakistan, so until then the page still counts as the day before.
+ */
+export const resultsDayNow = (now: Date): string => dayInPakistan(new Date(now.getTime() - 11 * 60 * 60 * 1000));
+
 /** "Thursday 7 January 2027", or "7 January" with both extras off. */
 export function dayWords(day: string, { weekday = false, year = false } = {}): string {
   return new Intl.DateTimeFormat("en-GB", {
@@ -79,6 +91,8 @@ export type EntryState = "open" | "late" | "closed";
 export interface Today {
   /** Which results are still to come. On results day itself the grade is out. */
   waiting: ResultsWait;
+  /** Every result came out in the last weeks, so the page says so. */
+  allOut: boolean;
   /** The day a remark must be asked for is still ahead, or is today. */
   remarkOpen: boolean;
   /** Entries for May and June 2027. */
@@ -87,9 +101,11 @@ export interface Today {
   privateEntries: EntryState;
 }
 
-export function todayOn(day: string): Today {
+/** `results` is resultsDayNow: on a results day the page waits for 11 in the morning. */
+export function todayOn(day: string, results: string = day): Today {
   return {
-    waiting: day < DATES.resultsALevel ? "both" : day < DATES.resultsOLevel ? "o-level" : "none",
+    waiting: results < DATES.resultsALevel ? "both" : results < DATES.resultsOLevel ? "o-level" : "none",
+    allOut: results >= DATES.resultsOLevel && day <= DATES.newsUntil,
     remarkOpen: day <= DATES.remark,
     entries: day <= DATES.entries ? "open" : day <= DATES.lateEntries ? "late" : "closed",
     privateEntries: day <= DATES.privatePakistan ? "open" : day <= DATES.privatePakistanLate ? "late" : "closed",

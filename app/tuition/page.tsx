@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
@@ -35,9 +36,7 @@ const quietLink =
 const row =
   "group flex min-h-12 items-center justify-between gap-4 py-3 text-base font-semibold text-foreground transition-colors duration-150 hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 const arrow = (
-  <span aria-hidden className="text-faint transition-colors duration-150 group-hover:text-foreground">
-    →
-  </span>
+  <Icon.ChevronRight width={18} height={18} className="text-faint transition-colors duration-150 group-hover:text-foreground" />
 );
 
 /** "O Level 7707, IGCSE 0452 and AS and A Level 9706", said the same way as on each subject page. */
@@ -118,8 +117,8 @@ export default function TuitionHub() {
 
         <TrialBox
           from="tuition:hub:end"
-          title="Try one class. Then decide."
-          body="Join a real class at your level, free, and see how lessons and tests work before you decide."
+          title="Try one class before you decide"
+          body="Join a real class at your level, free, and see how lessons and tests work."
         />
       </div>
     </MarketingShell>

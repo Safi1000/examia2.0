@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/landing";
 import { cn } from "@/lib/cn";
+import { keepWords, onWords, takeWords } from "@/lib/search-words";
 
 type Hit = { u: string; c: string; l: string; p: number; s: string; n: number };
 
@@ -52,12 +53,14 @@ export function SearchInside({ syllabi, suggestions }: { syllabi: Array<{ code: 
     const params = new URLSearchParams();
     if (t) params.set("q", t);
     if (c) params.set("code", c);
-    // Keep any other parameters in the address (campaign tags), change only ours. Back to this page brings the search back.
+    // The syllabus goes in the address, beside any other parameters there (campaign tags). The words never do:
+    // they are kept on this device, so Back and a reload still bring the search back (lib/search-words.ts).
     const url = new URLSearchParams(window.location.search);
-    url.delete("q");
     url.delete("code");
-    for (const [k, v] of params) url.set(k, v);
-    window.history.replaceState(null, "", url.toString() ? `?${url}` : window.location.pathname);
+    if (c) url.set("code", c);
+    const to = url.toString() ? `?${url}` : "";
+    if (to !== window.location.search) window.history.replaceState(window.history.state, "", to || window.location.pathname);
+    keepWords(t);
     const ticket = ++latest.current;
     setFailed(false);
     if (t.replace(/[^a-z0-9]/gi, "").length < 3) {
@@ -74,7 +77,7 @@ export function SearchInside({ syllabi, suggestions }: { syllabi: Array<{ code: 
       const data = await r.json();
       if (ticket !== latest.current) return;
       setRes(data);
-      track("paper_text_search", { q: t, code: c });
+      track("paper_text_search", { code: c });
     } catch {
       if (ticket !== latest.current) return;
       setRes(null);
@@ -86,7 +89,7 @@ export function SearchInside({ syllabi, suggestions }: { syllabi: Array<{ code: 
 
   useEffect(() => {
     const u = new URLSearchParams(window.location.search);
-    const startQ = u.get("q") ?? "";
+    const startQ = takeWords("/past-papers/search");
     // An old or mistyped link with an unknown code would quietly find nothing: search everything instead.
     const c = u.get("code");
     const startC = c && syllabi.some((s) => s.code === c) ? c : null;
@@ -96,6 +99,12 @@ export function SearchInside({ syllabi, suggestions }: { syllabi: Array<{ code: 
     /* eslint-enable react-hooks/set-state-in-effect */
     if (startQ) void run(startQ, startC);
     else input.current?.focus();
+    return onWords(() => {
+      const words = takeWords("/past-papers/search");
+      setQ(words);
+      setCode(null);
+      void run(words, null);
+    });
     // Once, on arrival: the address is read a single time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

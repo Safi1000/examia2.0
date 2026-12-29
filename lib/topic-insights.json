@@ -1,0 +1,849 @@
+{
+"0452": {
+"1-2-the-accounting-equation": [
+"0452:m25:0:2"
+],
+"2-1-the-double-entry-system-of-book-keeping": [
+"0452:s25:2:2",
+"0452:m25:1:1",
+"0452:m25:1:0",
+"0452:m23:1:0"
+],
+"2-2-business-documents": [
+"0452:s23:0:1"
+],
+"2-3-books-of-prime-entry": [
+"0452:s25:3:1",
+"0452:s25:0:3",
+"0452:s25:0:1",
+"0452:w22:3:2",
+"0452:s23:3:0",
+"0452:s25:1:1"
+],
+"3-1-the-trial-balance": [
+"0452:m26:0:1"
+],
+"3-2-corrections-of-errors": [
+"0452:s23:2:2",
+"0452:m25:0:0",
+"0452:s25:2:4"
+],
+"3-3-bank-reconciliation": [
+"0452:s25:0:2",
+"0452:s25:1:2",
+"0452:m26:0:1"
+],
+"3-4-control-accounts": [
+"0452:m26:0:4",
+"0452:m25:1:2"
+],
+"4-1-capital-and-revenue-expenditure-and-receipts": [
+"0452:m26:1:3",
+"0452:m26:0:2",
+"0452:s25:2:3",
+"0452:s23:1:3"
+],
+"4-2-accounting-for-depreciation-and-disposal-of-non-current-asse": [
+"0452:m26:1:2",
+"0452:s25:1:3",
+"0452:m25:0:1",
+"0452:s25:3:4"
+],
+"4-3-other-payables-and-other-receivables": [
+"0452:s23:3:2",
+"0452:m25:0:2"
+],
+"4-4-irrecoverable-debts-and-allowance-for-irrecoverable-debts": [
+"0452:s25:1:4",
+"0452:s23:1:1",
+"0452:s25:3:4",
+"0452:s23:2:1",
+"0452:s25:3:5"
+],
+"4-5-valuation-of-inventory": [
+"0452:s23:0:3",
+"0452:m23:0:1"
+],
+"5-1-sole-traders": [
+"0452:m25:1:3",
+"0452:w22:3:1"
+],
+"5-2-partnerships": [
+"0452:s25:0:5",
+"0452:m25:0:3",
+"0452:s25:3:2",
+"0452:s25:3:3"
+],
+"5-3-limited-companies": [
+"0452:s25:2:5"
+],
+"5-4-manufacturing-accounts": [
+"0452:s23:2:3",
+"0452:m26:0:3",
+"0452:s25:1:5"
+],
+"5-5-clubs-and-societies": [
+"0452:s23:3:2",
+"0452:s23:1:3",
+"0452:s23:3:3"
+],
+"6-1-calculation-and-understanding-of-accounting-ratios": [
+"0452:m25:1:4",
+"0452:s25:2:5",
+"0452:s23:3:4"
+],
+"6-4-interested-parties": [
+"0452:m23:1:5"
+],
+"7-1-accounting-concepts": [
+"0452:m26:1:4",
+"0452:m25:0:4",
+"0452:m23:1:5"
+]
+},
+"7707": {
+"1-2-the-accounting-equation": [
+"7707:w23:0:0"
+],
+"2-1-the-double-entry-system-of-book-keeping": [
+"7707:w23:1:1",
+"7707:s23:1:0",
+"7707:w23:3:1"
+],
+"2-2-business-documents": [
+"7707:s23:0:2"
+],
+"2-3-books-of-prime-entry": [
+"7707:w23:3:2",
+"7707:w23:2:1",
+"7707:w23:0:1",
+"7707:s23:3:2",
+"7707:w23:3:0"
+],
+"3-1-the-trial-balance": [
+"7707:w23:0:2"
+],
+"3-2-corrections-of-errors": [
+"7707:w23:1:4"
+],
+"3-3-bank-reconciliation": [
+"7707:w23:3:3"
+],
+"3-4-control-accounts": [
+"7707:w23:0:3",
+"7707:w23:0:0",
+"7707:w23:2:2"
+],
+"4-2-accounting-for-depreciation-and-disposal-of-non-current-asse": [
+"7707:w23:1:5"
+],
+"4-4-irrecoverable-debts-and-allowance-for-irrecoverable-debts": [
+"7707:s23:1:1"
+],
+"4-5-valuation-of-inventory": [
+"7707:s23:0:3"
+],
+"5-2-partnerships": [
+"7707:w23:0:5"
+],
+"5-3-limited-companies": [
+"7707:s23:0:4"
+],
+"5-4-manufacturing-accounts": [
+"7707:w23:2:3",
+"7707:s23:2:2"
+],
+"5-5-clubs-and-societies": [
+"7707:s23:3:0"
+],
+"5-6-incomplete-records": [
+"7707:w23:2:4"
+],
+"6-1-calculation-and-understanding-of-accounting-ratios": [
+"7707:w23:2:5"
+],
+"6-2-interpretation-of-accounting-ratios": [
+"7707:s23:2:3"
+],
+"7-1-accounting-concepts": [
+"7707:w23:3:5"
+]
+},
+"9706": {
+"1-2-the-accounting-system": [
+"9706:m25:0:0",
+"9706:m25:1:5",
+"9706:m25:1:0",
+"9706:m25:1:1",
+"9706:m25:0:1",
+"9706:w23:0:0"
+],
+"1-3-accounting-for-non-current-assets": [
+"9706:m26:1:5",
+"9706:w23:1:1",
+"9706:w23:2:0",
+"9706:w23:4:3",
+"9706:s22:4:3"
+],
+"1-4-reconciliation-and-verification": [
+"9706:m26:0:4",
+"9706:w23:2:1",
+"9706:w23:0:2",
+"9706:w23:0:3",
+"9706:m23:0:3",
+"9706:w23:1:0"
+],
+"1-5-preparation-of-financial-statements": [
+"9706:m26:1:2",
+"9706:m26:1:1",
+"9706:m26:1:4",
+"9706:w23:2:2",
+"9706:s23:3:2",
+"9706:w23:3:0"
+],
+"1-6-analysis-and-communication-of-accounting-information": [
+"9706:m26:0:1",
+"9706:w23:5:3"
+],
+"2-1-costs-and-cost-behaviour": [
+"9706:w23:5:4"
+],
+"2-2-traditional-costing-methods": [
+"9706:m25:0:2",
+"9706:w23:2:3",
+"9706:w23:10:1",
+"9706:w23:4:4",
+"9706:s22:4:5",
+"9706:w23:1:2"
+],
+"3-1-preparation-of-financial-statements": [
+"9706:m25:2:3",
+"9706:m26:2:4",
+"9706:w23:6:5",
+"9706:s23:5:5",
+"9706:w23:7:1",
+"9706:s23:6:2"
+],
+"3-2-regulatory-and-ethical-considerations": [
+"9706:w22:7:1",
+"9706:w22:7:3",
+"9706:w23:6:0"
+],
+"3-3-business-acquisition-and-merger": [
+"9706:m25:2:4",
+"9706:w23:6:3",
+"9706:w23:6:4",
+"9706:s23:5:2",
+"9706:m25:2:1"
+],
+"3-4-computerised-accounting-systems": [
+"9706:m25:0:1"
+],
+"3-5-analysis-and-communication-of-accounting-information": [
+"9706:m25:2:2",
+"9706:m23:2:1",
+"9706:w23:6:1"
+],
+"4-1-activity-based-costing-abc": [
+"9706:w23:10:0",
+"9706:s22:6:4"
+],
+"4-2-standard-costing": [
+"9706:m26:3:4",
+"9706:w23:11:2"
+],
+"4-3-budgeting-and-budgetary-control": [
+"9706:m26:3:5",
+"9706:w23:11:0",
+"9706:m25:3:2",
+"9706:w23:10:4",
+"9706:w23:10:5",
+"9706:w23:9:0"
+],
+"4-4-investment-appraisal": [
+"9706:w22:6:3",
+"9706:s23:7:2"
+]
+},
+"0455": {
+"1-2-factors-of-production": [
+"0455:m26:0:1",
+"0455:s25:4:1"
+],
+"1-4-production-possibility-curve-ppc-diagrams": [
+"0455:m26:0:2"
+],
+"2-2-demand": [
+"0455:s23:0:1"
+],
+"2-3-supply": [
+"0455:s23:0:2"
+],
+"2-5-price-changes": [
+"0455:s25:0:0"
+],
+"2-6-price-elasticity-of-demand-ped": [
+"0455:m26:1:3",
+"0455:s25:2:0",
+"0455:m23:1:5",
+"0455:m25:0:0"
+],
+"2-7-price-elasticity-of-supply-pes": [
+"0455:m25:1:4"
+],
+"2-9-market-failure": [
+"0455:s25:4:2",
+"0455:s25:3:0",
+"0455:s23:2:2"
+],
+"2-10-mixed-economic-system": [
+"0455:m26:0:3",
+"0455:m23:1:2",
+"0455:m23:1:1"
+],
+"3-1-money-and-banking": [
+"0455:m26:0:4",
+"0455:m23:1:0"
+],
+"3-3-workers": [
+"0455:s25:1:0"
+],
+"3-4-firms": [
+"0455:s25:1:2",
+"0455:s25:2:1",
+"0455:s23:2:1",
+"0455:s23:4:3"
+],
+"3-5-firms-and-production": [
+"0455:s23:4:0",
+"0455:m25:0:1",
+"0455:s25:0:2"
+],
+"3-6-firms-costs-revenue-and-objectives": [
+"0455:s23:0:3",
+"0455:s25:2:2",
+"0455:s25:2:1"
+],
+"4-2-fiscal-policy": [
+"0455:s25:4:0",
+"0455:s23:1:0"
+],
+"4-3-monetary-policy": [
+"0455:m23:1:0",
+"0455:s25:2:4"
+],
+"4-5-economic-growth": [
+"0455:s23:4:2",
+"0455:m25:1:2"
+],
+"4-6-employment-and-unemployment": [
+"0455:s25:1:3",
+"0455:m26:0:1",
+"0455:s23:3:3"
+],
+"4-7-inflation": [
+"0455:s25:2:4",
+"0455:s23:1:0",
+"0455:s23:3:4"
+],
+"5-1-living-standards": [
+"0455:m25:1:2"
+],
+"5-3-population": [
+"0455:s23:3:2"
+],
+"6-2-globalisation-and-trade-restrictions": [
+"0455:s23:1:1"
+],
+"6-3-foreign-exchange-rates": [
+"0455:s25:0:4",
+"0455:m26:1:4",
+"0455:s25:1:4"
+],
+"6-4-current-account-of-the-balance-of-payments": [
+"0455:s25:4:0",
+"0455:s25:1:4",
+"0455:s23:1:1",
+"0455:m25:0:4"
+]
+},
+"2281": {
+"1-2-factors-of-production": [
+"2281:w23:3:3"
+],
+"2-2-demand": [
+"2281:s23:0:1",
+"2281:s22:1:1"
+],
+"2-3-supply": [
+"2281:s23:0:2"
+],
+"2-6-price-elasticity-of-demand-ped": [
+"2281:w23:0:2"
+],
+"2-7-price-elasticity-of-supply-pes": [
+"2281:w23:1:0",
+"2281:s23:2:2",
+"2281:w23:0:1"
+],
+"2-9-market-failure": [
+"2281:s23:2:3",
+"2281:w22:2:4",
+"2281:s22:1:2",
+"2281:w22:1:2"
+],
+"2-10-mixed-economic-system": [
+"2281:w23:3:4"
+],
+"3-2-households": [
+"2281:w22:2:5"
+],
+"3-3-workers": [
+"2281:w23:0:3"
+],
+"3-5-firms-and-production": [
+"2281:s23:3:1"
+],
+"3-6-firms-costs-revenue-and-objectives": [
+"2281:s23:0:3"
+],
+"3-7-types-of-markets": [
+"2281:w23:1:2"
+],
+"4-2-fiscal-policy": [
+"2281:w23:2:2",
+"2281:s23:3:2",
+"2281:s23:1:1",
+"2281:w22:3:3"
+],
+"4-3-monetary-policy": [
+"2281:w23:1:1",
+"2281:w22:2:5"
+],
+"4-4-supply-side-policy": [
+"2281:w23:1:3",
+"2281:s22:2:4"
+],
+"4-7-inflation": [
+"2281:w23:1:4",
+"2281:s23:1:1"
+],
+"5-3-population": [
+"2281:w22:3:1"
+],
+"5-4-differences-in-economic-development-between-countries": [
+"2281:w23:0:4"
+],
+"6-2-globalisation-and-trade-restrictions": [
+"2281:s23:1:3"
+],
+"6-3-foreign-exchange-rates": [
+"2281:s23:2:4"
+],
+"6-4-current-account-of-the-balance-of-payments": [
+"2281:w23:1:5",
+"2281:s23:3:2",
+"2281:s23:1:3"
+]
+},
+"9708": {
+"1-3-factors-of-production": [
+"9708:m25:0:0",
+"9708:s23:4:4"
+],
+"1-4-resource-allocation-in-different-economic-systems": [
+"9708:m23:1:3"
+],
+"1-5-production-possibility-curves": [
+"9708:s23:4:1",
+"9708:m26:0:1"
+],
+"1-6-classification-of-goods-and-services": [
+"9708:m25:1:4",
+"9708:w23:0:0",
+"9708:s23:3:2"
+],
+"2-1-demand-and-supply-curves": [
+"9708:w23:3:2"
+],
+"2-2-price-elasticity-income-elasticity-and-cross-elasticity-of-d": [
+"9708:m25:1:0",
+"9708:s23:3:3",
+"9708:m26:0:2",
+"9708:s23:2:0",
+"9708:w23:4:3",
+"9708:m26:1:2"
+],
+"2-3-price-elasticity-of-supply": [
+"9708:w23:5:4",
+"9708:w23:1:1"
+],
+"2-4-the-interaction-of-demand-and-supply": [
+"9708:w23:4:1",
+"9708:w23:4:2",
+"9708:m26:0:2",
+"9708:m23:1:3",
+"9708:w23:1:1"
+],
+"2-5-consumer-and-producer-surplus": [
+"9708:m26:1:4",
+"9708:m25:1:1"
+],
+"3-2-methods-and-effects-of-government-intervention-in-markets": [
+"9708:m26:1:3",
+"9708:s23:4:3",
+"9708:w23:3:4",
+"9708:s23:2:1"
+],
+"4-3-aggregate-demand-and-aggregate-supply-analysis": [
+"9708:s23:3:4"
+],
+"4-5-unemployment": [
+"9708:w23:4:4"
+],
+"5-3-monetary-policy": [
+"9708:w23:5:3"
+],
+"5-4-supply-side-policy": [
+"9708:m23:1:5"
+],
+"6-1-the-reasons-for-international-trade": [
+"9708:m25:1:3",
+"9708:m26:0:3",
+"9708:w23:0:1",
+"9708:s23:1:2"
+],
+"6-2-protectionism": [
+"9708:m26:0:4",
+"9708:s23:4:5"
+],
+"6-3-current-account-of-the-balance-of-payments": [
+"9708:w23:9:1",
+"9708:w23:2:1",
+"9708:w23:0:3"
+],
+"6-4-exchange-rates": [
+"9708:m23:1:4",
+"9708:m26:0:4"
+],
+"6-5-policies-to-correct-imbalances-in-the-current-account-of-the": [
+"9708:s23:4:5",
+"9708:m23:1:5"
+],
+"7-1-utility": [
+"9708:w23:7:0",
+"9708:w23:10:3"
+],
+"7-2-indifference-curves-and-budget-lines": [
+"9708:w23:10:3"
+],
+"7-3-efficiency-and-market-failure": [
+"9708:s23:7:2",
+"9708:m26:2:2",
+"9708:s23:9:3"
+],
+"7-4-private-costs-and-benefits-externalities-and-social-costs-an": [
+"9708:s23:9:1",
+"9708:m26:2:2",
+"9708:s23:9:3"
+],
+"7-5-types-of-cost-revenue-and-profit-short-run-and-long-run-prod": [
+"9708:s23:9:2",
+"9708:m25:2:0",
+"9708:s23:6:2"
+],
+"7-6-different-market-structures": [
+"9708:m26:2:1",
+"9708:s23:9:0",
+"9708:w23:10:4",
+"9708:w23:7:1"
+],
+"7-7-growth-and-survival-of-firms": [
+"9708:w23:7:1"
+],
+"7-8-differing-objectives-and-policies-of-firms": [
+"9708:w23:6:1"
+],
+"8-2-equity-and-redistribution-of-income-and-wealth": [
+"9708:w23:7:2"
+],
+"8-3-labour-market-forces-and-government-intervention": [
+"9708:m25:3:2"
+],
+"9-1-the-circular-flow-of-income": [
+"9708:m26:2:4",
+"9708:m25:2:1",
+"9708:w23:8:1"
+],
+"11-3-economic-development": [
+"9708:w23:6:2",
+"9708:s23:10:0"
+],
+"11-4-characteristics-of-countries-at-different-levels-of-developm": [
+"9708:m25:3:0"
+],
+"11-5-relationship-between-countries-at-different-levels-of-develo": [
+"9708:m26:2:3",
+"9708:m25:2:2",
+"9708:w23:11:3"
+]
+},
+"0450": {
+"1-4-types-of-business-organisation": [
+"0450:m26:0:0",
+"0450:s25:5:1"
+],
+"2-1-human-resource-management-hrm": [
+"0450:m26:0:4",
+"0450:m24:0:3",
+"0450:s25:5:2"
+],
+"2-2-organisation-and-management": [
+"0450:m25:1:3"
+],
+"2-4-motivating-employees": [
+"0450:m25:0:2",
+"0450:s25:5:4"
+],
+"3-1-marketing-and-the-market": [
+"0450:s25:1:3",
+"0450:m25:0:3"
+],
+"3-2-market-research": [
+"0450:s25:0:4"
+],
+"3-3-marketing-mix": [
+"0450:m25:0:2",
+"0450:s25:2:3",
+"0450:s25:0:3"
+],
+"4-1-production-of-goods-and-services": [
+"0450:s25:0:3"
+],
+"4-5-quality-of-goods-and-services": [
+"0450:m26:1:2",
+"0450:s25:1:3"
+],
+"5-1-business-finance": [
+"0450:m26:1:2"
+],
+"5-2-cash-flow-forecast": [
+"0450:m26:0:3",
+"0450:m25:1:4"
+],
+"5-3-profit-and-loss": [
+"0450:m25:1:4",
+"0450:s25:4:4",
+"0450:m24:1:4"
+],
+"5-5-analysis-of-accounts": [
+"0450:s25:3:4"
+],
+"6-1-economic-issues": [
+"0450:s25:4:3"
+],
+"6-2-business-and-the-international-economy": [
+"0450:m24:1:1",
+"0450:m25:0:3",
+"0450:m24:0:3"
+],
+"6-3-business-and-the-environment": [
+"0450:m26:0:1"
+],
+"6-4-business-and-ethical-issues": [
+"0450:s25:2:2"
+]
+},
+"7115": {
+"1-1-business-activity": [
+"7115:s23:0:2"
+],
+"1-3-enterprise-business-growth-and-size": [
+"7115:s23:3:1"
+],
+"1-4-types-of-business-organisation": [
+"7115:w23:0:0"
+],
+"2-1-human-resource-management-hrm": [
+"7115:s23:0:2"
+],
+"3-1-marketing-and-the-market": [
+"7115:w22:1:0"
+],
+"3-2-market-research": [
+"7115:w23:3:3"
+],
+"3-3-marketing-mix": [
+"7115:w23:2:3",
+"7115:s22:2:4"
+],
+"4-4-costs-scale-of-production-and-break-even-analysis": [
+"7115:s22:0:1",
+"7115:s22:3:1",
+"7115:s22:2:2"
+],
+"4-5-quality-of-goods-and-services": [
+"7115:w23:2:2"
+],
+"5-1-business-finance": [
+"7115:w23:3:2",
+"7115:s23:0:3"
+],
+"5-4-statement-of-financial-position": [
+"7115:s22:0:2"
+],
+"5-5-analysis-of-accounts": [
+"7115:w23:0:3",
+"7115:s22:3:3",
+"7115:s22:0:3"
+],
+"6-2-business-and-the-international-economy": [
+"7115:w22:4:2"
+],
+"6-3-business-and-the-environment": [
+"7115:s23:0:4"
+],
+"6-4-business-and-ethical-issues": [
+"7115:w23:0:3",
+"7115:s23:0:4"
+]
+},
+"9609": {
+"1-1-enterprise": [
+"9609:s23:4:0",
+"9609:w23:0:3"
+],
+"1-2-business-structure": [
+"9609:m26:0:0",
+"9609:s23:7:3",
+"9609:s23:3:1",
+"9609:s22:4:1",
+"9609:s22:0:1",
+"9609:s22:1:1"
+],
+"1-3-size-of-business": [
+"9609:m25:1:0",
+"9609:w23:6:5"
+],
+"1-4-business-objectives": [
+"9609:s23:2:0",
+"9609:w22:1:1",
+"9609:w23:3:3"
+],
+"1-5-stakeholders-in-a-business": [
+"9609:s23:5:2",
+"9609:s23:1:3"
+],
+"2-1-human-resource-management-hrm": [
+"9609:w23:1:0",
+"9609:w23:0:0",
+"9609:s23:1:2"
+],
+"2-2-motivation": [
+"9609:w23:1:3",
+"9609:w22:1:0",
+"9609:m26:0:3"
+],
+"2-3-management": [
+"9609:m26:1:4",
+"9609:w22:3:3"
+],
+"3-1-the-nature-of-marketing": [
+"9609:m26:1:3",
+"9609:w23:5:4",
+"9609:w23:0:4",
+"9609:s23:2:2",
+"9609:w23:1:4",
+"9609:s23:5:0"
+],
+"3-2-market-research": [
+"9609:w23:4:3",
+"9609:w22:4:4"
+],
+"3-3-the-marketing-mix": [
+"9609:m26:1:4",
+"9609:w23:5:4",
+"9609:s23:0:2",
+"9609:w22:2:4",
+"9609:w23:5:3",
+"9609:m23:0:3"
+],
+"4-1-the-nature-of-operations": [
+"9609:m26:1:0",
+"9609:s23:2:3",
+"9609:w22:0:2",
+"9609:m25:0:4",
+"9609:s23:1:1",
+"9609:m26:1:2"
+],
+"4-2-inventory-management": [
+"9609:m26:0:0",
+"9609:s23:5:3"
+],
+"4-3-capacity-utilisation-and-outsourcing": [
+"9609:m26:0:2",
+"9609:w23:7:0"
+],
+"5-1-business-finance": [
+"9609:w23:1:2"
+],
+"5-2-sources-of-finance": [
+"9609:s23:3:3",
+"9609:w23:6:4",
+"9609:s23:4:2"
+],
+"5-3-forecasting-and-managing-cash-flows": [
+"9609:s23:2:4",
+"9609:s23:4:1",
+"9609:s23:5:4",
+"9609:m26:1:3"
+],
+"5-4-costs": [
+"9609:m25:0:1",
+"9609:w23:4:1",
+"9609:s23:0:0",
+"9609:w23:0:1",
+"9609:w23:0:2",
+"9609:w23:5:2"
+],
+"6-1-external-influences-on-business-activity": [
+"9609:m25:2:5"
+],
+"6-2-business-strategy": [
+"9609:s23:9:0",
+"9609:w23:11:3"
+],
+"7-1-organisational-structure": [
+"9609:m26:2:5"
+],
+"8-1-marketing-analysis": [
+"9609:w22:8:1"
+],
+"8-2-marketing-strategy": [
+"9609:w23:8:1",
+"9609:w23:9:1"
+],
+"9-2-quality-management": [
+"9609:s23:6:2"
+],
+"9-3-operations-strategy": [
+"9609:w23:6:1",
+"9609:s23:9:4",
+"9609:w23:11:0"
+],
+"10-2-analysis-of-published-accounts": [
+"9609:m25:2:2",
+"9609:m26:2:3",
+"9609:s23:6:3",
+"9609:w23:6:2",
+"9609:s23:7:1"
+],
+"10-3-investment-appraisal": [
+"9609:s23:8:0",
+"9609:s23:7:4"
+],
+"10-4-finance-and-accounting-strategy": [
+"9609:m26:3:2"
+]
+}
+}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { wasHeld } from "@/lib/held-click";
 
 /**
  * A thin gold line across the top while the next page opens, so a tap always
@@ -42,7 +43,7 @@ export function RouteProgress() {
       // Decided once the click has finished its journey, so a stopped click
       // never shows the line at all (nor does a page that already opened).
       window.setTimeout(() => {
-        if (started !== e || !reached || location.pathname !== from) return;
+        if (started !== e || !reached || wasHeld(e) || location.pathname !== from) return;
         clear();
         setState("loading");
         // Never left hanging if the page doesn't change after all.

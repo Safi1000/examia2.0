@@ -4,6 +4,7 @@
  * Cambridge and Pearson documents on disk, no fees, no class size wording.
  */
 import type { AskedQuestion } from "@/lib/asked-questions";
+import { JUNE_NOVEMBER_ANSWER, JUNE_NOVEMBER_DESCRIPTION } from "@/lib/findings";
 import { classDaysWords } from "@/lib/timetable";
 
 export const MORE_QUESTIONS: AskedQuestion[] = [
@@ -29,7 +30,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       {
         title: "Who teaches the classes?",
         paras: [
-          "I do. I am qualified in the subjects I teach. No rotating teachers: the person who teaches your class is the person who marks your test and answers your messages.",
+          "I do. I am an ACCA Affiliate. I teach every class, mark every test and answer every message myself.",
           "I have taught more than 100 students over at least four years. More about me is on the [about page](/about).",
         ],
       },
@@ -48,10 +49,10 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
     ],
     faq: [
       { q: "Where is Hamza Teaches based?", a: "Rawalpindi, Pakistan. I teach in person in Rawalpindi and Islamabad and online everywhere else." },
-      { q: "Is Hamza Teaches an academy?", a: "No. It is one teacher. Not a franchise, not a lecture hall." },
+      { q: "Is Hamza Teaches an academy?", a: "No. I am the only teacher." },
       { q: "How do I contact Hamza Teaches?", a: "Message me on WhatsApp from any page on this site. I answer everything myself." },
     ],
-    related: ["subjects-levels-exam-boards", "how-online-classes-work", "in-person-classes-rawalpindi-islamabad"],
+    related: ["subjects-levels-exam-boards", "how-online-classes-work"],
   },
   {
     slug: "subjects-levels-exam-boards",
@@ -182,7 +183,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
           "An exam entry through a registered exam centre. In Pakistan, the [private candidate guide](/private-candidates/pakistan) explains each step.",
           "The syllabus checklist for your code, from the [syllabus page](/syllabus).",
           "Past papers with mark schemes, sorted by topic, on the [past papers page](/past-papers).",
-          "A weekly plan. The [self study plan](/blog/private-candidate-self-study-plan) shows one.",
+          "A weekly plan. The [private candidate guide](/private-candidates/pakistan) shows one.",
         ],
       },
       {
@@ -219,14 +220,14 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
           "Do you teach my code, for example 7707 or 9708, and the current syllabus?",
           "Who marks my tests, and what feedback do I get?",
           "What happens if I miss a class?",
-          "When do we start past papers?",
+          "When do past papers start?",
           "Can I try a class first?",
         ],
       },
       {
         title: "Why does marking matter most?",
         paras: [
-          "Many marks are lost not on knowing the syllabus but between knowing it and writing the answer the examiner wants. You only find that gap when someone who knows the mark scheme marks your answers and shows you the exact mistake.",
+          "You can know a topic and still lose marks in how you write the answer. Ask to see one written answer the teacher has marked, and check that the comments say what to change.",
         ],
       },
       {
@@ -260,7 +261,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
     description:
       "Enough to stop repeating the same mistake, which matters more than a number. Start topic by topic early, then full papers under time in the last two months.",
     answer:
-      "Fewer than you think, marked better than you think. The number matters less than what you do after each paper. Start with past paper questions topic by topic as soon as you finish each topic, then sit full papers under time in the last two months. Mark every one against the mark scheme.",
+      "There is no set number. What you do after each paper matters more. Start with past paper questions topic by topic as soon as you finish each topic, then sit full papers under time in the last two months. Mark every one against the mark scheme.",
     sections: [
       {
         title: "When should I start past papers?",
@@ -338,7 +339,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
     description:
       "There is no magic number. Short, focused sessions every day beat long weekends, and answering questions beats reading notes. Here is how to plan a week.",
     answer:
-      "There is no magic number. What works is a little every day, focused, with questions rather than reading. A student who answers past paper questions for a focused hour a day usually gains more than one who reads notes for five hours on Sunday. Plan by tasks finished, not hours sat.",
+      "There is no set number. Do a little every day, and spend it on questions more than on reading notes. Plan by tasks finished, not by hours.",
     sections: [
       {
         title: "How do I plan a week?",
@@ -368,60 +369,16 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
     ],
     related: ["last-week-before-the-exam", "finish-syllabus-in-time", "how-many-past-papers-should-i-do"],
   },
-  {
-    slug: "when-are-cambridge-results",
-    question: "When are Cambridge O Level and A Level results announced?",
-    seoTitle: "When Are Cambridge O Level and A Level Results Out?",
-    description:
-      "November 2026 results: AS and A Level on 7 January 2027, O Level and IGCSE on 14 January 2027. Here is what to check on results day and what comes next.",
-    answer:
-      "For the November 2026 series, Cambridge releases AS and A Level results on 7 January 2027, and O Level and IGCSE results on 14 January 2027. Cambridge publishes these dates in its key dates document for each series. Your school or exam centre gives you your results.",
-    sections: [
-      {
-        title: "November 2026 results days",
-        table: {
-          caption: "Cambridge results days for the November 2026 series",
-          head: ["Qualification", "Results day"],
-          rows: [
-            ["AS and A Level", "7 January 2027"],
-            ["O Level and IGCSE", "14 January 2027"],
-          ],
-        },
-        paras: [
-          "Source: Cambridge International, key dates for the November 2026 series.",
-        ],
-      },
-      {
-        title: "What should I check on results day?",
-        bullets: [
-          "Your grade for each subject, and for A Level whether it is an AS or a full A Level result.",
-          "The grade thresholds for your paper, to see how close you were to the next grade. They are on the [grade thresholds page](/grade-thresholds).",
-          "Any deadline your school or centre gives for a review of marking.",
-        ],
-      },
-      {
-        title: "What if my grade is lower than I expected?",
-        paras: [
-          "First check how many marks you were from the next grade. If it is very close, read [is a Cambridge remark worth it](/blog/cambridge-remark-review-of-marking-is-it-worth-it). If you are thinking of retaking, ask your centre about the next series. I wrote one calm page with [all three choices and their dates](/results-day).",
-        ],
-      },
-    ],
-    faq: [
-      { q: "When are grade thresholds published?", a: "On results day. Cambridge says the grade thresholds for a series go on its School Support Hub for teachers on the day results are issued." },
-      { q: "Can I get my results online?", a: "Ask your school or exam centre how they share results." },
-    ],
-    related: ["may-june-vs-october-november", "how-many-past-papers-should-i-do", "as-level-vs-a-level"],
-  },
 
   // Is it hard?
   {
     slug: "is-accounting-hard",
     question: "Is O Level and A Level Accounting hard?",
-    seoTitle: "Is O Level and A Level Accounting Hard? An Honest Answer",
+    seoTitle: "Is Accounting Hard at O Level and A Level?",
     description:
       "Accounting feels hard at first because it is new, then becomes one of the most learnable subjects. Marks come from formats and practice, not talent.",
     answer:
-      "Accounting feels hard for the first few weeks because almost everything is new: the words, the layouts, the rules. Then it becomes one of the most learnable subjects, because the same formats come back every year. Marks come from practice on those formats, not from talent or being good at maths.",
+      "Accounting feels hard for the first few weeks because almost everything is new: the words, the layouts, the rules. Then it gets easier, because the same formats come back every year. Marks come from practising those formats. You do not need to be good at maths.",
     sections: [
       {
         title: "Why does Accounting feel hard?",
@@ -457,11 +414,11 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
   {
     slug: "is-economics-hard",
     question: "Is O Level and A Level Economics hard?",
-    seoTitle: "Is O Level and A Level Economics Hard? An Honest Answer",
+    seoTitle: "Is Economics Hard at O Level and A Level?",
     description:
       "Economics is easy to understand and hard to score in, because marks come from a full chain of reasoning and a judgement. Here is where the marks go.",
     answer:
-      "Economics is easy to understand and harder to score in. Most students follow the ideas in class. The difficulty is writing them the way examiners mark: a full chain of reasoning, a correct diagram, and a judgement at the end. Once you learn that structure, Economics becomes very steady.",
+      "Economics is easy to understand and harder to score in. Most students follow the ideas in class. The difficulty is writing them the way examiners mark: a full chain of reasoning, a correct diagram, and a judgement at the end. That structure can be learned.",
     sections: [
       {
         title: "Why do students lose marks in Economics?",
@@ -496,7 +453,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
   {
     slug: "is-business-hard",
     question: "Is O Level and A Level Business hard?",
-    seoTitle: "Is O Level and A Level Business Hard? An Honest Answer",
+    seoTitle: "Is Business Hard at O Level and A Level?",
     description:
       "Business is often the easiest of the three to understand and easy to lose marks in, because answers must be about the business in the question.",
     answer:
@@ -567,7 +524,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       {
         title: "Who does better in a room?",
         paras: [
-          "Students who cannot focus at home. If that is you, I also teach in person in Rawalpindi and Islamabad: read [in person classes](/questions/in-person-classes-rawalpindi-islamabad).",
+          "Students who cannot focus at home. If that is you, I also teach in person in Rawalpindi and Islamabad: read [in person classes](/online-classes/islamabad-rawalpindi).",
         ],
       },
       {
@@ -581,7 +538,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       { q: "Are online classes as good as in person?", a: "They can be, if they are live and your work is marked. The teaching is the same; the room is different." },
       { q: "Can I try online first?", a: "Yes. Book the free trial lesson and see a real class." },
     ],
-    related: ["how-to-choose-a-teacher", "live-classes-vs-recorded-courses", "in-person-classes-rawalpindi-islamabad"],
+    related: ["how-to-choose-a-teacher", "live-classes-vs-recorded-courses"],
   },
   {
     slug: "live-classes-vs-recorded-courses",
@@ -950,34 +907,17 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
     kind: "comparison",
     question: "Is October/November harder than May/June?",
     seoTitle: "Is October/November Harder Than May/June? The Real Data",
-    description:
-      "No series is always harder. Cambridge sets grade thresholds for each paper, and the real figures go both ways. June 2026 and November 2025 side by side.",
-    answer:
-      "No. Neither series is always harder. Cambridge sets grade thresholds for each paper after marking, so a harder paper gets a lower threshold. In the real figures, the A grade boundary is sometimes higher in June and sometimes in November, depending on the subject. Choose the series that gives you enough preparation time.",
+    description: JUNE_NOVEMBER_DESCRIPTION,
+    answer: JUNE_NOVEMBER_ANSWER,
     sections: [
-      {
-        title: "What do the real thresholds show?",
-        table: {
-          caption: "Marks needed for an A, variant 2 papers (the ones sat in Pakistan)",
-          head: ["Syllabus (out of)", "June 2026", "November 2025"],
-          rows: [
-            ["IGCSE Accounting 0452 (143)", "88", "87"],
-            ["IGCSE Economics 0455 (150)", "97", "105"],
-            ["A Level Accounting 9706 (250)", "162", "158"],
-            ["A Level Business 9609 (200)", "143", "146"],
-            ["A Level Economics 9708 (180)", "106", "109"],
-          ],
-        },
-        paras: [
-          "From Cambridge grade threshold tables, as listed on the [grade thresholds page](/grade-thresholds). A higher threshold usually means the paper was easier, not that the series was harder.",
-        ],
-      },
+      { title: "What do the real grade marks show?", juneNovember: true },
       {
         title: "So which series should I sit?",
         bullets: [
           "The one that gives you time to finish the syllabus and do timed past papers.",
           "For retakes, November gives you a quicker second try after a June result.",
           "Check that your centre offers your syllabus in that series.",
+          "Just got a result you did not expect? Start with [results day](/results-day).",
         ],
       },
       {
@@ -991,7 +931,7 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       { q: "Do universities care which series I sat?", a: "Grades from either series are the same Cambridge grades." },
       { q: "When are November results?", a: "For November 2026: 7 January 2027 for AS and A Level, 14 January 2027 for O Level and IGCSE." },
     ],
-    related: ["when-are-cambridge-results", "which-cambridge-zone-am-i-in", "how-many-past-papers-should-i-do"],
+    related: ["which-cambridge-zone-am-i-in", "how-many-past-papers-should-i-do"],
   },
   {
     slug: "marks-for-points-not-in-mark-scheme",
@@ -1107,6 +1047,6 @@ export const MORE_QUESTIONS: AskedQuestion[] = [
       { q: "Should I only practise variant 2 papers?", a: "No. All variants test the same syllabus, so every variant is good practice. Use variant 2 to match your thresholds and timing." },
       { q: "Is O Level available in every zone?", a: "No. In 2027 O Level Accounting, Economics and Business are offered only in zones 3, 4 and 5, and from 2028 only in zone 4, which includes Pakistan. Elsewhere, take the matching IGCSE." },
     ],
-    related: ["may-june-vs-october-november", "when-are-cambridge-results", "how-many-past-papers-should-i-do"],
+    related: ["may-june-vs-october-november", "how-many-past-papers-should-i-do"],
   },
 ];

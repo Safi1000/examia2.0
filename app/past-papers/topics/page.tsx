@@ -3,7 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { Crumbs } from "@/components/study/StudyBits";
-import { PastPapersNav } from "@/components/past-papers/Bits";
+import { StudyTop } from "@/components/past-papers/StudyTop";
 import { PAPER_LEVELS, PAST_PAPER_SYLLABI, codesLabel } from "@/lib/past-papers";
 import { hasTopical, topicalFor } from "@/lib/topical";
 import { topicsHubDescription } from "@/lib/topic-seo";
@@ -26,8 +26,8 @@ export default function TopicsHub() {
     <MarketingShell>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Past papers", path: "/past-papers" }, { name: "Topical", path: "/past-papers/topics" }])} />
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-8 md:pt-12">
-        <PastPapersNav className="w-fit max-w-full" />
-        <div className="mt-8">
+        <StudyTop />
+        <div>
           <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Past papers", href: "/past-papers" }, { name: "Topical" }]} />
         </div>
         <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground md:text-5xl">Topical past papers</h1>

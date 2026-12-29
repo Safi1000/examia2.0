@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell, FaqList } from "@/components/landing/MarketingShell";
-import { Section, TrialBox } from "@/components/study/StudyBits";
+import { Section, QuietClassLine } from "@/components/study/StudyBits";
 import { PastPapersNav } from "@/components/past-papers/Bits";
-import { RelatedLinks } from "@/components/study/RelatedLinks";
+import { PRIVATE_LINKS, RESULTS_LINK, RelatedLinks } from "@/components/study/RelatedLinks";
 import { PaperSearch } from "@/components/past-papers/PaperSearch";
+import { MineDot } from "@/components/past-papers/MineDot";
 import { ContinueStrip } from "@/components/past-papers/ContinueStrip";
 import { YEAR_RANGE, PAPER_LEVELS, PAST_PAPER_SYLLABI, changeNote } from "@/lib/past-papers";
 import { breadcrumbLd, faqLd } from "@/lib/seo";
@@ -16,7 +17,7 @@ const description =
   `Every O Level, IGCSE and A Level Accounting, Business and Economics past paper, ${YEAR_RANGE}, with mark schemes. Practise timed, MCQs marked instantly.`;
 
 export const metadata: Metadata = {
-  title: "Accounting, Business, Economics Past Papers: IGCSE, O/A Level",
+  title: "IGCSE, O/A Level Accounting, Business, Economics Past Papers",
   description,
   alternates: { canonical: "/past-papers" },
   openGraph: { title, description, url: "/past-papers", type: "website", images: ["/opengraph-image"] },
@@ -28,7 +29,7 @@ export default function PastPapersHub() {
   const faq = [
     {
       q: "Are these the real Cambridge papers?",
-      a: `Yes. Original Cambridge files, ${YEAR_RANGE}: question papers, mark schemes, inserts, examiner reports and grade thresholds. Nothing retyped, nothing missing.`,
+      a: `Yes. Original Cambridge files, ${YEAR_RANGE}: question papers, mark schemes, inserts, examiner reports and grade thresholds. They open exactly as Cambridge published them.`,
     },
     {
       q: "How do I find one paper fast?",
@@ -36,11 +37,11 @@ export default function PastPapersHub() {
     },
     {
       q: "Which papers mark themselves?",
-      a: "Every multiple choice paper. Tap your answers, press Mark it, and you get your score, your grade on that paper and every question you missed. Written papers you mark with the mark scheme. That part is on you, and it's where the learning happens.",
+      a: "Every multiple choice paper. Tap your answers, press Mark it, and you get your score, your grade on that paper and every question you missed. You mark written papers yourself, with the mark scheme beside them.",
     },
     {
       q: "Is it actually free?",
-      a: "Yes. No ads, no sign up, and no premium button waiting at the end. Your progress stays on your own phone. I'd rather you spend your time on papers than on pop-ups.",
+      a: "Yes. There are no ads and you do not sign up. Your progress is saved on your own phone.",
     },
     {
       q: "My syllabus changed in 2027. Are these still worth doing?",
@@ -55,7 +56,9 @@ export default function PastPapersHub() {
         <header className="mx-auto max-w-2xl text-center">
           <h1 className="text-5xl font-bold tracking-tight text-foreground md:text-7xl">Past papers</h1>
           <PaperSearch quiet className="mt-10 text-left" />
-          <PastPapersNav className="mx-auto mt-5 w-fit max-w-full" />
+          <div className="app-only mt-5 flex justify-center">
+            <PastPapersNav className="w-fit max-w-full" />
+          </div>
         </header>
 
         <ContinueStrip />
@@ -88,7 +91,12 @@ export default function PastPapersHub() {
                         >
                           {/* Label, code and note sit on the same lines in every tile; the note line is kept even when empty. */}
                           <span className="text-xs leading-4 text-muted-foreground md:hidden">{sub}</span>
-                          <span className="mt-1 text-xl font-bold leading-7 tabular-nums text-foreground md:mt-0 md:text-2xl">{s.code}</span>
+                          <span className="mt-1 text-xl font-bold leading-7 tabular-nums text-foreground md:mt-0 md:text-2xl">
+                            <span className="relative">
+                              {s.code}
+                              <MineDot code={s.code} />
+                            </span>
+                          </span>
                           <span className="mt-0.5 min-h-8 text-xs leading-4 text-faint md:min-h-0 md:text-sm">{changeNote(s)}</span>
                         </Link>
                       </li>
@@ -100,24 +108,25 @@ export default function PastPapersHub() {
           </div>
         </section>
 
-        <TrialBox
-          from="past-papers"
-          title="Papers find the gaps. Classes close them."
-          body="Every paper tells you where the marks go missing. In class, that's exactly what we fix. One free lesson to see if it clicks."
-        />
+        <QuietClassLine />
 
         <Section title="Questions students ask">
           <FaqList items={faq} />
         </Section>
 
         <RelatedLinks
+          max={14}
           links={[
             { href: "/past-papers/topics", label: "Past paper questions by topic" },
+            { href: "/past-papers/2027-mocks", label: "2027 Paper 1 mocks: 40 questions, Accounting and Economics" },
+            { href: "/past-papers/predicted-papers", label: "Is a topic ever due? I checked 200 real papers" },
             { href: "/past-papers/search", label: "Search inside every past paper" },
             { href: "/past-papers/examiner-reports", label: "Examiner reports: common mistakes by paper" },
             { href: "/syllabus", label: "Cambridge syllabus checklists" },
             { href: "/grade-thresholds", label: "Cambridge grade thresholds" },
             { href: "/tools/grade-predictor", label: "Grade predictor" },
+            RESULTS_LINK,
+            ...PRIVATE_LINKS,
             { href: "/blog", label: "The Exam Room: exam technique and topic guides" },
           ]}
         />

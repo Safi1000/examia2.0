@@ -65,6 +65,19 @@ export function preloadPortal() {
   void loadPortal();
 }
 
+/**
+ * True on the page for an address that does not exist (app/not-found.tsx), which is a public page.
+ * It is built once, under this name, for every such address, so the browser cannot tell from the
+ * address: the mark below is in the page the server sent, and it counts until they move on.
+ */
+const NOT_FOUND = "/_not-found";
+let lostAt: string | undefined;
+function isLost(pathname: string | null): boolean {
+  if (typeof document === "undefined") return pathname === NOT_FOUND;
+  lostAt ??= document.querySelector("[data-lost]") ? window.location.pathname : "";
+  return !!pathname && pathname === lostAt;
+}
+
 /** Where the portal's data lives. */
 const DATA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
@@ -72,9 +85,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const mounted = useHydrated();
   const pathname = usePathname();
 
-  if (isPublicPath(pathname)) {
+  const lost = isLost(pathname);
+  if (lost || isPublicPath(pathname)) {
     return (
-      <div data-site="public" className="relative z-10 flex min-h-dvh flex-col">
+      <div data-site="public" data-lost={lost ? "" : undefined} className="relative z-10 flex min-h-dvh flex-col">
         <div className="flex-1">{children}</div>
       </div>
     );

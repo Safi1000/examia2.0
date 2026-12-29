@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { preconnect } from "react-dom";
 import { JsonLd } from "@/components/JsonLd";
 import { AppLine } from "@/components/landing/AppLine";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { TrialBox } from "@/components/study/StudyBits";
+import { QuietClassLine } from "@/components/study/StudyBits";
 import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
 import { PaperView, type ViewDoc } from "@/components/past-papers/PaperView";
 import type { MarkQuestion } from "@/components/past-papers/MarkPanel";
 import { PaperSearch } from "@/components/past-papers/PaperSearch";
+import { PaperTop } from "@/components/past-papers/PaperTop";
 import { PaperPicker, SessionFiles } from "@/components/past-papers/SessionPanel";
 import { PaperTabs, type PaperTab } from "@/components/past-papers/PaperTabs";
 import { SharePaper } from "@/components/past-papers/SharePaper";
@@ -17,6 +19,7 @@ import {
   answerKey,
   cieCode,
   filesFor,
+  nextPapers,
   paperBySlug,
   paperHref,
   paperNumbers,
@@ -36,13 +39,16 @@ import { reportForPaper } from "@/lib/examiner-reports";
 import { QuestionByQuestion } from "@/components/papers/QuestionByQuestion";
 import { WorkedSolution, solutionFor } from "@/components/papers/WorkedSolution";
 import { SeriesPage } from "@/components/past-papers/SeriesPage";
+import { searchRobots, sessionInSearch } from "@/lib/search-visible";
 import { seriesDescription, seriesFor, seriesTitle } from "@/lib/series";
 import { PaperNumberPage } from "@/components/past-papers/PaperNumberPage";
 import { paperNumberBySlug, paperNumberDescription, paperNumberHref, paperNumberSlug, paperNumberTitle } from "@/lib/paper-number";
 import { StagePage } from "@/components/past-papers/StagePage";
 import { STAGES, hasStages, stageBySlug, stageDescription, stageHref, stageName, stageOfPaper, stageTitle } from "@/lib/stage";
 import { hasTopical } from "@/lib/topical";
-import { directPaperPdf } from "@/lib/paper-files";
+import { directPaperImg, directPaperPdf } from "@/lib/paper-files";
+import { marginsFree, paperGuide } from "@/lib/paper-guide";
+import { fairScale } from "@/lib/fair-scale";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -101,6 +107,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: { absolute: title },
       description,
+      ...searchRobots(sessionInSearch(series.x)),
       alternates: { canonical: url },
       openGraph: { title, description, url, type: "website", images: ["/opengraph-image"] },
     };
@@ -140,6 +147,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: title },
     description,
+    ...searchRobots(sessionInSearch(p.session)),
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "article", images: ["/opengraph-image"] },
   };
@@ -162,6 +170,9 @@ export default async function PaperPage({ params }: Props) {
   const key = answerKey(p);
   const code = cieCode(p);
   const url = paperHref(s.slug, p);
+  // The page pictures come from storage, not from this address: open that line early.
+  preconnect(new URL(directPaperImg("/papers/img/"), absolute("/")).origin);
+  const guide = paperGuide(s, p);
 
   const questions = paperQuestions(s, p);
   // Up to two articles for this syllabus and paper, ahead of the calculator link.
@@ -189,31 +200,31 @@ export default async function PaperPage({ params }: Props) {
     .join(" ");
 
   const docs: ViewDoc[] = [
-    { id: "qp", label: "Question paper", pdf: f.qp.pdf, name: f.qp.name, pages: f.qp.pages, ratios: f.qp.ratios },
-    ...(f.ms ? [{ id: "ms" as const, label: "Mark scheme", pdf: f.ms.pdf, name: f.ms.name, pages: f.ms.pages, ratios: f.ms.ratios }] : []),
-    ...(f.insert ? [{ id: "in" as const, label: "Insert", pdf: f.insert.pdf, name: f.insert.name, pages: f.insert.pages, ratios: f.insert.ratios }] : []),
+    { id: "qp", label: "Question paper", pdf: f.qp.pdf, name: f.qp.name, pages: f.qp.pages, ratios: f.qp.ratios, crop: marginsFree(f.qp.name) },
+    ...(f.ms ? [{ id: "ms" as const, label: "Mark scheme", pdf: f.ms.pdf, name: f.ms.name, pages: f.ms.pages, ratios: f.ms.ratios, crop: marginsFree(f.ms.name) }] : []),
+    ...(f.insert ? [{ id: "in" as const, label: "Insert", pdf: f.insert.pdf, name: f.insert.name, pages: f.insert.pages, ratios: f.insert.ratios, crop: marginsFree(f.insert.name) }] : []),
   ];
 
   const stage = stageOfPaper(s, p.num);
 
   // What "Log my mark" lists for a written paper: every part with its marks where a worked
-  // solution gives them, else just the question numbers; the first topic each question is filed under.
+  // solution gives them, else each question with its marks where those are certain.
   const solved = solutionFor(f.qp.name);
-  const topicOf = (n: number) => {
-    const tp = questions.find((r) => r.n === n)?.topics[0];
-    return tp ? { name: tp.name, href: tp.href } : null;
-  };
   const markQuestions: MarkQuestion[] = key
     ? []
     : solved
-      ? solved.questions.map((q, i) => ({ title: q.title, topic: topicOf(i + 1), parts: q.parts.map((x) => ({ label: x.label, title: x.title, marks: x.marks })) }))
-      : questions.map((r) => ({ title: `Question ${r.n}`, topic: topicOf(r.n), parts: [{ label: String(r.n), title: "", marks: null }] }));
+      ? solved.questions.map((q, i) => ({ n: i + 1, title: q.title, topic: guide.find((g) => g.n === i + 1)?.topic?.name, parts: q.parts.map((x) => ({ label: x.label, title: x.title, marks: x.marks })) }))
+      : guide.map((g) => ({ n: g.n, title: `Question ${g.n}`, topic: g.topic?.name, parts: [{ label: String(g.n), title: "", marks: g.marks }] }));
+
+  // How hard this paper was, from its own A mark and the usual one.
+  const scale = fairScale(p);
+  const feel = scale && (scale.feel === "normal" ? `About as hard as usual. An A needed ${scale.a}.` : `${scale.feel === "harder" ? "Harder" : "Easier"} than usual. An A needed ${scale.a}, usually ${scale.usualA}.`);
 
   const quiet = "inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground";
   // Everything written about this paper, behind one toggle: only the parts this paper has.
   const tabs: PaperTab[] = [
     ...(solved ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} pageHref={(n) => `${url}/question-${n}`} /> }] : []),
-    ...(questions.length ? [{ id: "questions", label: key ? "Answer key and topics" : "Questions", content: <QuestionByQuestion rows={questions} code={code} /> }] : []),
+    ...(questions.length ? [{ id: "questions", label: key ? "Answer key and topics" : "Topics and help", content: <QuestionByQuestion rows={questions} code={code} help={guide.filter((g) => g.notes.length > 0 || g.solved || g.topic?.why).map((g) => g.n)} /> }] : []),
     ...(t
       ? [
           {
@@ -293,6 +304,8 @@ export default async function PaperPage({ params }: Props) {
           inLanguage: "en",
           isAccessibleForFree: true,
           ...(p.minutes ? { timeRequired: `PT${p.minutes}M` } : {}),
+          // The paper itself is Cambridge's; Hamza Teaches only provides this page.
+          copyrightHolder: { "@type": "Organization", name: "Cambridge University Press & Assessment" },
           provider: { "@type": "Organization", name: "Hamza Teaches", url: absolute("/") },
           description: paperDescription(s, p),
           dateModified: updated,
@@ -308,35 +321,63 @@ export default async function PaperPage({ params }: Props) {
           { name: code, path: url },
         ])}
       />
-      <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-5 md:pt-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link prefetch={false} href={`/past-papers/${s.slug}`} className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
-            <span aria-hidden>‹</span>
-            All {s.short} papers
-          </Link>
-          <PaperSearch compact className="w-full sm:w-[320px]" />
-        </div>
+      <div className="mx-auto max-w-6xl px-4 pb-20 pt-1 sm:px-5 sm:pt-8 md:pt-10">
+        <PaperTop
+          back={
+            <Link prefetch={false} href={`/past-papers/${s.slug}`} className="-ml-2 inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full px-2 text-sm sm:-ml-3 sm:gap-2 sm:px-3 font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+              <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 3 5 8l5 5" />
+              </svg>
+              {s.short}
+            </Link>
+          }
+          share={<SharePaper iconOnly url={absolute(url)} title={`${code} ${s.subject} past paper`} />}
+          search={<PaperSearch compact />}
+          phoneSearch={<PaperSearch compact />}
+          header={
+            <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+              <div className="min-w-0">
+                {/* On a phone the line under the code is short (the paper has to be on the first screen); the full words stay in the HTML. */}
+                <h1 className="text-[26px] font-bold leading-[30px] tracking-tight text-foreground sm:text-title sm:leading-tight md:text-4xl">
+                  <span className="tabular-nums">{code}</span>{" "}
+                  <span className="mt-0.5 block text-sm font-medium leading-5 tracking-normal text-muted-foreground sm:mt-0 sm:text-lg sm:leading-snug sm:tracking-tight md:text-xl">
+                    {s.name.replace(` ${s.code}`, "")}
+                    <span className="max-sm:hidden"> {s.code}</span>, {sessionLabel(p.session)}, Paper {p.num}
+                    {p.title && <span className="max-sm:hidden"> {p.title}</span>}
+                    {variantText(p)}
+                  </span>
+                </h1>
+                <p className="text-sm tabular-nums leading-5 text-faint sm:mt-2 sm:text-base sm:text-muted-foreground">
+                  {[p.minutes ? time(p.minutes) : "", p.marks ? `${p.marks} marks` : ""].filter(Boolean).join(", ")}
+                  {f.qp.pages > 0 && <span className="max-sm:hidden">{`${p.minutes || p.marks ? ", " : ""}${f.qp.pages} pages`}</span>}
+                </p>
+                {feel && (
+                  <Link
+                    prefetch={false}
+                    href={`${paperNumberHref(s.slug, p.num)}#grade-marks`}
+                    className="relative mt-0.5 block text-sm tabular-nums leading-5 text-muted-foreground transition-colors duration-150 after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:mt-1.5 sm:text-base"
+                  >
+                    {feel.slice(0, feel.lastIndexOf(" ") + 1)}
+                    <span className="whitespace-nowrap">
+                      {feel.slice(feel.lastIndexOf(" ") + 1)}
+                      <svg aria-hidden viewBox="0 0 16 16" className="-mt-0.5 ml-1 inline-block h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m6 3 5 5-5 5" />
+                      </svg>
+                    </span>
+                  </Link>
+                )}
+              </div>
+              <div className="hidden sm:block">
+                <SharePaper url={absolute(url)} title={`${code} ${s.subject} past paper`} code={code} />
+              </div>
+            </header>
+          }
+          picker={<PaperPicker s={s} all={all} p={p} numbers={paperNumbers(s.code)} />}
+        />
 
-        <header className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <div className="min-w-0">
-            <h1 className="text-title font-bold leading-tight tracking-tight text-foreground md:text-4xl">
-              <span className="tabular-nums">{code}</span>
-              <span className="block text-lg font-medium leading-snug text-muted-foreground md:text-xl">
-                {s.name}, {sessionLabel(p.session)}, {paperTitle(p)}
-                {variantText(p)}
-              </span>
-            </h1>
-            <p className="mt-2 text-base tabular-nums text-muted-foreground">{[p.minutes ? time(p.minutes) : "", p.marks ? `${p.marks} marks` : "", f.qp.pages > 0 ? `${f.qp.pages} pages` : ""].filter(Boolean).join(", ")}</p>
-          </div>
-          <SharePaper url={absolute(url)} title={`${code} ${s.subject} past paper`} code={code} />
-        </header>
-
-        <div className="mt-7">
-          <PaperPicker s={s} all={all} p={p} numbers={paperNumbers(s.code)} />
-        </div>
-
-        <div className="mt-4">
+        <div className="mt-2 sm:mt-4">
           <PaperView
+            key={p.key}
             pkey={p.key}
             code={code}
             label={`${s.short}, ${sessionLabel(p.session)}, ${paperTitle(p)}`}
@@ -348,12 +389,19 @@ export default async function PaperPage({ params }: Props) {
             thresholds={t ? { ...t, series: sessionLabel(p.session) } : null}
             report={f.er}
             markQuestions={markQuestions}
+            stops={guide}
+            next={nextPapers(p, 12)}
+            paper={`${s.code} Paper ${p.num}`}
+            scale={scale}
+            reportPage={report?.href ?? null}
           />
         </div>
 
-        <SessionFiles s={s} all={all} p={p} />
-
-        <PaperTabs tabs={tabs} className="mt-12" />
+        {/* A phone shows the help with this paper first, then the rest of the series; a computer keeps the series next to the viewer. */}
+        <div className="flex flex-col">
+          <PaperTabs tabs={tabs} className="mt-10 sm:order-2 sm:mt-12" />
+          <SessionFiles s={s} all={all} p={p} />
+        </div>
 
         <section aria-labelledby="about-h" className="mt-14 max-w-[70ch]">
           <h2 id="about-h" className="text-lg font-semibold text-foreground">
@@ -374,15 +422,7 @@ export default async function PaperPage({ params }: Props) {
 
         <RelatedLinks small links={related} max={11} className="mt-12 max-w-[70ch]" />
 
-        <div className="mx-auto max-w-4xl">
-          <TrialBox
-            from={`past-paper:${code}`}
-            subject={s.subject}
-            level={s.trialLevel}
-            title="Lost marks you can't explain?"
-            body={`That's what I fix in class: the exact ${s.short} questions you keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
-          />
-        </div>
+        <QuietClassLine subject={s.subject} level={s.level} />
 
         <AppLine className="mt-12" />
 

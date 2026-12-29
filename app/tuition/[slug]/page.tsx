@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icons";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -75,7 +76,7 @@ function commonFaq(subject: string, codes: string) {
     },
     {
       q: "I'm starting from zero. Is that okay?",
-      a: "Yes. Starting from zero is easier than fixing shaky basics. I start with why a topic exists, then the steps. You won't feel behind.",
+      a: "Yes. Starting from zero is easier than fixing shaky basics. I start with why a topic exists, then the steps.",
     },
     {
       q: "How much are the classes?",
@@ -150,7 +151,7 @@ export default async function TuitionPage({ params }: Props) {
               <li key={l.level} className="py-7">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h3 className="text-xl font-bold text-ink">
-                    {l.level}: {l.title.toLowerCase()}
+                    {l.level}: {l.title[0].toLowerCase() + l.title.slice(1)}
                   </h3>
                   <span className="text-sm tabular-nums text-faint">Cambridge {l.codes}</span>
                 </div>
@@ -210,8 +211,8 @@ export default async function TuitionPage({ params }: Props) {
         <TrialBox
           from={`tuition:${s.slug}`}
           subject={s.subject}
-          title="Try one class. Then decide."
-          body={`Join a real ${s.subject} class at your level, free, and see how lessons and tests work before you decide.`}
+          title="Try one class before you decide"
+          body={`Join a real ${s.subject} class at your level, free, and see how lessons and tests work.`}
         />
 
         {shots.length > 0 && (
@@ -250,9 +251,7 @@ export default async function TuitionPage({ params }: Props) {
                     <li key={l.href}>
                       <Link href={l.href} className={row}>
                         {l.label}
-                        <span aria-hidden className="text-faint transition-colors duration-150 group-hover:text-foreground">
-                          →
-                        </span>
+                        <Icon.ChevronRight width={18} height={18} className="text-faint transition-colors duration-150 group-hover:text-foreground" />
                       </Link>
                     </li>
                   ))}
@@ -267,9 +266,7 @@ export default async function TuitionPage({ params }: Props) {
                     <li key={a.slug}>
                       <Link href={`/blog/${a.slug}`} className={row}>
                         {a.title}
-                        <span aria-hidden className="text-faint transition-colors duration-150 group-hover:text-foreground">
-                          →
-                        </span>
+                        <Icon.ChevronRight width={18} height={18} className="text-faint transition-colors duration-150 group-hover:text-foreground" />
                       </Link>
                     </li>
                   ))}

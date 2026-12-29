@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, Section, QuietClassLine } from "@/components/study/StudyBits";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { ExamDateList } from "@/components/study/ExamDates";
 import { EXAM_PAPERS, EXAM_SERIES, type ExamPaper } from "@/lib/exam-dates";
@@ -84,7 +84,7 @@ export default function ExamTimetableHub() {
           </div>
         </Section>
 
-        <TrialBox from="exam-timetable" classes title="Marked your paper and lost marks you can't explain?" body="That is what I fix in class: the exact questions you keep dropping marks on, with the mark scheme open. Start with one free lesson." />
+        <QuietClassLine />
 
         <RelatedLinks
           chevron

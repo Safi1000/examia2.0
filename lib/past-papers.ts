@@ -303,3 +303,33 @@ export const YEAR_RANGE = (() => {
   return `${Math.min(...ys)} to ${Math.max(...ys)}`;
 })();
 
+
+/** One paper to do next: what the end of the viewer shows. */
+export interface NextPaper {
+  key: string;
+  /** "0452/22/F/M/25" */
+  code: string;
+  href: string;
+  /** The A mark on that paper, when Cambridge's thresholds are known. */
+  a: { mark: number; max: number } | null;
+}
+
+/**
+ * What to do after this paper: same syllabus and paper number. The same variant
+ * in older series first, nearest first; then the other variants, newest first;
+ * then the same variant in newer series, nearest first.
+ */
+export function nextPapers(p: Paper, max = 12): NextPaper[] {
+  const s = syllabusByPaperCode(p.code);
+  if (!s) return [];
+  // papersFor runs newest series first.
+  const all = papersFor(p.code).filter((o) => o.num === p.num);
+  const here = all.findIndex((o) => o.key === p.key);
+  const same = (o: Paper) => o.pv === p.pv;
+  const list = [...all.slice(here + 1).filter(same), ...all.filter((o) => !same(o)), ...all.slice(0, Math.max(0, here)).filter(same).reverse()];
+  return list.slice(0, max).map((o) => {
+    const t = thresholdsFor(o);
+    const mark = t?.grades.find(([g]) => g === "A")?.[1];
+    return { key: o.key, code: cieCode(o), href: paperHref(s.slug, o), a: t && mark != null ? { mark, max: t.max } : null };
+  });
+}

@@ -5,12 +5,18 @@ import { useEffect, useState } from "react";
 const pill =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-hairline-strong px-4 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:border-white/25 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
+const ShareIcon = ({ copied, className }: { copied: boolean; className: string }) => (
+  <svg aria-hidden viewBox="0 0 20 20" className={className} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d={copied ? "M4.5 10.5l3.5 3.5 7.5-8" : "M10 12.5V3.5m0 0L6.5 7M10 3.5 13.5 7M4.5 10.5v5h11v-5"} />
+  </svg>
+);
+
 /**
  * Share this exact paper page. On a phone: the phone's own share sheet. On a
  * computer: copies the link and says so quietly. WhatsApp sits beside it, the
  * same wa.me link the articles use.
  */
-export function SharePaper({ url, title }: { url: string; title: string; code?: string }) {
+export function SharePaper({ url, title, iconOnly }: { url: string; title: string; code?: string; /** A phone's header: one icon, because the phone's own share sheet has WhatsApp. */ iconOnly?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -45,12 +51,27 @@ export function SharePaper({ url, title }: { url: string; title: string; code?: 
     setCopied(true);
   };
 
+  if (iconOnly)
+    return (
+      <>
+        <button
+          type="button"
+          onClick={share}
+          aria-label="Share this paper"
+          className="-mr-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+        >
+          <ShareIcon copied={copied} className="h-5 w-5" />
+        </button>
+        <span className="sr-only" aria-live="polite">
+          {copied ? "Link copied" : ""}
+        </span>
+      </>
+    );
+
   return (
     <div className="flex items-center gap-2">
       <button type="button" onClick={share} className={pill}>
-        <svg aria-hidden viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <path d={copied ? "M4.5 10.5l3.5 3.5 7.5-8" : "M10 12.5V3.5m0 0L6.5 7M10 3.5 13.5 7M4.5 10.5v5h11v-5"} />
-        </svg>
+        <ShareIcon copied={copied} className="h-[18px] w-[18px]" />
         <span aria-live="polite">{copied ? "Link copied" : "Share"}</span>
       </button>
       <a

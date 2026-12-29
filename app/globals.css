@@ -1136,3 +1136,50 @@ html[data-saved] [data-door],
 html:not([data-saved]) [data-door-wait] {
   display: none;
 }
+
+/* ---- Single past paper page (components/past-papers/PaperView.tsx) ----------
+   Phones only. The paper fills the width without its empty margins (6% each side,
+   checked by scripts/check-page-margins.mjs), and the site's own bar and the WhatsApp
+   circle make room while the viewer is on screen. */
+@media (max-width: 639px) {
+  .pp-crop {
+    aspect-ratio: var(--pp-shape);
+    overflow: hidden;
+  }
+  .pp-crop img {
+    width: 113.6364%;
+    max-width: none;
+    margin-left: -6.8182%;
+  }
+  .landing:has(#paper-view) > .web-only > header {
+    transition: transform 260ms var(--ease-out);
+  }
+  html.pp-reading .landing > .web-only > header:not(:focus-within) {
+    transform: translateY(-120%);
+  }
+  html:not(.pp-clear) .landing:has(#paper-view) .wa-dock {
+    transform: translateY(calc(100% + 1.5rem));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+  .landing:has(#paper-view) > .web-only > header {
+    transition: none;
+  }
+}
+/* One question at a time (McqRun.tsx): the next one slides in from the side they are going. */
+@keyframes pp-slide {
+  from { opacity: 0; transform: translateX(var(--pp-from, 28px)); }
+  to { opacity: 1; transform: none; }
+}
+.pp-slide {
+  animation: pp-slide 200ms var(--ease-out) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-slide {
+    animation: none;
+  }
+}
+/* ---- End of the single past paper page ---- */

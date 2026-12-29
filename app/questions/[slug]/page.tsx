@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell, FaqList } from "@/components/landing/MarketingShell";
 import "@/components/landing/public-calm.css";
 import { Crumbs, Section, Table, TrialBox } from "@/components/study/StudyBits";
+import { JuneNovember } from "@/components/study/JuneNovember";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { ASKED_QUESTIONS, askedPath, askedQuestion, type AskedSection } from "@/lib/asked-questions";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
@@ -93,6 +94,7 @@ function Body({ s }: { s: AskedSection }) {
   return (
     <Section title={s.title}>
       <div className="space-y-5 text-lg leading-relaxed text-body">
+        {s.juneNovember && <JuneNovember />}
         {s.table && <QTable caption={s.table.caption} head={s.table.head} rows={s.table.rows} />}
         {s.schedule && (
           <Table
@@ -159,8 +161,8 @@ export default async function AskedQuestionPage({ params }: Props) {
         ))}
         <TrialBox
           from={`questions:${q.slug}`}
-          title="Try one class. Then decide."
-          body="Join a real class at your level, free, and see how it works before you decide."
+          title="Try one class before you decide"
+          body="Join a real class at your level, free, and see how it works."
           classes
         />
         {q.faq.length > 0 && (

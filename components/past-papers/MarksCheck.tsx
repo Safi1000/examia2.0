@@ -226,7 +226,7 @@ export function MarksCheck() {
                   onClick={() => {
                     if (!last) return setStage({ at: "ask", i: stage.i + 1 });
                     setStage({ at: "result" });
-                    track("marks_check_done", { right: questions.filter((x) => picks[x.id] === x.a).length });
+                    track("marks_check_done");
                   }}
                   className={cn(gold, "min-w-[9rem]")}
                 >

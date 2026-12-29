@@ -8,7 +8,7 @@ import { YEAR_RANGE } from "@/lib/past-papers";
 
 const title = "Exam Countdown for O Level, IGCSE and A Level 2027";
 const description =
-  "How many days until your Cambridge exam? Pick your syllabus and paper date, see the days left and the weekly pace that finishes the syllabus before past paper weeks.";
+  "How many days until your Cambridge exam? Pick your syllabus and date, see the days left and a weekly pace to finish the syllabus before past paper weeks.";
 
 export const metadata: Metadata = {
   title: fitTitle(title),
@@ -32,10 +32,11 @@ const FAQ = [
   },
 ];
 
-type Props = { searchParams: Promise<{ s?: string; d?: string }> };
+// "syllabus", not "s": Google Analytics counts ?s= as words typed in a search. Links shared before that still work.
+type Props = { searchParams: Promise<{ syllabus?: string; s?: string; d?: string }> };
 
 export default async function ExamCountdownPage({ searchParams }: Props) {
-  const { s, d } = await searchParams;
+  const { syllabus, s = syllabus, d } = await searchParams;
   const syllabi = SYLLABI.map((x) => ({ code: x.code, name: x.name, subs: x.topics.reduce((n, t) => n + t.subs.length, 0) }));
   return (
     <ToolShell
@@ -43,7 +44,6 @@ export default async function ExamCountdownPage({ searchParams }: Props) {
       name="Exam countdown"
       h1="Exam countdown"
       intro="Days until your Cambridge exam, and the weekly pace that finishes your syllabus with time left for past papers. Share it with your class."
-      subject="Accounting"
       level="O Level / IGCSE"
       faq={FAQ}
       related={[

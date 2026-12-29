@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, QuietClassLine } from "@/components/study/StudyBits";
 import { RelatedLinks, syllabusLinksWithPapers } from "@/components/study/RelatedLinks";
-import { PastPapersNav } from "@/components/past-papers/Bits";
+import { StudyTop } from "@/components/past-papers/StudyTop";
 import { TopicProgress } from "@/components/past-papers/TopicProgress";
 import { PAST_PAPER_SYLLABI, pastPaperSyllabus, searchName } from "@/lib/past-papers";
 import { currentSyllabus, hasTopical, topicalFor } from "@/lib/topical";
@@ -47,13 +47,22 @@ export default async function TopicIndex({ params }: Props) {
         ])}
       />
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-8 md:pt-12">
-        <PastPapersNav className="w-fit max-w-full" />
-        <div className="mt-8">
+        <StudyTop code={s.code} place="topics" />
+        <div>
           <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Past papers", href: "/past-papers" }, { name: s.short, href: `/past-papers/${s.slug}` }, { name: "Topical" }]} />
         </div>
         <h1 className="mt-4 text-4xl font-bold leading-[1.06] tracking-tight text-foreground md:text-5xl">{searchName(s)} topical past papers</h1>
         <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-muted-foreground">
           Every Paper 1 and Paper 2 question, sorted by the topic it tests{s.next ? `, using the new ${s.next.code} topics` : s.revised ? `, using the new ${s.revised} syllabus` : ""}. Pick the one that keeps biting you.
+        </p>
+        <p className="mt-2">
+          <Link
+            prefetch={false}
+            href={`/past-papers/${s.slug}/question-map`}
+            className="inline-flex min-h-11 items-center text-base text-muted-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          >
+            All of this on one sheet: the question map
+          </Link>
         </p>
 
         <div className="mt-10 space-y-10">
@@ -67,8 +76,8 @@ export default async function TopicIndex({ params }: Props) {
                 </h2>
                 <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
                   {subs.map((e) => {
-                    const mcq = e.questions.some((q) => q.kind === "mcq");
-                    const written = e.questions.some((q) => q.kind === "written");
+                    const ys = e.questions.map((q) => q.y);
+                    const [from, to] = [Math.min(...ys), Math.max(...ys)];
                     if (!e.questions.length)
                       return (
                         <li key={e.sub.num} className="flex min-h-14 items-center gap-3 py-3 text-faint">
@@ -82,7 +91,10 @@ export default async function TopicIndex({ params }: Props) {
                         <Link prefetch={false} href={`${url}/${e.slug}`} className="group flex min-h-14 items-center gap-3 py-3">
                           <span className="w-10 shrink-0 text-sm tabular-nums text-faint">{e.sub.num}</span>
                           <span className="flex-1 text-base font-semibold text-foreground underline-offset-4 group-hover:underline">{e.sub.name}</span>
-                          <span className="hidden shrink-0 text-sm text-faint sm:inline">{[mcq && "Multiple choice", written && "Written"].filter(Boolean).join(" · ")}</span>
+                          <span className="shrink-0 text-right text-sm tabular-nums text-faint">
+                            {e.questions.length} question{e.questions.length === 1 ? "" : "s"}
+                            <span className="hidden sm:inline">, {from === to ? from : `${from} to ${to}`}</span>
+                          </span>
                           <TopicProgress ids={e.questions.map((q) => q.id)} />
                           <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-faint transition-colors duration-150 group-hover:text-foreground" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="m8 5 5 5-5 5" />
@@ -99,13 +111,7 @@ export default async function TopicIndex({ params }: Props) {
 
         <RelatedLinks links={syllabusLinksWithPapers(s.code, ["topical"])} max={14} />
 
-        <TrialBox
-          from={`topical:${s.code}`}
-          subject={s.subject}
-          level={s.trialLevel}
-          title="A topic that just won't click?"
-          body={`That's what my classes are for: we take the ${s.short} topics you find hardest and work through them until they make sense. Start with one free lesson.`}
-        />
+        <QuietClassLine subject={s.subject} level={s.level} />
       </div>
     </MarketingShell>
   );

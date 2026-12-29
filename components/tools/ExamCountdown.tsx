@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { calendarDaysUntil } from "@/components/tools/calc";
+import { WhatsAppButton } from "@/components/landing/WhatsAppButton";
 import { AskHamza, fieldBox, fieldLabel, fieldNote, goldAction, quietAction } from "@/components/tools/ToolBits";
 
 export interface CountdownSyllabus {
@@ -80,7 +81,7 @@ export function ExamCountdown({
     };
   }, [now, date, papersFrom, s.subs]);
 
-  const share = typeof window === "undefined" ? "" : `${window.location.origin}/tools/exam-countdown?s=${code}&d=${date}`;
+  const share = typeof window === "undefined" ? "" : `${window.location.origin}/tools/exam-countdown?syllabus=${code}&d=${date}`;
   const shareText = m ? `${m.days === 1 ? "1 day" : `${m.days} days`} to my ${s.name} exam. How many days do you have? ${share}` : "";
   const upcoming = m !== null && !m.past && m.days > 0;
 
@@ -136,7 +137,7 @@ export function ExamCountdown({
                 ? "This date has passed. Set the date of your next paper."
                 : m.days === 0
                   ? "Your paper is today. Good luck."
-                  : `${m.days === 1 ? "day to go" : "days to go"}${m.weeks > 0 ? ` · ${m.weeks} ${m.weeks === 1 ? "week" : "weeks"}` : ""}`}
+                  : `${m.days === 1 ? "day to go" : "days to go"}${m.weeks > 0 ? `, about ${m.weeks} ${m.weeks === 1 ? "week" : "weeks"}` : ""}`}
           </p>
         </div>
         {upcoming && m && (
@@ -155,14 +156,9 @@ export function ExamCountdown({
         )}
         {upcoming && m && (
           <div className="mt-7 flex flex-wrap justify-center gap-2">
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={goldAction}
-            >
+            <WhatsAppButton to="friend" text={shareText} className={goldAction}>
               Share on WhatsApp
-            </a>
+            </WhatsAppButton>
             <button
               type="button"
               onClick={copyLink}

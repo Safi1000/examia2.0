@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { SearchRow } from "@/lib/past-papers";
 import { cn } from "@/lib/cn";
+import { matchPapers } from "@/lib/search-match";
+import { sendWords } from "@/lib/search-words";
 
 /**
  * One box that finds any paper: the code printed on it (2281/12/M/J/25), the
@@ -22,36 +24,11 @@ const loadRows = (): Promise<SearchRow[] | null> =>
     return null;
   });
 
-const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const fileName = /^(\d{4})_([msw])(\d{2})(?:_(?:qp|ms|in))?(?:_(\d{1,2}))?$/;
-const SERIES_FROM_FILE: Record<string, string> = { m: "fm", s: "mj", w: "on" };
-
-function match(rows: SearchRow[], q: string): SearchRow[] {
-  const raw = q.trim().toLowerCase();
-  if (!raw) return [];
-  // A file name: 2281_s25_qp_12 → 2281/12/M/J/25
-  const f = raw.replace(/\.pdf$/, "").match(fileName);
-  // Without a paper number ("2281_s25") the code alone would match every 2281 paper: list that series instead.
-  if (f && !f[4]) return rows.filter((r) => r.w.includes(`${f[1]}_${f[2]}${f[3]}`));
-  const asCode = f ? `${f[1]}${f[4]}${SERIES_FROM_FILE[f[2]]}${f[3]}` : null;
-  const sq = asCode ?? squash(raw);
-  // The code on the paper, typed in full or in part.
-  if (/^\d{4}/.test(sq)) {
-    const hits = rows.filter((r) => squash(r.c).startsWith(sq));
-    if (hits.length) return hits;
-    if (f) return rows.filter((r) => r.w.includes(`${f[1]}_${f[2]}${f[3]}`));
-  }
-  // "paper 2" → "p2", "variant 3" → "v3"; numbers must match exactly (2024, 24, 12).
-  const tokens = raw
-    .replace(/\b(?:paper|p)\s*(\d)\b/g, "p$1")
-    .replace(/\b(?:variant|v)\s*(\d)\b/g, "v$1")
-    .split(/[\s,/]+/)
-    .filter(Boolean);
-  return rows.filter((r) => {
-    const words = r.w.split(" ");
-    return tokens.every((t) => (/^\d+$/.test(t) ? words.includes(t) : words.some((w) => w.startsWith(t))));
-  });
-}
+const Chevron = () => (
+  <svg aria-hidden viewBox="0 0 20 20" className="ml-1 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m8 5 5 5-5 5" />
+  </svg>
+);
 
 export function PaperSearch({ autoFocus, compact, quiet, className }: { autoFocus?: boolean; compact?: boolean; quiet?: boolean; className?: string }) {
   const [rows, setRows] = useState<SearchRow[] | null>(null);
@@ -62,7 +39,7 @@ export function PaperSearch({ autoFocus, compact, quiet, className }: { autoFocu
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
 
-  const results = useMemo(() => (rows ? match(rows, q) : []), [rows, q]);
+  const results = useMemo(() => (rows ? matchPapers(rows, q) : []), [rows, q]);
   const shown = results.slice(0, 8);
 
   useEffect(() => {
@@ -129,7 +106,7 @@ export function PaperSearch({ autoFocus, compact, quiet, className }: { autoFocu
             setOpen(true);
           }}
           onKeyDown={onKey}
-          placeholder={compact ? "Search any paper, e.g. 2281/12/M/J/25" : "Try 2281/12/M/J/25 or economics june 2024"}
+          placeholder="Try 2281/12 or economics 2024"
           className={cn(
             "w-full rounded-full border border-hairline-strong bg-card pl-14 pr-5 text-base text-foreground transition-colors duration-150 placeholder:text-faint hover:border-white/25 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-gold",
             compact ? "h-12" : "h-14 md:h-16 md:text-lg",
@@ -149,12 +126,13 @@ export function PaperSearch({ autoFocus, compact, quiet, className }: { autoFocu
               </button>
             </div>
           ) : !rows ? (
-            <p className="px-5 py-4 text-base text-muted-foreground">Loading papers…</p>
+            <p className="px-5 py-4 text-base text-muted-foreground">Loading papers</p>
           ) : shown.length === 0 ? (
             <div className="px-5 py-4 text-base text-muted-foreground">
               <p>No paper code matches that.</p>
-              <Link href={`/past-papers/search?q=${encodeURIComponent(q.trim())}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 hover:decoration-foreground">
-                Search inside the papers for &ldquo;{q.trim()}&rdquo; →
+              <Link href="/past-papers/search" onClick={() => sendWords("/past-papers/search", q)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 hover:decoration-foreground">
+                Search inside the papers for &ldquo;{q.trim()}&rdquo;
+                <Chevron />
               </Link>
             </div>
           ) : (
@@ -163,6 +141,7 @@ export function PaperSearch({ autoFocus, compact, quiet, className }: { autoFocu
                 <li key={r.u} id={`${id}-${i}`} role="option" aria-selected={i === active}>
                   <Link
                     href={r.u}
+                    prefetch={false}
                     onMouseEnter={() => setActive(i)}
                     className={cn("flex min-h-14 flex-col justify-center px-5 py-2.5 transition-colors duration-150", i === active ? "bg-white/[0.06]" : "hover:bg-white/[0.06]")}
                   >
@@ -173,8 +152,9 @@ export function PaperSearch({ autoFocus, compact, quiet, className }: { autoFocu
               ))}
               {!/^\d/.test(q.trim()) && (
                 <li>
-                  <Link href={`/past-papers/search?q=${encodeURIComponent(q.trim())}`} className="flex min-h-12 items-center border-t border-hairline px-5 text-sm font-semibold text-foreground transition-colors duration-150 hover:bg-white/[0.06]">
-                    Search inside the papers for &ldquo;{q.trim()}&rdquo; →
+                  <Link href="/past-papers/search" onClick={() => sendWords("/past-papers/search", q)} className="flex min-h-12 items-center border-t border-hairline px-5 text-sm font-semibold text-foreground transition-colors duration-150 hover:bg-white/[0.06]">
+                    Search inside the papers for &ldquo;{q.trim()}&rdquo;
+                <Chevron />
                   </Link>
                 </li>
               )}

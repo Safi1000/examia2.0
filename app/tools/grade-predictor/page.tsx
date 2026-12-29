@@ -8,7 +8,7 @@ import { breadcrumbLd, toolLd, fitTitle } from "@/lib/seo";
 
 const title = "Free Grade Predictor: O Level, IGCSE and A Level";
 const description =
-  "Free Cambridge grade predictor for O Level, IGCSE, AS and A Level Accounting, Business and Economics, using the official June 2026 and June 2025 grade thresholds.";
+  "Free Cambridge grade predictor for O Level, IGCSE, AS and A Level Accounting, Business and Economics, using official thresholds from March 2024 to June 2026.";
 
 export const metadata: Metadata = {
   title: fitTitle(title),

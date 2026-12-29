@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
+import { AskTermLine } from "@/components/blog/ArticleCta";
+import { MoreOnThis } from "@/components/blog/MoreOnThis";
+import { NextStep } from "@/components/blog/NextStep";
+import { TryOne } from "@/components/blog/TryOne";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs } from "@/components/study/StudyBits";
+import { questionsById } from "@/lib/article-question";
 import { allArticles } from "@/lib/blog";
-import { EXAMPLES, KEY_TERMS, keyTermBySlug, practiceFor, syllabusLinkFor } from "@/lib/key-terms";
+import { EXAMPLES, KEY_TERMS, QUESTIONS, keyTermBySlug, nextTerm, practiceFor, syllabusLinkFor } from "@/lib/key-terms";
 import { absolute, breadcrumbLd, fitTitle } from "@/lib/seo";
+import { SUBJECT_PAGES, tuitionPath } from "@/lib/subjects";
+import { mixedUpForTerm } from "@/lib/mixed-up";
 
 export const dynamicParams = false;
 
@@ -28,9 +34,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const pill =
-  "inline-flex min-h-11 items-center rounded-full border border-hairline-strong px-4 text-base font-semibold text-foreground transition-colors duration-200 hover:border-white/[0.28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
-
 export default async function KeyTermPage({ params }: Props) {
   const t = keyTermBySlug((await params).slug);
   if (!t) notFound();
@@ -46,7 +49,13 @@ export default async function KeyTermPage({ params }: Props) {
   for (const a of articles) links.push({ href: `/blog/${a.slug}`, label: a.title });
   const seen = new Set<string>();
   const uniq = links.filter((l) => (seen.has(l.href) ? false : (seen.add(l.href), true)));
+  const mixed = mixedUpForTerm(t.slug);
   const others = KEY_TERMS.filter((o) => o.slug !== t.slug && o.group === t.group);
+
+  // A real question that uses the word. No question on file: nothing shows.
+  const questions = questionsById(QUESTIONS[t.slug] ?? []);
+  const next = nextTerm(t);
+  const classes = SUBJECT_PAGES.find((p) => p.subject === t.group);
 
   return (
     <MarketingShell>
@@ -100,48 +109,20 @@ export default async function KeyTermPage({ params }: Props) {
           );
         })}
 
-        {uniq.length > 0 && (
-          <nav aria-label="Keep practising" className="mt-14">
-            <p className="text-sm font-semibold text-muted-foreground">Keep practising</p>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {uniq.map((l) => (
-                <li key={l.href}>
-                  <Link prefetch={false} href={l.href} className={pill}>
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
+        {questions && <TryOne slug={`key-terms/${t.slug}`} questions={questions} heading="Can you spot it in a real question?" />}
 
-        <TrialBox
-          from={`key-term:${t.slug}`}
-          classes
-          subject={t.group}
-          title="Still not clear?"
-          body="Bring it to a free lesson and I will go through it with you until it makes sense."
+        {next && <NextStep step={{ href: `/key-terms/${next.slug}`, title: next.h1 }} />}
+
+        <AskTermLine slug={t.slug} term={t.term} />
+
+        <MoreOnThis
+          label="More on this"
+          groups={[
+            { title: "Keep practising", links: [...(mixed ? [{ href: mixed.href, label: `Easily mixed up: ${mixed.title}` }] : []), ...uniq] },
+            { title: `More ${t.group} key terms`, links: [...others.map((o) => ({ href: `/key-terms/${o.slug}`, label: o.term })), { href: "/key-terms", label: "All key terms" }] },
+            { title: "My classes", links: classes ? [{ href: tuitionPath(classes.slug), label: `${t.group} classes` }] : [] },
+          ]}
         />
-
-        {others.length > 0 && (
-          <nav aria-label={`More ${t.group} key terms`} className="mt-14">
-            <p className="text-sm font-semibold text-muted-foreground">More {t.group} key terms</p>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {others.map((o) => (
-                <li key={o.slug}>
-                  <Link prefetch={false} href={`/key-terms/${o.slug}`} className={pill}>
-                    {o.term}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link prefetch={false} href="/key-terms" className={pill}>
-                  All key terms
-                </Link>
-              </li>
-            </ul>
-          </nav>
-        )}
       </div>
     </MarketingShell>
   );

@@ -2,9 +2,10 @@
  * Article blocks that turn text into something to look at: wrong and right
  * pairs, tap to reveal answers, numbered worked steps, two ideas side by side,
  * a 2 x 2 grid, a month strip, a sum, a T account and a formula.
- * Server rendered, no script. Usage for each is in content/blog/README.md.
+ * Server rendered; only the statement's self test has script. Usage for each is in content/blog/README.md.
  */
 import type { ReactNode } from "react";
+import { StatementTest, type StatementProps } from "@/components/blog/kit/StatementTest";
 
 const num = "tabular-nums whitespace-nowrap text-right";
 
@@ -59,6 +60,26 @@ export function Step({ title, children }: { title: ReactNode; children?: ReactNo
 /** A key result in large gold figures, inside a step or on its own. */
 export function Big({ children }: { children: ReactNode }) {
   return <span className="mt-1 block text-3xl font-extrabold leading-tight tabular-nums text-gold">{children}</span>;
+}
+
+/* ---------- Jump links ---------- */
+
+/** One line of links to sections of the same page: [words, section id]. */
+export function Jump({ label, links }: { label: string; links: Array<[string, string]> }) {
+  return (
+    <nav aria-label={label} className="mt-4">
+      <p className="text-base text-muted-foreground">{label}</p>
+      <ul className="flex flex-wrap gap-x-5">
+        {links.map(([text, id]) => (
+          <li key={id}>
+            <a href={`#${id}`} className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+              {text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }
 
 /* ---------- Two ideas side by side ---------- */
@@ -266,49 +287,9 @@ export function Formula({ name, top, bottom, times, note }: { name: ReactNode; t
  * rows: [label, inner column, outer column, style]. style is any of
  *   "h" heading, "i" indented, "s" line above the outer figure (subtotal),
  *   "si" line above the inner figure, "t" final total (double line, gold).
- * Leave a column as "" when it is empty.
+ * Leave a column as "" when it is empty. With six or more named lines it also offers
+ * "Hide the names and test yourself" (StatementTest.tsx).
  */
-export function Statement({ title, sub, cols = ["$", "$"], rows }: {
-  title: ReactNode; sub?: ReactNode; cols?: [string, string]; rows: Array<[ReactNode, ReactNode?, ReactNode?, string?]>;
-}) {
-  const rule = "1px solid rgba(255, 255, 255, 0.35)";
-  return (
-    <figure className="mt-7 max-w-[560px]">
-      <table className="w-full border-collapse text-left text-[15px] leading-snug text-body sm:text-[16px]">
-        <caption className="pb-1 text-left">
-          <span className="block text-[16px] font-bold text-foreground sm:text-[17px]">{title}</span>
-          {sub ? <span className="block text-[14px] text-faint">{sub}</span> : null}
-        </caption>
-        <thead>
-          <tr className="text-[13px] font-semibold text-faint">
-            <th className="pb-1 font-semibold"><span className="sr-only">Item</span></th>
-            <th className="w-[5.5rem] pb-1 text-right font-semibold">{cols[0]}</th>
-            <th className="w-[5.5rem] pb-1 text-right font-semibold">{cols[1]}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([label, a, b, style = ""], k) => {
-            const head = style.includes("h");
-            const total = style.includes("t");
-            return (
-              <tr key={k}>
-                <td className={`py-1 pr-2 ${head ? "pt-3 font-semibold text-foreground" : ""} ${style.includes("i") ? "pl-5" : ""} ${total ? "font-bold text-foreground" : ""}`}>{label}</td>
-                <td className={`py-1 ${num}`}>
-                  {a ? <span className="inline-block" style={style.includes("si") ? { borderTop: rule, paddingTop: 2 } : undefined}>{a}</span> : null}
-                </td>
-                <td className={`py-1 ${num} ${total ? "font-bold text-gold" : ""}`}>
-                  {b ? (
-                    <span
-                      className="inline-block"
-                      style={total ? { borderTop: rule, borderBottom: "3px double var(--color-gold)", padding: "2px 0" } : /s(?!i)/.test(style) ? { borderTop: rule, paddingTop: 2 } : undefined}
-                    >{b}</span>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </figure>
-  );
+export function Statement(p: StatementProps) {
+  return <StatementTest {...p} />;
 }

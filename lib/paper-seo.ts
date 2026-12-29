@@ -55,16 +55,22 @@ export const hasWorkedSolution = (p: Paper): boolean =>
 export function paperPageUpdated(p: Paper, reportDate?: string): string {
   const dates = [PAPERS_UPDATED];
   if (reportDate) dates.push(reportDate);
+  // The answer key moved to the top of multiple choice papers that day.
   if (answerKey(p)) dates.push("2026-12-28");
   return dates.sort().at(-1)!;
 }
 
-/** The page title: code first, then what the page holds. */
+/**
+ * The page title: code first, then what the page holds.
+ * Written papers also carry "MS" and "QP", because students type "9706/32/m/j/25 ms" far more often
+ * than the full words (29 Dec 2026). Multiple choice titles changed on 28 Dec and stay as they are
+ * until 11 January, so they show what the written papers would have done without this change.
+ */
 export function paperSeoTitle(s: PastPaperSyllabus, p: Paper): string {
-  if (hasWorkedSolution(p)) return `${cieCode(p)} Worked Solutions, Paper and Mark Scheme`;
+  if (hasWorkedSolution(p)) return `${cieCode(p)} MS, QP and Worked Solutions: ${s.subject}`;
   if (answerKey(p)) return `${cieCode(p)} ${s.subject} MCQ Paper, Answers${p.ms ? " & Mark Scheme" : ""}`;
   // Code first, then the subject in words, so the result reads clearly in Google.
-  return `${cieCode(p)} ${s.subject} Past Paper${p.ms ? " and Mark Scheme" : ""}`;
+  return p.ms ? `${cieCode(p)} MS and QP: ${s.subject} Paper, Mark Scheme` : `${cieCode(p)} QP: ${s.subject} Past Paper`;
 }
 
 /**

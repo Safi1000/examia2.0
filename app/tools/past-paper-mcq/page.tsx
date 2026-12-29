@@ -3,7 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
-import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, Section, QuietClassLine } from "@/components/study/StudyBits";
 import { LevelPractice } from "@/components/tools/TopicPractice";
 import { allArticles } from "@/lib/blog";
 import { MCQ_SYLLABUSES, liveSyllabuses, syllabusName } from "@/lib/mcq-papers";
@@ -135,11 +135,7 @@ export default async function PastPaperMcqHub() {
           </p>
         </section>
 
-        <TrialBox
-          from="tools:past-paper-mcq"
-          title="Know your score. Fix the gaps."
-          body="If the same topics keep costing you marks, bring your marked papers to a free trial lesson and I will go through them with you."
-        />
+        <QuietClassLine />
 
         <RelatedLinks links={tips.map((a) => ({ href: `/blog/${a.slug}`, label: a.title }))} />
       </div>

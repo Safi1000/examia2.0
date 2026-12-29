@@ -31,10 +31,12 @@ export interface Store {
   seen: Record<string, number>;
   /** Question id → when they last got it wrong. Cleared when they get it right. */
   wrong: Record<string, number>;
+  /** How many missed questions they have since got right. */
+  fixed: number;
 }
 
 const KEY = "ht-past-papers";
-const EMPTY: Store = { done: {}, recent: [], seen: {}, wrong: {} };
+const EMPTY: Store = { done: {}, recent: [], seen: {}, wrong: {}, fixed: 0 };
 const listeners = new Set<() => void>();
 let cache: Store | null = null;
 
@@ -68,7 +70,7 @@ function clean(v: unknown): Store {
     if (isObj(o)) for (const [k, t] of Object.entries(o)) if (num(t) != null) out[k] = t as number;
     return out;
   };
-  return { done, recent, seen: times(v.seen), wrong: times(v.wrong) };
+  return { done, recent, seen: times(v.seen), wrong: times(v.wrong), fixed: Math.max(0, num(v.fixed) ?? 0) };
 }
 
 function load(): Store {
@@ -104,6 +106,9 @@ const subscribe = (l: () => void) => {
   };
 };
 
+/** The progress right now, for code that must not run again on every answer. Browser only. */
+export const readProgress = (): Store => load();
+
 /** The student's progress. Empty on the server and on first paint. */
 export function useProgress(): Store {
   return useSyncExternalStore(subscribe, load, () => EMPTY);
@@ -134,12 +139,14 @@ export function recordAnswers(results: Array<{ id: string; right: boolean }>) {
   const now = Date.now();
   const seen = { ...s.seen };
   const wrong = { ...s.wrong };
+  let fixed = s.fixed;
   for (const r of results) {
     seen[r.id] = now;
+    if (r.right && wrong[r.id]) fixed++;
     if (r.right) delete wrong[r.id];
     else wrong[r.id] = now;
   }
-  save({ ...s, seen, wrong });
+  save({ ...s, seen, wrong, fixed });
 }
 
 /** Take a question back off the seen list (a mis-tapped "Mark as done"). */
@@ -150,6 +157,28 @@ export function unrecord(id: string) {
   delete seen[id];
   delete wrong[id];
   save({ ...s, seen, wrong });
+}
+
+/** A missed question comes back after a night, not while the answer is still fresh. */
+const REST = 12 * 60 * 60 * 1000;
+/** When a missed question is ready to try again. */
+const readyAt = (missedAt: number) => missedAt + REST;
+export const isReady = (missedAt: number, now: number) => now >= readyAt(missedAt) || missedAt > now;
+
+/** "later today" or "tomorrow": when a question missed at that time is ready. */
+export const readyWord = (missedAt: number, now: number) => (new Date(readyAt(missedAt)).toDateString() === new Date(now).toDateString() ? "later today" : "tomorrow");
+
+/**
+ * Take questions off the missed list without an answer: another printed copy of the same question
+ * has been put right (`fixed`), or the question is no longer on the site.
+ */
+export function clearMissed(ids: string[], fixed = false) {
+  const s = load();
+  const wrong = { ...s.wrong };
+  const had = ids.filter((id) => wrong[id]);
+  if (!had.length) return;
+  for (const id of had) delete wrong[id];
+  save({ ...s, wrong, fixed: s.fixed + (fixed ? had.length : 0) });
 }
 
 /** Night reading: paper pages shown light-on-dark. A per-device choice. */

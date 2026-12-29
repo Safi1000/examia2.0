@@ -32,6 +32,12 @@ const chipOff = "text-muted-foreground hover:bg-white/5 hover:text-foreground";
 const chipOn = "bg-white/[0.09] text-foreground";
 const chipNone = "cursor-default text-faint opacity-40";
 
+const Chevron = ({ back }: { back?: boolean }) => (
+  <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={back ? "M10 3 5 8l5 5" : "m6 3 5 5-5 5"} />
+  </svg>
+);
+
 /**
  * The closest paper to the one on screen that also fits `want`: same paper
  * number, variant, session and year where it can, the nearest year where it can't.
@@ -99,7 +105,7 @@ export function PaperPicker({ s, all, p, numbers }: { s: PastPaperSyllabus; all:
   const older = olderY ? closest(all, p, (o) => o.num === p.num && o.session.y === olderY) : null;
   const newer = newerY ? closest(all, p, (o) => o.num === p.num && o.session.y === newerY) : null;
   const variants = all.filter((o) => sessionKey(o.session) === sessionKey(p.session) && o.num === p.num);
-  const arrow = cn(chip, "px-0 text-lg");
+  const arrow = cn(chip, "px-0");
 
   return (
     <nav aria-label="Choose a paper" className="flex flex-wrap gap-x-7 gap-y-4">
@@ -107,20 +113,20 @@ export function PaperPicker({ s, all, p, numbers }: { s: PastPaperSyllabus; all:
         <div className={group}>
           {older ? (
             <Link prefetch={false} href={paperHref(s.slug, older)} className={cn(arrow, chipOff)} aria-label={`${olderY}, the year before`} title={`${olderY}`}>
-              <span aria-hidden>‹</span>
+              <Chevron back />
             </Link>
           ) : (
-            <span aria-hidden className={cn(arrow, chipNone)}>‹</span>
+            <span aria-hidden className={cn(arrow, chipNone)}><Chevron back /></span>
           )}
           <span aria-current="page" className={cn(chip, chipOn, "min-w-16")}>
             {y}
           </span>
           {newer ? (
             <Link prefetch={false} href={paperHref(s.slug, newer)} className={cn(arrow, chipOff)} aria-label={`${newerY}, the year after`} title={`${newerY}`}>
-              <span aria-hidden>›</span>
+              <Chevron />
             </Link>
           ) : (
-            <span aria-hidden className={cn(arrow, chipNone)}>›</span>
+            <span aria-hidden className={cn(arrow, chipNone)}><Chevron /></span>
           )}
         </div>
       </Row>
@@ -167,7 +173,12 @@ export function SessionFiles({ s, all, p }: { s: PastPaperSyllabus; all: Paper[]
     tp ? { href: `/grade-thresholds/${tp.slug}`, label: "Grade thresholds", internal: true } : f.gt ? { href: directPaperPdf(f.gt), label: "Grade thresholds (PDF)", internal: false } : null,
   ].filter((x) => !!x);
   const count = papers.reduce((n, o) => n + 1 + (o.ms ? 1 : 0) + (o.insert ? 1 : 0), 0) + extras.length;
-  const fileLink =
+  /** For the paper already open, a plain # link: the viewer hears it and switches document. */
+function FileLink({ here, href, doc, ...rest }: { here: boolean; href: string; doc: "qp" | "ms" | "in"; className: string; "aria-label": string; children: React.ReactNode }) {
+  return here ? <a href={`#${doc}`} {...rest} /> : <Link prefetch={false} href={`${href}#${doc}`} {...rest} />;
+}
+
+const fileLink =
     "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2.5 text-sm font-semibold text-muted-foreground transition-colors duration-150 hover:bg-white/5 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold";
 
   return (
@@ -194,18 +205,12 @@ export function SessionFiles({ s, all, p }: { s: PastPaperSyllabus; all: Paper[]
                 {o.title ? <span className="text-faint">, {o.title}</span> : null}
               </span>
               <span className="flex shrink-0">
-                <Link prefetch={false} href={`${href}?doc=qp`} className={fileLink} aria-label={`Paper ${o.pv} question paper`}>
-                  QP
-                </Link>
+                <FileLink here={here} href={href} doc="qp" className={fileLink} aria-label={`Paper ${o.pv} question paper`}>QP</FileLink>
                 {o.ms && (
-                  <Link prefetch={false} href={`${href}?doc=ms`} className={fileLink} aria-label={`Paper ${o.pv} mark scheme`}>
-                    MS
-                  </Link>
+                  <FileLink here={here} href={href} doc="ms" className={fileLink} aria-label={`Paper ${o.pv} mark scheme`}>MS</FileLink>
                 )}
                 {o.insert && (
-                  <Link prefetch={false} href={`${href}?doc=in`} className={fileLink} aria-label={`Paper ${o.pv} insert`}>
-                    Insert
-                  </Link>
+                  <FileLink here={here} href={href} doc="in" className={fileLink} aria-label={`Paper ${o.pv} insert`}>Insert</FileLink>
                 )}
               </span>
             </li>

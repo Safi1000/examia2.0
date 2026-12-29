@@ -2,28 +2,27 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { LANDING } from "@/lib/landing";
+import { VISIT_KEY, readVisit, sourced } from "@/lib/open-whatsapp";
 import { isPublicPath } from "@/lib/public-paths";
-import { pageOf, sourceLine, sourceOf, withSource, type Visit } from "@/lib/wa-source";
+import { pageOf, sourceOf, type Visit } from "@/lib/wa-source";
 
-const KEY = "ht-visit";
-
-function readVisit(): Visit | null {
-  try {
-    const raw = sessionStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Visit) : null;
-  } catch {
-    return null;
-  }
-}
+/** What Google counts as a download. */
+const FILE = /\.(pdf|xlsx?|docx?|txt|rtf|csv|pptx?|zip)$/i;
 
 /**
- * Adds "I found you on Google, through your past papers." to the pre-typed
- * WhatsApp message, on public pages only (see lib/wa-source.ts).
+ * What happens to a link that leaves the site, at the moment it is tapped, on
+ * public pages only.
  *
- * The first public page of a visit is remembered for the life of the tab. The
- * sentence goes onto the link at the moment of the tap, so the server HTML, the
- * buttons and the analytics listener all stay exactly as they are.
+ * WhatsApp: adds "I found you on Google, through your past papers." to the
+ * pre-typed message (see lib/wa-source.ts). The first public page of a visit is
+ * remembered for the life of the tab.
+ *
+ * Privacy: Google Analytics counts taps on links that leave the site by itself,
+ * and sends the whole address (a WhatsApp message included) and, for a file, the
+ * words on the link. So while the tap travels through the page a WhatsApp link
+ * shows a bare address and a file link shows no words. Both are back before the
+ * browser follows the link, which stays a normal link: long press, new tab and
+ * scripts off all work.
  */
 export function WaSource() {
   const pathname = usePathname();
@@ -38,7 +37,7 @@ export function WaSource() {
       page: pageOf(window.location.pathname),
     };
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(visit));
+      sessionStorage.setItem(VISIT_KEY, JSON.stringify(visit));
     } catch {
       /* private mode: the message simply goes without the sentence */
     }
@@ -46,18 +45,39 @@ export function WaSource() {
 
   useEffect(() => {
     if (!on) return;
+    let undo: (() => void) | null = null;
+    const back = () => {
+      undo?.();
+      undo = null;
+    };
+    // First to hear the tap: on the window, on the way down.
     const onTap = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || !/wa\.me|whatsapp\.com/.test(a.href)) return;
-      const next = withSource(a.href, sourceLine(readVisit()), LANDING.waNumber);
-      if (next !== a.href) a.href = next;
+      if (!a) return;
+      back();
+      if (/wa\.me|whatsapp\.com/.test(a.href)) {
+        const href = sourced(a.href);
+        a.setAttribute("href", href.split("?")[0]);
+        undo = () => a.setAttribute("href", href);
+      } else if (FILE.test(a.pathname)) {
+        // Only what a script reads from the link: nothing on screen changes.
+        const words = ["innerText", "textContent"] as const;
+        for (const w of words) Object.defineProperty(a, w, { configurable: true, get: () => "" });
+        undo = () => words.forEach((w) => Reflect.deleteProperty(a, w));
+      } else return;
+      // If something on the way stops the tap, the link still gets everything back.
+      window.setTimeout(back, 0);
     };
-    // Capture phase: the link is updated before the browser follows it.
-    document.addEventListener("click", onTap, { capture: true });
-    document.addEventListener("auxclick", onTap, { capture: true });
+    // Last to hear it: on the window, on the way up. The browser follows the link after this.
+    for (const type of ["click", "auxclick"] as const) {
+      window.addEventListener(type, onTap, { capture: true });
+      window.addEventListener(type, back);
+    }
     return () => {
-      document.removeEventListener("click", onTap, { capture: true });
-      document.removeEventListener("auxclick", onTap, { capture: true });
+      for (const type of ["click", "auxclick"] as const) {
+        window.removeEventListener(type, onTap, { capture: true });
+        window.removeEventListener(type, back);
+      }
     };
   }, [on]);
 

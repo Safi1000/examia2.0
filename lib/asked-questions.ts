@@ -17,6 +17,8 @@ export interface AskedSection {
   table?: { caption: string; head: string[]; rows: string[][] };
   /** Print the live weekly class times table (from lib/timetable.ts). */
   schedule?: boolean;
+  /** Draw the June against November comparison (components/study/JuneNovember.tsx) before anything else. */
+  juneNovember?: boolean;
 }
 
 export interface AskedQuestion {
@@ -127,51 +129,6 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
     related: ["how-online-classes-work", "join-in-the-middle-of-the-year", "finish-syllabus-in-time"],
   },
   {
-    slug: "in-person-classes-rawalpindi-islamabad",
-    question: "Do you teach in person in Rawalpindi and Islamabad?",
-    seoTitle: "In Person O Level and A Level Classes, Rawalpindi Islamabad",
-    description:
-      "Yes. I teach O Level, IGCSE, AS and A Level Accounting, Business and Economics in person in Rawalpindi and Islamabad, and live online too.",
-    answer:
-      "Yes. I teach in person in Rawalpindi and Islamabad, and live online for anyone who would rather not travel. Same subjects, same syllabus, same weekly tests marked by me. Message me on WhatsApp for the in person days and times.",
-    sections: [
-      {
-        title: "Which subjects and levels?",
-        paras: [
-          "Accounting, Business and Economics, for Cambridge O Level, IGCSE, AS and A Level, and the Pearson Edexcel equivalents.",
-        ],
-      },
-      {
-        title: "In person or online: which should I pick?",
-        table: {
-          caption: "In person compared with online",
-          head: ["", "In person", "Online"],
-          rows: [
-            ["Where", "Rawalpindi and Islamabad", "Anywhere, on Google Meet"],
-            ["Days", "Message me for the days", classDaysWords()],
-            ["Weekly tests marked by me", "Yes", "Yes"],
-            ["Travel time", "Yes", "None"],
-          ],
-        },
-        paras: [
-          "Pick in person if you study better in a room and the travel is easy for you. Pick online if the travel would eat the time you need for revision. The teaching is the same.",
-        ],
-      },
-      {
-        title: "Where exactly are the classes?",
-        paras: [
-          "I share the place and timings privately on WhatsApp, along with what the class is covering this week. More about students in the twin cities is on the [Islamabad and Rawalpindi page](/online-classes/islamabad-rawalpindi).",
-        ],
-      },
-    ],
-    faq: [
-      { q: "Can I switch from in person to online later?", a: "Message me. The syllabus and pace are the same, so moving between the two is simple to plan." },
-      { q: "Do in person students get recordings?", a: "Ask me on WhatsApp. Recordings are mainly for online students, and I can switch them on for in person students too." },
-      { q: "Is there a free trial for in person classes?", a: "Ask on WhatsApp. The free trial lesson is the first step for every new student." },
-    ],
-    related: ["how-online-classes-work", "parents-talk-to-teacher-first", "accounting-vs-business-vs-economics"],
-  },
-  {
     slug: "join-from-outside-pakistan",
     question: "I live outside Pakistan. Can I join your classes?",
     seoTitle: "Online O Level and A Level Classes From Outside Pakistan",
@@ -234,7 +191,7 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
       {
         title: "Which subject is hardest to start from zero?",
         paras: [
-          "Accounting feels the most new, because it has its own layouts and rules. It is also the most learnable: once the formats click, the marks follow practice. If you are still choosing, read [Accounting vs Business vs Economics](/questions/accounting-vs-business-vs-economics).",
+          "Accounting feels the most new, because it has its own layouts and rules. But the same formats come back every year, so practice pays off. If you are still choosing, read [Accounting vs Business vs Economics](/questions/accounting-vs-business-vs-economics).",
           "For A Level Accounting, there is a full plan in [what to learn first in 9706](/blog/a-level-accounting-9706-from-zero-what-to-learn-first).",
         ],
       },
@@ -242,7 +199,7 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
     faq: [
       { q: "Can I still get an A if I start from zero?", a: "It is possible, and students do. It depends on steady weekly work and practice on past papers, not on where you start." },
       { q: "My school told me to take Accounting and I never wanted to. Am I going to fail?", a: "No. Not wanting a subject at the start is common. Most of the fear goes once the first formats make sense." },
-      { q: "Is it too late to start in the middle of the year?", a: "Read [joining in the middle of the year](/questions/join-in-the-middle-of-the-year). Message me with your level and exam date and I will tell you honestly." },
+      { q: "Is it too late to start in the middle of the year?", a: "Read [joining in the middle of the year](/questions/join-in-the-middle-of-the-year). Message me with your level and exam date and I will tell you if it can work." },
     ],
     related: ["finish-syllabus-in-time", "accounting-vs-business-vs-economics", "teacher-or-self-study"],
   },
@@ -287,7 +244,7 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
     faq: [
       { q: "Can I finish the IGCSE Accounting syllabus in 10 months?", a: "Yes, comfortably, if you work every week. My classes cover it in about four months, with past papers after." },
       { q: "When should I start past papers?", a: "Topic by topic, as soon as you finish each topic. Full papers under time in March and April." },
-      { q: "I am a private candidate. Can I keep up?", a: "Yes. Private candidates join the same classes. The [self study plan](/blog/private-candidate-self-study-plan) helps too." },
+      { q: "I am a private candidate. Can I keep up?", a: "Yes. Private candidates join the same classes. The [private candidate guide](/private-candidates/pakistan) helps too." },
     ],
     related: ["starting-from-zero", "join-in-the-middle-of-the-year", "teacher-or-self-study"],
   },
@@ -318,7 +275,7 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
       {
         title: "Is it ever too late?",
         paras: [
-          "Sometimes the honest answer is to sit a later exam series. If that is the case for you, I will say so, and tell you why.",
+          "Sometimes it is better to sit a later exam series. If that is true for you, I will say so and tell you why.",
         ],
       },
     ],
@@ -349,7 +306,7 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
       {
         title: "How do parents see progress?",
         paras: [
-          "Through the weekly tests. Each one is marked by me, with written feedback on the mistakes that cost marks, so progress is something you can see, not a guess. Parents can message me at any time to ask how things are going.",
+          "Through the weekly tests. Each one is marked by me, with written feedback on the mistakes that cost marks, so you can see the progress for yourself. Parents can message me at any time to ask how things are going.",
         ],
       },
       {
@@ -358,10 +315,10 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
       },
     ],
     faq: [
-      { q: "Who will my child be talking to?", a: "Me. I teach every class and mark every test myself. No rotating teachers." },
-      { q: "Can we talk in Urdu?", a: "Yes. English, Urdu, or a mix of both, whatever is easier." },
+      { q: "Who will my child be talking to?", a: "Me. I teach every class and mark every test myself." },
+      { q: "Can I talk to you in Urdu?", a: "Yes. English, Urdu, or a mix of both, whatever is easier." },
     ],
-    related: ["how-online-classes-work", "in-person-classes-rawalpindi-islamabad", "join-from-outside-pakistan"],
+    related: ["how-online-classes-work", "join-from-outside-pakistan"],
   },
   {
     slug: "cambridge-or-edexcel-which-board",
@@ -413,7 +370,7 @@ export const ASKED_QUESTIONS: AskedQuestion[] = [
     description:
       "You can self study, and many private candidates do. What you cannot easily do alone is mark your own written answers. Here is what to use, and when to get help.",
     answer:
-      "You can self study, and many private candidates do. The syllabus, past papers and mark schemes are all free. What is hard to do alone is mark your own written answers honestly, so the same mistakes repeat. If your marks stop rising, that is usually the reason, and it is what a teacher fixes.",
+      "You can self study, and many private candidates do. The syllabus, past papers and mark schemes are all free. What is hard to do alone is mark your own written answers, so the same mistakes repeat. If your marks stop rising, that is usually the reason, and it is what a teacher fixes.",
     sections: [
       {
         title: "What do I need to self study?",

@@ -1,0 +1,964 @@
+[
+  {
+    "id": "trade-discount-and-cash-discount",
+    "subject": "Accounting",
+    "title": "Trade discount and cash discount",
+    "terms": [
+      {
+        "name": "Trade discount",
+        "means": "A reduction in the list price, often for bulk orders."
+      },
+      {
+        "name": "Cash discount",
+        "means": "A reduction for paying early."
+      }
+    ],
+    "tell": "Trade discount comes off before the invoice total. Cash discount comes off later, if the buyer pays early.",
+    "check": {
+      "q": "A shop orders 500 pens at once, so the supplier takes 10% off the list price. Which discount is this?",
+      "choices": [
+        "Cash discount",
+        "Trade discount"
+      ],
+      "answer": 1,
+      "reason": "It is given for a big order and it comes off the list price. Cash discount is only for paying early."
+    },
+    "refs": [
+      "0452:s25:0:q0",
+      "7707:w23:0:q5",
+      "7707:w23:1:2",
+      "7707:s23:3:q1",
+      "9706:m23:0:q5"
+    ],
+    "topics": [
+      "0452/2-3-books-of-prime-entry",
+      "9706/1-2-the-accounting-system"
+    ]
+  },
+  {
+    "id": "liquidity-and-profitability",
+    "subject": "Accounting",
+    "title": "Liquidity and profitability",
+    "terms": [
+      {
+        "name": "Liquidity",
+        "means": "The ability of a business to pay its short term debts as they fall due."
+      },
+      {
+        "name": "Profitability",
+        "means": "How much profit a business makes compared with its revenue or the money invested in it."
+      }
+    ],
+    "tell": "Liquidity asks if the business can pay its bills. Profitability asks if it earns enough.",
+    "check": {
+      "q": "The current ratio of a business falls from 2:1 to 0.8:1. What got worse?",
+      "choices": [
+        "Liquidity",
+        "Profitability"
+      ],
+      "answer": 0,
+      "reason": "The current ratio compares current assets with current liabilities, so it shows if the business can pay its short term debts."
+    },
+    "refs": [
+      "7707:w23:2:q7",
+      "7115:w23:0:3",
+      "7115:s22:1:q1",
+      "9609:m25:2:2"
+    ],
+    "topics": [
+      "0452/6-2-interpretation-of-accounting-ratios",
+      "9706/1-6-analysis-and-communication-of-accounting-information"
+    ],
+    "term": "liquidity"
+  },
+  {
+    "id": "mark-up-and-margin",
+    "subject": "Accounting",
+    "title": "Mark up and margin",
+    "terms": [
+      {
+        "name": "Mark up",
+        "means": "Gross profit as a percentage of cost of sales."
+      },
+      {
+        "name": "Margin",
+        "means": "Gross profit as a percentage of sales."
+      }
+    ],
+    "tell": "Mark up looks at the cost. Margin looks at the selling price.",
+    "check": {
+      "q": "Goods cost $80 and sell for $100. What is the margin?",
+      "choices": [
+        "25%",
+        "20%"
+      ],
+      "answer": 1,
+      "reason": "Gross profit is $20. The margin is $20 out of the $100 selling price, which is 20%. The mark up is $20 out of the $80 cost, which is 25%."
+    },
+    "refs": [
+      "9706:m26:0:1",
+      "9706:w22:3:5",
+      "9706:w22:5:5",
+      "9706:s22:0:0"
+    ],
+    "topics": [
+      "0452/5-6-incomplete-records",
+      "9706/1-6-analysis-and-communication-of-accounting-information"
+    ],
+    "term": "mark-up-and-margin"
+  },
+  {
+    "id": "capital-and-revenue-expenditure",
+    "subject": "Accounting",
+    "title": "Capital expenditure and revenue expenditure",
+    "terms": [
+      {
+        "name": "Capital expenditure",
+        "means": "Money spent on buying, improving or extending non current assets."
+      },
+      {
+        "name": "Revenue expenditure",
+        "means": "Money spent on the day to day running of the business."
+      }
+    ],
+    "tell": "Buying or improving an asset is capital. Repairing or running it is revenue.",
+    "check": {
+      "q": "A business buys a machine and pays $200 to have it delivered. What is the $200?",
+      "choices": [
+        "Capital expenditure",
+        "Revenue expenditure"
+      ],
+      "answer": 0,
+      "reason": "Getting a new asset to the business is part of what the asset cost, so it is added to the cost of the machine."
+    },
+    "refs": [
+      "0452:m26:1:3",
+      "0452:s25:2:3",
+      "9706:w23:2:0"
+    ],
+    "topics": [
+      "0452/4-1-capital-and-revenue-expenditure-and-receipts",
+      "9706/1-3-accounting-for-non-current-assets"
+    ]
+  },
+  {
+    "id": "interest-on-drawings-and-interest-on-capital",
+    "subject": "Accounting",
+    "title": "Interest on drawings and interest on capital",
+    "terms": [
+      {
+        "name": "Interest on drawings",
+        "means": "A charge made on partners for the drawings they take during the year."
+      },
+      {
+        "name": "Interest on capital",
+        "means": "A reward to partners for the capital invested."
+      }
+    ],
+    "tell": "In the appropriation account, interest on drawings is added to the profit. Interest on capital is taken away from it.",
+    "check": {
+      "q": "Which one is credited to a partner's current account?",
+      "choices": [
+        "Interest on drawings",
+        "Interest on capital"
+      ],
+      "answer": 1,
+      "reason": "Interest on capital is owed to the partner, so it is a credit. Interest on drawings is a charge on the partner, so it is a debit."
+    },
+    "refs": [
+      "0452:s25:3:2",
+      "7707:w23:0:5",
+      "0452:s23:3:q4"
+    ],
+    "topics": [
+      "0452/5-2-partnerships",
+      "9706/1-5-preparation-of-financial-statements"
+    ]
+  },
+  {
+    "id": "direct-and-indirect-costs",
+    "subject": "Accounting",
+    "title": "Direct costs and indirect costs",
+    "terms": [
+      {
+        "name": "Direct cost",
+        "means": "A cost that can be traced to a particular product."
+      },
+      {
+        "name": "Indirect cost",
+        "means": "A cost that cannot be traced to one particular product."
+      }
+    ],
+    "tell": "Can you name the one product the cost belongs to? Then it is direct. If not, it is indirect.",
+    "check": {
+      "q": "A factory makes chairs and tables. One supervisor looks after all of it. What is the supervisor's wage?",
+      "choices": [
+        "A direct cost",
+        "An indirect cost"
+      ],
+      "answer": 1,
+      "reason": "The supervisor looks after every product, so the wage cannot be traced to just one of them."
+    },
+    "refs": [
+      "9706:w22:2:q1"
+    ],
+    "topics": [
+      "0452/5-4-manufacturing-accounts",
+      "9706/2-1-costs-and-cost-behaviour"
+    ],
+    "term": "direct-and-indirect-costs"
+  },
+  {
+    "id": "over-and-under-absorption",
+    "subject": "Accounting",
+    "title": "Over absorption and under absorption",
+    "terms": [
+      {
+        "name": "Over absorption",
+        "means": "Overheads absorbed are more than actual overheads."
+      },
+      {
+        "name": "Under absorption",
+        "means": "Overheads absorbed are less than actual overheads."
+      }
+    ],
+    "tell": "Start with the overheads absorbed. More than actual is over. Less than actual is under.",
+    "check": {
+      "q": "A factory absorbed $52,000 of overheads. The actual overheads were $55,000. What is the $3,000 difference?",
+      "choices": [
+        "Over absorption",
+        "Under absorption"
+      ],
+      "answer": 1,
+      "reason": "The products were charged $3,000 less than the overheads really cost."
+    },
+    "refs": [
+      "9706:w23:2:3",
+      "9706:w23:2:q3",
+      "9706:w23:4:5"
+    ],
+    "topics": [
+      "9706/2-2-traditional-costing-methods"
+    ]
+  },
+  {
+    "id": "matching-and-prudence",
+    "subject": "Accounting",
+    "title": "Matching and prudence",
+    "terms": [
+      {
+        "name": "Matching",
+        "means": "Costs are matched with the revenue they helped earn in the same period."
+      },
+      {
+        "name": "Prudence",
+        "means": "Do not overstate assets or profit and do not understate liabilities or losses."
+      }
+    ],
+    "tell": "Matching is about the right period. Prudence is about not making things look better than they are.",
+    "check": {
+      "q": "A business pays next year's rent early, and leaves it out of this year's expenses. Which concept is it using?",
+      "choices": [
+        "Matching",
+        "Prudence"
+      ],
+      "answer": 0,
+      "reason": "The rent belongs to next year, so it is an expense of next year. The day it was paid does not matter."
+    },
+    "refs": [
+      "9706:m25:1:5"
+    ],
+    "topics": [
+      "0452/7-1-accounting-concepts",
+      "9706/1-2-the-accounting-system"
+    ]
+  },
+  {
+    "id": "cash-and-profit",
+    "subject": "Business",
+    "title": "Cash and profit",
+    "terms": [
+      {
+        "name": "Cash",
+        "means": "The money a firm actually has and can spend."
+      },
+      {
+        "name": "Profit",
+        "means": "Revenue minus costs. It may include sales not yet paid for."
+      }
+    ],
+    "tell": "A credit sale counts towards profit today. It becomes cash only when the customer pays.",
+    "check": {
+      "q": "A shop buys a phone for $200 and sells it today for $300. The customer will pay next month. What does the sale add to today?",
+      "choices": [
+        "Cash",
+        "Profit"
+      ],
+      "answer": 1,
+      "reason": "The sale has been made, so the $100 counts as profit now. No cash comes in until the customer pays."
+    },
+    "refs": [
+      "0450:m25:1:4",
+      "0450:s25:0:q7",
+      "0450:s25:2:q4",
+      "0450:m24:0:q5",
+      "0450:s23:2:q2",
+      "0450:s23:4:q4",
+      "7115:s23:3:3",
+      "9609:m26:1:q5",
+      "9609:s23:2:4",
+      "9609:w22:0:q7",
+      "9609:s22:3:q2",
+      "7707:s23:2:3"
+    ],
+    "topics": [
+      "0450/5-2-cash-flow-forecast",
+      "9609/5-3-forecasting-and-managing-cash-flows"
+    ],
+    "term": "working-capital"
+  },
+  {
+    "id": "quality-control-and-quality-assurance",
+    "subject": "Business",
+    "title": "Quality control and quality assurance",
+    "terms": [
+      {
+        "name": "Quality control",
+        "means": "Checking products at the end of, or during, production, and removing the faulty ones."
+      },
+      {
+        "name": "Quality assurance",
+        "means": "Preventing faults by making sure every stage of production meets set standards."
+      }
+    ],
+    "tell": "Control finds faults after they happen. Assurance tries to stop faults from happening.",
+    "check": {
+      "q": "An inspector tests finished kettles and takes out the ones that do not work. Which is this?",
+      "choices": [
+        "Quality control",
+        "Quality assurance"
+      ],
+      "answer": 0,
+      "reason": "The faults have already happened. The inspector finds them before they reach customers."
+    },
+    "refs": [
+      "0450:m26:1:2",
+      "0450:s25:1:3",
+      "0450:s25:1:q1",
+      "0450:w23:3:2",
+      "7115:w23:1:q3",
+      "7115:w23:2:2",
+      "0450:s23:2:q3",
+      "7115:w22:2:q7",
+      "9609:s23:6:2"
+    ],
+    "topics": [
+      "0450/4-5-quality-of-goods-and-services",
+      "9609/9-2-quality-management"
+    ]
+  },
+  {
+    "id": "price-skimming-and-penetration-pricing",
+    "subject": "Business",
+    "title": "Price skimming and penetration pricing",
+    "terms": [
+      {
+        "name": "Price skimming",
+        "means": "A high launch price for a new, unique product, lowered later."
+      },
+      {
+        "name": "Penetration pricing",
+        "means": "A low launch price to win customers and market share quickly."
+      }
+    ],
+    "tell": "Skimming starts high and comes down. Penetration starts low to get into the market.",
+    "check": {
+      "q": "A new snack is launched in a crowded market. Its price is set very low at first, to win customers quickly. Which is this?",
+      "choices": [
+        "Price skimming",
+        "Penetration pricing"
+      ],
+      "answer": 1,
+      "reason": "The price starts low to win customers and market share. Skimming would start with a high price."
+    },
+    "refs": [
+      "0450:m25:0:2",
+      "0450:s25:0:3",
+      "0450:m24:1:q3",
+      "0450:w23:5:q3",
+      "9609:m25:1:q3",
+      "9609:w23:5:4"
+    ],
+    "topics": [
+      "0450/3-3-marketing-mix",
+      "9609/3-3-the-marketing-mix"
+    ]
+  },
+  {
+    "id": "ethical-and-legal",
+    "subject": "Business",
+    "title": "Ethical and legal",
+    "terms": [
+      {
+        "name": "Ethical",
+        "means": "Doing what is morally right, which may go beyond what the law requires."
+      },
+      {
+        "name": "Legal",
+        "means": "Doing what the law requires."
+      }
+    ],
+    "tell": "The law says what a business must do. Ethics is about what it should do.",
+    "check": {
+      "q": "A business pays more than the minimum wage because it thinks that is fair. No law says it has to. What is this?",
+      "choices": [
+        "A legal duty",
+        "An ethical choice"
+      ],
+      "answer": 1,
+      "reason": "The law only asks for the minimum wage. The extra pay is given because the business thinks it is right."
+    },
+    "refs": [
+      "0450:s25:2:2",
+      "0450:s25:2:q0",
+      "0450:w23:0:q6",
+      "7115:w23:0:3",
+      "7115:w22:2:q6",
+      "9609:w22:1:1"
+    ],
+    "topics": [
+      "0450/6-4-business-and-ethical-issues",
+      "9609/1-4-business-objectives"
+    ]
+  },
+  {
+    "id": "primary-and-secondary-research",
+    "subject": "Business",
+    "title": "Primary research and secondary research",
+    "terms": [
+      {
+        "name": "Primary research",
+        "means": "Collecting new, first hand information for a specific purpose."
+      },
+      {
+        "name": "Secondary research",
+        "means": "Using information that already exists, collected for another purpose."
+      }
+    ],
+    "tell": "If the information is new, it is primary. If it was already there, it is secondary.",
+    "check": {
+      "q": "A café owner reads a government report on how often people eat out. Which is this?",
+      "choices": [
+        "Primary research",
+        "Secondary research"
+      ],
+      "answer": 1,
+      "reason": "The report already existed. The café owner did not collect the information."
+    },
+    "refs": [
+      "0450:w23:4:q1",
+      "0450:w23:5:q2",
+      "7115:w23:3:q0",
+      "7115:w22:2:q4",
+      "9609:w23:4:3",
+      "9609:s22:1:q7"
+    ],
+    "topics": [
+      "0450/3-2-market-research",
+      "9609/3-2-market-research"
+    ]
+  },
+  {
+    "id": "public-sector-and-public-limited-company",
+    "subject": "Business",
+    "title": "Public sector and public limited company",
+    "terms": [
+      {
+        "name": "Public sector",
+        "means": "Businesses and services owned and run by the government."
+      },
+      {
+        "name": "Public limited company",
+        "means": "A company with limited liability whose shares can be bought by the general public."
+      }
+    ],
+    "tell": "The public sector belongs to the government. A public limited company belongs to its shareholders, so it is in the private sector.",
+    "check": {
+      "q": "Anyone can buy shares in an airline on the stock exchange. What is the airline?",
+      "choices": [
+        "Part of the public sector",
+        "A public limited company"
+      ],
+      "answer": 1,
+      "reason": "Its shares are sold to the general public, so its owners are shareholders. The word public here does not mean the government."
+    },
+    "refs": [
+      "0450:w23:2:q0",
+      "0450:m22:0:q7",
+      "9609:m26:0:0",
+      "9609:w22:2:1",
+      "9609:w22:4:1"
+    ],
+    "topics": [
+      "0450/1-4-types-of-business-organisation",
+      "9609/1-2-business-structure"
+    ]
+  },
+  {
+    "id": "gross-profit-and-profit",
+    "subject": "Business",
+    "title": "Gross profit and profit",
+    "terms": [
+      {
+        "name": "Gross profit",
+        "means": "Revenue minus cost of sales."
+      },
+      {
+        "name": "Profit",
+        "means": "Gross profit minus expenses."
+      }
+    ],
+    "tell": "Gross profit takes off only the cost of the goods sold. Profit takes off expenses such as rent as well.",
+    "check": {
+      "q": "The rent of a shop goes up and nothing else changes. What falls?",
+      "choices": [
+        "Only profit",
+        "Gross profit and profit"
+      ],
+      "answer": 0,
+      "reason": "Rent is an expense, not part of cost of sales. So gross profit stays the same and profit falls."
+    },
+    "refs": [
+      "0450:s25:4:4",
+      "0450:s25:4:q6",
+      "0450:m24:1:4",
+      "0450:w23:2:q3",
+      "7115:w22:1:q2"
+    ],
+    "topics": [
+      "0450/5-3-profit-and-loss",
+      "9609/10-1-financial-statements"
+    ]
+  },
+  {
+    "id": "job-description-and-person-specification",
+    "subject": "Business",
+    "title": "Job description and person specification",
+    "terms": [
+      {
+        "name": "Job description",
+        "means": "The job title, the main duties and the responsibilities of the job."
+      },
+      {
+        "name": "Person specification",
+        "means": "The skills, qualifications, experience and qualities the ideal candidate should have."
+      }
+    ],
+    "tell": "A job description is about the job. A person specification is about the person.",
+    "check": {
+      "q": "Where does this line belong? “Must have two years of experience and speak good English.”",
+      "choices": [
+        "Job description",
+        "Person specification"
+      ],
+      "answer": 1,
+      "reason": "It says what the person must be like. It does not say what they will do each day."
+    },
+    "refs": [
+      "0450:s23:0:q4",
+      "7115:s23:0:2",
+      "9609:w23:1:0",
+      "9609:w22:2:0"
+    ],
+    "topics": [
+      "0450/2-1-human-resource-management-hrm",
+      "9609/2-1-human-resource-management-hrm"
+    ]
+  },
+  {
+    "id": "autocratic-and-democratic-leadership",
+    "subject": "Business",
+    "title": "Autocratic and democratic leadership",
+    "terms": [
+      {
+        "name": "Autocratic leader",
+        "means": "A leader who makes decisions alone and tells staff what to do."
+      },
+      {
+        "name": "Democratic leader",
+        "means": "A leader who asks staff for their views before deciding."
+      }
+    ],
+    "tell": "Ask who has a say. Only the leader is autocratic. Staff too is democratic.",
+    "check": {
+      "q": "A manager asks the team for ideas and uses them before she decides. What kind of leader is she?",
+      "choices": [
+        "Autocratic",
+        "Democratic"
+      ],
+      "answer": 1,
+      "reason": "The staff have a say in the decision. A democratic leader can still make the final choice."
+    },
+    "refs": [
+      "0450:s23:4:q6",
+      "7115:s22:2:q6",
+      "9609:s22:0:q1"
+    ],
+    "topics": [
+      "0450/2-2-organisation-and-management",
+      "9609/7-3-leadership"
+    ]
+  },
+  {
+    "id": "tariff-and-quota",
+    "subject": "Business",
+    "title": "Tariff and quota",
+    "terms": [
+      {
+        "name": "Tariff",
+        "means": "A tax on imported goods."
+      },
+      {
+        "name": "Quota",
+        "means": "A limit on the quantity of a good that may be imported."
+      }
+    ],
+    "tell": "A tariff is a tax. A quota is a limit on how many.",
+    "check": {
+      "q": "A country lets in only 10,000 foreign cars a year. Which is this?",
+      "choices": [
+        "A tariff",
+        "A quota"
+      ],
+      "answer": 1,
+      "reason": "It limits the number of cars. A tariff would tax each car instead."
+    },
+    "refs": [
+      "0450:m23:0:q1",
+      "0450:w23:4:q7",
+      "7115:w23:3:q5",
+      "7115:s23:1:q5",
+      "7115:s23:1:q6"
+    ],
+    "topics": [
+      "0450/6-2-business-and-the-international-economy",
+      "9609/6-1-external-influences-on-business-activity"
+    ]
+  },
+  {
+    "id": "budget-deficit-and-current-account-deficit",
+    "subject": "Economics",
+    "title": "Budget deficit and current account deficit",
+    "terms": [
+      {
+        "name": "Budget deficit",
+        "means": "When government spending is greater than government revenue in a year."
+      },
+      {
+        "name": "Current account deficit",
+        "means": "When more money goes out on the current account than comes in."
+      }
+    ],
+    "tell": "A budget deficit is about the government's taxes and spending. A current account deficit is about a country's dealings with other countries, such as exports and imports.",
+    "check": {
+      "q": "In one year a government collects $90 billion and spends $100 billion. Which deficit is this?",
+      "choices": [
+        "Budget deficit",
+        "Current account deficit"
+      ],
+      "answer": 0,
+      "reason": "It compares the government's revenue with its spending. Nothing here is about trade with other countries."
+    },
+    "refs": [
+      "0455:m25:0:4",
+      "0455:s25:4:0",
+      "0455:m23:1:4",
+      "2281:s23:3:2",
+      "2281:w22:2:q1",
+      "9708:w23:3:q6"
+    ],
+    "topics": [
+      "0455/6-4-current-account-of-the-balance-of-payments",
+      "9708/6-3-current-account-of-the-balance-of-payments"
+    ]
+  },
+  {
+    "id": "production-and-productivity",
+    "subject": "Economics",
+    "title": "Production and productivity",
+    "terms": [
+      {
+        "name": "Production",
+        "means": "The total amount of goods and services made in a period."
+      },
+      {
+        "name": "Productivity",
+        "means": "Output per worker, or per unit of any factor, in a period."
+      }
+    ],
+    "tell": "Production is the total. Productivity is how much each worker makes.",
+    "check": {
+      "q": "Ten workers make 100 shirts a day. Now 20 workers make 180 shirts a day. What went up?",
+      "choices": [
+        "Production",
+        "Productivity"
+      ],
+      "answer": 0,
+      "reason": "The total rose from 100 shirts to 180. Each worker now makes 9 shirts, not 10, so productivity fell."
+    },
+    "refs": [
+      "0455:m25:0:1",
+      "0455:m23:1:3",
+      "0455:s23:4:0",
+      "2281:s23:3:1",
+      "2281:w22:2:2",
+      "2281:s22:3:0",
+      "9708:s23:9:4"
+    ],
+    "topics": [
+      "0455/3-5-firms-and-production",
+      "9708/5-4-supply-side-policy"
+    ]
+  },
+  {
+    "id": "public-goods-and-merit-goods",
+    "subject": "Economics",
+    "title": "Public goods and merit goods",
+    "terms": [
+      {
+        "name": "Public good",
+        "means": "A good that is non excludable and non rivalrous."
+      },
+      {
+        "name": "Merit good",
+        "means": "A good that is better for people than they realise, so it is under consumed."
+      }
+    ],
+    "tell": "Being free, or paid for by the government, does not make something a public good. If people can be kept out, it is not one.",
+    "check": {
+      "q": "A government runs free schools. What is education?",
+      "choices": [
+        "A public good",
+        "A merit good"
+      ],
+      "answer": 1,
+      "reason": "A school can turn a pupil away, so education is excludable. It is a merit good because people may not see how much it helps them."
+    },
+    "refs": [
+      "0455:m26:1:q7",
+      "0455:s25:4:q4",
+      "2281:w22:2:4",
+      "2281:s22:1:2",
+      "9708:w23:5:q5",
+      "9708:s23:3:2"
+    ],
+    "topics": [
+      "0455/2-9-market-failure",
+      "9708/1-6-classification-of-goods-and-services"
+    ]
+  },
+  {
+    "id": "central-bank-and-commercial-bank",
+    "subject": "Economics",
+    "title": "Central bank and commercial bank",
+    "terms": [
+      {
+        "name": "Central bank",
+        "means": "It issues notes and coins, sets interest rates and lends to commercial banks."
+      },
+      {
+        "name": "Commercial bank",
+        "means": "It accepts deposits, lends money and helps make payments."
+      }
+    ],
+    "tell": "A central bank serves the government and the other banks. A commercial bank serves people and firms.",
+    "check": {
+      "q": "A family wants a loan to buy a house. Which bank lends to them?",
+      "choices": [
+        "A central bank",
+        "A commercial bank"
+      ],
+      "answer": 1,
+      "reason": "Commercial banks lend to people and firms. A central bank does not lend to families."
+    },
+    "refs": [
+      "0455:m26:0:4",
+      "0455:s25:5:4",
+      "0455:s23:5:3",
+      "2281:s22:3:q4"
+    ],
+    "topics": [
+      "0455/3-1-money-and-banking",
+      "9708/9-4-money-and-banking"
+    ]
+  },
+  {
+    "id": "minimum-price-and-maximum-price",
+    "subject": "Economics",
+    "title": "Minimum price and maximum price",
+    "terms": [
+      {
+        "name": "Minimum price",
+        "means": "A legal lower limit on the price. The good cannot be sold for less."
+      },
+      {
+        "name": "Maximum price",
+        "means": "A legal upper limit on the price. Firms cannot charge more."
+      }
+    ],
+    "tell": "To have any effect, a maximum price must be below equilibrium. A minimum price must be above it.",
+    "check": {
+      "q": "The government sets a legal limit on the price of bread, below equilibrium. A shortage follows. Which is this?",
+      "choices": [
+        "Minimum price",
+        "Maximum price"
+      ],
+      "answer": 1,
+      "reason": "Firms cannot charge more than the limit. At that low price, people want to buy more bread than firms want to sell."
+    },
+    "refs": [
+      "0455:m23:1:2",
+      "2281:w22:2:2",
+      "9708:w23:3:4",
+      "9708:m23:1:q5"
+    ],
+    "topics": [
+      "0455/2-10-mixed-economic-system",
+      "9708/3-2-methods-and-effects-of-government-intervention-in-markets"
+    ]
+  },
+  {
+    "id": "movement-along-and-shift-of-a-demand-curve",
+    "subject": "Economics",
+    "title": "Movement along and shift of a demand curve",
+    "terms": [
+      {
+        "name": "Movement",
+        "means": "Caused only by a change in the good's own price."
+      },
+      {
+        "name": "Shift",
+        "means": "Caused by anything else that changes demand, such as income."
+      }
+    ],
+    "tell": "Ask if the price of the good itself changed. If it did, move along the curve. If something else changed, shift the curve.",
+    "check": {
+      "q": "The price of tea falls, so people buy more tea. What happens on the demand curve for tea?",
+      "choices": [
+        "A movement along the curve",
+        "A shift of the curve"
+      ],
+      "answer": 0,
+      "reason": "The price of tea itself changed. The curve stays where it is, and you move down along it."
+    },
+    "refs": [
+      "0455:s23:0:1",
+      "2281:s23:0:1",
+      "2281:s22:1:q1",
+      "9708:w23:3:2"
+    ],
+    "topics": [
+      "0455/2-2-demand",
+      "9708/2-1-demand-and-supply-curves"
+    ]
+  },
+  {
+    "id": "terms-of-trade-and-balance-of-trade",
+    "subject": "Economics",
+    "title": "Terms of trade and balance of trade",
+    "terms": [
+      {
+        "name": "Terms of trade",
+        "means": "The ratio of export prices to import prices."
+      },
+      {
+        "name": "Balance of trade",
+        "means": "The value of exports minus the value of imports."
+      }
+    ],
+    "tell": "Terms of trade is about prices only. Balance of trade is about total values.",
+    "check": {
+      "q": "Export prices rise by 5% and import prices stay the same. Which one must rise?",
+      "choices": [
+        "Terms of trade",
+        "Balance of trade"
+      ],
+      "answer": 0,
+      "reason": "Terms of trade compares only the two prices. The balance of trade also depends on how much is sold, and that may fall when prices rise."
+    },
+    "refs": [
+      "9708:m25:1:3",
+      "9708:m25:1:q5",
+      "9708:w23:4:q6"
+    ],
+    "topics": [
+      "9708/6-1-the-reasons-for-international-trade"
+    ]
+  },
+  {
+    "id": "progressive-and-regressive-tax",
+    "subject": "Economics",
+    "title": "Progressive tax and regressive tax",
+    "terms": [
+      {
+        "name": "Progressive tax",
+        "means": "Takes a higher percentage of income from people who earn more."
+      },
+      {
+        "name": "Regressive tax",
+        "means": "Takes a higher percentage of income from people who earn less."
+      }
+    ],
+    "tell": "Look at the percentage of income, not the amount of money.",
+    "check": {
+      "q": "Ali earns $1,000 and pays $100 in tax. Sara earns $5,000 and pays $400 in tax. What kind of tax is this?",
+      "choices": [
+        "Progressive",
+        "Regressive"
+      ],
+      "answer": 1,
+      "reason": "Ali pays 10% of his income and Sara pays 8% of hers. Sara pays more money, but a smaller share."
+    },
+    "refs": [
+      "2281:w22:2:q3",
+      "9708:m26:0:q5"
+    ],
+    "topics": [
+      "0455/4-2-fiscal-policy",
+      "9708/5-2-fiscal-policy"
+    ]
+  },
+  {
+    "id": "occupational-and-geographical-immobility",
+    "subject": "Economics",
+    "title": "Occupational and geographical immobility",
+    "terms": [
+      {
+        "name": "Occupational immobility",
+        "means": "Workers cannot move easily from one type of job to another."
+      },
+      {
+        "name": "Geographical immobility",
+        "means": "Workers cannot move easily from one area to another."
+      }
+    ],
+    "tell": "Occupational is about skills. Geographical is about place.",
+    "check": {
+      "q": "A miner loses his job. There are nursing jobs in his town, but he is not trained as a nurse. What is stopping him?",
+      "choices": [
+        "Occupational immobility",
+        "Geographical immobility"
+      ],
+      "answer": 0,
+      "reason": "The jobs are close by. He does not have the skills for them."
+    },
+    "refs": [
+      "0455:s25:1:0",
+      "0455:s25:1:q0"
+    ],
+    "topics": [
+      "0455/3-3-workers",
+      "9708/9-3-employment-unemployment"
+    ]
+  }
+]

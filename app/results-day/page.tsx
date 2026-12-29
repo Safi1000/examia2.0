@@ -4,25 +4,31 @@ import type { ReactNode } from "react";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { TrackedLink } from "@/components/landing/TrackedLink";
+import { ResultsCheck, type ResultsCheckProps } from "@/components/study/ResultsCheck";
 import { Crumbs } from "@/components/study/StudyBits";
 import { EXAM_PAPERS } from "@/lib/exam-dates";
 import { LANDING, waTextLink } from "@/lib/landing";
+import { FINDINGS } from "@/lib/findings";
 import { articleLd, breadcrumbLd, fitTitle } from "@/lib/seo";
-import { DATES, MESSAGE, PLAN, REMARK_DAYS, SOURCES, dayInPakistan, dayWords, planFrom, todayOn } from "./rules";
+import { estimateFor } from "@/lib/threshold-estimates";
+import { THRESHOLD_PAGES, cambridgeList } from "@/lib/threshold-pages";
+import { DATES, MESSAGE, PLAN, REMARK_DAYS, SOURCES, dayInPakistan, dayWords, planFrom, resultsDayNow, todayOn } from "./rules";
 import "./results-day.css";
 
 /**
  * For a student or parent looking at a grade they did not expect. The facts and
  * dates are in rules.ts, read from Cambridge's own documents. The page is made
- * again every hour, so a date that has passed is never offered as a choice.
+ * again every 15 minutes at most, so a date that has passed is never offered as
+ * a choice, and results day turns over soon after 11 in the morning in Pakistan.
  */
-export const revalidate = 3600;
+export const revalidate = 900;
 
 const path = "/results-day";
 const title = "Cambridge Results January 2027: Remark or Resit?";
 const description =
-  "Not the grade you expected? What to check today, and three honest choices with Cambridge's real dates: ask for a remark, sit again in May and June 2027, or move on.";
+  "Not the grade you expected? What to check today, and three choices with Cambridge's real dates: ask for a remark, sit again in May and June 2027, or move on.";
 const PUBLISHED = "2026-12-25";
+const UPDATED = "2026-12-29";
 
 export const metadata: Metadata = {
   title: fitTitle(title),
@@ -58,9 +64,9 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
 }
 
 /** One of the three choices: its name, who it suits, then the facts. */
-function Choice({ name, suits, children }: { name: string; suits: string; children: ReactNode }) {
+function Choice({ id, name, suits, children }: { id: string; name: string; suits: string; children: ReactNode }) {
   return (
-    <div className="mt-10 first:mt-0">
+    <div id={id} className="mt-10 scroll-mt-28 first:mt-0">
       <h3 className="text-xl font-bold text-ink md:text-2xl">{name}</h3>
       <p className="mt-2 text-body">{suits}</p>
       <div className="mt-3 space-y-3">{children}</div>
@@ -68,21 +74,64 @@ function Choice({ name, suits, children }: { name: string; suits: string; childr
   );
 }
 
+/** Each subject's code at each level, from the threshold pages themselves. */
+const CHECK_SUBJECTS: ResultsCheckProps["subjects"] = (["Accounting", "Business", "Economics"] as const).map((name) => ({
+  name,
+  codes: Object.fromEntries(
+    THRESHOLD_PAGES.filter((p) => p.subject === name).flatMap((p) => p.syllabuses.map((s) => [s.qualification, p.code])),
+  ) as ResultsCheckProps["subjects"][number]["codes"],
+}));
+
+/** Where my estimate for this series sits, by syllabus code. Null when the newest estimate is for another series. */
+const ESTIMATES = (() => {
+  const held = THRESHOLD_PAGES.filter((p) => estimateFor(p.code)?.name === DATES.series);
+  return held.length ? Object.fromEntries(held.map((p) => [p.code, `/grade-thresholds/${p.slug}#estimate`])) : null;
+})();
+
 /** "4 May": the first paper of a level in Pakistan, from the timetable the site already uses. */
 const firstPaper = (level: "AS" | "A2" | "O") => dayWords(EXAM_PAPERS.filter((p) => p.level === level).map((p) => p.date).sort()[0]);
 
 const phoneShown = `+${LANDING.waNumber.slice(0, 2)} ${LANDING.waNumber.slice(2, 5)} ${LANDING.waNumber.slice(5)}`;
 
 export default function ResultsDayPage() {
-  const day = dayInPakistan(new Date());
-  const now = todayOn(day);
+  const clock = new Date();
+  const day = dayInPakistan(clock);
+  const now = todayOn(day, resultsDayNow(clock));
+  // Before the first results the page is about dates. From then on it opens on today.
+  const out = now.waiting !== "both";
   const plan = planFrom(day);
   const canSit = now.entries !== "closed";
+
+  const datesPart = (
+    <Part id="dates-h" title={out ? "When are the next results?" : "When do results come out?"}>
+      <p>
+        A Level results come earlier from 2027. For the May and June 2027 exams, AS and A Level results are out on{" "}
+        <strong className="text-ink">{dayWords(DATES.nextResultsALevel, { weekday: true, year: true })}</strong>. Cambridge says that is almost
+        two weeks earlier than before.
+      </p>
+      <dl className="mt-6 space-y-6">
+        <div>
+          <dt className="font-semibold text-ink">May and June 2027 exams</dt>
+          <dd className="mt-1">AS and A Level: {dayWords(DATES.nextResultsALevel, { year: true })}</dd>
+          <dd>O Level and IGCSE: {dayWords(DATES.nextResultsOLevel, { year: true })}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-ink">October and November 2026 exams</dt>
+          <dd className="mt-1">AS and A Level: {dayWords(DATES.resultsALevel, { year: true })}</dd>
+          <dd>O Level and IGCSE: {dayWords(DATES.resultsOLevel, { year: true })}</dd>
+        </div>
+      </dl>
+      <p className="mt-6">
+        Your school or exam centre gives you your results, so ask how it shares them. Cambridge gives teachers the grade thresholds on the same
+        day.
+      </p>
+    </Part>
+  );
 
   return (
     <MarketingShell>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Results day", path }])} />
-      <JsonLd data={articleLd({ headline: title, description, path, datePublished: PUBLISHED, dateModified: PUBLISHED })} />
+      <JsonLd data={articleLd({ headline: title, description, path, datePublished: PUBLISHED, dateModified: UPDATED })} />
 
       <article className="results-day public-calm mx-auto max-w-2xl px-5 pb-20 pt-8 md:pb-28 md:pt-14">
         <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Results day" }]} />
@@ -93,12 +142,14 @@ export default function ResultsDayPage() {
         </p>
         {now.waiting !== "none" && (
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-            {now.waiting === "both" && <>AS and A Level results come out on {dayWords(DATES.resultsALevel, { weekday: true, year: true })}. </>}
+            {now.waiting === "both" ? <>AS and A Level results come out on {dayWords(DATES.resultsALevel, { weekday: true, year: true })}. </> : "AS and A Level results are out. "}
             O Level and IGCSE results come out on {dayWords(DATES.resultsOLevel, { weekday: true, year: true })}.{" "}
-            {now.waiting === "both" ? "Both are" : "That is"} at 11 in the morning in Pakistan. 
+            {now.waiting === "both" ? "Both are" : "That is"} at 11 in the morning in Pakistan.
           </p>
         )}
+        {now.allOut && <p className="mt-4 text-base leading-relaxed text-muted-foreground">All the {DATES.series} results are out.</p>}
 
+        {!out && datesPart}
         <Part id="today-h" title="What to do today">
           <ol className="list-decimal space-y-5 pl-6 marker:font-semibold marker:text-faint">
             <li className="pl-1">
@@ -108,23 +159,53 @@ export default function ResultsDayPage() {
               <span className="font-semibold text-ink">Ask them for your marks on each paper, and the weighted total.</span> In some subjects the papers don&apos;t count equally, so don&apos;t just add them up. The percentage uniform mark on some statements isn&apos;t your marks.
             </li>
             <li className="pl-1">
-              <span className="font-semibold text-ink">Count how far you were from the next grade.</span> Use the{" "}
-              <To href="/grade-thresholds">grade thresholds</To> for November 2026. If that table isn&apos;t out yet, wait for it, because the numbers change every session.
+              <span className="font-semibold text-ink">Count how far you were from the next grade.</span>{" "}
+              {out ? (
+                <>
+                  You can do it <a href="#close" className={textLink}>below</a> in a minute.
+                </>
+              ) : (
+                <>
+                  Use the <To href="/grade-thresholds">grade thresholds</To> for {DATES.series}. If that table isn&apos;t out yet, wait for it, because the numbers change every session.
+                  {ESTIMATES && " Until then, each of those pages has my estimate."}
+                </>
+              )}
             </li>
           </ol>
+          {out && (
+            <p className="mt-6">
+              Got the grade you wanted? Well done. If it was AS, your next papers are <To href="/past-papers/topics">here, by topic</To>.
+            </p>
+          )}
         </Part>
 
-        <Part id="choices-h" title="Three honest choices">
-          <Choice name="Ask for a remark" suits="It suits you if you were a few marks away on a written paper, and you know that a small gap may not close.">
+        {out && (
+          <Part id="close-h" title="How close were you?">
+            <ResultsCheck
+              series={DATES.series}
+              subjects={CHECK_SUBJECTS}
+              levels={(["O Level", "IGCSE", "AS Level", "A Level"] as const).map((q) => ({
+                q,
+                list: cambridgeList(q),
+                comes: now.waiting === "o-level" && (q === "O Level" || q === "IGCSE") ? dayWords(DATES.resultsOLevel, { weekday: true, year: true }) : null,
+              }))}
+              remarkOpen={now.remarkOpen}
+              estimates={ESTIMATES ?? {}}
+            />
+          </Part>
+        )}
+
+        <Part id="choices-h" title="Your three choices">
+          <Choice id="remark" name="Ask for a remark" suits="It suits you if you were a few marks away on a written paper, and you know that a small gap may not close.">
             <p>
-              An examiner checks that the mark scheme was applied properly. Your mark can go up, go down or stay the same. Your grade can&apos;t go down: Cambridge keeps it the same or raises it. Multiple choice papers can&apos;t be reviewed this way.
+              An examiner checks that the mark scheme was applied properly. Your mark can go up, go down or stay the same. Your grade can&apos;t go down: Cambridge keeps it the same or raises it. But if you carry your AS marks forward to A Level, a lower mark goes with you. Multiple choice papers can&apos;t be reviewed this way.
             </p>
             {now.remarkOpen ? (
               <>
                 <p>First ask if your school can download your marked paper from Cambridge. Seeing it helps you decide.</p>
                 <p>
-                  Your school or centre sends the request. Cambridge&apos;s last day is <strong className="whitespace-nowrap text-ink">{dayWords(DATES.remark)}</strong>, and
-                  the answer normally takes up to {REMARK_DAYS} days. If you might also sit again, don&apos;t wait for it. Your school&apos;s entry date can come first.
+                  Your school or centre sends the request. Cambridge&apos;s last day is <strong className="whitespace-nowrap text-ink">{dayWords(DATES.remark)}</strong>. Schools
+                  and the British Council can close sooner, so ask for their date. The answer normally takes up to {REMARK_DAYS} days. If you might also sit again, don&apos;t wait for it. Your school&apos;s entry date can come first.
                 </p>
               </>
             ) : (
@@ -136,6 +217,7 @@ export default function ResultsDayPage() {
           </Choice>
 
           <Choice
+            id="again"
             name={canSit ? "Sit again in May and June 2027" : "Sit again later in 2027"}
             suits="It suits you if the grade matters for what comes next, and you can give the subject steady time every week."
           >
@@ -175,9 +257,12 @@ export default function ResultsDayPage() {
               In O Level and IGCSE Accounting, Business and Economics you sit both papers again. The syllabus is new for 2027, so check{" "}
               <To href="/past-papers/2027-changes">what changed</To> before you open your old notes.
             </p>
+            <p>
+              Is November easier? Not by enough to matter. <To href="/questions/may-june-vs-october-november">I checked {FINDINGS.juneNovember.total.pairs} pairs</To>.
+            </p>
           </Choice>
 
-          <Choice name="Move on" suits="It suits you if this grade already gets you where you're going, or your other subjects need the time more.">
+          <Choice id="move-on" name="Move on" suits="It suits you if this grade already gets you where you're going, or your other subjects need the time more.">
             <p>First ask the school or university which grade they really need. You can still take the subject again in a later session.</p>
           </Choice>
         </Part>
@@ -260,6 +345,8 @@ export default function ResultsDayPage() {
             <span className="whitespace-nowrap font-semibold text-ink">{phoneShown}</span>.
           </p>
         </Part>
+
+        {out && datesPart}
 
         <p className="mt-16 text-sm leading-relaxed text-faint md:mt-24">
           Dates and rules checked on {dayWords(PUBLISHED, { year: true })} in Cambridge&apos;s and the British Council&apos;s own pages:{" "}

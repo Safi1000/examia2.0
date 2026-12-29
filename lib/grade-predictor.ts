@@ -2,8 +2,8 @@
  * Pure logic for the free grade predictor (/tools/grade-predictor), built on
  * Cambridge's official grade thresholds in lib/grade-thresholds.ts.
  *
- * - Marks from a June 2026, November 2025, June 2025 or June 2024 paper with
- *   a known variant are graded against that exact paper's published thresholds.
+ * - Marks from a paper in one of the sessions held (SESSIONS) with a known
+ *   variant are graded against that exact paper's published thresholds.
  * - Any other paper (a school mock, an older past paper) is graded against
  *   every one of those sessions' variants, and the result says the most common
  *   grade and the range.
@@ -23,6 +23,15 @@ export type PaperSource = (typeof SESSIONS)[number] | "Other";
 
 export function syllabusFor(subject: Subject, q: Qualification): SyllabusThresholds | undefined {
   return THRESHOLDS.find((t) => t.subject === subject && t.qualification === q);
+}
+
+/** Sessions this syllabus has tables for, newest first. O Level has no March series. */
+export const sessionsOf = (s: SyllabusThresholds) => SESSIONS.filter((x) => s.sessions[x]);
+
+/** "8 exam series from March 2024 to June 2026", counted from the tables held. */
+export function seriesSpan(s: SyllabusThresholds): string {
+  const held = sessionsOf(s);
+  return held.length === 1 ? `${held[0]} exam series` : `${held.length} exam series from ${held[held.length - 1]} to ${held[0]}`;
 }
 
 /** AS grades are written in lower case by Cambridge (a to e). */
@@ -66,10 +75,10 @@ export interface Prediction {
   grade: string;
   total: number;
   max: number;
-  /** The threshold set shown on the scale (the exact one, or June 2026 variant 1). */
+  /** The threshold set shown on the scale (the exact one, or the newest that gives this grade). */
   set: ThresholdSet;
   next: NextGrade | null;
-  /** For "Other" papers: lowest and highest grade across all recent papers. */
+  /** For "Other" papers: lowest and highest grade across every table held. */
   range?: { low: string; high: string };
   source: string;
   label: string;
@@ -106,7 +115,7 @@ export function predict(
     }
   }
 
-  // Any other paper: grade against every recent June paper.
+  // Any other paper: grade against every variant of every session held.
   const sets: ThresholdSet[] = [];
   for (const sess of SESSIONS) for (const v of Object.values(s.sessions[sess]?.variants ?? {})) sets.push(v);
   if (!sets.length) return null;
@@ -126,8 +135,8 @@ export function predict(
     set: ref,
     next: nextGrade(s, ref, total),
     range: { high: sorted[0], low: sorted[sorted.length - 1] },
-    source: s.sessions["June 2026"].source,
-    label: "the last four exam sessions",
+    source: s.sessions[sessionsOf(s)[0]].source,
+    label: `the ${seriesSpan(s)}`,
   };
 }
 
@@ -143,12 +152,12 @@ export function markError(value: string, max: number): string | null {
 
 export interface BoundaryOutlook {
   grade: string;
-  /** Lowest and highest minimum for this grade across all recent June papers. */
+  /** Lowest and highest minimum for this grade across every table held. */
   low: number;
   high: number;
   /** Average minimum, June 2026 minus June 2025 (positive = got harder). */
   trend: number;
-  /** Safe target for the coming session: the highest recent minimum. */
+  /** Target for the coming session: the highest minimum in the tables held. */
   safe: number;
   /** Raw marks still needed on the longest paper to reach `safe` (0 if there). */
   rawToSafe: number;
@@ -156,8 +165,8 @@ export interface BoundaryOutlook {
 }
 
 /**
- * What it takes to be safe for `grade` next session, from how the last two
- * June sessions set it. Cambridge has not published May/June 2027 boundaries,
+ * What it takes to be safe for `grade` next session, from every table held,
+ * with the change between the last two June sessions. Cambridge has not published May/June 2027 boundaries,
  * so this is guidance from the trend, not a forecast of exact numbers.
  */
 export function outlook(s: SyllabusThresholds, grade: string, total: number): BoundaryOutlook | null {
@@ -210,7 +219,7 @@ export function roast(grade: string): string {
 
 export interface Need {
   grade: string;
-  /** Weighted total that cleared this grade on every recent paper. */
+  /** Weighted total that cleared this grade in every variant of every session held. */
   safe: number;
   percent: number;
   /** The same share of each paper, in raw marks. */
@@ -218,9 +227,9 @@ export interface Need {
 }
 
 /**
- * "What do I need for an A*?": the highest recent minimum for the grade (so
- * it was enough on every paper in the last four sessions), spread evenly
- * across the papers.
+ * "What do I need for an A*?": the highest minimum for the grade in the tables
+ * held (so it was enough in every variant of every one of those sessions, with
+ * all papers sat in one series), spread evenly across the papers.
  */
 export function marksNeeded(s: SyllabusThresholds, grade: string): Need | null {
   const mins = SESSIONS.flatMap((sess) =>
@@ -236,6 +245,6 @@ export function marksNeeded(s: SyllabusThresholds, grade: string): Need | null {
 
 /** Grades a student would aim for at this level, top first (A* to C, or a to c at AS). */
 export function targetGrades(s: SyllabusThresholds): string[] {
-  const first = Object.values(s.sessions[SESSIONS[0]]?.variants ?? {})[0];
+  const first = Object.values(s.sessions[sessionsOf(s)[0]]?.variants ?? {})[0];
   return Object.keys(first?.thresholds ?? {}).slice(0, s.qualification === "AS Level" ? 3 : 4);
 }

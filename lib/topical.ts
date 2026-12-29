@@ -33,6 +33,12 @@ export interface Seg {
   r: number;
 }
 
+/** A multiple choice question's own wording. "**not**" is the paper's bold. */
+export interface QuestionText {
+  stem: string;
+  options: string[];
+}
+
 export interface TopicalQuestion {
   /** "0455_s25_22#3" */
   id: string;
@@ -54,6 +60,32 @@ export interface TopicalQuestion {
   ms?: number;
 }
 
+/** The mark scheme pages with one written question's answers, first and last included. */
+export interface SchemePages {
+  /** "0452_s25_ms_22" */
+  name: string;
+  from: number;
+  to: number;
+  /** The first page is known to be a sideways one. */
+  wide?: boolean;
+}
+
+/** A question as its topic page shows it (lib/topic-page.ts adds the extras). */
+export interface PageQuestion extends TopicalQuestion {
+  /** The id shared by every printed copy of the same question, when there is more than one. */
+  same?: string;
+  /** The wording, where it is typed. Without it the question is a picture. */
+  text?: QuestionText;
+  /** There is a written reason for this answer. */
+  why?: boolean;
+  /** Written: the mark scheme pages, where they are known for sure. */
+  scheme?: SchemePages;
+  /** Written: the page with a worked answer. */
+  worked?: string;
+  /** Written, on its second topic's page: "Mostly about ..., with some ..." */
+  about?: string;
+}
+
 export interface TopicEntry {
   topic: Topic;
   sub: Subtopic;
@@ -73,6 +105,9 @@ const slugify = (s: string) =>
 export function currentSyllabus(s: PastPaperSyllabus): SyllabusInfo | null {
   return SYLLABI.find((x) => x.code === s.code) ?? SYLLABI.find((x) => x.replaces === s.code) ?? null;
 }
+
+/** The subtopics a question is filed under, the main one first. */
+export const tagsOf = (id: string): string[] => T[id] ?? [];
 
 export const subtopicSlug = (sub: Subtopic) => `${sub.num.replace(/\./g, "-")}-${slugify(sub.name)}`;
 

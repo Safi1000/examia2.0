@@ -1,9 +1,8 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { TrackedLink } from "@/components/landing/TrackedLink";
+import { WhatsAppButton } from "@/components/landing/WhatsAppButton";
 import { cn } from "@/lib/cn";
-import { waTextLink } from "@/lib/landing";
 import "@/components/landing/public-calm.css";
 
 /*
@@ -167,13 +166,13 @@ export function AskHamza({ tool, summary }: { tool: string; summary: string }) {
     <div className="pc-surface rounded-card p-5 sm:p-6">
       <p className="text-base font-semibold text-foreground">Not sure what your answer means for the exam?</p>
       <p className="mt-1 text-base text-muted-foreground">Send it to me on WhatsApp, already typed out, and ask.</p>
-      <TrackedLink
-        href={waTextLink(`Hi, I used your ${tool}. ${summary} Can you help me with this?`)}
+      <WhatsAppButton
+        text={`Hi, I used your ${tool}. ${summary} Can you help me with this?`}
         props={{ from: `tool:${tool}` }}
         className={cn("mt-4", goldAction)}
       >
         Ask on WhatsApp
-      </TrackedLink>
+      </WhatsAppButton>
     </div>
   );
 }

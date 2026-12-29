@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { GuideCover } from "@/components/guides/GuideCover";
-import { BookButton } from "@/components/landing/BookingModal";
 import { FaqList, MarketingShell } from "@/components/landing/MarketingShell";
 import { TrackedLink } from "@/components/landing/TrackedLink";
+import { QuietClassLine } from "@/components/study/StudyBits";
 import { BUNDLE, GUIDES, type Guide } from "@/lib/guides";
 import { waTextLink } from "@/lib/landing";
 import { breadcrumbLd } from "@/lib/seo";
@@ -96,7 +95,7 @@ function GuideCard({ g }: { g: Guide }) {
 }
 
 const WHY = [
-  { t: "Written by me", b: "ACCA qualified, and I teach these exams every week." },
+  { t: "Written by me", b: "I'm an ACCA Affiliate, and I teach these exams every week." },
   { t: "Tested in class", b: "The same notes my own students revise from." },
   { t: "Matched to your syllabus", b: "Cambridge and Edexcel, with the codes on every guide." },
 ];
@@ -120,11 +119,8 @@ export default function GuidesPage() {
               <span aria-hidden className="mx-2">/</span>
               <span aria-current="page" className="text-muted-foreground">Guides</span>
             </nav>
-            <p className="mt-10 font-hand text-[clamp(1.6rem,3vw,2.1rem)] font-bold leading-none text-gold">
-              Written by me, for my students.
-            </p>
-            <h1 className="mt-4 max-w-[20ch] text-4xl font-bold leading-[1.03] tracking-tight text-foreground md:text-6xl">
-              Exam guides that read like my lessons.
+            <h1 className="mt-8 max-w-[20ch] text-4xl font-bold leading-[1.03] tracking-tight text-foreground md:text-6xl">
+              Accounting, Business and Economics revision guides
             </h1>
             <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground">
               The same explanations, worked examples and exam tips I use in class, as PDFs you keep.
@@ -156,7 +152,7 @@ export default function GuidesPage() {
       <section aria-labelledby="guides-title" className="py-20 md:py-28">
         <div className="mx-auto max-w-6xl px-5">
           <h2 id="guides-title" className="max-w-[18ch] text-3xl font-bold leading-tight text-foreground md:text-5xl">
-            Pick the guide you need.
+            The guides
           </h2>
           <div className="mt-12 grid gap-5 lg:grid-cols-2">
             {GUIDES.map((g) => (
@@ -170,7 +166,7 @@ export default function GuidesPage() {
                 <p className="mt-1 text-base text-muted-foreground">Everything above in one download.</p>
               </div>
               <TrackedLink href={BUNDLE.buyUrl} event="guide_buy_click" props={{ guide: "bundle" }} className={gold}>
-                Get the bundle · {BUNDLE.price}
+                Get the bundle for {BUNDLE.price}
               </TrackedLink>
             </div>
           )}
@@ -219,7 +215,7 @@ export default function GuidesPage() {
           </figure>
           <div>
             <h2 id="sample-title" className="max-w-[14ch] text-3xl font-bold leading-tight text-foreground md:text-5xl">
-              One topic. One page. No fluff.
+              One topic on one page
             </h2>
             <p className="mt-6 max-w-[42ch] text-lg leading-relaxed text-muted-foreground">
               Every cheat sheet looks like this: the rule, the traps, and the one tip I give in class.
@@ -232,7 +228,7 @@ export default function GuidesPage() {
       <section aria-labelledby="why-title" className="py-20 md:py-28">
         <div className="mx-auto max-w-6xl px-5">
           <h2 id="why-title" className="max-w-[16ch] text-3xl font-bold leading-tight text-foreground md:text-5xl">
-            Why buy from a teacher?
+            Who writes them
           </h2>
           <div className="mt-12 grid gap-5 md:grid-cols-3">
             {WHY.map((w) => (
@@ -254,29 +250,15 @@ export default function GuidesPage() {
       <section aria-labelledby="gfaq-title" className="py-20 md:py-28">
         <div className="mx-auto grid max-w-6xl gap-12 px-5 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-16">
           <h2 id="gfaq-title" className="text-3xl font-bold leading-tight text-foreground md:text-4xl">
-            Before you buy.
+            Questions before you buy
           </h2>
           <FaqList items={FAQ} />
         </div>
       </section>
 
-      {/* Upsell */}
-      <section className="py-20 md:py-28">
-        <div className="mx-auto max-w-6xl px-5">
-          <div className="flex flex-wrap items-center justify-between gap-6 pc-surface rounded-card p-7 md:p-12">
-            <div className="flex min-w-0 items-center gap-5">
-              <Image src="/hamza.jpg" alt="" width={72} height={72} className="h-[72px] w-[72px] shrink-0 rounded-full object-cover object-top" />
-              <div>
-                <h2 className="text-2xl font-bold text-foreground md:text-3xl">Rather learn it live?</h2>
-                <p className="mt-1 text-lg text-muted-foreground">Take one free lesson with me first.</p>
-              </div>
-            </div>
-            <BookButton from="guides_upsell" className={`${gold} min-h-12 px-7 text-base`}>
-              Book your free trial lesson
-            </BookButton>
-          </div>
-        </div>
-      </section>
+      <div className="mx-auto max-w-6xl px-5 pb-20 md:pb-28">
+        <QuietClassLine />
+      </div>
     </MarketingShell>
   );
 }

@@ -47,7 +47,7 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
       "Live Accounting classes on Google Meet for O Level 7707, IGCSE 0452 and AS and A Level 9706. Cambridge and Edexcel. Book a free trial lesson.",
     h1: "Accounting tuition for O Level, IGCSE and A Level",
     intro:
-      "From double entry to investment appraisal, taught in the order the examiner expects, with past paper practice every week.",
+      "Everything from double entry to investment appraisal, with past paper practice every week.",
     levels: [
       {
         level: "O Level / IGCSE",
@@ -61,17 +61,17 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
           "Accounting procedures",
           "Preparation of financial statements",
           "Analysis and interpretation",
-          "Accounting principles and policies",
+          "Accounting concepts and modern practice",
         ],
       },
       {
         level: "AS Level",
         codes: "AS Level 9706",
-        title: "Building up",
-        body: "Partnerships, limited companies, and the ratios examiners keep coming back to.",
+        title: "The first half of the A Level",
+        body: "Partnerships, limited companies, ratios and costing.",
         topics: [
           "Financial accounting: partnerships and limited companies",
-          "Statements of cash flows",
+          "Correction of errors, control accounts and bank reconciliation",
           "Ratio analysis",
           "Cost and management accounting: costing methods",
           "Absorption and marginal costing",
@@ -80,11 +80,12 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
       {
         level: "A2 Level",
         codes: "A Level 9706",
-        title: "The hard marks",
-        body: "Manufacturing accounts, investment appraisal, and the analysis questions that carry the weight.",
+        title: "The second half of the A Level",
+        body: "Manufacturing accounts, budgeting, standard costing and investment appraisal.",
         topics: [
           "Manufacturing accounts",
-          "Business purchase and consolidated statements",
+          "Company accounts and statements of cash flows",
+          "Business acquisition and merger",
           "Analysis and communication of accounting information",
           "Budgeting and standard costing",
           "Investment appraisal",
@@ -100,13 +101,13 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
       "Live Business classes on Google Meet: O Level 7081 (was 7115), IGCSE 0264 (was 0450), AS and A Level 9609. Cambridge and Edexcel. Free trial lesson.",
     h1: "Business tuition for O Level, IGCSE and A Level",
     intro:
-      "How a firm actually reaches a decision, and how to build the argument the mark scheme rewards on the long case study questions.",
+      "How businesses make decisions, and how to write the long case study answers the mark scheme rewards.",
     levels: [
       {
         level: "O Level / IGCSE",
         codes: "O Level 7081 / 7115, IGCSE 0264 / 0450",
         title: "The foundations",
-        body: "Business types, the marketing mix, and how a firm actually reaches a decision.",
+        body: "Business types, the marketing mix, and how a business makes decisions.",
         topics: [
           "Understanding business activity",
           "People in business",
@@ -119,7 +120,7 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
       {
         level: "AS Level",
         codes: "AS Level 9609",
-        title: "Building up",
+        title: "The first half of the A Level",
         body: "Motivation theory, cash flow, and building an argument the mark scheme rewards.",
         topics: [
           "Business and its environment",
@@ -132,7 +133,7 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
       {
         level: "A2 Level",
         codes: "A Level 9609",
-        title: "The hard marks",
+        title: "The second half of the A Level",
         body: "Strategy, stakeholder conflict, and the long case study questions.",
         topics: [
           "Business and its environment, in depth",
@@ -178,8 +179,8 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
       {
         level: "AS Level",
         codes: "AS Level 9708",
-        title: "Building up",
-        body: "Elasticity, market failure, and reading a diagram under exam pressure.",
+        title: "The first half of the A Level",
+        body: "Elasticity, market failure, and reading a diagram quickly.",
         topics: [
           "Basic economic ideas and resource allocation",
           "The price system and the microeconomy",
@@ -191,7 +192,7 @@ export const SUBJECT_PAGES: SubjectInfo[] = [
       {
         level: "A2 Level",
         codes: "A Level 9708",
-        title: "The hard marks",
+        title: "The second half of the A Level",
         body: "Macro policy, trade, and the evaluation questions that ask you to pick a side.",
         topics: [
           "The price system and the microeconomy, in depth",

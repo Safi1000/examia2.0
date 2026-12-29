@@ -33,8 +33,8 @@ const TOOL: Record<string, RelatedLink> = {
   "2281": { href: "/tools/elasticity-calculator", label: "Elasticity calculator" },
   "0455": { href: "/tools/elasticity-calculator", label: "Elasticity calculator" },
   "9708": { href: "/tools/elasticity-calculator", label: "Elasticity calculator" },
-  "7115": { href: "/tools/break-even-calculator", label: "Break-even calculator" },
-  "0450": { href: "/tools/break-even-calculator", label: "Break-even calculator" },
+  "7115": { href: "/tools/break-even-calculator", label: "Break even calculator" },
+  "0450": { href: "/tools/break-even-calculator", label: "Break even calculator" },
   "9609": { href: "/tools/investment-appraisal-calculator", label: "Investment appraisal calculator" },
 };
 
@@ -132,6 +132,14 @@ export function seriesLink(code: string, session: string): RelatedLink | null {
   return x ? { href: seriesHref(pp.slug, x), label: `${pp.name} ${sessionLabel(x)} past papers` } : null;
 }
 
+/** The three guides for students who enter on their own, each named for its country. */
+export const PRIVATE_LINKS: RelatedLink[] = [
+  { href: "/private-candidates/pakistan", label: "Private candidate in Pakistan: 2027 dates, fees explained" },
+  { href: "/private-candidates/uae", label: "Private candidate in the UAE: how to register" },
+  { href: "/private-candidates/saudi-arabia", label: "Private candidate in Saudi Arabia: how to register" },
+];
+export const RESULTS_LINK: RelatedLink = { href: "/results-day", label: "January 2027 results: remark or resit?" };
+
 /** The topical page for one subtopic, named for what it holds, or null when it has no questions yet. */
 export function topicLink(code: string, subNum: string): RelatedLink | null {
   const pp = paperSyllabus(code);
@@ -143,9 +151,8 @@ export function topicLink(code: string, subNum: string): RelatedLink | null {
  * The block itself. Same rows as "Read next" on the tool pages. `small` uses
  * the heading size of pages whose own section headings are small (a paper page).
  * `className` replaces the default top margin. `max` caps the rows (8 by default).
- * `chevron` draws the row mark as the same small chevron the paper lists use, in place of the arrow character.
  */
-export function RelatedLinks({ links, small, className, max = 8, chevron }: { links: RelatedLink[]; small?: boolean; className?: string; max?: number; chevron?: boolean }) {
+export function RelatedLinks({ links, small, className, max = 8 }: { links: RelatedLink[]; small?: boolean; className?: string; max?: number; /** Every row has the chevron now; older pages still say so. */ chevron?: boolean }) {
   const list = links.filter((l, i) => links.findIndex((x) => x.href === l.href) === i).slice(0, max);
   if (!list.length) return null;
   return (
@@ -160,19 +167,14 @@ export function RelatedLinks({ links, small, className, max = 8, chevron }: { li
         {list.map((l) => (
           <li key={l.href}>
             <Link
+              prefetch={false}
               href={l.href}
               className="group flex min-h-14 items-center justify-between gap-4 py-3 font-semibold text-foreground transition-colors duration-150 hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               {l.label}
-              {chevron ? (
-                <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-faint transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m8 5 5 5-5 5" />
-                </svg>
-              ) : (
-                <span aria-hidden className="text-faint transition-colors duration-150 group-hover:text-foreground">
-                  →
-                </span>
-              )}
+              <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-faint transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m8 5 5 5-5 5" />
+              </svg>
             </Link>
           </li>
         ))}

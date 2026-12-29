@@ -4,7 +4,7 @@ import { ToolShell } from "@/components/tools/ToolShell";
 import { topicLink } from "@/components/study/RelatedLinks";
 import { fitTitle } from "@/lib/seo";
 
-const title = "Elasticity Calculator: PED, YED, XED Formulas and Working";
+const title = "Price Elasticity of Demand Calculator: PED, YED and XED";
 const description = "Free PED, YED and XED calculator. YED = % change in quantity demanded ÷ % change in income. See each formula, the working and what your answer means.";
 
 export const metadata: Metadata = {

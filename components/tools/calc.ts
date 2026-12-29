@@ -105,6 +105,74 @@ export function xedMeaning(e: number): string {
   return "Zero: the goods are unrelated.";
 }
 
+/* ---------- PED drill (inside the PED article) ---------- */
+
+export interface PedQuestion {
+  thing: "ticket" | "cup of tea" | "phone case";
+  p0: number;
+  p1: number;
+  q0: number;
+  q1: number;
+  /** With its minus sign. */
+  ped: number;
+}
+
+/** Always first, so the page the server sends and the page the browser draws are the same. */
+export const PED_FIRST: PedQuestion = { thing: "ticket", p0: 5, p1: 6, q0: 400, q1: 360, ped: -0.5 };
+
+/** The answers three common mistakes give, without the sign. */
+const pedWrong = ({ p0, p1, q0, q1, ped }: PedQuestion) => {
+  const size = Math.abs(ped);
+  const [newP, newQ] = [Math.abs((p1 - p0) / p1), Math.abs((q1 - q0) / q1)];
+  const [oldP, oldQ] = [Math.abs((p1 - p0) / p0), Math.abs((q1 - q0) / q0)];
+  return { upsideDown: 1 / size, newBase: newQ / newP, halfNewBase: [oldQ / newP, newQ / oldP], percent: size * 100 };
+};
+
+const THINGS: Array<[PedQuestion["thing"], number[]]> = [
+  ["ticket", [5, 8, 10, 20]],
+  ["cup of tea", [2, 4]],
+  ["phone case", [8, 10, 20]],
+];
+const PRICE_MOVES = [10, 20, 25, 50, -10, -20, -25];
+const PED_SIZES = [0.2, 0.4, 0.5, 0.8, 1.2, 1.5, 2, 2.5];
+const START_QUANTITIES = [200, 400, 500, 1000];
+
+/** A fair question: whole sales, a price in whole cents, and each common mistake gives its own answer. */
+export function pedFair(q: PedQuestion): boolean {
+  const near = (a: number, b: number) => Math.abs(a - b) <= 0.01;
+  if (!Number.isInteger(q.q1) || q.q1 < q.q0 * 0.1 || Math.abs(q.p1 * 100 - Math.round(q.p1 * 100)) > 1e-9) return false;
+  const w = pedWrong(q);
+  const size = Math.abs(q.ped);
+  return !near(w.upsideDown, size) && !near(w.newBase, size) && !near(w.upsideDown, w.newBase);
+}
+
+/** A new question, never the same as the last one. `random` returns 0 up to 1. */
+export function pedQuestion(last: PedQuestion, random: () => number): PedQuestion {
+  const from = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
+  for (let tries = 0; tries < 200; tries++) {
+    const [thing, prices] = from(THINGS);
+    const [p0, move, size, q0] = [from(prices), from(PRICE_MOVES), from(PED_SIZES), from(START_QUANTITIES)];
+    const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
+    const q: PedQuestion = { thing, p0, p1: tidy(p0 * (1 + move / 100)), q0, q1: tidy(q0 * (1 - (size * move) / 100)), ped: -size };
+    if (pedFair(q) && !(q.p0 === last.p0 && q.p1 === last.p1 && q.q0 === last.q0 && q.q1 === last.q1)) return q;
+  }
+  return PED_FIRST;
+}
+
+export type PedSlip = "right" | "upside-down" | "new-base" | "percent" | "other";
+
+/** What an answer shows, ignoring its sign. */
+export function pedSlip(q: PedQuestion, answer: number): PedSlip {
+  const a = Math.abs(answer);
+  const near = (b: number) => Math.abs(a - b) <= 0.01 + 1e-9;
+  const w = pedWrong(q);
+  if (near(Math.abs(q.ped))) return "right";
+  if (near(w.upsideDown)) return "upside-down";
+  if ([w.newBase, ...w.halfNewBase].some(near)) return "new-base";
+  if (near(w.percent)) return "percent";
+  return "other";
+}
+
 /* ---------- Investment appraisal ---------- */
 
 export interface Appraisal {

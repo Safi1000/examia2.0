@@ -4,14 +4,13 @@ import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell, FaqList } from "@/components/landing/MarketingShell";
 import "@/components/landing/public-calm.css";
 import { Crumbs, Section, Table, TrialBox } from "@/components/study/StudyBits";
-import { CITY_PAGES } from "@/lib/city-pages";
-import { COUNTRY_PAGES } from "@/lib/country-pages";
+import { BC_PRIVATE, COUNTRY_NOTES, countryTimes, shiftMinutes } from "@/lib/country-pages";
 import { breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
-import { LEVEL_LABEL, classDaysWords, daysAWeekWords, levelBlocks, noClassLine, span } from "@/lib/timetable";
+import { LEVEL_LABEL, RECORDING_HOURS, classDaysWords, clock, daysAWeekWords, levelBlocks, noClassLine, span } from "@/lib/timetable";
 
-const title = "Online O Level and A Level Classes in Pakistan";
+const title = "Online O Level, IGCSE and A Level Classes";
 const description =
-  "Live online classes for Cambridge O Level, IGCSE, AS and A Level Accounting, Business and Economics in Pakistan. Recorded lessons, weekly tests, free trial.";
+  "Live online Accounting, Business and Economics classes for O Level, IGCSE, AS and A Level. See class times in your country. Recorded, with weekly marked tests.";
 
 export const metadata: Metadata = {
   title: fitTitle(title),
@@ -21,14 +20,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
 };
 
+const link = "text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current";
+
+const AS_BLOCK = levelBlocks().find((b) => b.level === "AS");
+
 const FAQ = [
   {
-    q: "How much are the classes?",
-    a: "Fees depend on your level and how many subjects you take. Book the free trial lesson or message on WhatsApp and you get the exact fee for your subjects.",
-  },
-  {
     q: "Do you teach Cambridge or Edexcel?",
-    a: "Both. The Cambridge syllabuses are O Level 7707, 7081 (formerly 7115) and 2281, IGCSE 0452, 0264 (formerly 0450) and 0455, and AS and A Level 9706, 9609 and 9708. For Pearson Edexcel, send your specification on WhatsApp before the trial.",
+    a: "Both. The Cambridge syllabuses I teach are O Level 7707, 7081 (formerly 7115) and 2281, IGCSE 0452, 0264 (formerly 0450) and 0455, and AS and A Level 9706, 9609 and 9708. For Pearson Edexcel, send me your specification on WhatsApp before the trial.",
   },
   {
     q: "What happens in the free trial lesson?",
@@ -36,11 +35,12 @@ const FAQ = [
   },
   {
     q: "Can private candidates join?",
-    a: "Yes. Many private candidates have no teacher to mark their written answers, which is exactly what the weekly tests are for.",
+    a: "Yes. The classes are the same, and I mark your weekly test, so someone checks your written answers before the exam.",
   },
 ];
 
-export default function OnlineClassesPakistan() {
+export default function OnlineClasses() {
+  const times = countryTimes();
   return (
     <MarketingShell>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Online classes", path: "/online-classes" }])} />
@@ -51,8 +51,8 @@ export default function OnlineClassesPakistan() {
           Online O Level and A Level classes in Accounting, Business and Economics
         </h1>
         <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-          Live classes for Cambridge O Level, IGCSE, AS and A Level students across Pakistan. Every lesson is recorded, and
-          every weekly test is made and marked by me, with feedback on the exact mistakes that cost you marks.
+          I teach live on Google Meet, so you can join from any country. Every lesson is recorded. I make and mark a test every week, with
+          feedback on the exact mistakes that cost you marks.
         </p>
 
         <Section title="Class times" intro={<p>{classDaysWords()}, Pakistan time. Each subject is a 40 minute class.</p>}>
@@ -64,39 +64,80 @@ export default function OnlineClassesPakistan() {
           {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
         </Section>
 
+        <Section title="Class times in your country" intro={<p>The same classes, on your own clock. None of these countries changes its clocks in summer.</p>}>
+          <Table caption="Class times by country" head={times.head} rows={times.rows} />
+          <div className="mt-4 space-y-3 text-base leading-relaxed text-muted-foreground">
+            {AS_BLOCK && (
+              <p>
+                AS is the last class of the day. In Malaysia it ends at {clock(shiftMinutes(AS_BLOCK.to, 180))}. If that is too late, watch the
+                recording, which stays open for {RECORDING_HOURS} hours.
+              </p>
+            )}
+            <p>WIB is the time in Java, Jakarta included, and Sumatra. In Bali and Makassar, add one hour. In Papua and Maluku, add two.</p>
+          </div>
+        </Section>
+
         <Section title="What you get">
           <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
             <li>Live classes {daysAWeekWords()}, the full syllabus plus past papers.</li>
-            <li>A recording of every class, open for 48 hours.</li>
+            <li>A recording of every class, open for {RECORDING_HOURS} hours.</li>
             <li>Weekly tests made and marked by me, with written feedback.</li>
             <li>A dedicated past paper window in March and April, before May / June exams.</li>
             <li>A direct line to me for questions between classes.</li>
           </ul>
         </Section>
 
-        <Section title="Classes for your city">
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {CITY_PAGES.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/online-classes/${c.slug}`} className="pc-surface pc-surface-link flex min-h-14 items-center justify-between rounded-tile px-5 py-4 font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
-                  {c.city}
-                </Link>
-              </li>
-            ))}
+        <Section title="More for where you live">
+          <ul className="list-disc space-y-2 pl-5 text-lg leading-relaxed text-body">
+            <li>
+              <Link href="/online-classes/islamabad-rawalpindi" className={link}>Islamabad and Rawalpindi</Link>, where I also teach in person.
+            </li>
+            <li>
+              <Link href="/online-classes/pakistan" className={link}>Pakistan</Link>, with the Cambridge schools that accept private candidates.
+            </li>
+            <li>
+              <Link href="/online-classes/gulf" className={link}>The Gulf</Link>, with the school week and exam entry in each country.
+            </li>
           </ul>
-          <p className="mt-5 text-lg leading-relaxed text-body">
-            Studying in the UAE, Saudi Arabia, Qatar, Oman, Kuwait or Bahrain? See the{" "}
-            <Link href="/online-classes/gulf" className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">class times for Gulf students</Link>.
-          </p>
-          <p className="mt-3 text-lg leading-relaxed text-body">
-            Studying in{" "}
-            {COUNTRY_PAGES.map((c, i) => (
-              <span key={c.slug}>
-                {i > 0 && (i === COUNTRY_PAGES.length - 1 ? " or " : ", ")}
-                <Link href={`/online-classes/${c.slug}`} className="text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">{c.country}</Link>
-              </span>
+        </Section>
+
+        <Section
+          title="Exams in India, Bangladesh, Malaysia and Indonesia"
+          intro={
+            <p>
+              You sit your exams where you live. If your school enters you, it handles everything. With the{" "}
+              <a href={BC_PRIVATE} rel="noopener" className={link}>British Council</a>, private candidates register online and then pay. If you are
+              under 18, a parent or guardian fills in the form.
+            </p>
+          }
+        >
+          <div className="space-y-10">
+            {COUNTRY_NOTES.map((c) => (
+              <div key={c.country}>
+                <h3 className="text-xl font-bold text-ink">{c.country}</h3>
+                <div className="mt-3 space-y-3 text-lg leading-relaxed text-body">
+                  {c.notes.map((n) => (
+                    <p key={n.slice(0, 32)}>{n}</p>
+                  ))}
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-faint">
+                  Sources:{" "}
+                  {c.links.map((l, i) => (
+                    <span key={l.href}>
+                      {i > 0 && ", "}
+                      <a href={l.href} rel="noopener" className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:text-muted-foreground">
+                        {l.label}
+                      </a>
+                    </span>
+                  ))}
+                  .
+                </p>
+              </div>
             ))}
-            ? Each page has the class times on your own clock.
+          </div>
+          <p className="mt-10 text-lg leading-relaxed text-body">
+            Cambridge does not offer O Level in every country. If it is not offered where you live, take the matching IGCSE. I teach both in the
+            same class.
           </p>
         </Section>
 
@@ -129,8 +170,8 @@ export default function OnlineClassesPakistan() {
 
         <TrialBox
           from="online-classes"
-          title="Try one class. Then decide."
-          body="Join a real class at your level, free, and see how it works before you decide."
+          title="Try one class before you decide"
+          body="Join a real class at your level, free, and see how it works."
         />
 
         <Section title="Questions">

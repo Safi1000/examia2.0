@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/landing/LegalPage";
 import { waLink } from "@/lib/landing";
+import { RECORDING_HOURS } from "@/lib/timetable";
 
 export const metadata: Metadata = {
   title: "Terms of Use | Hamza Teaches",
-  description: "The terms for free trial lessons, classes, recordings and the student portal at Hamza Teaches.",
+  description: "The terms at Hamza Teaches in plain words: the free trial lesson, payment and refunds, missed classes, recordings, tests and the student portal.",
   alternates: { canonical: "/terms" },
 };
 
@@ -15,7 +16,7 @@ export default function TermsPage() {
       path="/terms"
       eyebrow="Terms"
       title="Terms of use"
-      updated="16 October 2026"
+      updated="29 December 2026"
       intro={
         <p>
           These terms cover the free trial lesson, the classes, the recordings and the student portal. They are
@@ -59,9 +60,9 @@ export default function TermsPage() {
           h: "Classes and missed lessons",
           body: (
             <p>
-              Classes run live online on Google Meet or Zoom. If I have to miss or cancel a
-              class, I make it up with an extra class. If a student misses a class, it is not repeated, but every
-              session is recorded and sent the same night, so nothing is lost.
+              Online classes run live on Google Meet. If I have to miss or cancel a class, I make it up with an
+              extra class. If a student misses a class, it is not repeated, but every online class is recorded and
+              the recording stays open for {RECORDING_HOURS} hours.
             </p>
           ),
         },

@@ -71,7 +71,7 @@ export function McqChecker({ paper, name, id }: { paper: McqPaper; name: string;
   const submit = () => {
     setMarked(true);
     const r = mark(paper, given);
-    track("mcq_marked", { paper: id, score: r.score, total: r.total });
+    track("mcq_marked", { paper: id });
     requestAnimationFrame(() => document.getElementById("mcq-result")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   const restart = () => {

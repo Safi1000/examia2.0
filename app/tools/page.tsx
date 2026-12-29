@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { EXAM_SERIES } from "@/lib/exam-dates";
-import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section } from "@/components/study/StudyBits";
+import { Crumbs, QuietClassLine } from "@/components/study/StudyBits";
+import { ToolsBySubject, type ToolGroup } from "@/components/tools/ToolsBySubject";
 import { WaitlistBox } from "@/components/tools/WaitlistBox";
-import { RelatedLinks } from "@/components/study/RelatedLinks";
+import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
 import { breadcrumbLd, fitTitle } from "@/lib/seo";
+import { SESSIONS } from "@/lib/grade-thresholds";
+import { MY_SUBJECTS } from "@/lib/my-subjects-list";
 import { YEAR_RANGE } from "@/lib/past-papers";
+import { timetableForCode, timetableHref } from "@/lib/exam-timetable";
 import "@/components/landing/public-calm.css";
 
 const title = "Free Tools for Accounting, Business and Economics";
@@ -21,28 +24,35 @@ export const metadata: Metadata = {
   openGraph: { title, description, url: "/tools", type: "website", images: ["/opengraph-image"] },
 };
 
-const GROUPS: Array<{ title: string; tools: Array<{ href: string; name: string; what: string }> }> = [
+/** The same tool's own page for each syllabus, from the lists that build those pages, so a link shows only when its page exists. */
+const own = (is: RegExp) => Object.fromEntries(MY_SUBJECTS.flatMap((s) => syllabusLinks(s.code, ["tuition"]).filter((l) => is.test(l.href)).map((l) => [s.code, l.href])));
+
+const GROUPS: ToolGroup[] = [
   {
     title: "Plan and track",
     tools: [
-      { href: "/syllabus", name: "Syllabus checklists", what: "The full Cambridge syllabus for your subject. Mark what you know, see your weak topics." },
+      { href: "/syllabus", name: "Syllabus checklists", what: "The full Cambridge syllabus for your subject. Mark what you know, see your weak topics.", own: own(/^\/syllabus\//) },
       { href: "/tools/exam-countdown", name: "Exam countdown", what: "Days to your paper and the weekly pace that gets the syllabus done. Share it with your class." },
-      { href: "/tools/exam-timetable", name: "Exam dates", what: `Every Accounting, Business and Economics paper for ${EXAM_SERIES.name}, in date order.` },
+      { href: "/tools/exam-timetable", name: "Exam dates", what: `Every Accounting, Business and Economics paper for ${EXAM_SERIES.name}, in date order.`, own: Object.fromEntries(MY_SUBJECTS.flatMap((s) => { const p = timetableForCode(s.code); return p ? [[s.code, timetableHref(p)]] : []; })) },
       { href: "/tools/revision-planner", name: "Revision planner", what: "A plan for each week up to your exam, weak topics first." },
-      { href: "/tools/formula-sheet", name: "Formula sheets", what: "Every formula for your syllabus code on one page. Free to print." },
-      { href: "/past-papers", name: "Past papers", what: `Every paper from ${YEAR_RANGE} with mark schemes, inserts, examiner reports and thresholds.` },
+      { href: "/tools/formula-sheet", name: "Formula sheets", what: "Every formula for your syllabus code on one page. Free to print.", own: own(/^\/tools\/formula-sheet\//) },
+      { href: "/past-papers", name: "Past papers", what: `Every paper from ${YEAR_RANGE} with mark schemes, inserts, examiner reports and thresholds.`, own: own(/^\/past-papers\/[^/]+$/) },
+      { href: "/past-papers/2027-mocks", name: "2027 Paper 1 mocks", what: "Four practice papers for Accounting and Economics. Each has 40 questions, the new 2027 length, with a reason for every answer." },
+      { href: "/past-papers/topics", name: "Questions by topic", what: "Real past paper questions, sorted by syllabus topic.", own: own(/\/topics$/) },
     ],
   },
   {
     title: "Grades",
     tools: [
       { href: "/tools/grade-predictor", name: "Grade predictor", what: "Enter your mock marks, see the grade Cambridge would have given." },
-      { href: "/grade-thresholds", name: "Grade thresholds", what: "Official minimum marks for every grade, every variant, June 2024 to June 2026." },
+      { href: "/grade-thresholds", name: "Grade thresholds", what: `Official minimum marks for every grade, every variant, ${SESSIONS[SESSIONS.length - 1]} to ${SESSIONS[0]}.`, own: own(/^\/grade-thresholds\//) },
+      { href: "/tools/past-paper-mcq", name: "Past paper MCQ checker", what: "Tap your multiple choice answers and see which are right." },
     ],
   },
   {
     title: "Accounting",
     tools: [
+      { href: "/tools/accounting-formats", name: "Accounting formats", what: "Every layout for IGCSE 0452 and O Level 7707, with figures that add up. Free to print." },
       { href: "/tools/ratio-calculator", name: "Ratio calculator", what: "Every IGCSE and O Level ratio with Cambridge's formulas and what each answer means." },
       { href: "/tools/depreciation-calculator", name: "Depreciation calculator", what: "Straight line and reducing balance, year by year." },
     ],
@@ -50,14 +60,14 @@ const GROUPS: Array<{ title: string; tools: Array<{ href: string; name: string; 
   {
     title: "Business",
     tools: [
-      { href: "/tools/break-even-calculator", name: "Break-even calculator", what: "Break-even output, contribution and margin of safety." },
+      { href: "/tools/break-even-calculator", name: "Break even calculator", what: "Break even output, contribution and margin of safety." },
       { href: "/tools/investment-appraisal-calculator", name: "Investment appraisal", what: "Payback, ARR and NPV for A Level Business." },
     ],
   },
   {
     title: "Economics",
     tools: [
-      { href: "/tools/economics-diagrams", name: "Economics diagrams", what: "Every diagram for IGCSE, O Level, AS and A Level, with how to draw it." },
+      { href: "/tools/economics-diagrams", name: "Economics diagrams", what: "Every diagram for IGCSE, O Level, AS and A Level, with how to draw it.", own: own(/^\/tools\/economics-diagrams\//) },
       { href: "/tools/elasticity-calculator", name: "Elasticity calculator", what: "PED, YED and XED with the working and what the number means." },
     ],
   },
@@ -75,28 +85,8 @@ export default function ToolsHub() {
         <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-muted-foreground">
           Built for O Level, IGCSE and A Level students. Each one shows the working the way the mark scheme expects it.
         </p>
-        {GROUPS.map((g) => (
-          <Section key={g.title} title={g.title}>
-            <ul className="pc-surface divide-y divide-hairline overflow-hidden rounded-card">
-              {g.tools.map((t) => (
-                <li key={t.href}>
-                  <Link prefetch={false}
-                    href={t.href}
-                    className="row-link group flex min-h-16 items-center gap-4 px-5 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base font-semibold text-foreground">{t.name}</span>
-                      <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{t.what}</span>
-                    </span>
-                    <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-faint transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="m8 5 5 5-5 5" />
-                    </svg>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        ))}
+        <ToolsBySubject groups={GROUPS} />
+        <QuietClassLine />
         <RelatedLinks
           links={[
             { href: "/past-papers/topics", label: "Past paper questions by topic" },

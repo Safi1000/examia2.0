@@ -43,17 +43,17 @@ const FAQ = [
   },
 ];
 
-type Props = { searchParams: Promise<{ s?: string }> };
+// "syllabus", not "s": Google Analytics counts ?s= as words typed in a search. Links shared before that still work.
+type Props = { searchParams: Promise<{ syllabus?: string; s?: string }> };
 
 export default async function RevisionPlannerPage({ searchParams }: Props) {
-  const { s } = await searchParams;
+  const { syllabus, s = syllabus } = await searchParams;
   return (
     <ToolShell
       slug="revision-planner"
       name="Revision planner"
       h1="Revision planner"
       intro="Your subjects, your first exam date and your weak topics turned into a plan for each week, using every subtopic of the real Cambridge syllabus."
-      subject="Economics"
       level="O Level / IGCSE"
       faq={FAQ}
       related={[

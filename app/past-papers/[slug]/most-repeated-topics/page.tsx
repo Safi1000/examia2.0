@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, TrialBox } from "@/components/study/StudyBits";
-import { PastPapersNav } from "@/components/past-papers/Bits";
+import { Crumbs, QuietClassLine } from "@/components/study/StudyBits";
+import { StudyTop } from "@/components/past-papers/StudyTop";
 import { RelatedLinks, syllabusLinksWithPapers } from "@/components/study/RelatedLinks";
 import { RepeatedTopicsTable } from "@/components/past-papers/RepeatedTopicsTable";
 import { PAST_PAPER_SYLLABI, pastPaperSyllabus } from "@/lib/past-papers";
+import { FINDINGS, PREDICTED_PATH, whole } from "@/lib/findings";
+import { questionMapHref } from "@/lib/question-map";
 import { hasTopical } from "@/lib/topical";
 import { countedLine, repeatedDescription, repeatedTitle, repeatedTopics } from "@/lib/repeated-topics";
 import { breadcrumbLd } from "@/lib/seo";
@@ -46,6 +48,8 @@ export default async function MostRepeatedTopicsPage({ params }: Props) {
   const papers = d.scopes.filter((p) => p.id !== "all");
   const range = d.firstYear === d.lastYear ? `${d.firstYear}` : `${d.firstYear} to ${d.lastYear}`;
   const oldCode = s.next ? ` Older ${s.code} questions are filed under the new ${s.next.code} topics, so the list matches what you will sit.` : "";
+  /** Paper number to "49": how many in 100 later questions the top five would have covered. Only papers it was tested on. */
+  const topFive = Object.fromEntries(FINDINGS.topFive.filter((r) => r.code === s.code).map((r) => [r.paper, whole(r.pct)]));
   return (
     <MarketingShell>
       <JsonLd
@@ -57,15 +61,15 @@ export default async function MostRepeatedTopicsPage({ params }: Props) {
         ])}
       />
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-8 md:pt-12">
-        <PastPapersNav className="w-fit max-w-full" />
-        <div className="mt-8">
+        <StudyTop code={s.code} place="topics" />
+        <div>
           <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Past papers", href: "/past-papers" }, { name: s.short, href: `/past-papers/${s.slug}` }, { name: "Most repeated topics" }]} />
         </div>
         <h1 className="mt-4 text-4xl font-bold leading-[1.08] tracking-tight text-foreground md:text-5xl">{s.short} most repeated topics</h1>
         <p className="mt-3 text-base text-muted-foreground">{countedLine(d)}</p>
 
         <div className="mt-8">
-          <RepeatedTopicsTable rows={d.rows} scopes={d.scopes} />
+          <RepeatedTopicsTable rows={d.rows} scopes={d.scopes} topFive={topFive} predicted={PREDICTED_PATH} />
         </div>
 
         <section aria-labelledby="how" className="mt-14">
@@ -86,26 +90,31 @@ export default async function MostRepeatedTopicsPage({ params }: Props) {
             </Link>
             .
           </p>
+          <ul className="mt-4 text-base font-semibold">
+            <li>
+              <Link prefetch={false} href={questionMapHref(s)} className={`inline-flex min-h-11 items-center ${link}`}>
+                All of this on one sheet: the question map
+              </Link>
+            </li>
+            <li>
+              <Link prefetch={false} href={PREDICTED_PATH} className={`inline-flex min-h-11 items-center ${link}`}>
+                Is a topic ever due? I checked {FINDINGS.due[0].papers} real papers
+              </Link>
+            </li>
+          </ul>
         </section>
 
-        <TrialBox
-          from={`repeated-topics:${s.code}`}
-          classes
-          subject={s.subject}
-          level={s.trialLevel}
-          title="Know the topics but still dropping marks?"
-          body={`In class we work through the ${s.short} questions that come up most, with the mark scheme open. Start with one free lesson.`}
-        />
+        <QuietClassLine subject={s.subject} level={s.level} />
 
         <section aria-labelledby="about" className="mt-12 border-t border-hairline pt-6">
           <h2 id="about" className="text-sm font-semibold text-muted-foreground">About these counts</h2>
           <div className="mt-2 max-w-[70ch] space-y-2 text-sm leading-relaxed text-faint">
             <p>
               Counted from the {s.short} past papers on this site, {range}: {all.questions.toLocaleString("en-GB")} questions from {d.papers} question papers across {all.series} exam series
-              {papers.length ? ` (${papers.map((p) => `Paper ${p.id}, ${p.kind}`).join("; ")})` : ""}. Other papers are not tagged by topic yet, so they are not counted.
+              {papers.length ? ` (${papers.map((p) => `Paper ${p.id}, ${p.kind}`).join("; ")})` : ""}. Other papers are not sorted by topic yet, so they are not counted.
             </p>
             <p>
-              Every question on these papers is tagged to the syllabus subtopic it tests, using the current Cambridge syllabus.{oldCode} Each question counts once, under its main topic. A topic page can show a few more
+              I sorted every question on these papers by the syllabus subtopic it tests, using the current Cambridge syllabus.{oldCode} Each question counts once, under its main topic. A topic page can show a few more
               questions, because it also lists written questions where that topic is the second one tested.
             </p>
             <p>

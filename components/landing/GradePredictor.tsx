@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Magnetic } from "./Magnetic";
-import { track, waTextLink } from "@/lib/landing";
+import { track } from "@/lib/landing";
+import { WhatsAppButton } from "@/components/landing/WhatsAppButton";
 import type { Qualification } from "@/lib/grade-thresholds";
 import {
   QUALIFICATIONS,
@@ -13,6 +14,7 @@ import {
   outlook,
   predict,
   roast,
+  seriesSpan,
   syllabusFor,
   targetGrades,
   type Subject,
@@ -59,7 +61,7 @@ function Segmented<T extends string>({
 
 /**
  * Three steps: subject, level, marks. Graded against Cambridge's official
- * boundaries from the last four sessions (most likely grade plus the range),
+ * boundaries from every session held (most likely grade plus the range),
  * with a "be safe for May / June 2027" target, a "what do I need for…" mode
  * and a shareable grade card.
  */
@@ -98,16 +100,16 @@ export function GradePredictor({ initial }: { initial?: { subject: Subject; qual
   const nextG = result?.next ? g(result.next.grade) : "";
   const gradeNow = result ? g(result.grade) : "";
   const cta = top
-    ? `Make my ${gradeNow} exam-proof`
+    ? `Keep my ${gradeNow} safe`
     : band === "A"
       ? `Turn my ${gradeNow} into an ${nextG}`
       : ["B", "C"].includes(band)
         ? `Get my plan to reach ${nextG}`
-        : "Get my catch-up plan";
+        : "Get my plan to catch up";
   const ask = top
-    ? `I'm on track for ${gradeNow === "A*" ? "an A*" : `the top grade (${gradeNow})`}. I'd like help making it safe for May/June 2027: timed past papers and the top-band answers examiners look for.`
+    ? `I'm on track for ${gradeNow === "A*" ? "an A*" : `the top grade (${gradeNow})`}. I'd like help making it safe for May/June 2027: timed past papers and the top band answers examiners look for.`
     : band === "A"
-      ? "I'm close to an A*. I'd like help with the top-band answers and timing that get the last few marks."
+      ? "I'm close to an A*. I'd like help with the top band answers and timing that get the last few marks."
       : ["B", "C"].includes(band)
         ? `I'd like a plan to reach ${nextG} by May/June 2027.`
         : "I need help catching up before May/June 2027. Where should I start?";
@@ -201,7 +203,7 @@ export function GradePredictor({ initial }: { initial?: { subject: Subject; qual
         ) : (
           <div>
             <p className="text-sm text-muted-foreground">
-              {subject} · {qual}
+              {subject}, {qual}
             </p>
             <div className="mt-4 flex items-end gap-5">
               <p className="text-7xl font-extrabold leading-none tracking-tight text-gold">{g(result.grade)}</p>
@@ -216,8 +218,8 @@ export function GradePredictor({ initial }: { initial?: { subject: Subject; qual
 
             {result.range && result.range.low !== result.range.high && (
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                Over the last four exam sessions, these marks earned anything from {g(result.range.low)} to{" "}
-                {g(result.range.high)}, depending on the paper.
+                In the {seriesSpan(syl)}, these marks earned anything from {g(result.range.low)} to {g(result.range.high)}, depending on
+                the paper.
               </p>
             )}
 
@@ -256,12 +258,12 @@ export function GradePredictor({ initial }: { initial?: { subject: Subject; qual
                       {ahead.rawToSafe} more marks.
                     </>
                   ) : (
-                    <>You&apos;re above every {g(ahead.grade)} boundary from the last four sessions.</>
+                    <>Your total was enough for {g(ahead.grade)} in every variant of the {seriesSpan(syl)}.</>
                   )}
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {g(ahead.grade)} needed {ahead.low === ahead.high ? ahead.low : `${ahead.low} to ${ahead.high}`} over the last
-                  four sessions
+                  {g(ahead.grade)} needed {ahead.low === ahead.high ? ahead.low : `${ahead.low} to ${ahead.high}`} in the{" "}
+                  {seriesSpan(syl)}
                   {ahead.trend > 0
                     ? ` (up about ${ahead.trend} from June 2025 to June 2026).`
                     : ahead.trend < 0
@@ -272,15 +274,13 @@ export function GradePredictor({ initial }: { initial?: { subject: Subject; qual
             )}
 
             <Magnetic block strength={0.1} className="mt-7">
-              <a
-                href={waTextLink(message)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => track("whatsapp_click", { from: "grade_predictor", subject, qual, grade: result.grade })}
+              <WhatsAppButton
+                text={message}
+                props={{ from: "grade_predictor", subject, qual }}
                 className="flex min-h-12 w-full items-center justify-center rounded-full bg-gold px-6 py-3.5 text-center text-base font-semibold text-band-b transition-[background-color,transform] duration-200 ease-[var(--ease-out)] hover:bg-gold-hover active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
                 {cta}
-              </a>
+              </WhatsAppButton>
             </Magnetic>
             <p className="mt-3 text-center text-sm text-faint">Opens WhatsApp with your result typed in. You press send.</p>
             <button
@@ -302,7 +302,7 @@ export function GradePredictor({ initial }: { initial?: { subject: Subject; qual
 /** The story-size card as an image: shared straight to WhatsApp/Instagram where the phone allows, else saved. */
 async function shareCard(grade: string, subject: string, level: string) {
   const url = `/tools/grade-predictor/card?${new URLSearchParams({ g: grade, s: subject, l: level })}`;
-  track("grade_card_share", { subject, level, grade });
+  track("grade_card_share", { subject, level });
   try {
     const blob = await (await fetch(url)).blob();
     const file = new File([blob], `my-${subject.toLowerCase()}-grade.png`, { type: "image/png" });
@@ -320,7 +320,7 @@ async function shareCard(grade: string, subject: string, level: string) {
   }
 }
 
-/** "What do I need for an A*?": pick a grade, see the marks that were enough on every recent paper. */
+/** "What do I need for an A*?": pick a grade, see the marks that were enough in every variant of every session held. */
 function MarksNeeded({ syl, qual }: { syl: NonNullable<ReturnType<typeof syllabusFor>>; qual: Qualification }) {
   const grades = targetGrades(syl);
   const [target, setTarget] = useState(grades[0]);
@@ -348,8 +348,11 @@ function MarksNeeded({ syl, qual }: { syl: NonNullable<ReturnType<typeof syllabu
       {need && (
         <div className="mt-5">
           <p className="text-lg leading-relaxed text-body">
-            About <strong className="text-foreground">{need.percent}%</strong> was enough for {g(need.grade)} on every paper in the last
-            four sessions:
+            <strong className="text-foreground">
+              {need.safe} out of {syl.max}
+            </strong>{" "}
+            (about {need.percent}%) was enough for {g(need.grade)} in every variant of the {seriesSpan(syl)}
+            {qual === "A Level" ? ", if you sat all your papers in one series" : ""}. Split evenly, that is:
           </p>
           <ul className="mt-3 grid grid-cols-2 gap-3">
             {need.perPaper.map((m, i) => (

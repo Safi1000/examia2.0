@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icons";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,7 +23,7 @@ import { topicalFor } from "@/lib/topical";
 /**
  * /about: the one page that says who Hamza is, for parents, Google and AI tools.
  * Every fact comes from brand.md or is already on the live homepage: ACCA
- * Affiliate (confirmed 27 Nov 2026), "Straight As", "100+ students", "4+ years",
+ * Affiliate (confirmed 27 Nov 2026), BSc Applied Accountancy, "Straight As", "100+ students", "4+ years",
  * subjects and boards, Rawalpindi, Google Meet, recordings for RECORDING_HOURS
  * hours, weekly tests Hamza marks, the March and April past paper window, and
  * the mission line from the VSL. Resource counts are worked out from the site's
@@ -72,9 +73,7 @@ const rise = "transition-colors duration-150 group-hover:text-foreground";
 
 function Arrow({ className = "" }: { className?: string }) {
   return (
-    <span aria-hidden className={`text-faint ${rise} ${className}`}>
-      →
-    </span>
+    <Icon.ChevronRight width={18} height={18} className={`text-faint ${rise} ${className}`} />
   );
 }
 
@@ -114,12 +113,6 @@ export default function AboutPage() {
             ...personNode,
             description,
             homeLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: "Rawalpindi", addressCountry: "PK" } },
-            hasCredential: {
-              "@type": "EducationalOccupationalCredential",
-              credentialCategory: "Professional qualification",
-              name: "ACCA Affiliate",
-              recognizedBy: { "@type": "Organization", name: "ACCA", url: "https://www.accaglobal.com" },
-            },
           },
         }}
       />
@@ -154,8 +147,8 @@ export default function AboutPage() {
                 </h1>
                 <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-body">
                   Accounting, Business and Economics, for Cambridge O Level, IGCSE, AS and A Level and the Pearson Edexcel equivalents. I&apos;m
-                  qualified in the subjects I teach. No side hustles, no rotating tutors: the person who teaches your class is the person who
-                  marks your test and answers your messages.
+                  an ACCA Affiliate. I teach every class, mark every test and answer every message
+                  myself.
                 </p>
                 <p className="mt-4 text-base text-muted-foreground">Based in Rawalpindi. Teaching in person in Rawalpindi and Islamabad, and online across Pakistan and the Gulf.</p>
 
@@ -174,7 +167,7 @@ export default function AboutPage() {
                     className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gold px-7 text-base font-semibold text-on-brand transition-[background-color,transform] duration-150 hover:bg-gold-hover active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:w-auto"
                   >
                     Book your free trial lesson
-                    <span aria-hidden>→</span>
+                    <Icon.ChevronRight width={18} height={18} />
                   </BookButton>
                 </div>
               </div>
@@ -199,10 +192,9 @@ export default function AboutPage() {
             <div data-reveal style={{ "--rd": "120ms" } as React.CSSProperties} className="space-y-5 self-end text-lg leading-relaxed text-body">
               <h2 className="text-2xl leading-tight md:text-3xl">I teach the way I wish someone had taught me.</h2>
               <p>
-                Most marks are not lost on knowing the syllabus. They are lost between knowing it and writing the answer the examiner wants. That
-                gap is what I teach.
+                I teach the topic first. Then I teach how to write the answer the mark scheme gives marks for.
               </p>
-              <p>I mark every weekly test myself, so I know which topic you got stuck on last week, and that is where we start.</p>
+              <p>I mark every weekly test myself, so I know which topic you got stuck on last week, and that is where the next lesson starts.</p>
             </div>
           </div>
         </section>
@@ -296,7 +288,7 @@ export default function AboutPage() {
           <div className="mx-auto max-w-6xl px-5">
             <div data-reveal className="max-w-2xl">
               <p className="pc-label">Free for everyone</p>
-              <h2 className="mt-4 text-[2rem] leading-[1.08] md:text-5xl">Built for my students. Open to all.</h2>
+              <h2 className="mt-4 text-[2rem] leading-[1.08] md:text-5xl">Study tools and past papers</h2>
               <p className="mt-4 text-lg leading-relaxed text-muted-foreground">Use them with or without my classes.</p>
             </div>
             <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -362,7 +354,7 @@ export default function AboutPage() {
         </section>
 
         <div className="mx-auto max-w-6xl px-5 pb-24">
-          <TrialBox from="about" classes title="Try one class. Then decide." body="Join a real class at your level, free, and see how I teach before you decide anything." />
+          <TrialBox from="about" classes title="Try one class before you decide" body="Join a real class at your level, free, and see how I teach." />
         </div>
       </div>
     </MarketingShell>

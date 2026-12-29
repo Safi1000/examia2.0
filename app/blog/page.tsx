@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { ArticleList } from "@/components/blog/ArticleList";
+import { QuietClassLine } from "@/components/study/StudyBits";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { allArticles, formatDate } from "@/lib/blog";
@@ -39,6 +40,7 @@ export default async function BlogPage() {
             <ArticleList articles={articles} dates={dates} />
           </div>
           <div className="mx-auto max-w-3xl">
+            <QuietClassLine />
             <RelatedLinks
               links={[
                 { href: "/past-papers", label: "Past papers with mark schemes" },

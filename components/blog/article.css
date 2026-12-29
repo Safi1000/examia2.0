@@ -54,6 +54,12 @@
   to { transform: scaleX(1); }
 }
 
+/* On a phone the round WhatsApp button waits until the reader has scrolled, so it never sits on
+   the opening answer. ArticleToc takes data-quiet-top away after 600 px. */
+@media (max-width: 639px) {
+  .landing:has([data-quiet-top]) .wa-dock { visibility: hidden; opacity: 0; }
+}
+
 /* The article's first paragraph is the answer: set a little larger, like a standfirst. */
 #article-body > p:first-of-type {
   margin-top: 2.25rem;
@@ -68,3 +74,8 @@
   .kit-in { animation: kit-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 @keyframes kit-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Phones: the answer starts on the first screen. */
+@media (max-width: 767px) {
+  #article-body > p:first-of-type { margin-top: 0.75rem; font-size: 1.1875rem; line-height: 1.6; }
+}

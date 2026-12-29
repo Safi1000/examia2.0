@@ -3,8 +3,10 @@
  * built only from Cambridge's official tables in lib/grade-thresholds.ts.
  * AS and A Level share a syllabus code, so they share one page.
  */
-import { SESSIONS, THRESHOLDS, type Qualification, type SyllabusThresholds, type ThresholdSet } from "@/lib/grade-thresholds";
-import { marksNeeded, targetGrades } from "@/lib/grade-predictor";
+import { NEXT_SESSION, SESSIONS, THRESHOLDS, type Qualification, type SyllabusThresholds, type ThresholdSet } from "@/lib/grade-thresholds";
+import { marksNeeded, sessionsOf, targetGrades } from "@/lib/grade-predictor";
+
+export { seriesSpan, sessionsOf } from "@/lib/grade-predictor";
 
 export type Session = (typeof SESSIONS)[number];
 
@@ -48,8 +50,34 @@ export const thresholdPage = (slug: string) => THRESHOLD_PAGES.find((p) => p.slu
 
 export const pct = (n: number, max: number) => Math.round((n / max) * 100);
 
-/** Sessions this syllabus has data for, newest first. */
-export const sessionsOf = (s: SyllabusThresholds) => SESSIONS.filter((x) => s.sessions[x]);
+const listed = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/**
+ * The sessions held, by name, oldest first, years with the same months joined:
+ * "March, June and November in 2024 and 2025, and March and June in 2026".
+ */
+export function seriesNamed(s: SyllabusThresholds): string {
+  const groups: Array<{ months: string[]; years: string[] }> = [];
+  const byYear = new Map<string, string[]>();
+  for (const x of [...sessionsOf(s)].reverse()) {
+    const [month, year] = x.split(" ");
+    byYear.set(year, [...(byYear.get(year) ?? []), month]);
+  }
+  for (const [year, months] of byYear) {
+    const last = groups[groups.length - 1];
+    if (last && last.months.join() === months.join()) last.years.push(year);
+    else groups.push({ months, years: [year] });
+  }
+  const parts = groups.map((g) => `${listed(g.months)} in ${listed(g.years)}`);
+  return parts.length < 2 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+}
+
+/** The one variant every March table holds ("2"), or null when there is no March table or it holds more. */
+export function marchVariant(s: SyllabusThresholds): string | null {
+  const march = sessionsOf(s).filter((x) => x.startsWith("March"));
+  const found = new Set(march.flatMap((x) => Object.keys(s.sessions[x].variants)));
+  return found.size === 1 ? [...found][0] : null;
+}
 
 /** The variant with the lowest and highest minimum for a grade in one session. */
 export function spread(s: SyllabusThresholds, session: Session, grade: string) {
@@ -66,7 +94,7 @@ export function gradesOf(s: SyllabusThresholds): string[] {
   return Object.keys(first?.thresholds ?? {});
 }
 
-/** "Safe" targets: the highest recent minimum for each top grade. */
+/** Targets: the highest minimum for each top grade in the sessions held. */
 export function safeTargets(s: SyllabusThresholds) {
   return targetGrades(s)
     .map((g) => marksNeeded(s, g))
@@ -81,3 +109,45 @@ export function averagePct(s: SyllabusThresholds, session: Session, grade: strin
 }
 
 export const gradeShown = (q: Qualification, g: string) => (q === "AS Level" && g !== "U" ? g.toLowerCase() : g);
+
+/** A Level before AS Level when both are there: the full result is what most people come for. */
+export const rank = (q: string) => (q === "A Level" ? 0 : q === "AS Level" ? 2 : 1);
+
+const LIST = "https://www.cambridgeinternational.org/programmes-and-qualifications/";
+/** Cambridge's own page listing every threshold table for a level (seo/results-day-runbook.md). */
+export const cambridgeList = (level: string) =>
+  level === "O Level"
+    ? `${LIST}cambridge-upper-secondary/cambridge-o-level/grade-threshold-tables/`
+    : level === "IGCSE"
+      ? `${LIST}cambridge-upper-secondary/cambridge-igcse/grade-threshold-tables/`
+      : `${LIST}cambridge-advanced/cambridge-international-as-and-a-levels/grade-threshold-tables/`;
+
+/** "7 January 2027" as 2027-01-07, to compare with the day it is in Pakistan. */
+const dayOf = (words: string) => new Date(`${words} UTC`).toISOString().slice(0, 10);
+
+/**
+ * The next series, while its table is not on this page. `day` is YYYY-MM-DD in
+ * Pakistan. Once every results day of the page has come, `out` is true: the page
+ * then says the results are out and points at Cambridge, never "not out yet".
+ */
+export function pendingOf(p: ThresholdPage, day: string) {
+  const next = NEXT_SESSION;
+  if (!next) return null;
+  const waiting = p.syllabuses.filter((s) => !s.sessions[next.name]);
+  if (!waiting.length) return null;
+  const byDate = new Map<string, string[]>();
+  for (const s of [...waiting].sort((x, y) => rank(y.qualification) - rank(x.qualification))) {
+    const d = next.resultsDay[s.qualification];
+    byDate.set(d, [...(byDate.get(d) ?? []), s.qualification]);
+  }
+  const join = (xs: string[]) => (xs.length === 2 && xs[0] === "AS Level" && xs[1] === "A Level" ? "AS and A Level" : xs.join(" and "));
+  const parts = [...byDate.entries()].map(([d, qs]) => `${join(qs)} results on ${d}`);
+  return {
+    name: next.name,
+    checked: next.checked,
+    source: next.source,
+    text: `Cambridge releases ${next.name} ${parts.join(", and ")}.`,
+    out: [...byDate.keys()].every((d) => dayOf(d) <= day),
+    list: cambridgeList(p.level),
+  };
+}

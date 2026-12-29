@@ -1,0 +1,325 @@
+{
+ "about": "Made by scripts/build-findings.mjs. Do not edit by hand.",
+ "lastSeries": "s26",
+ "shuffles": 2000,
+ "papersTested": [
+  "0452/22",
+  "0455/22",
+  "0450/12",
+  "0450/22",
+  "9706/22",
+  "9706/32",
+  "9708/22",
+  "9708/42",
+  "9609/12",
+  "9609/22"
+ ],
+ "due": [
+  {
+   "since": 2020,
+   "papers": 200,
+   "tests": [
+    {
+     "last": 1,
+     "inAll": {
+      "hit": 532,
+      "of": 1298,
+      "pct": 41,
+      "chance": 40.7
+     },
+     "inNone": {
+      "hit": 758,
+      "of": 3148,
+      "pct": 24.1
+     },
+     "chance": 24.4,
+     "low": 23.6,
+     "high": 25.1,
+     "outside": null
+    },
+    {
+     "last": 2,
+     "inAll": {
+      "hit": 255,
+      "of": 505,
+      "pct": 50.5,
+      "chance": 52.5
+     },
+     "inNone": {
+      "hit": 490,
+      "of": 2262,
+      "pct": 21.7
+     },
+     "chance": 21.8,
+     "low": 20.7,
+     "high": 22.7,
+     "outside": null
+    },
+    {
+     "last": 3,
+     "inAll": {
+      "hit": 140,
+      "of": 239,
+      "pct": 58.6,
+      "chance": 62.4
+     },
+     "inNone": {
+      "hit": 339,
+      "of": 1673,
+      "pct": 20.3
+     },
+     "chance": 19.9,
+     "low": 18.7,
+     "high": 21.1,
+     "outside": null
+    }
+   ]
+  },
+  {
+   "since": 2023,
+   "papers": 110,
+   "tests": [
+    {
+     "last": 1,
+     "inAll": {
+      "hit": 263,
+      "of": 672,
+      "pct": 39.1,
+      "chance": 40.5
+     },
+     "inNone": {
+      "hit": 406,
+      "of": 1388,
+      "pct": 29.3
+     },
+     "chance": 28.8,
+     "low": 27.6,
+     "high": 30,
+     "outside": null
+    },
+    {
+     "last": 2,
+     "inAll": {
+      "hit": 118,
+      "of": 236,
+      "pct": 50,
+      "chance": 52.4
+     },
+     "inNone": {
+      "hit": 259,
+      "of": 882,
+      "pct": 29.4
+     },
+     "chance": 27.4,
+     "low": 25.7,
+     "high": 29.1,
+     "outside": "above"
+    },
+    {
+     "last": 3,
+     "inAll": {
+      "hit": 61,
+      "of": 102,
+      "pct": 59.8,
+      "chance": 63.5
+     },
+     "inNone": {
+      "hit": 171,
+      "of": 552,
+      "pct": 31
+     },
+     "chance": 27,
+     "low": 24.7,
+     "high": 29.4,
+     "outside": "above"
+    }
+   ]
+  }
+ ],
+ "topFive": [
+  {
+   "code": "9706",
+   "paper": "3",
+   "topics": 8,
+   "hit": 104,
+   "of": 113,
+   "pct": 92
+  },
+  {
+   "code": "9706",
+   "paper": "2",
+   "topics": 8,
+   "hit": 116,
+   "of": 128,
+   "pct": 90.6
+  },
+  {
+   "code": "0452",
+   "paper": "2",
+   "topics": 20,
+   "hit": 76,
+   "of": 155,
+   "pct": 49
+  },
+  {
+   "code": "9609",
+   "paper": "3",
+   "topics": 26,
+   "hit": 82,
+   "of": 174,
+   "pct": 47.1
+  },
+  {
+   "code": "9708",
+   "paper": "4",
+   "topics": 30,
+   "hit": 84,
+   "of": 189,
+   "pct": 44.4
+  },
+  {
+   "code": "9609",
+   "paper": "1",
+   "topics": 28,
+   "hit": 85,
+   "of": 199,
+   "pct": 42.7
+  },
+  {
+   "code": "0450",
+   "paper": "1",
+   "topics": 27,
+   "hit": 51,
+   "of": 128,
+   "pct": 39.8
+  },
+  {
+   "code": "0450",
+   "paper": "2",
+   "topics": 24,
+   "hit": 46,
+   "of": 128,
+   "pct": 35.9
+  },
+  {
+   "code": "0455",
+   "paper": "2",
+   "topics": 34,
+   "hit": 41,
+   "of": 160,
+   "pct": 25.6
+  },
+  {
+   "code": "9708",
+   "paper": "2",
+   "topics": 27,
+   "hit": 43,
+   "of": 168,
+   "pct": 25.6
+  }
+ ],
+ "juneNovember": {
+  "from": 2022,
+  "to": 2025,
+  "total": {
+   "pairs": 208,
+   "more": 94,
+   "same": 51,
+   "less": 63,
+   "gap": 0.5,
+   "within3": 164,
+   "biggest": 15
+  },
+  "widest": {
+   "code": "0452",
+   "year": 2024,
+   "pv": "21",
+   "max": 100,
+   "june": 46,
+   "november": 61,
+   "gap": 15
+  },
+  "bySyllabus": [
+   {
+    "code": "0452",
+    "pairs": 22,
+    "more": 8,
+    "same": 8,
+    "less": 6,
+    "gap": 1.6,
+    "within3": 18,
+    "biggest": 15
+   },
+   {
+    "code": "0455",
+    "pairs": 24,
+    "more": 16,
+    "same": 4,
+    "less": 4,
+    "gap": 1.3,
+    "within3": 18,
+    "biggest": 5
+   },
+   {
+    "code": "0450",
+    "pairs": 24,
+    "more": 15,
+    "same": 3,
+    "less": 6,
+    "gap": 1.3,
+    "within3": 19,
+    "biggest": 8
+   },
+   {
+    "code": "9706",
+    "pairs": 45,
+    "more": 12,
+    "same": 17,
+    "less": 16,
+    "gap": -0.6,
+    "within3": 29,
+    "biggest": 11
+   },
+   {
+    "code": "9708",
+    "pairs": 48,
+    "more": 24,
+    "same": 8,
+    "less": 16,
+    "gap": 0.6,
+    "within3": 45,
+    "biggest": 6
+   },
+   {
+    "code": "9609",
+    "pairs": 45,
+    "more": 19,
+    "same": 11,
+    "less": 15,
+    "gap": 0,
+    "within3": 35,
+    "biggest": 8
+   }
+  ],
+  "sameAsIgcse": [
+   {
+    "oLevel": "7707",
+    "igcse": "0452",
+    "same": 48,
+    "of": 48
+   },
+   {
+    "oLevel": "2281",
+    "igcse": "0455",
+    "same": 48,
+    "of": 48
+   },
+   {
+    "oLevel": "7115",
+    "igcse": "0450",
+    "same": 48,
+    "of": 48
+   }
+  ]
+ }
+}

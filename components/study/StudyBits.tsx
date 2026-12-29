@@ -4,6 +4,7 @@ import { BookButton } from "@/components/landing/BookingModal";
 import { TrackedLink } from "@/components/landing/TrackedLink";
 import { waLink, type LevelName, type SubjectName } from "@/lib/landing";
 import { SUBJECT_PAGES, tuitionPath } from "@/lib/subjects";
+import { noWeeklyClass } from "@/lib/timetable";
 
 /** Shared pieces for the public study pages (thresholds, guides, city pages). */
 export function Crumbs({ trail }: { trail: Array<{ name: string; href?: string }> }) {
@@ -98,6 +99,38 @@ const gold =
 
 const quietLink =
   "font-semibold text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current";
+
+/**
+ * One quiet line at the foot of a reference page. A plain Link on purpose: TrackedLink would count as a WhatsApp lead.
+ * `level` is the page's own ("O Level", "IGCSE", "AS and A Level"): with no weekly class there, the line says so.
+ */
+export function QuietClassLine({ subject, level }: { subject?: SubjectName; level?: string }) {
+  const page = subject ? SUBJECT_PAGES.find((p) => p.subject === subject) : undefined;
+  const none = subject && level ? noWeeklyClass(level, subject) : null;
+  if (none)
+    return (
+      <p className="mt-16 max-w-[56ch] text-base leading-relaxed text-muted-foreground">
+        {none}{" "}
+        <TrackedLink href={waLink({ subject, level: /O Level|IGCSE/.test(level!) ? "O Level / IGCSE" : undefined })} props={{ from: "study:no_class", subject }} className={quietLink}>
+          Message me for the next one
+        </TrackedLink>
+        , or{" "}
+        <Link prefetch={false} href={page ? tuitionPath(page.slug) : "/online-classes"} className={quietLink}>
+          see what my {subject} classes cover
+        </Link>
+        .
+      </p>
+    );
+  return (
+    <p className="mt-16 max-w-[56ch] text-base leading-relaxed text-muted-foreground">
+      My {page ? `${page.subject} classes` : "classes"} are live, with a test every week that I mark myself.{" "}
+      <Link prefetch={false} href={page ? tuitionPath(page.slug) : "/online-classes"} className={quietLink}>
+        {page ? "See what they cover" : "See how they work"}
+      </Link>
+      .
+    </p>
+  );
+}
 
 /**
  * The one ask on a study page: a free trial lesson. `classes` adds one quiet line

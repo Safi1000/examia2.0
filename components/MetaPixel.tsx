@@ -32,6 +32,10 @@ import { isPublicPath } from "@/lib/public-paths";
  * first screen. Hamza's choice (17 Nov 2026), knowing a visit that ends inside
  * that second is not counted. Accepting the cookie banner still loads it at once.
  *
+ * Only what track() sends (lib/landing.ts), and page views. Meta's own automatic events are
+ * off (autoConfig): they send the words and the link of every button a student taps, so an
+ * answer, a mark or a grade on a button would reach Meta.
+ *
  * Never inside the phone app (html[data-app] / HamzaTeachesApp user agent):
  * the app promises the stores no ads tracking, so no Apple tracking prompt is needed.
  */
@@ -75,6 +79,7 @@ t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window,document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq.disablePushState=true;
+fbq('set', 'autoConfig', false, '${META_PIXEL_ID}');
 fbq('init', '${META_PIXEL_ID}');
 fbq('track', 'PageView');
 };

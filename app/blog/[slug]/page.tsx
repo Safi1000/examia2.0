@@ -1,21 +1,28 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { ComponentPropsWithoutRef } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleHeader } from "@/components/blog/ArticleHeader";
 import { ArticleToc } from "@/components/blog/ArticleToc";
 import { ArticleFeedback } from "@/components/blog/ArticleFeedback";
 import { AuthorBio } from "@/components/blog/AuthorBio";
-import { headingsFromSource } from "@/components/blog/headings";
+import { headingId, headingsFromSource, textOf } from "@/components/blog/headings";
 import { notFound } from "next/navigation";
 import { PAST_PAPER_SYLLABI } from "@/lib/past-papers";
 import { SYLLABI } from "@/lib/syllabus";
 import { JsonLd } from "@/components/JsonLd";
 import { waTextLink } from "@/lib/landing";
-import { ArticleCta } from "@/components/blog/ArticleCta";
+import { AskLine } from "@/components/blog/ArticleCta";
+import { MoreOnThis } from "@/components/blog/MoreOnThis";
+import { NextStep } from "@/components/blog/NextStep";
+import { TryOne } from "@/components/blog/TryOne";
+import { ArticleH2 } from "@/mdx-components";
 import { MarketingShell } from "@/components/landing/MarketingShell";
 import { allArticles, articleSlugs, getArticle, relatedArticles } from "@/lib/blog";
+import { nextStep } from "@/lib/article-next";
 import { practiceLinks } from "@/lib/article-practice";
+import { articleQuestions, questionPlace } from "@/lib/article-question";
 import { absolute, articleLd, breadcrumbLd, fitTitle } from "@/lib/seo";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { EXAMINER_REPORTS, reportHref, reportMonthLabel } from "@/lib/examiner-reports";
@@ -57,9 +64,21 @@ export default async function ArticlePage({ params }: Props) {
   const { default: Post } = await import(`@/content/blog/${slug}.mdx`);
   // Short topic for the WhatsApp message: the title before any bracket or colon.
   const topic = a.title.split(/[(:]/)[0].trim().toLowerCase();
-  const ctaProps = { slug, topic, subject: a.subject, level: a.level };
   const tuition = SUBJECT_PAGES.find((p) => p.subject === a.subject);
   const headings = headingsFromSource(fs.readFileSync(path.join(process.cwd(), "content", "blog", `${slug}.mdx`), "utf8"));
+  // A real exam question on the article's topic, set above one of its headings. None: nothing shows.
+  const questions = articleQuestions(a);
+  const place = questions ? questionPlace(slug, headings) : null;
+  const post = {
+    h2: (p: ComponentPropsWithoutRef<"h2">) => (
+      <>
+        {questions && place === headingId(textOf(p.children)) && <TryOne slug={slug} questions={questions} />}
+        <ArticleH2 {...p} />
+      </>
+    ),
+    BookingBox: () => (place ? null : <AskLine slug={slug} topic={topic} />),
+  };
+  const step = await nextStep(a);
 
   // Three more reads, shared out so every article is linked from others (see relatedArticles).
   const related = relatedArticles(a, await allArticles());
@@ -68,7 +87,7 @@ export default async function ArticlePage({ params }: Props) {
     [/depreciation/, "/tools/depreciation-calculator", "Depreciation calculator"],
     [/investment-appraisal/, "/tools/investment-appraisal-calculator", "Investment appraisal calculator"],
     [/elasticity/, "/tools/elasticity-calculator", "Elasticity calculator"],
-    [/break-even/, "/tools/break-even-calculator", "Break-even calculator"],
+    [/break-even/, "/tools/break-even-calculator", "Break even calculator"],
     [/accounting-formats|trial-balance|ratio/, "/tools/ratio-calculator", "Accounting ratio calculator"],
     [/grade-thresholds|a-star|marks/, "/tools/grade-predictor", "Grade predictor"],
   ];
@@ -89,7 +108,7 @@ export default async function ArticlePage({ params }: Props) {
   const report = EXAMINER_REPORTS.find((r) => reportCodes.includes(r.code));
   if (report) resources.splice(Math.min(3, resources.length), 0, { href: reportHref(report), label: `${report.code} examiner report, ${reportMonthLabel(report.series)}` });
   resources.splice(7);
-  // Past paper practice for this article's topic and paper (older articles only; see lib/article-practice.ts).
+  // Past paper practice for this article's topic and paper (see lib/article-practice.ts).
   const practice = practiceLinks(a).filter((l) => !resources.some((r) => r.href === l.href));
 
   return (
@@ -114,7 +133,7 @@ export default async function ArticlePage({ params }: Props) {
         ])}
       />
 
-      <article className="pb-20 pt-14 md:pb-28 md:pt-20">
+      <article className="pb-20 pt-8 md:pb-28 md:pt-20">
         <div className="mx-auto max-w-[38rem] px-5 md:max-w-[40rem]">
           <nav aria-label="Breadcrumb" className="text-sm text-faint">
             <Link href="/" className="transition-colors duration-200 hover:text-ink">Home</Link>
@@ -126,84 +145,35 @@ export default async function ArticlePage({ params }: Props) {
 
           <ArticleToc slug={slug} headings={headings} minutes={a.minutes} />
 
-
           <div id="article-body" className="pb-2">
-            <Post components={{ BookingBox: () => <ArticleCta variant="mid" {...ctaProps} /> }} />
+            <Post components={post} />
           </div>
+
+          <NextStep step={step} />
 
           <ArticleFeedback
             slug={slug}
-            next={related[0] ? { href: `/blog/${related[0].slug}`, title: related[0].title } : undefined}
             askHref={waTextLink(`Hi, I read your article on ${topic}. I have a question.`)}
             shareHref={`https://wa.me/?text=${encodeURIComponent(`${a.title} ${absolute(`/blog/${slug}`)}`)}`}
           />
 
-          <AuthorBio />
+          <AuthorBio subject={a.subject} level={a.level} />
 
-          <ArticleCta variant="end" {...ctaProps} />
-
-          <p className="mt-6 text-base leading-relaxed text-muted-foreground">
-            Want the whole syllabus taught live? See what my{" "}
-            {tuition ? (
-              <Link href={tuitionPath(tuition.slug)} className="font-semibold text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">
-                {a.subject} classes
-              </Link>
-            ) : (
-              <>{a.subject} classes</>
-            )}{" "}
-            cover, and how my{" "}
-            <Link href="/online-classes" className="font-semibold text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">
-              online classes
-            </Link>{" "}
-            work, with class times for Pakistan and for{" "}
-            <Link href="/online-classes/gulf" className="font-semibold text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current">
-              students in the Gulf
-            </Link>
-            .
-          </p>
-
-          {practice.length > 0 && (
-            <nav aria-label="Practise this" className="mt-12">
-              <p className="text-sm font-semibold text-muted-foreground">Practise this</p>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {practice.map((r) => (
-                  <li key={r.href}>
-                    <Link href={r.href} className="inline-flex min-h-11 items-center rounded-full border border-hairline-strong px-4 py-2 text-base font-semibold text-foreground transition-colors duration-200 hover:border-white/[0.28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
-                      {r.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-
-          <nav aria-label="Free for this topic" className="mt-12">
-            <p className="text-sm font-semibold text-muted-foreground">Free for this topic</p>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {resources.map((r) => (
-                <li key={r.href}>
-                  <Link href={r.href} className="inline-flex min-h-11 items-center rounded-full border border-hairline-strong px-4 text-base font-semibold text-foreground transition-colors duration-200 hover:border-white/[0.28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
-                    {r.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          {related.length > 0 && (
-            <nav aria-label="More from The Exam Room" className="mt-16">
-              <p className="text-sm font-semibold text-muted-foreground">More on {a.subject}</p>
-              <ul className="mt-4 divide-y divide-hairline border-y border-hairline">
-                {related.map((r) => (
-                  <li key={r.slug}>
-                    <Link href={`/blog/${r.slug}`} className="flex min-h-14 items-center justify-between gap-4 py-4 text-lg font-semibold text-foreground transition-colors duration-200 hover:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
-                      {r.title} <span aria-hidden className="text-faint">→</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+          <MoreOnThis
+            groups={[
+              { title: "Practise this", links: practice },
+              { title: "Free for this topic", links: resources },
+              { title: `More on ${a.subject}`, links: related.map((r) => ({ href: `/blog/${r.slug}`, label: r.title })) },
+              {
+                title: "My classes",
+                links: [
+                  ...(tuition ? [{ href: tuitionPath(tuition.slug), label: `${a.subject} classes` }] : []),
+                  { href: "/online-classes", label: "Online classes" },
+                  { href: "/online-classes/gulf", label: "Classes for students in the Gulf" },
+                ],
+              },
+            ]}
+          />
         </div>
       </article>
     </MarketingShell>

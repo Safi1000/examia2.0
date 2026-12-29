@@ -53,8 +53,8 @@ export function WaitlistBox({ source }: { source: string }) {
   return (
     <form onSubmit={send} className="pc-surface mt-16 space-y-6 rounded-card p-5 sm:p-6">
       <div>
-        <h2 className="text-2xl font-bold leading-tight text-foreground">First to know. Free.</h2>
-        <p className="mt-2 text-base leading-relaxed text-muted-foreground">New tools, revision guides and courses are on the way. Tell me what you want and I will message you when it is ready.</p>
+        <h2 className="text-2xl font-bold leading-tight text-foreground">Is something missing?</h2>
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">Tell me which tool or guide would help you. If I make it, I will message you on WhatsApp.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">

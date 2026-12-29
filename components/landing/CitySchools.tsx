@@ -1,35 +1,22 @@
-import Link from "next/link";
-import { Section } from "@/components/study/StudyBits";
-import { SCHOOLS_CHECKED, SCHOOL_FINDER, type CityPage } from "@/lib/city-pages";
-
-const link = "text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current";
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+import type { ReactNode } from "react";
+import { Section, Table } from "@/components/study/StudyBits";
+import { SCHOOLS_CHECKED, SCHOOL_COUNTS, SCHOOL_FINDER } from "@/lib/city-pages";
 
 /**
- * What Cambridge's own school finder shows for the city: how many Cambridge
+ * What Cambridge's own school finder shows for each city: how many Cambridge
  * schools it lists and how many it marks as accepting private candidates.
- * The one fact that truly differs from city to city; always dated and sourced.
+ * Always dated and sourced. The text under the table is the page's own.
  */
-export function CitySchools({ c }: { c: CityPage }) {
-  if (!c.schools.length) return null;
+export function CitySchools({ title, places, children }: { title: string; places: string[]; children: ReactNode }) {
+  const rows = SCHOOL_COUNTS.filter((s) => places.includes(s.place));
   return (
-    <Section title={`Cambridge schools in ${c.city}`}>
-      <div className="space-y-4 text-lg leading-relaxed text-body">
-        {c.schools.map((s) => (
-          <p key={s.place}>
-            Cambridge&apos;s school finder lists {count(s.centres, "Cambridge school", "Cambridge schools")} in {s.place}, and marks{" "}
-            {s.privateOk === 0 ? "none of them" : `${s.privateOk} of them`} as accepting private candidates.
-          </p>
-        ))}
-        <p>
-          Private candidates in Pakistan can also enter through the British Council. My{" "}
-          <Link href="/private-candidates/pakistan" className={link}>
-            private candidate guide
-          </Link>{" "}
-          explains how. Wherever you sit the exam, my classes are the same.
-        </p>
-      </div>
+    <Section title={title}>
+      <Table
+        caption="Cambridge schools by city"
+        head={["City", "Schools", "Private candidates"]}
+        rows={rows.map((s) => [s.place, `${s.centres} Cambridge schools`, s.privateOk ? `${s.privateOk} accept private candidates` : "None accept private candidates"])}
+      />
+      <div className="mt-6 space-y-4 text-lg leading-relaxed text-body">{children}</div>
       <p className="mt-4 text-sm leading-relaxed text-faint">
         Source:{" "}
         <a href={SCHOOL_FINDER} rel="noopener" className="underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:text-muted-foreground">

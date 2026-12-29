@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, QuietClassLine } from "@/components/study/StudyBits";
 import { EconDiagram } from "@/components/tools/EconDiagram";
 import { PrintButton } from "@/components/tools/PrintButton";
 import { DIAGRAM_SETS, diagramCount } from "@/lib/econ-diagrams";
@@ -134,14 +134,7 @@ export default async function EconomicsDiagramsPage({ params }: Props) {
             </ul>
           </nav>
 
-          <TrialBox
-            from={`tool:economics-diagrams:${s.code}`}
-            classes
-            subject="Economics"
-            level={s.levelName}
-            title="A diagram earns marks only when you explain it."
-            body="In my classes we draw each diagram, label it, then write the two sentences the mark scheme wants beside it. Start with one free lesson."
-          />
+          <QuietClassLine subject="Economics" />
 
           <section aria-labelledby="about-diagrams" className="mt-12 border-t border-hairline pt-6">
             <h2 id="about-diagrams" className="text-sm font-semibold text-muted-foreground">About these diagrams</h2>

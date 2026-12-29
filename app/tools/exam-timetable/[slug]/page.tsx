@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, Section, QuietClassLine } from "@/components/study/StudyBits";
 import { RelatedLinks, syllabusLinks, type RelatedLink } from "@/components/study/RelatedLinks";
 import { ExamDateList } from "@/components/study/ExamDates";
 import { EXAM_SERIES } from "@/lib/exam-dates";
@@ -119,7 +119,7 @@ export default async function ExamTimetablePage({ params }: Props) {
         ))}
 
         <p className="mt-10 text-base">
-          <Link href={`/tools/exam-countdown?s=${p.codes[0]}&d=${first.date}`} className={quiet}>
+          <Link href={`/tools/exam-countdown?syllabus=${p.codes[0]}&d=${first.date}`} className={quiet}>
             Count the days to your first paper
           </Link>
         </p>
@@ -139,14 +139,7 @@ export default async function ExamTimetablePage({ params }: Props) {
           </div>
         </Section>
 
-        <TrialBox
-          from={`exam-timetable:${p.codes[0]}`}
-          classes
-          subject={p.subject}
-          level={p.level === "AS and A Level" ? "AS Level" : "O Level / IGCSE"}
-          title="Marked your paper and lost marks you can't explain?"
-          body={`That is what I fix in class: the exact ${p.subject} questions you keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
-        />
+        <QuietClassLine subject={p.subject} level={p.level} />
 
         <Section title="Other subjects">
           <p className="flex flex-wrap gap-2">

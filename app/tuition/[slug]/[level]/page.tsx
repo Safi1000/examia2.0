@@ -299,7 +299,7 @@ export default async function LevelTuitionPage({ params }: Props) {
           const name = l.level === "O Level / IGCSE" ? `O Level and IGCSE ${s.subject}` : l.level === "A2 Level" ? `A2 ${s.subject}` : `AS Level ${s.subject}`;
           const lists = sameTopics ? [main] : syllabi;
           return (
-            <Section key={l.level} title={`${keep(name)}: ${l.title.toLowerCase()}`}>
+            <Section key={l.level} title={`${keep(name)}: ${l.title[0].toLowerCase() + l.title.slice(1)}`}>
               <p className="max-w-[60ch] text-lg leading-relaxed text-muted-foreground">{l.body}</p>
               <p className="mt-3 text-base leading-relaxed text-body">
                 {time ? `Class: ${classDaysWords()}, ${time}, Pakistan time.` : `There is no weekly class just now. ${nextClassWords(s.subject)}.`}
@@ -371,11 +371,11 @@ export default async function LevelTuitionPage({ params }: Props) {
           subject={s.subject}
           level={bookLevel}
           noClass={noClass}
-          title={noClass ? `Want the next ${s.subject} class?` : "Try one class. Then decide."}
+          title={noClass ? `Want the next ${s.subject} class?` : "Try one class before you decide"}
           body={
             noClass
               ? `There is no weekly ${levelLabel} ${s.subject} class just now. Message me and I will tell you when the next one starts.`
-              : `Join a real ${levelLabel} ${s.subject} class, free, and see how lessons and tests work before you decide.`
+              : `Join a real ${levelLabel} ${s.subject} class, free, and see how lessons and tests work.`
           }
         />
 

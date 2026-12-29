@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, QuietClassLine, Section } from "@/components/study/StudyBits";
 import { PAST_PAPER_SYLLABI, PAPER_LEVELS } from "@/lib/past-papers";
+import { FINDINGS, PREDICTED_PATH } from "@/lib/findings";
 import { breadcrumbLd, faqLd } from "@/lib/seo";
 import { EXAMINER_REPORTS_HUB, reportHref, reportSeriesLabel, reportsFor } from "@/lib/examiner-reports";
 
@@ -80,12 +81,22 @@ export default function ExaminerReportsHub() {
           </Section>
         ))}
 
-        <TrialBox
-          from="examiner-reports"
-          classes
-          title="Want these mistakes gone before your exam?"
-          body="That is what I fix in class: the exact questions students keep dropping marks on, with the mark scheme open. Start with one free lesson."
-        />
+        <Link
+          prefetch={false}
+          href="/key-terms/mixed-up"
+          className="mt-14 flex w-fit min-h-11 items-center text-lg font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+        >
+          Terms students mix up, counted from these reports
+        </Link>
+        <Link
+          prefetch={false}
+          href={PREDICTED_PATH}
+          className="mt-3 inline-flex min-h-11 items-center text-lg font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+        >
+          Is a topic ever due? I checked {FINDINGS.due[0].papers} real papers
+        </Link>
+
+        <QuietClassLine />
 
         <section aria-labelledby="about-er" className="mt-12 border-t border-hairline pt-6">
           <h2 id="about-er" className="text-sm font-semibold text-muted-foreground">

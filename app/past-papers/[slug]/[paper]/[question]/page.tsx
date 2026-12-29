@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { TrialBox } from "@/components/study/StudyBits";
+import { QuietClassLine } from "@/components/study/StudyBits";
 import { Crop } from "@/components/past-papers/TopicalList";
 import { Blocks } from "@/components/papers/WorkedSolution";
 import { ShowAllAnswers } from "@/components/papers/ShowAllAnswers";
@@ -180,11 +180,11 @@ export default async function QuestionPage({ params }: Props) {
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <ShowAllAnswers target={answersId} />
           {q.msPage && (
-            <Link prefetch={false} href={`${paperUrl}?doc=ms&page=${q.msPage}`} className={quiet}>
+            <Link prefetch={false} href={`${paperUrl}#ms-${q.msPage}`} className={quiet}>
               Open the mark scheme
             </Link>
           )}
-          <Link prefetch={false} href={q.qpPage ? `${paperUrl}?page=${q.qpPage}` : paperUrl} className={quiet}>
+          <Link prefetch={false} href={q.qpPage ? `${paperUrl}#qp-${q.qpPage}` : paperUrl} className={quiet}>
             {text || hasCrop ? "See it on the original paper" : "Read the question on the paper"}
           </Link>
         </div>
@@ -326,13 +326,7 @@ export default async function QuestionPage({ params }: Props) {
           )}
         </nav>
 
-        <TrialBox
-          from={`question:${code}#${n}`}
-          subject={s.subject}
-          level={s.trialLevel}
-          title="Lost marks you can't explain?"
-          body={`That's what I fix in class: the exact ${s.short} questions you keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
-        />
+        <QuietClassLine subject={s.subject} level={s.level} />
 
         <p className="mt-12 text-sm text-faint">Papers, mark schemes and reports are © Cambridge University Press &amp; Assessment, shared here for students&apos; revision.</p>
       </div>

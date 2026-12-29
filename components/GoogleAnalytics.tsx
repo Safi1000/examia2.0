@@ -24,7 +24,9 @@ declare global {
  *
  * Every tap on a WhatsApp link anywhere on a public page is sent as a
  * `whatsapp_click` event with the page it came from, which is how the monthly
- * report answers "which pages bring students".
+ * report answers "which pages bring students". Only the page: never the words on the
+ * link, which can hold a mark or a grade. What Google counts by itself on a tapped link
+ * is kept free of messages by WaSource.tsx.
  *
  * Never inside the phone app (see MetaPixel.tsx): the app collects no analytics.
  */
@@ -45,7 +47,6 @@ export function GoogleAnalytics() {
       if (!a || !/wa\.me|whatsapp\.com/.test(a.href)) return;
       window.gtag?.("event", "whatsapp_click", {
         page_path: window.location.pathname,
-        link_text: (a.textContent || "").trim().slice(0, 60),
       });
     };
     document.addEventListener("click", onClick, { capture: true });

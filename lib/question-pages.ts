@@ -160,7 +160,9 @@ export function questionDescription(q: QuestionPage): string {
     const d = `${head}: ${parts.slice(0, k).join("; ")}. ${tail}`;
     if (d.length <= 158) return d;
   }
-  return `${head}. ${tail}`;
+  // No room for even one part's name. Search results show about 120 to 160 letters, so a short line says one thing more.
+  const d = `${head}. ${tail}`;
+  return d.length < 120 ? `${d} The full worked answer is free.` : d;
 }
 
 /** Other questions on the same main topic with their own page, newest first. */

@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { TrackedLink } from "@/components/landing/TrackedLink";
+import { WhatsAppButton } from "@/components/landing/WhatsAppButton";
 import { cn } from "@/lib/cn";
-import { waTextLink } from "@/lib/landing";
 import "@/components/landing/public-calm.css";
 
 /**
@@ -120,7 +119,7 @@ export function Progress({
                   <span className="mt-0.5 block text-sm text-muted-foreground">
                     {w.links.map((l, i) => (
                       <span key={l.href}>
-                        {i > 0 && " · "}
+                        {i > 0 && ", "}
                         <Link href={l.href} className="text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
                           {l.label}
                         </Link>
@@ -132,14 +131,14 @@ export function Progress({
             ))}
           </ul>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <TrackedLink
-              href={waTextLink(message)}
+            <WhatsAppButton
+              text={message}
               props={{ from: `syllabus:${code}` }}
               className="inline-flex min-h-12 items-center rounded-full bg-gold px-6 text-base font-semibold text-band-b transition-[background-color,transform] duration-150 hover:bg-gold-hover active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               Send my weak topics to Hamza
-            </TrackedLink>
-            <Link href={`/tools/revision-planner?s=${code}`} className="inline-flex min-h-12 items-center text-base font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+            </WhatsAppButton>
+            <Link href={`/tools/revision-planner?syllabus=${code}`} className="inline-flex min-h-12 items-center text-base font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
               Plan my revision
             </Link>
           </div>

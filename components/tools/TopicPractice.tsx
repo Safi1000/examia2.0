@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { recordAnswers, useNight } from "@/components/past-papers/progress";
-import { Crop } from "@/components/past-papers/TopicalList";
+import { readyWord, recordAnswers, useNight } from "@/components/past-papers/progress";
+import { PaperPicture } from "@/components/past-papers/Crop";
+import { McqText, OnThePaper } from "@/components/past-papers/McqText";
+import { ShareTen, countWord } from "@/components/past-papers/ShareTen";
 import { chip as chipClass, goldAction, inlineLink, quietAction, seg, segGroup, textAction } from "@/components/tools/ToolBits";
 import { cn } from "@/lib/cn";
 import { track } from "@/lib/landing";
 import { LETTERS } from "@/lib/mcq-papers";
 import { paperImgSrc } from "@/lib/paper-files";
-import { SHOWN, firstRight, fits, fixFirst, newRun, next, pick, readSaved, readTopicFile, score, solved, splitSets, type Run, type TopicItem, type TopicSet } from "@/lib/mcq-practice";
+import { SET_MAX, SHOWN, firstRight, fits, fixFirst, newRun, next, pick, readSaved, readTopicFile, score, solved, splitSets, type Run, type TopicItem, type TopicSet } from "@/lib/mcq-practice";
 
 export type { TopicItem, TopicSet };
 
@@ -87,19 +89,45 @@ export function LevelPractice({ subject, levels }: { subject: string; levels: Ar
   );
 }
 
+/** One set chosen by the page around it (the topic pages' ten questions), instead of the topic picker. */
+export interface Solo {
+  items: TopicItem[];
+  /** Where they were, after a reload. */
+  start: Run;
+  /** Every step, so the page can remember it. Must be a stable function. */
+  onRun: (run: Run) => void;
+  /** Back to the page's own list. */
+  onClose: () => void;
+  /** "See all 37 questions" */
+  closeLabel: string;
+  /** Different questions on this topic still not tried, outside this set. */
+  left: number;
+  onMore: () => void;
+  nextTopic?: { href: string; name: string };
+  /** Only when the topic has written questions. */
+  onWritten?: () => void;
+  /** The address that opens the same questions, and the topic's name inside a sentence. */
+  share?: { url: string; topic: string };
+  /** The set came from the Progress page, so a miss goes back there. */
+  fromProgress?: boolean;
+}
+
+const NO_TOPICS: TopicSet[] = [];
+
 /** One question at a time from real past papers, checked as soon as you answer, with the reason where there is one. */
-export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllabus: string }) {
+export function TopicPractice({ topics = NO_TOPICS, syllabus = "", solo }: { topics?: TopicSet[]; syllabus?: string; solo?: Solo }) {
   const saveKey = `mcq-set:${syllabus}`;
   const [chosen, setChosen] = useState<TopicSet | null>(null);
-  const [items, setItems] = useState<TopicItem[] | null>(null);
+  const [got, setItems] = useState<TopicItem[] | null>(null);
+  const items = solo ? solo.items : got;
   const [failed, setFailed] = useState(false);
-  const [run, setRun] = useState<Run>(newRun);
+  const [run, setRun] = useState<Run>(() => solo?.start ?? newRun());
   const [night] = useNight();
   // Only the last topic asked for may fill the screen.
   const asked = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
+  const moved = useRef(!!solo);
 
   const open = useCallback(async (t: TopicSet, at: Run = newRun()) => {
     const mine = ++asked.current;
@@ -130,6 +158,11 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
       last.current++;
     };
   }, [open, saveKey, topics]);
+
+  const onRun = solo?.onRun;
+  useEffect(() => {
+    onRun?.(run);
+  }, [onRun, run]);
 
   useEffect(() => {
     if (chosen && items) store.set(saveKey, JSON.stringify({ topic: chosen.topic, run }));
@@ -162,7 +195,7 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
     setRun(to);
   };
 
-  if (!chosen) {
+  if (!chosen && !solo) {
     const parts = [
       { title: "With the reason for every answer", list: topics.filter((t) => t.reasons) },
       { title: "More topics", list: topics.filter((t) => !t.reasons) },
@@ -192,7 +225,8 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
     );
   }
 
-  const sets = splitSets(items ?? []);
+  // A set the page chose is shown whole. A topic is split into sets of ten or fewer.
+  const sets = solo ? [solo.items] : splitSets(items ?? []);
   const set = sets[run.set] ?? [];
   const item = set[run.i];
   const tries = run.tries[run.i] ?? "";
@@ -208,6 +242,14 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
     // From the latest state, so two very quick taps both count, in order.
     setRun((r) => pick(r, set, l));
   };
+  const source = item && (
+    <>
+      Question {item.n} in{" "}
+      <a href={item.questionPaper} target="_blank" rel="noopener" className={cn(inlineLink, "inline-block py-3 -my-3")}>
+        {item.paper}
+      </a>
+    </>
+  );
   const another = (
     <button type="button" onClick={leave} className={textAction}>
       Choose another topic
@@ -218,10 +260,16 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
     <div ref={box} className="scroll-mt-24">
       <div className="pc-surface rounded-card p-5 sm:p-7">
         <div className="flex items-baseline justify-between gap-4">
-          <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold leading-snug text-foreground outline-none">
-            {chosen.topic}
-          </h3>
-          {item && (
+          {solo ? (
+            <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold tabular-nums leading-snug text-foreground outline-none">
+              {item ? `Question ${run.i + 1} of ${set.length}` : "Your score"}
+            </h2>
+          ) : (
+            <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold leading-snug text-foreground outline-none">
+              {chosen?.topic}
+            </h3>
+          )}
+          {item && !solo && (
             <p className="shrink-0 text-sm tabular-nums text-muted-foreground">
               {run.i + 1} of {set.length}
             </p>
@@ -232,7 +280,7 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
           (failed ? (
             <div role="alert" className="mt-4">
               <p className="text-base leading-relaxed text-body">This topic did not load. Check your internet, then try again.</p>
-              <button type="button" onClick={() => void open(chosen, run)} className={`mt-5 ${quietAction}`}>
+              <button type="button" onClick={() => chosen && void open(chosen, run)} className={`mt-5 ${quietAction}`}>
                 Try again
               </button>
             </div>
@@ -244,18 +292,15 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
 
         {item && (
           <>
-            {item.seg ? (
+            {item.text ? (
+              <div className="mt-4">
+                <McqText key={`${run.set}.${run.i}`} text={item.text} n={item.n} correct={item.correct} wrong={wrong} out={out} onPick={answer} />
+              </div>
+            ) : item.seg ? (
               <>
                 {/* Edge to edge on a phone: the paper's own print is small, so it gets the whole width. */}
-                <div className="-mx-5 mt-4 overflow-hidden sm:mx-0 sm:rounded-field">
-                  <Crop key={`${run.set}.${run.i}`} seg={item.seg} night={night} alt={`Question ${item.n} from ${item.paper}`} />
-                </div>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Question {item.n} in{" "}
-                  <a href={item.questionPaper} target="_blank" rel="noopener" className={inlineLink}>
-                    {item.paper}
-                  </a>
-                </p>
+                <PaperPicture key={`${run.set}.${run.i}`} segs={[item.seg]} night={night} alt={`Question ${item.n} from ${item.paper}`} className="-mx-5 mt-4 sm:mx-0 sm:rounded-field" />
+                <p className="mt-2 text-sm text-muted-foreground">{source}</p>
               </>
             ) : (
               <p className="mt-4 text-lg leading-relaxed text-body">
@@ -266,18 +311,20 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
                 {item.page ? `, page ${item.page},` : ""} and answer <strong className="text-foreground">Question {item.n}</strong>.
               </p>
             )}
-            <div role="group" aria-label={`Your answer to question ${item.n}`} className="mt-5 flex gap-3">
-              {LETTERS.map((l) => {
-                const missed = wrong.includes(l);
-                const live = !out && !missed;
-                const shade = live ? "border-hairline-strong text-foreground hover:border-white/25" : out && l === item.correct ? "border-success bg-success/15 text-success" : missed ? "border-error/60 text-error line-through decoration-2" : "border-hairline text-faint";
-                return (
-                  <button key={l} type="button" disabled={!live} aria-label={`Answer ${l}${missed ? ", not correct" : out && l === item.correct ? ", correct" : ""}`} className={cn(bubble, shade)} onClick={() => answer(l)}>
-                    {l}
-                  </button>
-                );
-              })}
-            </div>
+            {!item.text && (
+              <div role="group" aria-label={`Your answer to question ${item.n}`} className="mt-5 flex gap-3">
+                {LETTERS.map((l) => {
+                  const missed = wrong.includes(l);
+                  const live = !out && !missed;
+                  const shade = live ? "border-hairline-strong text-foreground hover:border-white/25" : out && l === item.correct ? "border-success bg-success/15 text-success" : missed ? "border-error/60 text-error line-through decoration-2" : "border-hairline text-faint";
+                  return (
+                    <button key={l} type="button" disabled={!live} aria-label={`Answer ${l}${missed ? ", not correct" : out && l === item.correct ? ", correct" : ""}`} className={cn(bubble, shade)} onClick={() => answer(l)}>
+                      {l}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div aria-live="polite">
               {tries && (
@@ -321,23 +368,41 @@ export function TopicPractice({ topics, syllabus }: { topics: TopicSet[]; syllab
                 {run.i + 1 < set.length ? "Next question" : "See my score"}
               </button>
             )}
+            {item.text && (
+              <div className="mt-6 text-sm text-muted-foreground">
+                <p>{source}</p>
+                {item.seg && <OnThePaper key={`${run.set}.${run.i}`} seg={item.seg} night={night} alt={`Question ${item.n} from ${item.paper}`} />}
+              </div>
+            )}
           </>
         )}
 
-        {items && !item && <Finish topic={chosen} set={set} run={run} more={sets[run.set + 1]?.length ?? 0} go={go} leave={leave} />}
+        {items && !item && <Finish topic={chosen} set={set} run={run} more={sets[run.set + 1]?.length ?? 0} go={go} leave={leave} solo={solo} />}
       </div>
-      {(item || !items) && <div className="mt-3 px-1">{another}</div>}
+      {solo ? (
+        <div className="mt-3 px-1" hidden={!item && !solo.left && !solo.nextTopic}>
+          <button type="button" onClick={solo.onClose} className={textAction}>
+            {solo.closeLabel}
+          </button>
+        </div>
+      ) : (
+        (item || !items) && <div className="mt-3 px-1">{another}</div>
+      )}
     </div>
   );
 }
 
 /** The end of a set: the score, the two things to fix first, then where to go next. */
-function Finish({ topic, set, run, more, go, leave }: { topic: TopicSet; set: TopicItem[]; run: Run; more: number; go: (to: Run) => void; leave: () => void }) {
+function Finish({ topic, set, run, more, go, leave, solo }: { topic: TopicSet | null; set: TopicItem[]; run: Run; more: number; go: (to: Run) => void; leave: () => void; solo?: Solo }) {
   const fixes = fixFirst(run, set);
+  const [back] = useState(() => readyWord(Date.now(), Date.now()));
+  const right = score(run, set);
+  // Only questions this device can remember by name come back.
+  const missed = set.every((q) => q.id) ? set.length - right : 0;
   return (
     <div className="mt-4">
       <p className="text-lg text-body">
-        You got <strong className="tabular-nums text-foreground">{score(run, set)} out of {set.length}</strong> on the first try.
+        You got <strong className="tabular-nums text-foreground">{right} out of {set.length}</strong> on the first try.
       </p>
 
       {fixes.length > 0 ? (
@@ -367,24 +432,83 @@ function Finish({ topic, set, run, more, go, leave }: { topic: TopicSet; set: To
         <p className="mt-3 text-lg text-body">Every one right. Nothing to fix in this set.</p>
       )}
 
-      <button type="button" onClick={() => (more ? go(newRun(run.set + 1)) : leave())} className={`mt-8 w-full sm:w-auto ${goldAction}`}>
-        {more ? (more === 1 ? "Do the last question" : `Do the next ${more} questions`) : "Choose another topic"}
-      </button>
-      <div className="mt-4 flex flex-wrap items-center gap-x-6">
-        <button type="button" onClick={() => go(newRun(run.set))} className={textAction}>
-          Do this set again
+      {missed > 0 && (
+        <p className="mt-6 text-base text-muted-foreground">
+          {missed === 1 ? "The one you missed" : `The ${missed} you missed`} will be {solo?.fromProgress ? "back here" : "on your "}
+          {!solo?.fromProgress && (
+            <Link prefetch={false} href="/past-papers/progress" className={inlineLink}>
+              Progress page
+            </Link>
+          )}{" "}
+          {back}.
+        </p>
+      )}
+
+      {solo ? (
+        <SoloNext solo={solo} total={set.length} right={right} again={() => go(newRun())} />
+      ) : (
+        <>
+          <button type="button" onClick={() => (more ? go(newRun(run.set + 1)) : leave())} className={`mt-8 w-full sm:w-auto ${goldAction}`}>
+            {more ? (more === 1 ? "Do the last question" : `Do the next ${more} questions`) : "Choose another topic"}
+          </button>
+          <div className="mt-4 flex flex-wrap items-center gap-x-6">
+            <button type="button" onClick={() => go(newRun(run.set))} className={textAction}>
+              Do this set again
+            </button>
+            {more > 0 && (
+              <button type="button" onClick={leave} className={textAction}>
+                Choose another topic
+              </button>
+            )}
+            {topic?.all && (
+              <Link prefetch={false} href={topic.all} className={textAction}>
+                See every past paper question on this topic
+              </Link>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Where to go after a set the page chose: more of this topic, then the next topic. One gold button, never two. */
+function SoloNext({ solo, total, right, again }: { solo: Solo; total: number; right: number; again: () => void }) {
+  const { left, nextTopic, share } = solo;
+  const word = countWord(total);
+  const gold = `mt-8 w-full text-center sm:w-auto ${goldAction}`;
+  return (
+    <>
+      {left > 0 ? (
+        <button type="button" onClick={solo.onMore} className={gold}>
+          {left >= SET_MAX ? "Do ten more" : left === 1 ? "Do the last one" : `Do the last ${left}`}
         </button>
-        {more > 0 && (
-          <button type="button" onClick={leave} className={textAction}>
-            Choose another topic
+      ) : nextTopic ? (
+        <Link prefetch={false} href={nextTopic.href} className={`${gold} py-3`}>
+          Next topic: {nextTopic.name}
+        </Link>
+      ) : (
+        <button type="button" onClick={solo.onClose} className={gold}>
+          {solo.closeLabel}
+        </button>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-x-6">
+        {solo.onWritten && (
+          <button type="button" onClick={solo.onWritten} className={textAction}>
+            Try a written question
           </button>
         )}
-        {topic.all && (
-          <Link prefetch={false} href={topic.all} className={textAction}>
-            See every past paper question on this topic
-          </Link>
+        <button type="button" onClick={again} className={textAction}>
+          Do these again
+        </button>
+        {share && (
+          <ShareTen
+            url={share.url}
+            count={word}
+            message={right * 2 >= total ? `I got ${right} out of ${total} on ${share.topic}. Same ${word} questions:` : `${total === 10 ? "Ten" : total} real past paper questions on ${share.topic}:`}
+          />
         )}
       </div>
-    </div>
+    </>
   );
 }

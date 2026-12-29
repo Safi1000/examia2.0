@@ -2,20 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { CityReviews } from "@/components/landing/CityReviews";
+import { CitySchools } from "@/components/landing/CitySchools";
 import { FaqList, MarketingShell } from "@/components/landing/MarketingShell";
 import "@/components/landing/public-calm.css";
 import { RelatedLinks } from "@/components/study/RelatedLinks";
 import { Crumbs, Section, Table, TrialBox } from "@/components/study/StudyBits";
-import { CITY_PAGES } from "@/lib/city-pages";
-import { CITY_SUBJECT_PAGES } from "@/lib/city-subject-pages";
+import { EXAMINER_REPORTS_HUB } from "@/lib/examiner-reports";
+import { TIMETABLE_HUB } from "@/lib/exam-timetable";
 import { PERSON_ID, absolute, breadcrumbLd, faqLd, fitTitle } from "@/lib/seo";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjects";
 import { LEVEL_LABEL, RECORDING_HOURS, classDaysWords, levelBlocks, noClassLine, span } from "@/lib/timetable";
 
 /**
- * Online classes for students anywhere in Pakistan: the one page that links
- * every Pakistan city page and every subject page inside them. Facts are the
- * ones already on /online-classes, the city pages and the private candidate guide.
+ * Online classes for students anywhere in Pakistan. The Karachi and Lahore
+ * pages and their subject pages were folded in here on 29 Dec 2026 (they forward
+ * in next.config.ts); what differs by city is the table of Cambridge schools.
  */
 const path = "/online-classes/pakistan";
 const title = "Online O and A Level Classes in Pakistan";
@@ -38,8 +39,8 @@ const faq = [
     a: "Yes. The classes are live on Google Meet, so you join from home in any city. The times are Pakistan time, so nothing needs converting.",
   },
   {
-    q: "Do you teach in person anywhere?",
-    a: "Yes, in Rawalpindi and Islamabad. Message me on WhatsApp for the in person days and times. Everywhere else in Pakistan the classes are live online.",
+    q: "Do you have an academy in Karachi or Lahore?",
+    a: "No. I teach in person only in Rawalpindi and Islamabad. Everywhere else in Pakistan the classes are live online, so you study from home.",
   },
   {
     q: "What if the power or the internet goes during class?",
@@ -50,12 +51,12 @@ const faq = [
     a: "Cambridge O Level, IGCSE, AS and A Level, and Pearson Edexcel International GCSE and International A Level, in Accounting, Business and Economics. If you are on Edexcel, send me your specification on WhatsApp before the trial.",
   },
   {
-    q: "I am a private candidate. Can I join?",
-    a: "Yes. In Pakistan, private candidates enter Cambridge exams through the British Council. My private candidate guide explains registration, deadlines and the documents step by step.",
+    q: "Can I join if my school teaches the subject too?",
+    a: "Yes. The classes focus on exam technique and past papers, so they work beside what your school covers.",
   },
   {
-    q: "How much are the classes?",
-    a: "Fees depend on your level and how many subjects you take. Book the free trial lesson or message me on WhatsApp and you get the exact fee for your subjects.",
+    q: "I am a private candidate. Can I join?",
+    a: "Yes. The classes are the same, and I mark your test every week. My private candidate guide explains how to register, the deadlines and the documents.",
   },
 ];
 
@@ -76,7 +77,7 @@ export default function OnlineClassesPakistan() {
           name: "Online O Level, IGCSE and A Level classes for students in Pakistan",
           serviceType: "Accounting, Business and Economics classes for Cambridge O Level, IGCSE, AS and A Level",
           url: absolute(path),
-          provider: { "@type": "Person", "@id": PERSON_ID, name: "Hamza" },
+          provider: { "@type": "Person", "@id": PERSON_ID, name: "Hamza Sadakat" },
           areaServed: { "@type": "Country", name: "Pakistan" },
         }}
       />
@@ -98,42 +99,6 @@ export default function OnlineClassesPakistan() {
             rows={levelBlocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
           />
           {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
-        </Section>
-
-        <Section title="Find your city">
-          <ul className="space-y-6">
-            {CITY_PAGES.map((c) => {
-              const subjects = CITY_SUBJECT_PAGES.filter((p) => p.city.slug === c.slug);
-              return (
-                <li key={c.slug}>
-                  <h3 className="text-xl font-bold text-ink">
-                    <Link href={`/online-classes/${c.slug}`} className="transition-colors duration-150 hover:text-muted-foreground">
-                      {c.city}
-                    </Link>
-                  </h3>
-                  {subjects.length > 0 && (
-                    <p className="mt-2 text-base leading-relaxed text-body">
-                      {subjects.map((p, i) => (
-                        <span key={p.path}>
-                          {i > 0 && ", "}
-                          <Link href={p.path} className={link}>
-                            {p.subject.subject}
-                          </Link>
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-8 text-lg leading-relaxed text-body">
-            Not in one of these cities? The classes are the same from anywhere in Pakistan. Start with the{" "}
-            <Link href="/online-classes" className={link}>
-              online classes page
-            </Link>
-            .
-          </p>
         </Section>
 
         <Section title="Pick your subject">
@@ -171,17 +136,21 @@ export default function OnlineClassesPakistan() {
           </p>
         </Section>
 
-        <Section title="Private candidates in Pakistan">
-          <p className="text-lg leading-relaxed text-body">
-            If you are entering without a school, you register through the British Council. My{" "}
+        <CitySchools title="Private candidates in Pakistan" places={["Karachi", "Lahore", "Islamabad", "Rawalpindi"]}>
+          <p>
+            If you are entering without a school, you can register through the British Council, which has offices in Karachi, Lahore and Islamabad.
+            Some Cambridge schools take private candidates too, but most do not, so ask before you plan on one.
+          </p>
+          <p>
+            My{" "}
             <Link href="/private-candidates/pakistan" className={link}>
               private candidate guide
             </Link>{" "}
             walks through registration, the deadlines and the documents, step by step.
           </p>
-        </Section>
+        </CitySchools>
 
-        <TrialBox from="city:pakistan" title="Try one class. Then decide." body="Join a real class at your level, free, and see how it works before you decide." />
+        <TrialBox from="city:pakistan" title="Try one class before you decide" body="Join a real class at your level, free, and see how it works." />
 
         <CityReviews />
 
@@ -195,7 +164,10 @@ export default function OnlineClassesPakistan() {
             { href: "/past-papers/topics", label: "Past paper questions by topic" },
             { href: "/syllabus", label: "Cambridge syllabus checklists" },
             { href: "/grade-thresholds", label: "Cambridge grade thresholds" },
-            { href: "/tools", label: "Free study tools" },
+            { href: TIMETABLE_HUB, label: "Exam dates" },
+            { href: EXAMINER_REPORTS_HUB, label: "Examiner reports in plain words" },
+            { href: "/past-papers/2027-changes", label: "What changes in the 2027 syllabuses" },
+            { href: "/online-classes/gulf", label: "Class times in the Gulf" },
           ]}
         />
       </div>

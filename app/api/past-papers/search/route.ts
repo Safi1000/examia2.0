@@ -89,7 +89,7 @@ export function GET(req: NextRequest) {
       n++;
       at = e.flat.indexOf(flatQ, at + flatQ.length);
     }
-    if (n) hits.push({ u: `${e.href}?page=${e.p}`, c: e.c, l: e.l, p: e.p, s: "", n, y: e.y, e });
+    if (n) hits.push({ u: `${e.href}#qp-${e.p}`, c: e.c, l: e.l, p: e.p, s: "", n, y: e.y, e });
   }
   hits.sort((a, b) => b.y - a.y || b.n - a.n);
   // Snippets only for the hits that are sent, straight from their own page (no second scan).

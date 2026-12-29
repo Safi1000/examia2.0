@@ -8,7 +8,7 @@ import { breadcrumbLd, fitTitle } from "@/lib/seo";
 import { SYLLABI, pointCount, subtopicCount } from "@/lib/syllabus";
 import "@/components/landing/public-calm.css";
 
-const title = "Cambridge Syllabus Checklists: Accounting, Business, Economics";
+const title = "Cambridge Syllabus: Accounting, Business and Economics";
 const description =
   "Interactive Cambridge syllabus checklists for O Level, IGCSE and A Level Accounting, Business and Economics, for 2027 exams. Every topic, every learning point.";
 
@@ -40,7 +40,7 @@ export default function SyllabusHub() {
                       {s.subject} {s.code}
                     </span>
                     <span className="mt-1 block text-sm tabular-nums text-muted-foreground">
-                      {subtopicCount(s)} subtopics · {pointCount(s)} points
+                      {subtopicCount(s)} subtopics, {pointCount(s)} points
                     </span>
                     {s.replaces && <span className="mt-1 block text-xs text-faint">Replaces {s.replaces}</span>}
                   </Link>

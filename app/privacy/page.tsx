@@ -77,6 +77,11 @@ export default function PrivacyPage() {
                 to me on WhatsApp.
               </p>
               <p>
+                <strong className="text-foreground">When you practise.</strong> The subjects you open or pick, your
+                scores and the questions you missed are kept on your own device, so the site can show them to you
+                again. I don&apos;t receive them.
+              </p>
+              <p>
                 <strong className="text-foreground">When you join the waitlist.</strong> The free tools pages let you
                 ask to hear about new tools, guides and courses. You give your first name, WhatsApp number, level,
                 subjects and what you want to hear about. It is stored privately, seen only by me, and used only to
@@ -101,7 +106,7 @@ export default function PrivacyPage() {
                 Monthly reports can be shared with parents through a private link that stops working after 7 days.
               </p>
               <p>
-                <strong className="text-foreground">In live classes.</strong> Classes run on Google Meet or Zoom and are recorded
+                <strong className="text-foreground">In live classes.</strong> Classes run on Google Meet and are recorded
                 so students can watch them again. Recordings are shared only with the students in that class.
               </p>
               <p>
@@ -175,7 +180,7 @@ export default function PrivacyPage() {
                 <li><strong className="text-foreground">Supabase</strong>: stores portal accounts, marks and reports.</li>
                 <li><strong className="text-foreground">Cloudinary</strong>: stores uploaded photos of work and shared notes.</li>
                 <li><strong className="text-foreground">Meta</strong>: WhatsApp messages, and the advertising pixel.</li>
-                <li><strong className="text-foreground">Google Meet and Zoom</strong>: live classes and their recordings.</li>
+                <li><strong className="text-foreground">Google Meet</strong>: live classes and their recordings.</li>
                 {GA_ID && <li><strong className="text-foreground">Google Analytics</strong>: counting visits to the public website.</li>}
                 <li><strong className="text-foreground">YouTube</strong>: plays videos on the site, in privacy-enhanced mode.</li>
                 <li><strong className="text-foreground">Expo</strong>: passes the phone app&apos;s notifications to Apple and Google.</li>
@@ -198,7 +203,7 @@ export default function PrivacyPage() {
           h: "7. How long I keep it",
           body: (
             <ul>
-              <li><strong className="text-foreground">Enquiries and trial bookings</strong>: up to 12 months after we last spoke, unless you join.</li>
+              <li><strong className="text-foreground">Enquiries and trial bookings</strong>: up to 12 months after the last message, unless you join.</li>
               <li><strong className="text-foreground">Student records</strong>: while you study with me and for 12 months after your last class, so results and reports stay available. Then I delete them.</li>
               <li><strong className="text-foreground">Parent report links</strong>: stop working after 7 days.</li>
               <li><strong className="text-foreground">Advertising cookies</strong>: as set by Meta, usually up to 90 days.</li>

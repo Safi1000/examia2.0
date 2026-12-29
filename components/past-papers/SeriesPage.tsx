@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section, Table, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, Section, Table, QuietClassLine } from "@/components/study/StudyBits";
 import { RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
-import { PaperSearch } from "@/components/past-papers/PaperSearch";
-import { PastPapersNav } from "@/components/past-papers/Bits";
+import { StudyTop } from "@/components/past-papers/StudyTop";
 import { formatDate } from "@/lib/time";
 import {
   PAPERS_UPDATED,
@@ -86,11 +85,8 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
       />
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Past papers", path: "/past-papers" }, { name: s.name, path: hub }, { name: label, path: url }])} />
       <div className="mx-auto max-w-4xl px-5 pb-20 pt-8 md:pt-12">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <PastPapersNav className="w-fit max-w-full" />
-          <PaperSearch compact className="w-full sm:w-[300px]" />
-        </div>
-        <div className="mt-8">
+        <StudyTop code={s.code} search />
+        <div>
           <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Past papers", href: "/past-papers" }, { name: s.short, href: hub }, { name: label }]} />
         </div>
 
@@ -311,14 +307,7 @@ export function SeriesPage({ s, x }: { s: PastPaperSyllabus; x: PaperSession }) 
           </p>
         )}
 
-        <TrialBox
-          from={`past-papers:${s.code}`}
-          classes
-          subject={s.subject}
-          level={s.trialLevel}
-          title="Marked your paper and lost marks you can't explain?"
-          body={`That is what I fix in class: the exact ${s.short} questions you keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
-        />
+        <QuietClassLine subject={s.subject} level={s.level} />
 
         <Section title={`Other ${s.code} series`}>
           {(d.older || d.newer) && (

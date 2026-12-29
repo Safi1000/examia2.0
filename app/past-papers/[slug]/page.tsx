@@ -4,11 +4,10 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { AppLine } from "@/components/landing/AppLine";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, Section, TrialBox } from "@/components/study/StudyBits";
+import { Crumbs, Section, QuietClassLine } from "@/components/study/StudyBits";
 import { SyllabusBrowser, type BrowserSeries } from "@/components/past-papers/SyllabusBrowser";
-import { PaperSearch } from "@/components/past-papers/PaperSearch";
 import { hasTopical } from "@/lib/topical";
-import { PastPapersNav } from "@/components/past-papers/Bits";
+import { StudyTop } from "@/components/past-papers/StudyTop";
 import { syllabusLinks } from "@/components/study/RelatedLinks";
 import { searchName, PAST_PAPER_SYLLABI, fileName, paperHref, paperNumbers, papersFor, pastPaperSyllabus, pdfUrl, seriesHref, sessionKey, sessionLabel, sessionsFor } from "@/lib/past-papers";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
@@ -87,11 +86,8 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Past papers", path: "/past-papers" }, { name: s.name, path: `/past-papers/${s.slug}` }])} />
       <JsonLd data={faqLd(faq)} />
       <div className="mx-auto max-w-4xl px-5 pb-20 pt-8 md:pt-12">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <PastPapersNav className="w-fit max-w-full" />
-          <PaperSearch compact className="w-full sm:w-[300px]" />
-        </div>
-        <div className="mt-8"><Crumbs trail={[{ name: "Home", href: "/" }, { name: "Past papers", href: "/past-papers" }, { name: s.short }]} /></div>
+        <StudyTop code={s.code} search />
+        <div><Crumbs trail={[{ name: "Home", href: "/" }, { name: "Past papers", href: "/past-papers" }, { name: s.short }]} /></div>
         <h1 className="mt-4 text-4xl font-bold leading-[1.06] tracking-tight text-foreground md:text-5xl">{searchName(s)} past papers</h1>
         <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-base font-semibold">
           {hasTopical(s.code) && (
@@ -126,14 +122,7 @@ export default async function PastPaperSyllabusPage({ params }: Props) {
           <SyllabusBrowser series={series} papers={paperNumbers(s.code)} />
         </div>
 
-        <TrialBox
-          from={`past-papers:${s.code}`}
-          classes
-          subject={s.subject}
-          level={s.trialLevel}
-          title="Marked your paper and lost marks you can't explain?"
-          body={`That is what I fix in class: the exact ${s.short} questions you keep dropping marks on, with the mark scheme open. Start with one free lesson.`}
-        />
+        <QuietClassLine subject={s.subject} level={s.level} />
 
         <AppLine className="mt-10" />
 

@@ -3,8 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingShell } from "@/components/landing/MarketingShell";
-import { Crumbs, TrialBox } from "@/components/study/StudyBits";
-import { PastPapersNav } from "@/components/past-papers/Bits";
+import { Crumbs, QuietClassLine } from "@/components/study/StudyBits";
+import { StudyTop } from "@/components/past-papers/StudyTop";
 import { searchName } from "@/lib/past-papers";
 import { syllabusByCode } from "@/lib/syllabus";
 import { SYLLABUS_CHANGES_2027, pastPapersFor, practiceRows, type ChangeKind, type SubjectChanges } from "@/lib/syllabus-changes-2027";
@@ -127,6 +127,13 @@ function SubjectSection({ sc }: { sc: SubjectChanges }) {
       <p className="mt-3 max-w-[64ch] text-base leading-relaxed text-body">
         <strong className="font-semibold text-foreground">{sc.oldPapers.verdict}</strong> {sc.oldPapers.body}
       </p>
+      {sc.id !== "business" && (
+        <p className="mt-3 text-base">
+          <Link prefetch={false} href="/past-papers/2027-mocks" className={`inline-flex min-h-11 items-center ${link}`}>
+            Sit a {sc.subject} Paper 1 mock with 40 questions
+          </Link>
+        </p>
+      )}
 
       <h4 className="mt-6 text-sm font-semibold text-muted-foreground">Practise the changed topics with old questions</h4>
       <ul className="mt-2 divide-y divide-hairline border-y border-hairline">
@@ -204,8 +211,8 @@ export default function Changes2027() {
         ])}
       />
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-8 md:pt-12">
-        <PastPapersNav className="w-fit max-w-full" />
-        <div className="mt-8">
+        <StudyTop />
+        <div>
           <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Past papers", href: "/past-papers" }, { name: "2027 changes" }]} />
         </div>
         <h1 className="mt-4 text-4xl font-bold leading-[1.06] tracking-tight text-foreground md:text-5xl">What changed for 2027</h1>
@@ -260,11 +267,7 @@ export default function Changes2027() {
           </p>
         </section>
 
-        <TrialBox
-          from="2027-changes"
-          title="New syllabus. Same marks to win."
-          body="Old papers show you where the marks go missing. In class, that is exactly what we fix. One free lesson to see if it clicks."
-        />
+        <QuietClassLine />
       </div>
     </MarketingShell>
   );

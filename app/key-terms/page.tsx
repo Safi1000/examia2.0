@@ -35,6 +35,9 @@ export default function KeyTermsHub() {
       <div className="mx-auto max-w-3xl px-5 pb-20 pt-14 md:pt-20">
         <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Key terms" }]} />
         <h1 className="mt-8 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-foreground md:text-5xl">Key terms</h1>
+        <Link prefetch={false} href="/key-terms/mixed-up" className="mt-5 inline-flex min-h-11 items-center text-lg font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+          Terms students mix up, and how to tell them apart
+        </Link>
         {TERM_GROUPS.map((g) => (
           <section key={g} className="mt-12">
             <h2 className="text-xl font-bold text-foreground md:text-2xl">{g}</h2>

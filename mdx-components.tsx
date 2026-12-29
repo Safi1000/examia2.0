@@ -5,7 +5,14 @@ import { headingId, textOf } from "@/components/blog/headings";
 import { Cross, Elasticity, FourShifts, MoveVsShift, PPC } from "@/components/blog/kit/Diagrams";
 import { DrawSteps } from "@/components/blog/kit/DrawSteps";
 import { Bars, Dates, Decide, Lines, Marked, Marks, Papers, Range, Split } from "@/components/blog/kit/Infographics";
-import { Answer, Big, Formula, Half, Mistake, Mistakes, MonthStrip, Pair, Quadrant, Statement, Step, Steps, Sum, TAccount } from "@/components/blog/kit/Blocks";
+import { Examiner } from "@/components/blog/kit/Examiner";
+import { PedDrill } from "@/components/blog/kit/PedDrill";
+import { Answer, Big, Formula, Half, Jump, Mistake, Mistakes, MonthStrip, Pair, Quadrant, Statement, Step, Steps, Sum, TAccount } from "@/components/blog/kit/Blocks";
+
+/** A section heading. Exported so the article page can set a question above one of them. */
+export function ArticleH2(p: ComponentPropsWithoutRef<"h2">) {
+  return <h2 id={headingId(textOf(p.children))} className="mt-14 scroll-mt-28 text-2xl font-bold leading-tight text-foreground md:text-3xl" {...p} />;
+}
 
 /**
  * How article text looks. Required by @next/mdx. Article-specific boxes
@@ -13,7 +20,7 @@ import { Answer, Big, Formula, Half, Mistake, Mistakes, MonthStrip, Pair, Quadra
  */
 const components: MDXComponents = {
   // The id matches the "On this page" list (components/blog/headings.ts).
-  h2: (p) => <h2 id={headingId(textOf(p.children))} className="mt-14 scroll-mt-28 text-2xl font-bold leading-tight text-foreground md:text-3xl" {...p} />,
+  h2: ArticleH2,
   h3: (p) => <h3 className="mt-10 text-xl font-bold text-foreground" {...p} />,
   // The closing "Sources:" line is a footnote, not body text: small, quiet, under a rule.
   p: (p) =>
@@ -66,6 +73,8 @@ const components: MDXComponents = {
   Cross, MoveVsShift, FourShifts, PPC, DrawSteps, Elasticity,
   Mistakes, Mistake, Answer, Steps, Step, Big, Pair, Half, Quadrant, MonthStrip, Sum, TAccount, Formula, Statement,
   Bars, Dates, Decide, Lines, Marked, Marks, Papers, Range, Split,
+  // Things to do on the page.
+  Jump, PedDrill, Examiner,
 };
 
 export function useMDXComponents(): MDXComponents {

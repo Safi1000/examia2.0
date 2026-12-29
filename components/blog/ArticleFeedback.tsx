@@ -1,13 +1,11 @@
 "use client";
 
 /**
- * The end of every article: one question, "Did this answer your question?".
- * A yes ends on a good note and offers the next read. A "not quite" asks why,
- * in one tap. Each answer is sent as an event (article_feedback), so the
+ * Under an article's next step: one question, "Did this answer your question?".
+ * A yes ends on a good note. A "not quite" asks why, in one tap. Each answer is sent as an event (article_feedback), so the
  * articles that fail readers can be found and fixed. Asked once per article
  * per browser.
  */
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { track } from "@/lib/landing";
 
@@ -19,7 +17,7 @@ const pill =
 
 type Step = "ask" | "yes" | "why" | "thanks";
 
-export function ArticleFeedback({ slug, next, askHref, shareHref }: { slug: string; next?: { href: string; title: string }; askHref: string; shareHref: string }) {
+export function ArticleFeedback({ slug, askHref, shareHref }: { slug: string; askHref: string; shareHref: string }) {
   const [step, setStep] = useState<Step>("ask");
 
   // A reader who already answered sees the quiet ending, not the question again.
@@ -45,13 +43,13 @@ export function ArticleFeedback({ slug, next, askHref, shareHref }: { slug: stri
   };
 
   return (
-    <section aria-labelledby="fb-h" className="mt-14 rounded-card border border-hairline bg-card/60 p-5 text-center md:p-6">
+    <section aria-labelledby="fb-h" className="mt-16">
       {step === "ask" && (
         <>
           <h2 id="fb-h" className="text-lg font-bold text-ink">
             Did this answer your question?
           </h2>
-          <div className="mt-4 flex justify-center gap-3">
+          <div className="mt-4 flex gap-3">
             <button
               type="button"
               className={pill}
@@ -82,14 +80,6 @@ export function ArticleFeedback({ slug, next, askHref, shareHref }: { slug: stri
           <h2 id="fb-h" className="text-lg font-bold text-ink">
             Good. One topic down.
           </h2>
-          {next && (
-            <p className="mt-2 text-base text-muted-foreground">
-              Next:{" "}
-              <Link href={next.href} className="font-semibold text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current">
-                {next.title}
-              </Link>
-            </p>
-          )}
           <p className="mt-3">
             <a
               href={shareHref}
@@ -109,7 +99,7 @@ export function ArticleFeedback({ slug, next, askHref, shareHref }: { slug: stri
           <h2 id="fb-h" className="text-lg font-bold text-ink">
             What went wrong?
           </h2>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             {REASONS.map((r) => (
               <button
                 key={r}

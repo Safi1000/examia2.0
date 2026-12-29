@@ -1,29 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { waLink, track } from "@/lib/landing";
+import { isStudyPath } from "@/lib/study-paths";
 import { Magnetic } from "./Magnetic";
 
 /**
- * On phones the button steps aside while the visitor reads (scrolling down),
- * so it never sits on top of a paragraph or a table, and comes back the moment
- * they scroll up, pause, or reach the end of the page. Desktop never hides it:
- * the text column there leaves the corner free.
+ * On phones and small tablets the button steps aside while the visitor reads
+ * (scrolling down), together with the menu bar under it, and comes back the moment
+ * they scroll up, pause, or reach the end of the page. Laptops never hide it: the
+ * text column there leaves the corner free.
  */
 function useStepAside() {
   const [aside, setAside] = useState(false);
   useEffect(() => {
-    const phone = window.matchMedia("(max-width: 639px)");
+    const phone = window.matchMedia("(max-width: 899px)");
     let lastY = window.scrollY;
     let idle: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => {
       if (!phone.matches) return setAside(false);
       const y = window.scrollY;
       const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
-      const down = y > lastY + 4;
-      const up = y < lastY - 4;
-      if (atEnd || y < 120 || up) setAside(false);
-      else if (down) setAside(true);
+      if (atEnd || y < 120 || y < lastY - 4) setAside(false);
+      else if (y > lastY + 4) setAside(true);
       lastY = y;
       clearTimeout(idle);
       idle = setTimeout(() => setAside(false), 1400);
@@ -38,12 +38,14 @@ function useStepAside() {
 }
 
 /**
- * Floating WhatsApp button, bottom right, on every screen size. The round
- * green icon is what visitors already recognise; the label slides out on hover
- * (desktop) and is always read out to screen readers.
+ * Floating WhatsApp button, bottom right. The round green icon is what visitors
+ * already recognise; the label slides out on hover (desktop) and is always read
+ * out to screen readers. Not on study pages: there WhatsApp is in the menu, under
+ * More (29 Dec 2026), so nothing sits over a paper or an article.
  */
 export function MobileCta() {
   const aside = useStepAside();
+  if (isStudyPath(usePathname())) return null;
   return (
     <div
       data-aside={aside ? "" : undefined}
