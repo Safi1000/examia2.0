@@ -50,6 +50,7 @@ import { hasTopical } from "@/lib/topical";
 import { directPaperImg, directPaperPdf } from "@/lib/paper-files";
 import { marginsFree, paperGuide } from "@/lib/paper-guide";
 import { fairScale } from "@/lib/fair-scale";
+import { questionPagesFor } from "@/lib/question-pages";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -224,7 +225,7 @@ export default async function PaperPage({ params }: Props) {
   const quiet = "inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground";
   // Everything written about this paper, behind one toggle: only the parts this paper has.
   const tabs: PaperTab[] = [
-    ...(solved ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} pageHref={(n) => `${url}/question-${n}`} /> }] : []),
+    ...(solved ? [{ id: "solution", label: "Worked solution", content: <WorkedSolution qpName={f.qp.name} code={code} pageHref={questionPagesFor(p).length ? (n) => `${url}/question-${n}` : undefined} /> }] : []),
     ...(questions.length ? [{ id: "questions", label: key ? "Answer key and topics" : "Topics and help", content: <QuestionByQuestion rows={questions} code={code} help={guide.filter((g) => g.notes.length > 0 || g.solved || g.topic?.why).map((g) => g.n)} /> }] : []),
     ...(t
       ? [

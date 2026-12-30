@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SAME_PAPER, stemOf } from "@/lib/same-paper";
 import solutions from "@/lib/worked-solutions.json";
 
 /**
@@ -22,8 +23,8 @@ const ALL = solutions as unknown as Record<string, Solution>;
 
 /** "9706_m25_qp_32.pdf" -> "9706_m25_32". */
 export function solutionFor(qpName: string): Solution | null {
-  const stem = qpName.replace(/\.pdf$/, "").replace("_qp_", "_");
-  return ALL[stem] ?? null;
+  const stem = stemOf(qpName);
+  return ALL[stem] ?? ALL[SAME_PAPER[stem]?.stem] ?? null;
 }
 
 function Text({ spans }: { spans: Span[] }) {
@@ -42,8 +43,23 @@ function Text({ spans }: { spans: Span[] }) {
   );
 }
 
-/** Right align figure columns: every column after the first. */
-const num = (i: number) => (i > 0 ? "whitespace-nowrap pl-3 text-right tabular-nums" : "");
+const plain = (c: Span[] | undefined) => (c ?? []).map((s) => s.t).join("").trim();
+
+/**
+ * Words sit on the left and figures on the right, as in an exam answer. A column
+ * holds words when its heading is Date or Details, or most filled cells start with a letter.
+ */
+function columnClasses(b: Extract<Block, { k: "table" }>): string[] {
+  return b.head.map((h, i) => {
+    if (i === 0) return "";
+    const name = plain(h);
+    if (name === "Date") return "whitespace-nowrap pl-3";
+    const filled = b.rows.map((r) => plain(r.c[i])).filter(Boolean);
+    const words = filled.filter((c) => /^[A-Za-z]/.test(c)).length;
+    if (name === "Details" || (filled.length > 0 && words > filled.length / 2)) return "min-w-32 pl-3";
+    return "whitespace-nowrap pl-3 text-right tabular-nums";
+  });
+}
 
 export function Blocks({ blocks }: { blocks: Block[] }) {
   return (
@@ -55,14 +71,15 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
               <Text spans={b.t} />
             </p>
           );
-        if (b.k === "table")
+        if (b.k === "table") {
+          const col = columnClasses(b);
           return (
             <div key={i} className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[18rem] border-collapse text-left text-[15px] tabular-nums">
                 <thead>
                   <tr className="border-b border-hairline text-foreground">
                     {b.head.map((c, j) => (
-                      <th key={j} scope="col" className={`py-2 pr-4 font-semibold last:pr-0 ${num(j)}`}>
+                      <th key={j} scope="col" className={`py-2 pr-4 font-semibold last:pr-0 ${col[j] ?? ""}`}>
                         <Text spans={c} />
                       </th>
                     ))}
@@ -72,7 +89,7 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
                   {b.rows.map((r, j) => (
                     <tr key={j} className={r.total ? "border-t border-hairline font-semibold text-foreground" : ""}>
                       {r.c.map((c, k) => (
-                        <td key={k} className={`py-1.5 pr-4 align-top last:pr-0 ${num(k)}`}>
+                        <td key={k} className={`py-1.5 pr-4 align-top last:pr-0 ${col[k] ?? ""}`}>
                           <Text spans={r.total ? c.map((s) => ({ t: s.t })) : c} />
                         </td>
                       ))}
@@ -82,6 +99,7 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
               </table>
             </div>
           );
+        }
         const List = b.k === "ol" ? "ol" : "ul";
         return (
           <List key={i} className={`mt-3 space-y-1.5 pl-5 ${b.k === "ol" ? "list-decimal" : "list-disc"} marker:text-faint`}>
@@ -111,6 +129,7 @@ const plural = (n: number) => `${n} mark${n === 1 ? "" : "s"}`;
 export function WorkedSolution({ qpName, code, pageHref }: { qpName: string; code: string; pageHref?: (n: number) => string }) {
   const s = solutionFor(qpName);
   if (!s) return null;
+  const sameAs = SAME_PAPER[stemOf(qpName)]?.note;
   const many = s.questions.length > 1;
   const qid = (i: number) => `ws-q${i + 1}`;
   return (
@@ -119,7 +138,7 @@ export function WorkedSolution({ qpName, code, pageHref }: { qpName: string; cod
         Worked solution
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Every question on {code} solved step by step, with the working laid out the way it should look in the exam. Try each part first, then open it.
+        Every question on {code} solved step by step, with the working laid out the way it should look in the exam. Try each part first, then open it.{sameAs ? ` ${sameAs}` : ""}
       </p>
       {many && (
         <ul aria-label="Jump to a question" className="mt-4 flex flex-wrap gap-2">

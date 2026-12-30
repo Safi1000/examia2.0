@@ -42,6 +42,13 @@ const TYPED = (typed as unknown as { q: Record<string, TypedQuestion> }).q;
 
 const SOLVED = solutions as unknown as Record<string, { total: number; questions: SolutionQuestion[] }>;
 
+/**
+ * Only the first ten solved papers have a page per question. Later solutions stay
+ * on their paper's page: a second page with the same words is the near copy
+ * Google marks down (30 Dec 2026, after the fall of 28 Dec).
+ */
+const PAGED = new Set(["9706_m25_32", "9706_w25_22", "9706_s23_21", "9706_s25_32", "9706_s24_22", "9706_s22_32", "0452_w25_22", "0452_s25_22", "0452_w24_21", "0452_w24_22"]);
+
 export interface QuestionPage {
   s: PastPaperSyllabus;
   p: Paper;
@@ -88,7 +95,7 @@ function build(): QuestionPage[] {
   for (const s of PAST_PAPER_SYLLABI) {
     const subs = new Map(topicalFor(s.code).map((e) => [e.sub.num, e] as const));
     for (const p of papersFor(s.code)) {
-      const solved = SOLVED[p.key];
+      const solved = PAGED.has(p.key) ? SOLVED[p.key] : undefined;
       if (!solved) continue;
       const name = fileName(p.code, p.session, "qp", p.pv);
       const crops = new Map(M.w?.[p.key] ?? []);

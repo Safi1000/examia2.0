@@ -8,6 +8,7 @@
  */
 import meta from "@/lib/past-paper-meta.json";
 import tags from "@/lib/past-paper-tags.json";
+import { SAME_PAPER, stemOf } from "@/lib/same-paper";
 import solutions from "@/lib/worked-solutions.json";
 import { allArticles, type Article } from "@/lib/blog";
 import {
@@ -48,8 +49,10 @@ const writtenNumbers = (p: Paper) => (M.w?.[p.key] ?? []).map(([n]) => n).sort((
  * Papers with a full worked solution (lib/worked-solutions.json, every question and every mark).
  * No PDF site or AI answer in Google's results has one, so the title and the snippet say it.
  */
-export const hasWorkedSolution = (p: Paper): boolean =>
-  fileName(p.code, p.session, "qp", p.pv).replace("_qp_", "_") in (solutions as Record<string, unknown>);
+export const hasWorkedSolution = (p: Paper): boolean => {
+  const stem = stemOf(fileName(p.code, p.session, "qp", p.pv));
+  return (SAME_PAPER[stem]?.stem ?? stem) in (solutions as Record<string, unknown>);
+};
 
 /** Keep the sitemap and LearningResource dates in sync. */
 export function paperPageUpdated(p: Paper, reportDate?: string): string {
