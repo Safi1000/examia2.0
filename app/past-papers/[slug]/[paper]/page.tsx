@@ -39,6 +39,7 @@ import { reportForPaper } from "@/lib/examiner-reports";
 import { QuestionByQuestion } from "@/components/papers/QuestionByQuestion";
 import { WorkedSolution, solutionFor } from "@/components/papers/WorkedSolution";
 import { SeriesPage } from "@/components/past-papers/SeriesPage";
+import { paperRobots } from "@/lib/paper-in-search";
 import { searchRobots, sessionInSearch } from "@/lib/search-visible";
 import { seriesDescription, seriesFor, seriesTitle } from "@/lib/series";
 import { PaperNumberPage } from "@/components/past-papers/PaperNumberPage";
@@ -147,7 +148,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: title },
     description,
-    ...searchRobots(sessionInSearch(p.session)),
+    ...paperRobots(p),
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "article", images: ["/opengraph-image"] },
   };

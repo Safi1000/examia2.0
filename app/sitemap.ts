@@ -16,6 +16,7 @@ import { paperNumberData, paperNumberHref, paperNumberPages } from "@/lib/paper-
 import { STAGES_PUBLISHED, stageData, stageHref, stagePages } from "@/lib/stage";
 import { TIMETABLE_HUB, TIMETABLE_PAGES, TIMETABLE_UPDATED, timetableHref } from "@/lib/exam-timetable";
 import { hasTopical, topicalFor } from "@/lib/topical";
+import { paperInGoogle } from "@/lib/paper-in-search";
 import { sessionInSearch, topicInSearch } from "@/lib/search-visible";
 import { TOPIC_INSIGHTS_ADDED, topicMistakes } from "@/lib/topic-insights";
 import { EXAMINER_REPORTS, EXAMINER_REPORTS_HUB, reportForPaper, reportHref, reportPublished } from "@/lib/examiner-reports";
@@ -92,7 +93,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .map((e) => ({ url: absolute(`/past-papers/${s.slug}/topics/${e.slug}`), lastModified: topicMistakes(s.code, e.slug).length ? TOPIC_INSIGHTS_ADDED : PAPERS_UPDATED })),
     ]),
     ...PAST_PAPER_SYLLABI.flatMap((s) =>
-      papersFor(s.code).filter((p) => sessionInSearch(p.session)).map((p) => {
+      papersFor(s.code).filter(paperInGoogle).map((p) => {
         const report = reportForPaper(p);
         return { url: absolute(paperHref(s.slug, p)), lastModified: paperPageUpdated(p, report?.mistakes.length ? report.published : undefined) };
       }),
