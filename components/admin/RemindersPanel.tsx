@@ -12,13 +12,15 @@ import { reportLink as linkFor } from "@/lib/report-data";
 import { notesConfigured, uploadNote } from "@/lib/cloudinary";
 import { waDigits } from "@/lib/phone";
 import { displayName } from "@/lib/display-name";
-import { usePausedIds } from "@/lib/paused";
+import { pausesOf, usePausedIds } from "@/lib/paused";
+import { waitingTests } from "@/lib/monthly-report";
 import { guardMessage, withLink } from "@/lib/outgoing-message";
 import { parentReport } from "@/lib/portal-messages";
 import { useToast } from "@/components/toast";
 import type { ClassJoin } from "@/lib/classes";
 import { introNeeded, logMessage, REMINDER_WHAT, SKIP_PREFIX } from "@/lib/sent-log";
 import { SentHistory } from "@/components/admin/SentHistory";
+import { WaitingPapers } from "@/components/admin/WaitingPapers";
 import { Card, Button, Badge, Icon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
@@ -48,7 +50,14 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
   // Absences are per subject, from the class joins Today loads (none offered until they are read).
   // eslint-disable-next-line react-hooks/exhaustive-deps -- pausedIds is read inside dueReminders
   const reminders = useMemo(() => dueReminders(db, tick, cohortId, { joins, joinsOk }), [db, tick, cohortId, pausedIds, joins, joinsOk]);
-  const reportRun = useMemo(() => reminders.filter((r) => r.kind === "report_due"), [reminders]);
+  // Reports go once every test of the month is checked; until then the panel asks for those papers instead.
+  const reportRun = useMemo(() => reminders.filter((r) => r.kind === "report_due" && !r.waiting), [reminders]);
+  const held = useMemo(() => reminders.filter((r) => r.waiting), [reminders]);
+  // Whoever is fewest papers away comes first: that report is the soonest to go.
+  const heldPapers = useMemo(
+    () => [...held].sort((a, b) => a.waiting!.length - b.waiting!.length).flatMap((r) => r.waiting!.map((w) => ({ ...w, name: displayName(r.student.username) }))),
+    [held],
+  );
 
   if (!reminders.length && !run) return null;
 
@@ -61,6 +70,12 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
       return null;
     }
     const month = r.ref.slice(0, 7);
+    // Looked at again at the tap: a paper can come in after the list was drawn.
+    const waiting = waitingTests(db, r.student, month, pausesOf(r.student.id), Date.now());
+    if (waiting.length) {
+      toast(`${displayName(r.student.username)}'s report waits until ${waiting.map((w) => w.test.title).join(" and ")} ${waiting.length === 1 ? "is" : "are"} checked.`, "error");
+      return null;
+    }
     const built = await buildStudentReport(db, r.student.id, month);
     if (!built) {
       toast(`Couldn't build the report for ${displayName(r.student.username)}. Check your internet and try again.`, "error");
@@ -168,7 +183,7 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
     <Card className="mb-4 overflow-hidden p-0">
       <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 py-3 pl-5 pr-3", (!collapsed || !!running) && "border-b border-border")}>
         <h2 className="whitespace-nowrap text-base font-semibold tracking-[-0.01em] text-ink">
-          Tell parents <span className="tabular-nums text-ink-3">({reminders.length})</span>
+          Tell parents{reminders.length > held.length && <span className="tabular-nums text-ink-3"> ({reminders.length - held.length})</span>}
         </h2>
         {reportRun.length > 0 && !running && (
           // Its own line under the title, so the arrow always sits beside the title (half width on a laptop wrapped it into an empty corner).
@@ -188,6 +203,18 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
           <Icon.ChevronRight className={cn("h-4 w-4 transition-transform duration-200", collapsed ? "" : "rotate-90")} />
         </button>
       </div>
+
+      {held.length > 0 && (
+        <div className={cn("px-5 pb-3", collapsed && !running ? "" : "pt-4", (!collapsed || !!running) && "border-b border-border")}>
+          <h3 className="text-base font-semibold text-ink">Check these first</h3>
+          <p className="mt-0.5 text-sm text-ink-2">
+            {held.length === 1 ? "1 monthly report is" : `${held.length} monthly reports are`} waiting. Each one can go once that student&apos;s tests are checked and released.
+          </p>
+          <div className="mt-1">
+            <WaitingPapers items={heldPapers} limit={8} />
+          </div>
+        </div>
+      )}
 
       {running && run && (
         <div className={cn("flex flex-wrap items-center gap-3 bg-surface-2/60 px-5 py-3", !collapsed && "border-b border-border")}>
@@ -212,16 +239,20 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
               <Badge tone={KINDS[r.kind].tone}>{KINDS[r.kind].label}</Badge>
               {/* On a phone the words get their own line: beside three buttons only one letter of the name was left. */}
               <span className="order-first basis-full text-base text-ink sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0 sm:truncate">{r.label}</span>
-              <Button
-                size="sm"
-                variant="secondary"
-                loading={busy === key(r)}
-                disabled={!r.student.whatsapp}
-                onClick={() => void open(r)}
-                title={r.student.whatsapp ? `Message ${r.student.whatsapp}` : "No parent number saved"}
-              >
-                Send
-              </Button>
+              {r.waiting ? (
+                <span className="text-sm text-ink-3">Waiting for {r.waiting.length} {r.waiting.length === 1 ? "test" : "tests"}</span>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={busy === key(r)}
+                  disabled={!r.student.whatsapp}
+                  onClick={() => void open(r)}
+                  title={r.student.whatsapp ? `Message ${r.student.whatsapp}` : "No parent number saved"}
+                >
+                  Send
+                </Button>
+              )}
               <button
                 type="button"
                 onClick={() => markDone(r)}

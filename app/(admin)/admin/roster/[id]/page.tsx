@@ -17,7 +17,7 @@ import { Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { attendancePercent, cohortById, extensionFor, homeworkSetFor, studentById, submissionsForStudent, testById, testsForStudent } from "@/lib/data/selectors";
-import { reportingMonth, theirsToMiss, type PauseSpell } from "@/lib/monthly-report";
+import { reportingMonth, theirsToMiss, waitingTests, type PauseSpell } from "@/lib/monthly-report";
 import { isInPersonStudent } from "@/lib/in-person";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Card, Badge, CohortDot, EmptyState, Icon, Modal } from "@/components/ui";
@@ -37,6 +37,7 @@ import { LineChart, type LinePoint } from "@/components/charts/LineChart";
 import { MasteryBar } from "@/components/charts/MasteryBar";
 import { LoginDetails } from "@/components/admin/LoginDetails";
 import { StudentNoteCard } from "@/components/admin/StudentNote";
+import { WaitingPapers } from "@/components/admin/WaitingPapers";
 import { panelTitle, statLabel, statTile, statValue } from "@/components/admin/surface";
 import { StudentActivitySection } from "@/components/admin/ActivityParts";
 import { gradeSubmission } from "@/lib/grading";
@@ -203,6 +204,8 @@ function StudentDetail() {
       ];
   // The month a report sent now is about, which is always on the list below (this month and last are).
   const reportNowFor = reportingMonth(todayPk).month;
+  // Not sent before every test of that month is checked (the rule "Tell parents" on Today follows).
+  const waiting = waitingTests(db, student, reportMonth || reportNowFor, pauses, reportNow);
   // This student's reports that went to the parent, newest month first.
   const sentReports = db.reports
     .filter((r) => r.studentId === student.id && r.sentAt)
@@ -258,7 +261,7 @@ function StudentDetail() {
    * Download PDF button and needs no login.
    */
   async function sendReportOnWhatsapp() {
-    if (!student?.whatsapp) return;
+    if (!student?.whatsapp || waiting.length) return;
     setSending(true);
     const tab = openLater();
     // Worked out before the report is stamped as sent (that stamp counts as a message).
@@ -614,8 +617,8 @@ function StudentDetail() {
             <Button
               onClick={sendReportOnWhatsapp}
               loading={sending}
-              disabled={data.months.length === 0 || downloading || !student.whatsapp}
-              title={student.whatsapp ? `Send to ${student.whatsapp}` : "Add the parent's WhatsApp number first"}
+              disabled={data.months.length === 0 || downloading || !student.whatsapp || waiting.length > 0}
+              title={waiting.length ? "Check this month's tests first" : student.whatsapp ? `Send to ${student.whatsapp}` : "Add the parent's WhatsApp number first"}
             >
               {sending ? "Preparing…" : "Send on WhatsApp"}
             </Button>
@@ -640,6 +643,15 @@ function StudentDetail() {
               </select>
             )}
           </div>
+          {waiting.length > 0 && (
+            <div>
+              <h3 className="text-base font-semibold text-ink">Check these first</h3>
+              <p className="mt-0.5 text-sm text-ink-2">This report can go once these tests are checked and released.</p>
+              <div className="mt-1">
+                <WaitingPapers items={waiting} />
+              </div>
+            </div>
+          )}
           <div>
             <label htmlFor="report-note" className="mb-1.5 block text-sm font-semibold text-ink-2">
               Teacher note <span className="font-normal text-ink-3">(optional)</span>

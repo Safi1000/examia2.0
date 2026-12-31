@@ -1,6 +1,7 @@
 import type { Database } from "@/lib/data/seed";
 import type { AttendanceDay, Student, Test } from "@/types";
-import { countedDays, homeworkSetFor, startedMs, testsForStudent } from "@/lib/data/selectors";
+import { asSeenBy, countedDays, homeworkSetFor, isAwaitingMarking, startedMs, testById, testsForStudent } from "@/lib/data/selectors";
+import { isFullyGraded } from "@/lib/scoring";
 import { addDays, pkDate } from "@/lib/timetable";
 
 /**
@@ -229,6 +230,44 @@ export function reportHeadline({ average, change, classes, tests, homework, isNe
   if (average >= 80) return "A strong month";
   if (average >= 65) return "Steady progress";
   return average >= 50 ? "Getting there" : "Needs support";
+}
+
+// ---- Waiting for papers to be checked ------------------------------------------------
+
+/**
+ * A test that keeps a report back. `mark`: a paper to check. `release`: every
+ * mark is in, the result has not gone out (the report only shows results that
+ * have). `open`: nothing to do yet, the test is still running.
+ */
+export type WaitingTest = { test: Test; submissionId: string | null; state: "mark" | "release" | "open" };
+
+/**
+ * What still has to be checked before this student's report for `month` can go
+ * (Hamza, 2026-12-31: no report before every test of the month is checked).
+ * A paper belongs to the month it was handed in or the month its test closed,
+ * the two ways the report counts one. On the last day of the month a test of
+ * theirs that is still running counts too. A paper on a test that runs past
+ * the last day reports are offered is left out, or the report could never go.
+ */
+export function waitingTests(db: Database, student: Student, month: string, pauses: PauseSpell[], nowMs: number): WaitingTest[] {
+  const lastDay = `${addDays(`${month}-28`, 7).slice(0, 7)}-${String(REPORT_UNTIL_DAY).padStart(2, "0")}`;
+  const out: WaitingTest[] = [];
+  for (const sub of db.submissions) {
+    if (sub.studentId !== student.id || !isAwaitingMarking(db, sub)) continue;
+    const test = asSeenBy(db, testById(db, sub.testId)!, student.id);
+    if (monthOf(sub.submittedAt) !== month && monthOf(test.closesAt) !== month) continue;
+    const closes = Date.parse(test.closesAt);
+    const running = closes > nowMs;
+    if (running && pkDate(closes) > lastDay) continue;
+    out.push({ test, submissionId: sub.id, state: !isFullyGraded(test, sub) ? "mark" : running ? "open" : "release" });
+  }
+  const today = pkDate(nowMs);
+  if (today.slice(0, 7) === month && addDays(today, 1).slice(0, 7) !== month) {
+    const handed = handedTests(db, student.id);
+    for (const test of monthTests(db, student, month, pauses, nowMs))
+      if (test.status === "active" && !handed.has(test.id) && Date.parse(test.opensAt) <= nowMs && Date.parse(test.closesAt) > nowMs) out.push({ test, submissionId: null, state: "open" });
+  }
+  return out.sort((a, b) => a.test.closesAt.localeCompare(b.test.closesAt));
 }
 
 // ---- Waiting for the fee date note --------------------------------------------------

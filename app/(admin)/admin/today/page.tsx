@@ -18,7 +18,7 @@ import { useAttention } from "@/hooks/useAttention";
 import { isInPersonStudent } from "@/lib/in-person";
 import { AlertResults } from "@/components/admin/AlertResults";
 import { AttentionList, type AttentionAct } from "@/components/admin/AttentionList";
-import { AWAY_UNTIL, CONTACT_PARENT, CONTACT_STUDENT, messageWhen } from "@/lib/reminders";
+import { AWAY_UNTIL, CONTACT_PARENT, CONTACT_STUDENT, dueReminders, messageWhen } from "@/lib/reminders";
 import { ClassBrief } from "@/components/admin/brief/ClassBrief";
 import { Face, RemindLabel } from "@/components/admin/brief/parts";
 import { kidOf, recentTests, studentsInSlot, testKeys, usualRange } from "@/lib/class-brief";
@@ -29,6 +29,7 @@ import { WellBuiltCard } from "@/components/admin/WellBuiltCard";
 import { HealthLine } from "@/components/admin/Automations";
 import { NotifyCoverage } from "@/components/admin/NotifyCoverage";
 import { RemindersPanel } from "@/components/admin/RemindersPanel";
+import { papers } from "@/components/admin/WaitingPapers";
 import { MSG_PARENT, MSG_STUDENT, introNeeded, logMessage } from "@/lib/sent-log";
 import { addDays, clock, levelName, liveSlotsOn, pkDate, slotKey, timeLabel, useClassLinks, useSchedule } from "@/lib/classes";
 import { formatRelative } from "@/lib/time";
@@ -119,6 +120,10 @@ export default function TodayPage() {
   const tick = Math.floor(nowMs / 300_000) * 300_000;
   // Paused students are left out of every list here until resumed.
   const pausedIds = usePausedIds();
+  // Monthly reports that cannot go yet, and the papers to check first (listed under Parents).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- pausedIds is read inside dueReminders
+  const held = useMemo(() => dueReminders(db, tick, cohortId).filter((r) => r.waiting?.some((w) => w.state !== "open")), [db, tick, cohortId, pausedIds]);
+  const heldPapers = held.reduce((n, r) => n + r.waiting!.filter((w) => w.state !== "open").length, 0);
   const data = useMemo(() => {
     // Switched-off cohorts are archived: they never show up on Today. Nor does
     // Hamza's own test account (its papers still open from Submissions).
@@ -467,6 +472,16 @@ export default function TodayPage() {
       )}
 
       <div className="min-w-0">
+      {/* Report time: the papers to check before those reports can go. Gone once they are checked. */}
+      {held.length > 0 && openTile !== "parents" && (
+        <Card className="mb-3 flex flex-wrap items-center gap-3 p-4 sm:px-6">
+          <p className="min-w-0 flex-1 basis-56 text-base font-semibold text-ink">
+            {papers(heldPapers)} to check before {held.length === 1 ? `${nameOf(held[0].student)}'s monthly report` : `${held.length} monthly reports`} can go
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => setOpenTile("parents")}>Show papers</Button>
+        </Card>
+      )}
+
       {/* Papers the assistant held back, and what only Hamza can decide. */}
       {forMe.map(({ student, sub, test, ask }) => (
         <Card key={`${student.id}${sub?.id ?? ""}`} className="mb-3 flex flex-wrap items-center gap-3 p-4 sm:px-6">

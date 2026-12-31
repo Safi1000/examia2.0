@@ -3,7 +3,7 @@ import type { Student } from "@/types";
 import { archivedCohortIds, extensionFor, isArchivedTest, liveStatus, startedMs, testCoversStudent } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
 import { isLeftId, isPausedId, pausesOf } from "@/lib/paused";
-import { closedByPause, monthKnown, reportFrom, reportingMonth, type PauseSpell } from "@/lib/monthly-report";
+import { closedByPause, monthKnown, reportFrom, reportingMonth, waitingTests, type PauseSpell, type WaitingTest } from "@/lib/monthly-report";
 import { parentLowScore, parentMissedTest, parentReport, parentSubjectAbsent } from "@/lib/portal-messages";
 import { inPersonIds } from "@/lib/in-person";
 import { awardedMarks, isFullyGraded, percent, totalMarks } from "@/lib/scoring";
@@ -38,6 +38,8 @@ export interface Reminder {
   label: string;
   /** The WhatsApp message, ready to send. */
   message: string;
+  /** A report only: the tests to check before it can go. Never empty; left out when it is ready. */
+  waiting?: WaitingTest[];
 }
 
 export const KINDS: Record<ReminderKind, { label: string; tone: "warning" | "error" | "brand" }> = {
@@ -274,13 +276,16 @@ export function dueReminders(db: Database, nowMs: number, cohortId: string | nul
     // Only someone with none of those (started after the month, or paused all through it) has nothing to report.
     const known = monthKnown(db, student, about, access.pauses(student.id), nowMs);
     if (!known.any) continue;
-    const aside = [known.marked ? "" : "no marked test", access.paused(student.id) ? "paused now" : ""].filter(Boolean).join(", ");
+    // Not before every test of the month is checked. The row stays, so the panel can say which papers it waits for.
+    const waiting = waitingTests(db, student, about, access.pauses(student.id), nowMs);
+    const aside = [known.marked || waiting.length ? "" : "no marked test", access.paused(student.id) ? "paused now" : ""].filter(Boolean).join(", ");
     const r: Reminder = {
       kind: "report_due",
       student,
       ref: `${about}-01`,
       label: `${monthName(about)} report for ${displayName(student.username)}${aside ? ` (${aside})` : ""}`,
       message: parentReport({ id: student.id, username: student.username, intro: introNeeded(db, student.id, "parent"), month: monthName(about) }),
+      ...(waiting.length ? { waiting } : {}),
     };
     if (fresh(r)) out.push(r);
   }

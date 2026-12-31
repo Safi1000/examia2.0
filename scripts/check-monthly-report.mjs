@@ -145,6 +145,36 @@ const awayTo = (d) => ({ ...school, remindersSent: [log("away_until", d, pk("202
 eq("away till the 5th: waits, then offered", [due(awayTo("2027-01-05"), "2027-01-03").length, due(awayTo("2027-01-05"), "2027-01-06").length], [3, 4]);
 eq("away past the 14th: offered now, never lost", due(awayTo("2027-01-20"), "2027-01-03").length, 4);
 
+// ---- Waiting for papers to be checked -------------------------------------------------------------
+const wrote = (sid, testId, at, over = {}) => ({ ...paper(sid, testId, at), status: "submitted", releasedAt: null, answers: [{ questionId: `${testId}q` }], ...over });
+const rows = (d, day_, time, a = access()) => dueReminders(d, ms(day_, time), null, undefined, a).filter((r) => r.kind === "report_due");
+const held = (...args) => rows(...args).filter((r) => r.waiting).map((r) => `${r.student.id}: ${r.waiting.map((w) => `${w.test.id} ${w.state}`).join(", ")}`);
+const pile = (...subs) => ({ ...school, submissions: [...school.submissions, ...subs] });
+eq("nothing waiting: no report is held", held(school, "2026-12-31"), []);
+const one = pile(wrote("marked", "b", pk("2026-12-09")));
+eq("one unchecked paper holds that student only", [held(one, "2026-12-31"), rows(one, "2026-12-31").length], [["marked: b mark"], 4]);
+eq("still held on the 14th", held(one, "2027-01-14"), ["marked: b mark"]);
+eq("marked but not released: still held, and says so", held(pile(wrote("marked", "b", pk("2026-12-09"), { answers: [{ questionId: "bq", marksAwarded: 0 }] })), "2026-12-31"), ["marked: b release"]);
+eq("released: free to go", held(pile(paper("marked", "b", pk("2026-12-09"), 5)), "2026-12-31"), []);
+eq("one of two checked: held for the other", held(pile(paper("missed_all", "a", pk("2026-12-04"), 5), wrote("missed_all", "b", pk("2026-12-09"))), "2026-12-31"), ["missed_all: b mark"]);
+eq("held with nothing marked yet: the row does not say no marked test", rows(pile(wrote("missed_all", "b", pk("2026-12-09"))), "2026-12-31").find((r) => r.waiting).label, "December 2026 report for Missed All");
+eq("a paper started and never handed in holds nothing", held(pile(wrote("marked", "b", pk("2026-12-09"), { status: "in_progress" })), "2026-12-31"), []);
+eq("a paper whose test was deleted holds nothing", held(pile(wrote("marked", "gone", pk("2026-12-09"))), "2026-12-31"), []);
+const more = (t, ...subs) => ({ ...pile(...subs), tests: [...tests, t] });
+eq("November's and January's papers do not hold December", [
+  held(more(test("nov", pk("2026-11-20"), pk("2026-11-25")), wrote("marked", "nov", pk("2026-11-24"))), "2026-12-31"),
+  held(more(test("jan", pk("2027-01-02"), pk("2027-01-04")), wrote("marked", "jan", pk("2027-01-03"))), "2027-01-05"),
+], [[], []]);
+const over = test("over", pk("2026-12-29"), pk("2027-01-02"));
+eq("handed in this month, test closes in the next: holds this month", held(more(over, wrote("marked", "over", pk("2026-12-30"))), "2027-01-03"), ["marked: over mark"]);
+eq("a test open past the 14th never locks the report", held(more(test("long", pk("2026-12-29"), pk("2027-02-01")), wrote("marked", "long", pk("2026-12-30"))), "2027-01-03"), []);
+const tonight = test("tonight", pk("2026-12-30"), pk("2026-12-31", "21:00"));
+eq("a test still running on report day holds everyone it is for", held(more(tonight), "2026-12-31"), ["marked: tonight open", "missed_all: tonight open", "only_classes: tonight open"]);
+eq("it has closed: only the papers handed in hold", held(more(tonight, wrote("marked", "tonight", pk("2026-12-31", "20:00"))), "2026-12-31", "21:05"), ["marked: tonight mark"]);
+eq("a paused student is not waited for", held(more(tonight), "2026-12-31", "12:00", access({ pauses: (id) => (id === "marked" ? [{ from: pk("2026-12-30", "08:00"), to: null }] : []) })), ["missed_all: tonight open", "only_classes: tonight open"]);
+const lateSitter = { ...one, activities: [{ id: "x", type: "test_reopened", testId: "b", studentId: "marked", createdAt: pk("2026-12-20"), title: "", description: "" }] };
+eq("reopened for one student: never breaks", held(lateSitter, "2026-12-31").length, 1);
+
 // ---- Waiting for the fee date note ------------------------------------------------------------
 const noted = (at) => ({ ...school, remindersSent: [log("fee_note", "2027-01-05", at)] });
 const offered = (d) => ["01", "05", "06", "08", "10", "11", "12", "14"].filter((x) => due(d, `2027-01-${x}`).some((l) => l.endsWith("for Marked")));
