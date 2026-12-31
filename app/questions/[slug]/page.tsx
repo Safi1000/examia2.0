@@ -1,3 +1,5 @@
+import { StartWords } from "@/components/study/NextStart";
+import { hasNextStart } from "@/lib/next-start";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -103,7 +105,7 @@ function Body({ s }: { s: AskedSection }) {
             rows={levelBlocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
           />
         )}
-        {s.schedule && noClassLine() && <p className="text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
+        {s.schedule && (hasNextStart() || noClassLine()) && <p className="text-base leading-relaxed text-muted-foreground">{hasNextStart() ? <StartWords kind="line" /> : noClassLine()}</p>}
         {s.paras?.map((p) => <p key={p.slice(0, 40)}>{rich(p)}</p>)}
         {s.bullets && (
           <ul className="list-disc space-y-2 pl-5">

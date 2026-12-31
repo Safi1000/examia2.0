@@ -1,3 +1,5 @@
+import { StartWords } from "@/components/study/NextStart";
+import { startsSoon } from "@/lib/next-start";
 import { Icon } from "@/components/ui/Icons";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -136,13 +138,18 @@ export default async function TuitionPage({ params }: Props) {
             {week.map((w) => (
               <div key={w.level} className="flex items-baseline justify-between gap-4 py-2.5">
                 <dt className="text-base font-semibold text-foreground">{w.level}</dt>
-                <dd className="text-right text-base tabular-nums text-body">{w.time ?? nextClassWords(s.subject)}</dd>
+                <dd className="text-right text-base tabular-nums text-body">{w.time ?? (startsSoon(w.level, s.subject) ? <StartWords kind="short" /> : nextClassWords(s.subject))}</dd>
               </div>
             ))}
           </dl>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {classDaysWords()}, Pakistan time. Live classes on Google Meet, cameras on.
           </p>
+          {startsSoon("IGCSE", s.subject) && (
+            <p className="mt-3 text-base leading-relaxed text-body">
+              <StartWords kind="line" />
+            </p>
+          )}
         </section>
 
         <Section title="What I teach, level by level" intro={<p>{s.intro}</p>}>

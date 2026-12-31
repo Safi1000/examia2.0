@@ -5,6 +5,8 @@ import { TrackedLink } from "@/components/landing/TrackedLink";
 import { waLink, type LevelName, type SubjectName } from "@/lib/landing";
 import { SUBJECT_PAGES, tuitionPath } from "@/lib/subjects";
 import { noWeeklyClass } from "@/lib/timetable";
+import { startsSoon } from "@/lib/next-start";
+import { StartLink, StartWords } from "@/components/study/NextStart";
 
 /** Shared pieces for the public study pages (thresholds, guides, city pages). */
 export function Crumbs({ trail }: { trail: Array<{ name: string; href?: string }> }) {
@@ -107,6 +109,20 @@ const quietLink =
 export function QuietClassLine({ subject, level }: { subject?: SubjectName; level?: string }) {
   const page = subject ? SUBJECT_PAGES.find((p) => p.subject === subject) : undefined;
   const none = subject && level ? noWeeklyClass(level, subject) : null;
+  if (none && startsSoon(level, subject))
+    return (
+      <p className="mt-16 max-w-[56ch] text-base leading-relaxed text-muted-foreground">
+        <StartWords kind="foot" />{" "}
+        <StartLink from="study:next_start" className={quietLink}>
+          Message me to join
+        </StartLink>
+        , or{" "}
+        <Link prefetch={false} href={page ? tuitionPath(page.slug) : "/online-classes"} className={quietLink}>
+          see what my {subject} classes cover
+        </Link>
+        .
+      </p>
+    );
   if (none)
     return (
       <p className="mt-16 max-w-[56ch] text-base leading-relaxed text-muted-foreground">
@@ -145,15 +161,18 @@ export function TrialBox({
   body,
   classes,
   noClass,
+  starts,
 }: {
   from: string;
   subject?: SubjectName;
   level?: LevelName;
-  title: string;
-  body: string;
+  title: ReactNode;
+  body: ReactNode;
   classes?: boolean;
   /** This subject and level has no weekly class just now: the button opens WhatsApp instead of the booking form. */
   noClass?: boolean;
+  /** It has a start date (lib/next-start.ts): the button joins that class. */
+  starts?: boolean;
 }) {
   const tuition = subject ? SUBJECT_PAGES.find((p) => p.subject === subject) : undefined;
   return (
@@ -161,7 +180,9 @@ export function TrialBox({
       <h2 className="max-w-[24ch] text-2xl font-bold leading-tight text-foreground md:text-3xl">{title}</h2>
       <p className="mt-3 max-w-[56ch] text-lg leading-relaxed text-muted-foreground">{body}</p>
       <div className="mt-7">
-        {noClass ? (
+        {starts ? (
+          <StartLink from={`${from}:next_start`} className={gold} />
+        ) : noClass ? (
           <TrackedLink href={waLink({ subject, level })} props={{ from: `${from}:no_class`, subject, level }} className={gold}>
             Message me on WhatsApp
           </TrackedLink>

@@ -1,3 +1,5 @@
+import { StartLink, StartWords } from "@/components/study/NextStart";
+import { startsSoon } from "@/lib/next-start";
 import Link from "next/link";
 import { TrackedLink } from "@/components/landing/TrackedLink";
 import { waLink, waTextLink, type LevelName, type SubjectName } from "@/lib/landing";
@@ -44,6 +46,16 @@ export function AskTermLine({ slug, term }: { slug: string; term: string }) {
 export function ClassLine({ subject, level }: { subject: SubjectName; level: LevelName }) {
   const page = SUBJECT_PAGES.find((p) => p.subject === subject);
   const none = noWeeklyClass(level, subject);
+  if (none && startsSoon(level, subject))
+    return (
+      <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
+        <StartWords kind="foot" />{" "}
+        <StartLink from="blog:next_start" className={link}>
+          Message me to join
+        </StartLink>
+        .
+      </p>
+    );
   if (none)
     return (
       <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">

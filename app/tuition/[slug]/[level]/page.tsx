@@ -1,3 +1,5 @@
+import { StartLink, StartWords } from "@/components/study/NextStart";
+import { startsSoon } from "@/lib/next-start";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -149,6 +151,8 @@ export default async function LevelTuitionPage({ params }: Props) {
   const times = blocks.map((l) => ({ level: l.level, time: classTime(s.subject, l.level) }));
   // No weekly class for this page's levels at the moment: say so, and offer a message in place of a booking.
   const noClass = times.every((x) => !x.time);
+  // No weekly time yet, but a start date: the page names the date and the free class.
+  const starts = !isA && startsSoon("O Level / IGCSE", s.subject);
   const other = LEVEL_PAGES.find((x) => x.subjectSlug === p.subjectSlug && x.slug !== p.slug);
   const levelLabel = isA ? "A Level" : "O Level and IGCSE";
   const bookLevel: LevelName | undefined = isA ? undefined : "O Level / IGCSE";
@@ -270,7 +274,7 @@ export default async function LevelTuitionPage({ params }: Props) {
             {times.map((x) => (
               <div key={x.level} className="flex items-baseline justify-between gap-4 py-2.5">
                 <dt className="text-base font-semibold text-foreground">{keep(x.level === "O Level / IGCSE" ? "O Level and IGCSE" : x.level === "A2 Level" ? "A2" : x.level)}</dt>
-                <dd className="text-right text-base tabular-nums text-body">{x.time ?? nextClassWords(s.subject)}</dd>
+                <dd className="text-right text-base tabular-nums text-body">{x.time ?? (starts ? <StartWords kind="short" /> : nextClassWords(s.subject))}</dd>
               </div>
             ))}
           </dl>
@@ -283,7 +287,9 @@ export default async function LevelTuitionPage({ params }: Props) {
           </p>
         </section>
         <div data-hero-cta className="mt-8">
-          {noClass ? (
+          {starts ? (
+            <StartLink from={`${from}:next_start`} className={gold} />
+          ) : noClass ? (
             <TrackedLink href={waLink({ subject: s.subject, level: bookLevel })} props={{ from: `${from}:no_class`, subject: s.subject, level: bookLevel }} className={gold}>
               Message me on WhatsApp
             </TrackedLink>
@@ -302,7 +308,7 @@ export default async function LevelTuitionPage({ params }: Props) {
             <Section key={l.level} title={`${keep(name)}: ${l.title[0].toLowerCase() + l.title.slice(1)}`}>
               <p className="max-w-[60ch] text-lg leading-relaxed text-muted-foreground">{l.body}</p>
               <p className="mt-3 text-base leading-relaxed text-body">
-                {time ? `Class: ${classDaysWords()}, ${time}, Pakistan time.` : `There is no weekly class just now. ${nextClassWords(s.subject)}.`}
+                {time ? `Class: ${classDaysWords()}, ${time}, Pakistan time.` : starts ? <StartWords kind="line" /> : `There is no weekly class just now. ${nextClassWords(s.subject)}.`}
               </p>
               {lists.map((syl) => {
                 const topics = topicsFor(syl, l.level);
@@ -371,9 +377,12 @@ export default async function LevelTuitionPage({ params }: Props) {
           subject={s.subject}
           level={bookLevel}
           noClass={noClass}
-          title={noClass ? `Want the next ${s.subject} class?` : "Try one class before you decide"}
+          starts={starts}
+          title={starts ? <StartWords kind="title" /> : noClass ? `Want the next ${s.subject} class?` : "Try one class before you decide"}
           body={
-            noClass
+            starts ? (
+              <StartWords kind="body" />
+            ) : noClass
               ? `There is no weekly ${levelLabel} ${s.subject} class just now. Message me and I will tell you when the next one starts.`
               : `Join a real ${levelLabel} ${s.subject} class, free, and see how lessons and tests work.`
           }

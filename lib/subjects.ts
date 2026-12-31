@@ -7,6 +7,7 @@
  * and section names follow the Cambridge syllabuses; check them against the
  * current syllabus PDF when a new one is published.
  */
+import { startDescription, startsSoon } from "@/lib/next-start";
 import type { LevelName, SubjectName } from "@/lib/landing";
 import { classDaysWords, weeklyTime } from "@/lib/timetable";
 
@@ -248,7 +249,9 @@ export const LEVEL_PAGES: LevelPageInfo[] = [
     name: "O Level and IGCSE",
     seoTitle: "Online O Level and IGCSE Accounting Tutor (7707, 0452)",
     seoDescription:
-      `Live O Level Accounting 7707 and IGCSE Accounting 0452 tuition with me, an ACCA Affiliate teacher, on Google Meet${weeklyTime("O", "Accounting") ? `, ${classDaysWords()}. Book a free trial lesson.` : ". Message me for the next class."}`,
+      startsSoon("O Level / IGCSE", "Accounting")
+        ? startDescription()
+        : `Live O Level Accounting 7707 and IGCSE Accounting 0452 tuition with me, an ACCA Affiliate teacher, on Google Meet${weeklyTime("O", "Accounting") ? `, ${classDaysWords()}. Book a free trial lesson.` : ". Message me for the next class."}`,
     h1: "Your O Level and IGCSE Accounting teacher",
   },
   {

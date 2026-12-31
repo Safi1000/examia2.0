@@ -1,3 +1,5 @@
+import { StartWords } from "@/components/study/NextStart";
+import { startsSoon } from "@/lib/next-start";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -73,6 +75,7 @@ export default async function SyllabusPage({ params }: Props) {
   const s = syllabusBySlug((await params).slug);
   if (!s) notFound();
   const noClass = noWeeklyClass(s.level, s.subject);
+  const starts = startsSoon(s.level, s.subject);
   const subtopics = s.topics.flatMap((t) =>
     t.subs.map((u) => ({ num: u.num, name: u.name, topic: t.name, links: resourcesFor(`${t.name} ${u.name} ${u.parts.map((p) => p.name).join(" ")}`) })),
   );
@@ -243,8 +246,9 @@ export default async function SyllabusPage({ params }: Props) {
             subject={s.subject}
             level={s.levelName}
             noClass={!!noClass}
+            starts={starts}
             title="Want a teacher for this syllabus?"
-            body={noClass ? `${noClass} Message me and I will tell you about the next one.` : "Live online classes that cover this whole syllabus, with weekly tests I mark myself. Start with one free lesson."}
+            body={starts ? <StartWords kind="line" /> : noClass ? `${noClass} Message me and I will tell you about the next one.` : "Live online classes that cover this whole syllabus, with weekly tests I mark myself. Start with one free lesson."}
           />
           <WaitlistBox source={`/syllabus/${s.slug}`} />
         </article>

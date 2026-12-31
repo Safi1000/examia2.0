@@ -80,7 +80,8 @@ say(link.includes("Class day: Mon 4 Jan. Economics at 7:00 pm"), "form: the What
 // Nothing public types its own class days or times. Words from the timetable
 // (classDaysWords, classHours, weeklyTime) never appear here, so any day or
 // time found is typed by hand and must match.
-const SKIP = /^(app\/(\((student|admin)\)|api)|components\/(admin|student|board|demo)|lib\/(data|groundwork-worlds))(\/|$)/;
+// lib/next-start.ts holds the one class that is not in the timetable yet, with its own dates from Hamza.
+const SKIP = /^(app\/(\((student|admin)\)|api)|components\/(admin|student|board|demo)|lib\/(data|groundwork-worlds|next-start\.ts))(\/|$)/;
 const files = ["app", "components", "lib", "content"].flatMap((dir) =>
   readdirSync(path.join(root, dir), { recursive: true }).map((f) => `${dir}/${String(f)}`).filter((f) => /\.(tsx?|mdx?)$/.test(f) && !SKIP.test(f)),
 );

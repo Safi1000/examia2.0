@@ -1,3 +1,5 @@
+import { StartWords } from "@/components/study/NextStart";
+import { hasNextStart } from "@/lib/next-start";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
@@ -61,7 +63,7 @@ export default function OnlineClasses() {
             head={["Level", "Time", "Subjects"]}
             rows={levelBlocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
           />
-          {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
+          {(hasNextStart() || noClassLine()) && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{hasNextStart() ? <StartWords kind="line" /> : noClassLine()}</p>}
         </Section>
 
         <Section title="Class times in your country" intro={<p>The same classes, on your own clock. None of these countries changes its clocks in summer.</p>}>

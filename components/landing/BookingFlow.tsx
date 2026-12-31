@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Magnetic } from "./Magnetic";
-import { track, waLink, type LevelName, type SubjectName } from "@/lib/landing";
+import { track, waLink, waTextLink, type LevelName, type SubjectName } from "@/lib/landing";
 import {
   BUILT_IN,
   bookingLink,
@@ -19,6 +19,8 @@ import {
   type Who,
 } from "@/lib/booking";
 import type { Schedule } from "@/lib/timetable";
+import { START_WORDS, startsSoon } from "@/lib/next-start";
+import { useStartPhase } from "@/components/study/NextStart";
 
 const SUBJECTS: SubjectName[] = ["Accounting", "Business", "Economics"];
 const LEVELS: LevelName[] = ["O Level / IGCSE", "AS Level", "A2 Level"];
@@ -141,6 +143,9 @@ export function BookingFlow({
   // Chosen subjects with no class at this level just now: say so and offer a message, never an empty row of days.
   const without = schedule && now && level ? subjectsWithNoClass(schedule, level, subjects, now) : [];
   const others = subjects.filter((x) => !without.includes(x));
+  // The one missing class may have a start date already: name it, and ask to join it.
+  const next = without.length === 1 && startsSoon(level ?? undefined, without[0]);
+  const phase = useStartPhase();
   // What the button asks about when there is no day to pick: a missing class, or a choice with nothing in the next two weeks.
   const ask = without.length ? without : level && days?.length === 0 ? subjects : [];
   const ready = subjects.length > 0 && level && day && classes.length > 0;
@@ -175,10 +180,12 @@ export function BookingFlow({
 
       {without.length > 0 && (
         <p aria-live="polite" className="text-base leading-relaxed text-body">
-          There is no weekly {level} {joinSubjects(without)} class just now.{" "}
+          {next ? START_WORDS.form[phase] : `There is no weekly ${level} ${joinSubjects(without)} class just now.`}{" "}
           {others.length > 0
-            ? `Message me for the next one, or untick ${joinSubjects(without)} to see the days for ${joinSubjects(others)}.`
-            : "Message me and I will tell you when the next one starts."}
+            ? `Message me ${next ? "to join" : "for the next one"}, or untick ${joinSubjects(without)} to see the days for ${joinSubjects(others)}.`
+            : next
+              ? "Message me to join."
+              : "Message me and I will tell you when the next one starts."}
         </p>
       )}
 
@@ -275,13 +282,13 @@ export function BookingFlow({
       <div className="border-t border-hairline pt-6">
         {ask.length > 0 && level ? (
           <a
-            href={nextClassLink(ask, level, who)}
+            href={next ? waTextLink(START_WORDS.message[phase].replace("I'd like to join", who === "Parent" ? "I'd like my child to join" : "I'd like to join")) : nextClassLink(ask, level, who)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track("whatsapp_click", { from: `${from}:no_class`, subject: ask.join(", "), level })}
             className="flex min-h-12 w-full items-center justify-center rounded-full bg-gold px-6 py-3.5 text-center text-base font-semibold text-band-b transition-[background-color,transform] duration-200 ease-[var(--ease-out)] hover:bg-gold-hover active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
-            Ask me about the next class
+            {next ? START_WORDS.button[phase] : "Ask me about the next class"}
           </a>
         ) : ready ? (
           <Magnetic block strength={0.08}>

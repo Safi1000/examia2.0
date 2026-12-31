@@ -1,3 +1,5 @@
+import { StartWords } from "@/components/study/NextStart";
+import { hasNextStart } from "@/lib/next-start";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -139,7 +141,7 @@ export default async function CityClassesPage({ params }: Props) {
             head={["Level", "Time", "Subjects"]}
             rows={levelBlocks().map((b) => [LEVEL_LABEL[b.level], span(b.from, b.to), b.subjects.join(", ")])}
           />
-          {noClassLine() && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{noClassLine()}</p>}
+          {(hasNextStart() || noClassLine()) && <p className="mt-4 text-base leading-relaxed text-muted-foreground">{hasNextStart() ? <StartWords kind="line" /> : noClassLine()}</p>}
         </Section>
 
         <Section title="What I teach" intro={<p>All three subjects, in person and online.</p>}>
