@@ -7,6 +7,7 @@ import { Crumbs, QuietClassLine } from "@/components/study/StudyBits";
 import { PrintButton } from "@/components/tools/PrintButton";
 import { FORMULA_SHEETS, formulaCount, formulaSheetBySlug, type Formula } from "@/lib/formula-sheets";
 import { PAST_PAPER_SYLLABI } from "@/lib/past-papers";
+import { mainPage } from "@/lib/near-copies";
 import { breadcrumbLd, fitTitle } from "@/lib/seo";
 import "@/components/tools/formula-sheet.css";
 
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: fitTitle(s.title),
     description: s.description,
-    alternates: { canonical: url },
+    alternates: { canonical: mainPage(url) },
     openGraph: { title: s.title, description: s.description, url, type: "website", images: ["/opengraph-image"] },
   };
 }

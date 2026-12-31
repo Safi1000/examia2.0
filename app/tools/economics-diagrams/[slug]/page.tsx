@@ -8,6 +8,7 @@ import { EconDiagram } from "@/components/tools/EconDiagram";
 import { PrintButton } from "@/components/tools/PrintButton";
 import { DIAGRAM_SETS, diagramCount } from "@/lib/econ-diagrams";
 import { PAST_PAPER_SYLLABI } from "@/lib/past-papers";
+import { mainPage } from "@/lib/near-copies";
 import { breadcrumbLd, fitTitle } from "@/lib/seo";
 import { SYLLABI } from "@/lib/syllabus";
 import "@/components/tools/formula-sheet.css";
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: fitTitle(title),
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: mainPage(url) },
     openGraph: { title, description, url, type: "website", images: ["/opengraph-image"] },
   };
 }

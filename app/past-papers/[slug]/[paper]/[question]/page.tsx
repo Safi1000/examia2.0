@@ -44,6 +44,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: title },
     description,
+    // The worked solution on this page is already on the paper's own page, so Google is asked to
+    // show that one only (31 Dec 2026). Students and other search engines still get both.
+    robots: { googleBot: { index: false, follow: true } },
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "article", images: ["/opengraph-image"] },
   };

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { SAME_PAPER, stemOf } from "@/lib/same-paper";
 import solutions from "@/lib/worked-solutions.json";
@@ -129,7 +130,21 @@ const plural = (n: number) => `${n} mark${n === 1 ? "" : "s"}`;
 export function WorkedSolution({ qpName, code, pageHref }: { qpName: string; code: string; pageHref?: (n: number) => string }) {
   const s = solutionFor(qpName);
   if (!s) return null;
-  const sameAs = SAME_PAPER[stemOf(qpName)]?.note;
+  const same = SAME_PAPER[stemOf(qpName)];
+  if (same)
+    return (
+      <section aria-labelledby="ws-h" className="mt-14 max-w-[72ch]">
+        <h2 id="ws-h" className="text-lg font-semibold text-foreground">
+          Worked solution
+        </h2>
+        <p className="mt-1 text-base leading-relaxed text-muted-foreground">
+          This is the same paper as {same.name}, word for word. Every question is solved step by step there.
+        </p>
+        <Link href={same.href} className="mt-4 inline-flex min-h-11 items-center rounded-full border border-hairline-strong px-5 text-sm font-semibold text-foreground transition-colors duration-150 hover:border-white/25 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+          Open the worked solution
+        </Link>
+      </section>
+    );
   const many = s.questions.length > 1;
   const qid = (i: number) => `ws-q${i + 1}`;
   return (
@@ -138,7 +153,7 @@ export function WorkedSolution({ qpName, code, pageHref }: { qpName: string; cod
         Worked solution
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Every question on {code} solved step by step, with the working laid out the way it should look in the exam. Try each part first, then open it.{sameAs ? ` ${sameAs}` : ""}
+        Every question on {code} solved step by step, with the working laid out the way it should look in the exam. Try each part first, then open it.
       </p>
       {many && (
         <ul aria-label="Jump to a question" className="mt-4 flex flex-wrap gap-2">

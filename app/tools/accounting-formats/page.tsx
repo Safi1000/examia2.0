@@ -6,6 +6,7 @@ import { Crumbs } from "@/components/study/StudyBits";
 import { RelatedLinks, topicLink, type RelatedLink } from "@/components/study/RelatedLinks";
 import { PrintButton } from "@/components/tools/PrintButton";
 import { FORMULA_SHEETS } from "@/lib/formula-sheets";
+import { mainPage } from "@/lib/near-copies";
 import { breadcrumbLd, fitTitle } from "@/lib/seo";
 import "./accounting-formats.css";
 
@@ -23,7 +24,7 @@ const description =
 export const metadata: Metadata = {
   title: fitTitle(title),
   description,
-  alternates: { canonical: path },
+  alternates: { canonical: mainPage(path) },
   openGraph: { title, description, url: path, type: "website", images: ["/opengraph-image"] },
 };
 

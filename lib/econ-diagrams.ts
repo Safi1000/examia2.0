@@ -1105,8 +1105,8 @@ export const DIAGRAM_SETS: DiagramSet[] = [
   {
     code: "0455",
     h1: "IGCSE Economics 0455 diagrams",
-    title: "0455 Economics Diagrams: Every IGCSE Diagram to Draw",
-    description: `All ${count(OL_GROUPS)} diagrams the IGCSE Economics 0455 syllabus asks you to draw: PPC, demand and supply, elasticity, price controls, tax, subsidy, wages and costs.`,
+    title: "0455 and 2281 Economics Diagrams: Every One to Draw",
+    description: `All ${count(OL_GROUPS)} diagrams for IGCSE Economics 0455 and O Level 2281: PPC, demand and supply, elasticity, price controls, tax, subsidy, wages and costs.`,
     note: OL_NOTE,
     groups: OL_GROUPS,
   },

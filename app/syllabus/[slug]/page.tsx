@@ -10,8 +10,9 @@ import { Crumbs, TrialBox } from "@/components/study/StudyBits";
 import { PRIVATE_LINKS, edexcelLink, RelatedLinks, syllabusLinks } from "@/components/study/RelatedLinks";
 import { WaitlistBox } from "@/components/tools/WaitlistBox";
 import { articleSlugs, getArticle } from "@/lib/blog";
+import { isMainPage, mainPage, otherCode } from "@/lib/near-copies";
 import { breadcrumbLd, fitTitle } from "@/lib/seo";
-import { SYLLABI, type SyllabusInfo, pointCount, resourcesFor, splitPoint, subtopicCount, syllabusBySlug } from "@/lib/syllabus";
+import { SYLLABI, type SyllabusInfo, pointCount, resourcesFor, splitPoint, subtopicCount, syllabusByCode, syllabusBySlug } from "@/lib/syllabus";
 import { noWeeklyClass } from "@/lib/timetable";
 import { THRESHOLD_PAGES } from "@/lib/threshold-pages";
 import { topicalHrefFor } from "@/lib/topical";
@@ -29,13 +30,19 @@ function yearRange(exams: string): string {
   return years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : (years[0] ?? exams);
 }
 
+/** "0452 and 7707" on the page that stands for both codes (lib/near-copies.ts), else the one code. */
+function codes(s: SyllabusInfo): string {
+  const other = otherCode(s.code);
+  return other && isMainPage(`/syllabus/${s.slug}`) ? `${s.code} and ${other}` : s.code;
+}
+
 /** "<code> Syllabus <years>: Topic List and Official PDF", shortened step by step to fit 60 characters. */
 function syllabusTitle(s: SyllabusInfo): string {
   const first = (s.exams.match(/\d{4}/) ?? [s.exams])[0];
   const options = [
-    `${s.code} Syllabus ${yearRange(s.exams)}: Topic List and Official PDF`,
-    `${s.code} Syllabus ${yearRange(s.exams)}: Topic List and PDF`,
-    `${s.code} Syllabus ${first}: Topic List and PDF`,
+    `${codes(s)} Syllabus ${yearRange(s.exams)}: Topic List and Official PDF`,
+    `${codes(s)} Syllabus ${yearRange(s.exams)}: Topic List and PDF`,
+    `${codes(s)} Syllabus ${first}: Topic List and PDF`,
   ];
   return options.find((t) => t.length <= 60) ?? options[options.length - 1];
 }
@@ -44,7 +51,8 @@ function syllabusTitle(s: SyllabusInfo): string {
 function syllabusDescription(s: SyllabusInfo): string {
   const facts = `${s.topics.length} topics, ${subtopicCount(s)} subtopics, ${pointCount(s)} learning points`;
   const end = "plus the official Cambridge PDF and a checklist to track what you know.";
-  const options = [`${s.name}`, `${s.subject} ${s.code}`, s.code].map((who) => `${who} syllabus ${yearRange(s.exams)}: ${facts}, ${end}`);
+  const both = codes(s);
+  const options = (both === s.code ? [s.name, `${s.subject} ${s.code}`, s.code] : [`${s.subject} ${both}`, both]).map((who) => `${who} syllabus ${yearRange(s.exams)}: ${facts}, ${end}`);
   return options.find((d) => d.length <= 158) ?? options[options.length - 1];
 }
 
@@ -66,7 +74,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: fitTitle(title),
     description,
-    alternates: { canonical: `/syllabus/${s.slug}` },
+    alternates: { canonical: mainPage(`/syllabus/${s.slug}`) },
     openGraph: { title, description, url: `/syllabus/${s.slug}`, type: "article", images: ["/opengraph-image"] },
   };
 }
@@ -76,6 +84,7 @@ export default async function SyllabusPage({ params }: Props) {
   if (!s) notFound();
   const noClass = noWeeklyClass(s.level, s.subject);
   const starts = startsSoon(s.level, s.subject);
+  const twin = syllabusByCode(otherCode(s.code) ?? "");
   const subtopics = s.topics.flatMap((t) =>
     t.subs.map((u) => ({ num: u.num, name: u.name, topic: t.name, links: resourcesFor(`${t.name} ${u.name} ${u.parts.map((p) => p.name).join(" ")}`) })),
   );
@@ -119,6 +128,15 @@ export default async function SyllabusPage({ params }: Props) {
           </div>
           <p className="mt-5 text-base text-muted-foreground">
             {s.topics.length} topics, {subtopicCount(s)} subtopics, {pointCount(s)} learning points.{s.replaces ? ` Replaces ${s.replaces} from 2027.` : ""}
+            {twin && (
+              <>
+                {" "}
+                <Link href={`/syllabus/${twin.slug}`} className="text-foreground underline decoration-hairline-strong underline-offset-4 transition-colors duration-150 hover:decoration-foreground">
+                  {twin.name}
+                </Link>{" "}
+                has the same topics and learning points.
+              </>
+            )}
           </p>
 
           <div className="mt-8">

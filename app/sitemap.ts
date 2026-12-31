@@ -23,7 +23,7 @@ import { EXAMINER_REPORTS, EXAMINER_REPORTS_HUB, reportForPaper, reportHref, rep
 import { MOCKS, MOCKS_PATH, MOCKS_PUBLISHED, mockHref, mockInSearch } from "@/lib/mocks-2027";
 import { FINDINGS_UPDATED, PREDICTED_PATH } from "@/lib/findings";
 import { QUESTION_MAPS_PUBLISHED, mapInSearch, questionMapHref, questionMapSyllabuses } from "@/lib/question-map";
-import { QUESTION_PAGES, questionHref } from "@/lib/question-pages";
+import { isMainPage } from "@/lib/near-copies";
 import { LEVEL_PAGES, SUBJECT_PAGES, levelPath, tuitionPath } from "@/lib/subjects";
 import { MIXED_UP_ADDED, MIXED_UP_PATH } from "@/lib/mixed-up";
 
@@ -36,7 +36,6 @@ import { MIXED_UP_ADDED, MIXED_UP_PATH } from "@/lib/mixed-up";
  */
 const SERIES_PUBLISHED = "2026-11-28";
 const PAPER_NUMBERS_PUBLISHED = "2026-11-29";
-const QUESTIONS_PUBLISHED = "2026-12-02";
 const latest = (...dates: Array<string | undefined>) => dates.filter((d): d is string => !!d).sort().at(-1)!;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -98,9 +97,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         return { url: absolute(paperHref(s.slug, p)), lastModified: paperPageUpdated(p, report?.mistakes.length ? report.published : undefined) };
       }),
     ),
-    // One page per past paper question with a full worked solution (lib/question-pages.ts).
-    ...QUESTION_PAGES.map((q) => ({ url: absolute(questionHref(q)), lastModified: QUESTIONS_PUBLISHED })),
-    ...SYLLABI.map((s) => ({ url: absolute(`/syllabus/${s.slug}`) })),
+    // The pages per question are left out: each repeats its paper's worked solution (31 Dec 2026).
+    // Pages that repeat another under a second code are left out too (lib/near-copies.ts).
+    ...SYLLABI.map((s) => `/syllabus/${s.slug}`).filter(isMainPage).map((path) => ({ url: absolute(path) })),
     ...["/syllabus/edexcel", ...EDEXCEL.map((q) => `/syllabus/edexcel/${q.slug}`)].map((path) => ({ url: absolute(path), lastModified: "2026-11-24" })),
     { url: absolute("/online-classes/pakistan"), lastModified: "2026-12-29" },
     { url: absolute("/online-classes/islamabad-rawalpindi"), lastModified: "2026-12-29" },
@@ -113,10 +112,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute(MIXED_UP_PATH), lastModified: MIXED_UP_ADDED },
     ...KEY_TERMS.map((t) => ({ url: absolute(`/key-terms/${t.slug}`), lastModified: KEY_TERMS_UPDATED })),
     { url: absolute("/tools/formula-sheet") },
-    ...FORMULA_SHEETS.map((f) => ({ url: absolute(`/tools/formula-sheet/${f.slug}`) })),
-    { url: absolute("/tools/accounting-formats"), lastModified: "2026-12-29" },
+    ...FORMULA_SHEETS.map((f) => `/tools/formula-sheet/${f.slug}`).filter(isMainPage).map((path) => ({ url: absolute(path) })),
     { url: absolute("/tools/economics-diagrams") },
-    ...DIAGRAM_SETS.flatMap((d) => SYLLABI.filter((x) => x.code === d.code)).map((x) => ({ url: absolute(`/tools/economics-diagrams/${x.slug}`) })),
+    ...DIAGRAM_SETS.flatMap((d) => SYLLABI.filter((x) => x.code === d.code)).map((x) => `/tools/economics-diagrams/${x.slug}`).filter(isMainPage).map((path) => ({ url: absolute(path) })),
     // The MCQ checker is listed only once it has papers (lib/mcq-papers.ts).
     ...(PAPERS.length ? ["/tools/past-paper-mcq"] : []).map((path) => ({ url: absolute(path) })),
     ...liveSyllabuses().map((m) => ({ url: absolute(`/tools/past-paper-mcq/${m.slug}`) })),

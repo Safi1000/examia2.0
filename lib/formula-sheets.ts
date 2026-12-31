@@ -351,8 +351,8 @@ const SHEETS: FormulaSheet[] = [
   {
     code: "0452",
     h1: "IGCSE Accounting 0452 formula sheet",
-    title: "0452 Formula Sheet 2027: Every Accounting Ratio Formula",
-    description: "Every accounting ratio formula in the IGCSE Accounting 0452 syllabus for 2027 to 2029, exactly as Cambridge prints them. Free, and it prints on one page.",
+    title: "0452 and 7707 Formula Sheet 2027: Every Accounting Ratio",
+    description: "Every accounting ratio formula for IGCSE 0452 and O Level 7707, exams 2027 to 2029, exactly as Cambridge prints them. Free, and it prints on one page.",
     source: "The accounting ratios list in the Cambridge IGCSE Accounting 0452 syllabus for 2027, 2028 and 2029.",
     official: true,
     rules: [ACC_RULE, "Give liquidity answers as a ratio."],
@@ -362,8 +362,8 @@ const SHEETS: FormulaSheet[] = [
   {
     code: "7081",
     h1: "O Level Business 7081 formula sheet",
-    title: "7081 Formula Sheet 2027: Every O Level Business Formula",
-    description: "Every formula and ratio in the O Level Business 7081 syllabus for 2027 to 2029: market share, break-even, profit margins, ROCE and liquidity. Free to print.",
+    title: "7081 and 0264 Formula Sheet 2027: Every Business Formula",
+    description: "Every formula and ratio for O Level Business 7081 and IGCSE 0264, 2027 to 2029: market share, break-even, profit margins, ROCE and liquidity. Free to print.",
     source: "The Formulas and ratios pages of the Cambridge O Level Business 7081 syllabus for 2027, 2028 and 2029.",
     official: true,
     rules: ["Current ratio and acid test answers can be given as a ratio : 1 or as a number."],
@@ -395,8 +395,8 @@ const SHEETS: FormulaSheet[] = [
   {
     code: "0455",
     h1: "IGCSE Economics 0455 formula sheet",
-    title: "0455 Formula Sheet 2027: IGCSE Economics Formulas",
-    description: "The formulas for every calculation named in the IGCSE Economics 0455 syllabus for 2027 to 2029: PED, PES, costs, revenue and the unemployment rate.",
+    title: "0455 and 2281 Formula Sheet 2027: Economics Formulas",
+    description: "The formulas for every calculation named in the IGCSE 0455 and O Level 2281 Economics syllabuses for 2027 to 2029: PED, PES, costs, revenue, unemployment.",
     source: "The Cambridge IGCSE Economics 0455 syllabus for 2027, 2028 and 2029 names these calculations but does not print the formulas. These are the standard forms.",
     official: false,
     rules: [],
