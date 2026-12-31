@@ -478,42 +478,25 @@ export function reportData(db: Database, studentId: string, month: string, teach
 
 // ---- The parent's link --------------------------------------------------
 /**
- * A report link works for 7 days from the moment Hamza sends it (Hamza,
- * 2026-11-12: "from when I send it"). The date is stored on the row as
- * `expires_at`; the public lookup (`report_by_token`) and the report page both
- * refuse the link after it. Pakistan has no daylight saving, so 7 days is
- * always exactly 168 hours.
+ * A report link never runs out, and a report keeps the same link for good
+ * (Hamza, 2026-12-31: parents found the old 7 day links dead). `expires_at`
+ * stays on the row because the public lookup (`report_by_token`) reads it, so
+ * it is set to a day nobody will reach.
  */
-export const REPORT_LINK_DAYS = 7;
-const DAY_MS = 86_400_000;
-
-/** When a link sent at `sentAt` stops working, as an ISO timestamp. */
-export function reportLinkExpiry(sentAt: Date | number | string = Date.now()): string {
-  return new Date(new Date(sentAt).getTime() + REPORT_LINK_DAYS * DAY_MS).toISOString();
-}
-
-/** True while the link still works. A missing or unreadable date counts as finished. */
-export function isReportLinkLive(expiresAt: string | null | undefined, now: number = Date.now()): boolean {
-  const t = expiresAt ? new Date(expiresAt).getTime() : NaN;
-  return Number.isFinite(t) && t > now;
-}
-
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const REPORT_LINK_KEEPS = "2099-12-31T00:00:00.000Z";
 
 /**
- * The day a link stops, in Pakistan time and a fixed English format, so the
- * server's or laptop's own settings never change it: "Thursday 19 November"
- * (long, for parents) or "19 Nov" (short, for Hamza).
+ * The parent's address for a report, always on the real site:
+ * /reports/sara-khan-december-2026-k7mPx2Qa9T. The name and month are there to
+ * read; only the code at the end finds the report (lib/report-link.ts), so
+ * nobody can open another child's by typing a name, and a link still works
+ * after a name is corrected.
  */
-export function reportLinkDay(expiresAt: string | number | Date, style: "long" | "short" = "long"): string {
-  const d = new Date(expiresAt);
-  if (!Number.isFinite(d.getTime())) return "";
-  const [y, m, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" })
-    .format(d)
-    .split("-")
-    .map(Number);
-  const month = MONTHS[m - 1];
-  if (style === "short") return `${day} ${month.slice(0, 3)}`;
-  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()]} ${day} ${month}`;
+export function reportLink(report: { token: string; month: string }, username: string): string {
+  const [y, m] = report.month.split("-").map(Number);
+  const words = `${displayName(username) || "student"} ${MONTHS[m - 1]} ${y}`;
+  const slug = words.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return `${SITE_URL}/reports/${slug}-${report.token}`;
 }
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

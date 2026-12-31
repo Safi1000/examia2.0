@@ -121,6 +121,12 @@ const school = db({
   attendanceDays: [day("only_classes", "2026-12-03", "present"), day("missed_all", "2026-12-03", "absent")],
   assignments: [{ ...work("h1", pk("2026-12-15")), cohortId: "co2" }],
 });
+eq("report day is the last day of the month", [due(school, "2026-12-30").length, due(school, "2026-12-31", access(), "00:05").length, due(school, "2026-12-31", access(), "23:55")[0]], [0, 4, "December 2026 report for Marked"]);
+eq("the month and closing day, for short months, leap years and the year's end", ["2026-12-31", "2027-01-01", "2027-01-14", "2027-01-15", "2027-01-30", "2027-01-31", "2027-02-27", "2027-02-28", "2028-02-28", "2028-02-29", "2027-04-30"].map((d) => Object.values(M.reportingMonth(d)).join(" ")), [
+  "2026-12 2027-01-14 true", "2026-12 2027-01-14 true", "2026-12 2027-01-14 true", "2027-01 2027-02-14 false", "2027-01 2027-02-14 false", "2027-01 2027-02-14 true",
+  "2027-02 2027-03-14 false", "2027-02 2027-03-14 true", "2028-02 2028-03-14 false", "2028-02 2028-03-14 true", "2027-04 2027-05-14 true",
+]);
+eq("sent on report day: not offered again in January", due({ ...school, reports: [{ id: "r", studentId: "marked", month: "2026-12-01", token: "t", pdfUrl: "", createdAt: "", expiresAt: "", sentAt: pk("2026-12-31") }] }, "2027-01-02").length, 3);
 eq("the 1st: every family with something true to say", due(school, "2027-01-01"), [
   "December 2026 report for Marked",
   "December 2026 report for Missed All (no marked test)",
@@ -147,6 +153,7 @@ eq("note on 4 January: a week later", offered(noted(pk("2027-01-04"))), ["11", "
 eq("note on 9 January: from the 12th at the latest", offered(noted(pk("2027-01-09"))), ["12", "14"]);
 eq("last month's note does not hold it", offered(noted(pk("2026-12-02"))).length, 8);
 eq("no note: from the 1st", offered(school).length, 8);
+eq("note on 29 December: not on report day itself", due(noted(pk("2026-12-29")), "2026-12-31").length, 3);
 eq("the note holds only that family", due(noted(pk("2026-12-29")), "2027-01-01").length, 3);
 
 // ---- Missed test notes after a pause -------------------------------------------------------------

@@ -103,7 +103,7 @@ export default function PrivacyPage() {
               </ul>
               <p>
                 I use this to teach you, mark your work, track your progress and keep your parents informed.
-                Monthly reports can be shared with parents through a private link that stops working after 7 days.
+                Monthly reports can be shared with parents through a private link. Anyone who has the link can open that report, so please keep it in the family.
               </p>
               <p>
                 <strong className="text-foreground">In live classes.</strong> Classes run on Google Meet and are recorded
@@ -205,7 +205,7 @@ export default function PrivacyPage() {
             <ul>
               <li><strong className="text-foreground">Enquiries and trial bookings</strong>: up to 12 months after the last message, unless you join.</li>
               <li><strong className="text-foreground">Student records</strong>: while you study with me and for 12 months after your last class, so results and reports stay available. Then I delete them.</li>
-              <li><strong className="text-foreground">Parent report links</strong>: stop working after 7 days.</li>
+              <li><strong className="text-foreground">Parent report links</strong>: keep working for as long as I keep the student&apos;s records.</li>
               <li><strong className="text-foreground">Advertising cookies</strong>: as set by Meta, usually up to 90 days.</li>
             </ul>
           ),

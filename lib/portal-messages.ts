@@ -107,8 +107,8 @@ export function parentLowScore(w: Who & { pct: number; title?: string; subject?:
 export function parentReport(w: Who & { month?: string }) {
   const p = people(w);
   const month = low(w.month);
-  // The link stops 7 days after it is sent (REPORT_LINK_DAYS in lib/report-data).
-  return parent(p, `${p.hello} here's ${p.whose} progress report${month ? ` for ${month}` : ""}. the link works for a week.`);
+  // The link never runs out (REPORT_LINK_KEEPS in lib/report-data).
+  return parent(p, `${p.hello} here's ${p.whose} progress report${month ? ` for ${month}` : ""}. the link stays open, so you can look at it any time.`);
 }
 
 /** Today's "Parent" button. `facts` are lower-case clauses that follow the name ("missed X"). With none, it is the check-in. */

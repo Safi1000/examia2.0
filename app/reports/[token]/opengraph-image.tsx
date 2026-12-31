@@ -1,17 +1,16 @@
 import { ImageResponse } from "next/og";
 import { join } from "node:path";
 import { readFile } from "node:fs/promises";
-import { createClient } from "@supabase/supabase-js";
 import { COMPANY_NAME } from "@/lib/config";
 import { displayName, firstName } from "@/lib/display-name";
-import { isReportLinkLive } from "@/lib/report-data";
+import { findReport } from "@/lib/report-link";
 
 /**
  * The card WhatsApp shows when the report link is pasted into a chat.
  *
  * Rendered on the server so it needs no image asset. It names the student by
  * first name only and the month, so a parent sees what the link is before they
- * tap it. A link that has finished, or never existed, gets the plain card.
+ * tap it. A link that never existed gets the plain card.
  */
 export const runtime = "nodejs";
 export const alt = "Monthly progress report";
@@ -26,17 +25,12 @@ export default async function Image({ params }: { params: Promise<{ token: strin
 
   let studentName = "";
   let month = "";
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (url && key && /^[A-Za-z0-9]{8,64}$/.test(token)) {
-    const { data } = await createClient(url, key).rpc("report_by_token", { p_token: token });
-    const row = data?.[0] as { student_name: string; month: string; expires_at: string } | undefined;
-    if (row && isReportLinkLive(row.expires_at)) {
-      // First name only, never the raw username.
-      studentName = displayName(row.student_name) ? firstName(row.student_name) : "";
-      const [y, m] = row.month.split("-");
-      month = new Date(Date.UTC(Number(y), Number(m) - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-    }
+  const report = await findReport(token);
+  if (typeof report !== "string") {
+    // First name only, never the raw username.
+    studentName = displayName(report.student_name) ? firstName(report.student_name) : "";
+    const [y, m] = report.month.split("-");
+    month = new Date(Date.UTC(Number(y), Number(m) - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   }
 
   const logoSrc = await logo;

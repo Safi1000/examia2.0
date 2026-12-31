@@ -240,16 +240,34 @@ export const HELD_UNTIL_DAY = 6;
 /** However late the note went, the report is offered from this day, so there are days left to send it. */
 const HELD_AT_MOST_DAY = 12;
 
+/** A month's report can be sent until this day of the next month, then it closes itself. */
+export const REPORT_UNTIL_DAY = 14;
+
 /**
- * The first day (YYYY-MM-DD) last month's report may be offered to this parent:
- * the 1st, or the 6th when the fee date note reached them in the week before
- * (later still when the note went out in the month itself, so there is always
- * about a week between the two).
+ * The month a report sent today is about, and the last day it is offered.
+ * Report day is the last day of the month (Hamza, 2026-12-31), so that day
+ * already means this month; until the 14th after it, still that month. `open`
+ * is false for the rest of the month, when no report is due.
+ */
+export function reportingMonth(today: string): { month: string; until: string; open: boolean } {
+  const day = Number(today.slice(8, 10));
+  const untilIn = (m: string) => `${m}-${String(REPORT_UNTIL_DAY).padStart(2, "0")}`;
+  const tomorrow = addDays(today, 1);
+  if (tomorrow.slice(0, 7) !== today.slice(0, 7)) return { month: today.slice(0, 7), until: untilIn(tomorrow.slice(0, 7)), open: true };
+  if (day <= REPORT_UNTIL_DAY) return { month: addDays(`${today.slice(0, 7)}-01`, -1).slice(0, 7), until: untilIn(today.slice(0, 7)), open: true };
+  return { month: today.slice(0, 7), until: untilIn(addDays(`${today.slice(0, 7)}-28`, 7).slice(0, 7)), open: false };
+}
+
+/**
+ * The first day (YYYY-MM-DD) this month's report may be offered to this parent:
+ * the last day of the month, or the 6th after it when the fee date note reached
+ * them in the week before (later still when the note went out in the new month
+ * itself, so there is always about a week between the two).
  */
 export function reportFrom(sent: Database["remindersSent"], studentId: string, today: string): string {
-  const first = `${today.slice(0, 7)}-01`;
+  const first = `${reportingMonth(today).until.slice(0, 7)}-01`;
   const onDay = (n: number) => addDays(first, n - 1);
-  let from = first;
+  let from = addDays(first, -1);
   for (const r of sent) {
     if (r.studentId !== studentId || r.kind !== FEE_NOTE_KIND) continue;
     const at = Date.parse(r.sentAt);

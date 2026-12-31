@@ -17,7 +17,7 @@ import { Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useDatabase, useStore } from "@/lib/data/store";
 import { attendancePercent, cohortById, extensionFor, homeworkSetFor, studentById, submissionsForStudent, testById, testsForStudent } from "@/lib/data/selectors";
-import { theirsToMiss, type PauseSpell } from "@/lib/monthly-report";
+import { reportingMonth, theirsToMiss, type PauseSpell } from "@/lib/monthly-report";
 import { isInPersonStudent } from "@/lib/in-person";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Card, Badge, CohortDot, EmptyState, Icon, Modal } from "@/components/ui";
@@ -45,7 +45,7 @@ import { fmtTime } from "@/lib/activity";
 import { RowMenu, type RowMenuItem } from "@/components/admin/RowMenu";
 import { topicMastery } from "@/lib/scoring";
 import { buildStudentReport } from "@/lib/report-build";
-import { isReportLinkLive, REPORT_LINK_DAYS, reportLinkDay, reportLinkExpiry } from "@/lib/report-data";
+import { reportLink } from "@/lib/report-data";
 import { formatDate, formatTimestamp } from "@/lib/time";
 import { newPassword } from "@/lib/password";
 
@@ -201,13 +201,15 @@ function StudentDetail() {
         paused ? { label: "Resume access", onSelect: () => accessActions.resume([student]) } : { label: "Pause access", onSelect: () => accessActions.askPause([student]) },
         { label: "Mark as left…", onSelect: () => accessActions.askLeave([student]) },
       ];
+  // The month a report sent now is about, which is always on the list below (this month and last are).
+  const reportNowFor = reportingMonth(todayPk).month;
   // This student's reports that went to the parent, newest month first.
   const sentReports = db.reports
     .filter((r) => r.studentId === student.id && r.sentAt)
     .sort((a, b) => b.month.localeCompare(a.month));
 
   function openReport() {
-    setReportMonth(data!.months[data!.months.length - 1] ?? "");
+    setReportMonth(reportNowFor);
     setTeacherNote("");
     setReportOpen(true);
   }
@@ -215,7 +217,7 @@ function StudentDetail() {
   /** Build the PDF. Delivery (download / WhatsApp) is the caller's business. */
   async function buildReport(): Promise<{ blob: Blob; fileName: string } | null> {
     if (!student) return null;
-    const month = reportMonth || data?.months[data.months.length - 1] || "";
+    const month = reportMonth || reportNowFor;
     return buildStudentReport(db, student.id, month, teacherNote);
   }
 
@@ -249,7 +251,7 @@ function StudentDetail() {
    * One click: report link into that parent's chat.
    *
    * The PDF is uploaded, recorded with a short private link
-   * (hamzateaches.com/reports/xxxx, live for 7 days from now, branded preview card in
+   * (hamzateaches.com/reports/xxxx, which never runs out, branded preview card in
    * WhatsApp), and the chat opens with the message already typed — the admin
    * just presses Send. No browser API can attach a file to a chosen
    * conversation, so the link is what travels; it opens the report with a
@@ -268,7 +270,6 @@ function StudentDetail() {
       tab.go(`https://wa.me/${waDigits(student.whatsapp)}?text=${encodeURIComponent(text)}`);
       logMessage(store, student.id, "parent", "report");
       setReportOpen(false);
-      toast(linkLasts(), "success");
     } catch (err) {
       tab.cancel();
       console.error("WhatsApp send failed:", err);
@@ -291,7 +292,7 @@ function StudentDetail() {
     }
 
     const { url } = await uploadNote(new File([built.blob], built.fileName, { type: "application/pdf" }));
-    const month = reportMonth || data?.months[data.months.length - 1] || "";
+    const month = reportMonth || reportNowFor;
     const record = await store.saveReport({
       studentId: student.id,
       month: month ? `${month}-01` : `${monthOf(new Date().toISOString())}-01`,
@@ -299,41 +300,32 @@ function StudentDetail() {
       teacherNote: teacherNote.trim() || undefined,
     });
     store.markReportSent(record.id);
-    return `${window.location.origin}/reports/${record.token}`;
+    return reportLink(record, student.username);
   }
 
-  /** "Link works for 7 days, until 19 Nov." from this moment. */
-  function linkLasts() {
-    return `Link works for ${REPORT_LINK_DAYS} days, until ${reportLinkDay(reportLinkExpiry(), "short")}.`;
-  }
-
-  /**
-   * "Send a fresh link": the same PDF and note under a new link with 7 new
-   * days. A link still in date stays the same link. Opens the parent's chat like Send does.
-   */
-  async function sendFreshLink(reportId: string, month: string) {
+  /** "Send again": the same report under the same link. Opens the parent's chat like Send does. */
+  async function sendAgain(reportId: string, month: string) {
     if (!student?.whatsapp) return;
     setRefreshing(reportId);
     const tab = openLater();
     const intro = introNeeded(db, student.id, "parent");
     try {
-      const record = await store.freshReportLink(reportId);
-      const link = `${window.location.origin}/reports/${record.token}`;
+      const record = await store.resendReport(reportId);
+      const link = reportLink(record, student.username);
       const message = parentReport({ id: student.id, username: student.username, intro, month: formatMonthLabel(month.slice(0, 7)) });
       const text = guardMessage(withLink(message, link), withLink(parentReport({ id: student.id, username: student.username, intro }), link), [link]);
       tab.go(`https://wa.me/${waDigits(student.whatsapp)}?text=${encodeURIComponent(text)}`);
       logMessage(store, student.id, "parent", "report");
-      toast(linkLasts(), "success");
     } catch (err) {
       tab.cancel();
-      toast(err instanceof Error ? err.message : "Couldn't make a fresh link. Check your internet and try again.", "error");
+      toast(err instanceof Error ? err.message : "Couldn't get the report's link. Check your internet and try again.", "error");
     } finally {
       setRefreshing(null);
     }
   }
 
   function reportMessage(intro: boolean) {
-    const month = reportMonth || data?.months[data.months.length - 1] || "";
+    const month = reportMonth || reportNowFor;
     return parentReport({ id: student!.id, username: student!.username, intro, month: month ? formatMonthLabel(month) : "" });
   }
 
@@ -638,7 +630,7 @@ function StudentDetail() {
             ) : (
               <select
                 id="report-month"
-                value={reportMonth || data.months[data.months.length - 1]}
+                value={reportMonth || reportNowFor}
                 onChange={(e) => setReportMonth(e.target.value)}
                 className="h-12 w-full rounded-field border border-field bg-surface px-3.5 text-base text-ink transition-colors hover:border-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
@@ -663,37 +655,28 @@ function StudentDetail() {
             />
             <p className="mt-1.5 text-right text-sm tabular-nums text-ink-3">{teacherNote.length}/260 · keeps the report to one page</p>
           </div>
-          <p className="text-sm text-ink-2">
-            Link works for {REPORT_LINK_DAYS} days, until {reportLinkDay(reportLinkExpiry(reportNow), "short")}.
-          </p>
           {sentReports.length > 0 && (
             <div>
               <h3 className="label-quiet mb-2 text-ink-3">Sent reports</h3>
               <ul className="divide-y divide-hairline rounded-tile bg-surface-2">
-                {sentReports.map((r) => {
-                  const live = isReportLinkLive(r.expiresAt, reportNow);
-                  return (
+                {sentReports.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                       <span className="min-w-0 flex-1 text-base font-semibold text-ink">
                         {formatMonthLabel(r.month.slice(0, 7))}
-                        <span className="block text-sm font-normal text-ink-3">
-                          {live ? `Link live until ${reportLinkDay(r.expiresAt, "short")}` : `Link finished ${reportLinkDay(r.expiresAt, "short")}`}
-                        </span>
+                        <span className="block text-sm font-normal text-ink-3">Sent {formatTimestamp(r.sentAt!)}</span>
                       </span>
-                      <Badge tone={live ? "success" : "neutral"}>{live ? "Live" : "Finished"}</Badge>
                       <Button
                         size="sm"
                         variant="secondary"
                         loading={refreshing === r.id}
                         disabled={!student.whatsapp || refreshing !== null || sending || downloading}
-                        onClick={() => void sendFreshLink(r.id, r.month)}
+                        onClick={() => void sendAgain(r.id, r.month)}
                         title={student.whatsapp ? `Send to ${student.whatsapp}` : "Add the parent's WhatsApp number first"}
                       >
-                        Send a fresh link
+                        Send again
                       </Button>
                     </li>
-                  );
-                })}
+                ))}
               </ul>
             </div>
           )}

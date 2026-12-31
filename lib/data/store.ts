@@ -54,7 +54,7 @@ import type {
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { Database } from "@/lib/data/seed";
 import { lateWindows } from "@/lib/data/selectors";
-import { isReportLinkLive, reportLinkExpiry } from "@/lib/report-data";
+import { REPORT_LINK_KEEPS } from "@/lib/report-data";
 import { DEMO } from "@/lib/demo";
 import { supabase } from "@/lib/supabase";
 import { keepSame } from "@/lib/same";
@@ -3437,10 +3437,9 @@ class Store {
   /**
    * Record a generated report and hand back its private link.
    *
-   * One row per student per month. A link still in date is kept and gets 7
-   * days from now, with the new PDF behind it, so a message already in a
-   * parent's chat keeps opening. Only a finished link gets a new token.
-   * `markReportSent` then restarts the 7 days from the actual send.
+   * One row per student per month, and one link for good: building it again
+   * puts the new PDF behind the same link, so a message already in a parent's
+   * chat always opens.
    */
   async saveReport(input: {
     studentId: string;
@@ -3454,19 +3453,23 @@ class Store {
     );
     // A link already out for this month keeps working: building the report
     // again (a second Send, a restarted run, a Skip after the chat opened) puts
-    // the new PDF behind the SAME link while it is in date, so the message a
-    // parent already holds never goes dead (Hamza, 2026-12-01: many parents saw
-    // "This link isn't working"). Asked of the database, not this device's
-    // copy, which can be behind. Only a finished link gets a new token.
-    const { data: saved } = await supabase()
+    // the new PDF behind the SAME link, so the message a parent already holds
+    // never goes dead (Hamza, 2026-12-01 and 2026-12-31). Asked of the
+    // database, not this device's copy, which can be behind; when it can't
+    // answer, stop here rather than risk giving the report a second link.
+    const { data: saved, error: lookup } = await supabase()
       .from("reports")
-      .select("id, token, expires_at")
+      .select("id, token")
       .eq("student_id", input.studentId)
       .eq("month", input.month)
       .maybeSingle();
-    const kept = saved as { id: string; token: string; expires_at: string } | null;
+    if (lookup) {
+      this.report(`saveReport: ${lookup.message}`);
+      throw new Error("Couldn't check for an earlier link. Check your internet and try again.");
+    }
+    const kept = saved as { id: string; token: string } | null;
     const id = kept?.id ?? existing?.id ?? genId();
-    const token = kept && isReportLinkLive(kept.expires_at) ? kept.token : reportToken();
+    const token = kept?.token ?? existing?.token ?? reportToken();
 
     const { data, error } = await supabase()
       .from("reports")
@@ -3478,7 +3481,7 @@ class Store {
           token,
           pdf_url: input.pdfUrl,
           teacher_note: input.teacherNote ?? null,
-          expires_at: reportLinkExpiry(),
+          expires_at: REPORT_LINK_KEEPS,
         },
         { onConflict: "student_id,month" },
       )
@@ -3498,15 +3501,11 @@ class Store {
     return row;
   }
 
-  /**
-   * Stamp a report as sent, so the reminders panel stops asking for it, and
-   * start its link's 7 days from this moment (the Send or "Sent, next" press).
-   */
+  /** Stamp a report as sent, so the reminders panel stops asking for it. */
   markReportSent(reportId: string) {
     if (!this.ownerOnly()) return;
-    const now = Date.now();
-    const sentAt = new Date(now).toISOString();
-    const expiresAt = reportLinkExpiry(now);
+    const sentAt = new Date().toISOString();
+    const expiresAt = REPORT_LINK_KEEPS;
     this.commit((d) => {
       const r = d.reports.find((x) => x.id === reportId);
       if (r) {
@@ -3518,26 +3517,20 @@ class Store {
   }
 
   /**
-   * "Send a fresh link" for a report already made: same PDF and note, 7 days
-   * from now. A link still in date is kept, so the message a parent already
-   * holds keeps opening; only a finished link gets a new token. Awaited, so
-   * the link only goes out once it really works.
+   * "Send again" for a report already made: the same link, PDF and note.
+   * Awaited, so the message only goes out once the link really works.
    */
-  async freshReportLink(reportId: string): Promise<ReportRecord> {
+  async resendReport(reportId: string): Promise<ReportRecord> {
     if (!this.ownerOnly()) throw new Error("Only Hamza can do that.");
-    const now = Date.now();
-    const { data: saved } = await supabase().from("reports").select("token, expires_at").eq("id", reportId).maybeSingle();
-    const kept = saved as { token: string; expires_at: string } | null;
-    const token = kept && isReportLinkLive(kept.expires_at, now) ? kept.token : reportToken();
     const { data, error } = await supabase()
       .from("reports")
-      .update({ token, sent_at: new Date(now).toISOString(), expires_at: reportLinkExpiry(now) })
+      .update({ sent_at: new Date().toISOString(), expires_at: REPORT_LINK_KEEPS })
       .eq("id", reportId)
       .select()
       .single();
     if (error) {
-      this.report(`freshReportLink: ${error.message}`);
-      throw new Error("Could not make a fresh link. Try again.");
+      this.report(`resendReport: ${error.message}`);
+      throw new Error("Couldn't get the report's link. Try again.");
     }
     const row = mapReport(data as Row);
     this.commit((d) => {
@@ -4402,14 +4395,14 @@ function bankToRow(id: string, item: Omit<QuestionBankItem, "id">): Row {
 
 /** Short, unguessable string for a report's public link. */
 function reportToken(): string {
-  // 16 characters from a 56-letter alphabet (about 93 bits). Rejection
+  // 10 characters from a 56-letter alphabet (about 58 bits), short enough to sit after the name. Rejection
   // sampling keeps every letter equally likely.
   const alphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
-  while (out.length < 16) {
+  while (out.length < 10) {
     const bytes = new Uint8Array(32);
     crypto.getRandomValues(bytes);
-    for (const b of bytes) if (b < 224 && out.length < 16) out += alphabet[b % 56];
+    for (const b of bytes) if (b < 224 && out.length < 10) out += alphabet[b % 56];
   }
   return out;
 }

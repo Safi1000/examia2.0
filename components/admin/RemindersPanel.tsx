@@ -8,7 +8,7 @@ import { useAdminFilter } from "@/lib/admin-filter";
 import { useNow } from "@/hooks/useNow";
 import { dueReminders, KINDS, type Reminder } from "@/lib/reminders";
 import { buildStudentReport } from "@/lib/report-build";
-import { REPORT_LINK_DAYS, reportLinkDay, reportLinkExpiry } from "@/lib/report-data";
+import { reportLink as linkFor } from "@/lib/report-data";
 import { notesConfigured, uploadNote } from "@/lib/cloudinary";
 import { waDigits } from "@/lib/phone";
 import { displayName } from "@/lib/display-name";
@@ -24,7 +24,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * What still needs chasing, filled in from the data itself: tests that closed
- * unsat, students absent twice in a row, and last month's reports. Each row
+ * unsat, students absent twice in a row, and the monthly reports. Each row
  * opens the parent's WhatsApp with the message written; once sent it is
  * recorded, so nobody gets chased twice for the same thing.
  */
@@ -68,7 +68,7 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
     }
     const { url } = await uploadNote(new File([built.blob], built.fileName, { type: "application/pdf" }));
     const record = await store.saveReport({ studentId: r.student.id, month: r.ref, pdfUrl: url });
-    return { link: `${window.location.origin}/reports/${record.token}`, reportId: record.id };
+    return { link: linkFor(record, r.student.username), reportId: record.id };
   }
 
   /**
@@ -102,7 +102,6 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
       }
       tab.go(`https://wa.me/${waDigits(number)}?text=${encodeURIComponent(text)}`);
       if (clear) confirmSent(r, reportId);
-      if (clear && reportId) toast(`Link works for ${REPORT_LINK_DAYS} days, until ${reportLinkDay(reportLinkExpiry(), "short")}.`, "success");
       return { ok: true, reportId };
     } catch (err) {
       tab.cancel();
@@ -195,9 +194,6 @@ export function RemindersPanel({ joins, joinsOk }: { joins: ClassJoin[]; joinsOk
           <span className="text-sm font-semibold text-ink">
             {displayName(running.student.username)}: report {run.index + 1} of {run.list.length}.{" "}
             {busy ? "Getting it ready." : run.failed ? "It was not sent." : "Sent?"}
-            {!busy && !run.failed && (
-              <span className="font-normal text-ink-3"> Link works for {REPORT_LINK_DAYS} days, until {reportLinkDay(reportLinkExpiry(nowMs), "short")}.</span>
-            )}
           </span>
           {run.failed ? (
             <Button size="sm" disabled={busy !== null} onClick={() => void openInRun(run.list, run.index)}>Try again</Button>

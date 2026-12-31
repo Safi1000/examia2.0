@@ -3,7 +3,7 @@ import type { Student } from "@/types";
 import { archivedCohortIds, extensionFor, isArchivedTest, liveStatus, startedMs, testCoversStudent } from "@/lib/data/selectors";
 import { displayName, isTestAccount } from "@/lib/display-name";
 import { isLeftId, isPausedId, pausesOf } from "@/lib/paused";
-import { closedByPause, monthKnown, reportFrom, type PauseSpell } from "@/lib/monthly-report";
+import { closedByPause, monthKnown, reportFrom, reportingMonth, type PauseSpell } from "@/lib/monthly-report";
 import { parentLowScore, parentMissedTest, parentReport, parentSubjectAbsent } from "@/lib/portal-messages";
 import { inPersonIds } from "@/lib/in-person";
 import { awardedMarks, isFullyGraded, percent, totalMarks } from "@/lib/scoring";
@@ -59,8 +59,6 @@ const monthName = (month: string) => {
  */
 /** A missed test, a low result or an absence closes itself this many days after it happened. */
 export const CLOSES_AFTER_DAYS = 7;
-/** Last month's report can be sent until this day of the month, then it closes itself. */
-export const REPORT_UNTIL_DAY = 14;
 /** One result under this is worth a word on its own. Between this and LOW_SCORE, only a second low result in a month is. */
 export const SERIOUS_SCORE = 50;
 /** After one message to a parent, nothing else about that student for this many days (the monthly report aside). */
@@ -260,31 +258,29 @@ export function dueReminders(db: Database, nowMs: number, cohortId: string | nul
 
   const out: Reminder[] = [...one.values()].sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind));
 
-  // 4. Last month's report, from the 1st to the 14th, then it closes itself. The
+  // 4. The monthly report, from the last day of the month to the 14th after it, then it closes itself. The
   // month turns over at midnight in Pakistan, whatever time zone the laptop or tablet is set to.
-  const [pkYear, pkMonth, pkDay] = pkDate(nowMs).split("-").map(Number);
-  if (pkDay > REPORT_UNTIL_DAY) return out;
-  const lastMonth = new Date(Date.UTC(pkYear, pkMonth - 2, 1)).toISOString().slice(0, 7);
-  const lastDay = `${today.slice(0, 7)}-${String(REPORT_UNTIL_DAY).padStart(2, "0")}`;
-  // Paused now still gets it: it is about last month. Someone who has left does not.
+  const { month: about, until: lastDay, open: reporting } = reportingMonth(today);
+  if (!reporting) return out;
+  // Paused now still gets it: it is about the month just taught. Someone who has left does not.
   // Away waits until they are back, unless that is after the report closes.
   const families = online.filter((s) => !access.left(s.id) && ((away.get(s.id) ?? "") < today || away.get(s.id)! >= lastDay));
   for (const student of families) {
     // The fee date note just reached this parent: the report waits, so two messages never land in one week.
     if (today < reportFrom(db.remindersSent, student.id, today)) continue;
-    const report = db.reports.find((r) => r.studentId === student.id && r.month.slice(0, 7) === lastMonth);
+    const report = db.reports.find((r) => r.studentId === student.id && r.month.slice(0, 7) === about);
     if (report?.sentAt) continue;
     // No marked paper is no reason to go quiet: classes, homework and missed tests are worth a parent knowing.
     // Only someone with none of those (started after the month, or paused all through it) has nothing to report.
-    const known = monthKnown(db, student, lastMonth, access.pauses(student.id), nowMs);
+    const known = monthKnown(db, student, about, access.pauses(student.id), nowMs);
     if (!known.any) continue;
     const aside = [known.marked ? "" : "no marked test", access.paused(student.id) ? "paused now" : ""].filter(Boolean).join(", ");
     const r: Reminder = {
       kind: "report_due",
       student,
-      ref: `${lastMonth}-01`,
-      label: `${monthName(lastMonth)} report for ${displayName(student.username)}${aside ? ` (${aside})` : ""}`,
-      message: parentReport({ id: student.id, username: student.username, intro: introNeeded(db, student.id, "parent"), month: monthName(lastMonth) }),
+      ref: `${about}-01`,
+      label: `${monthName(about)} report for ${displayName(student.username)}${aside ? ` (${aside})` : ""}`,
+      message: parentReport({ id: student.id, username: student.username, intro: introNeeded(db, student.id, "parent"), month: monthName(about) }),
     };
     if (fresh(r)) out.push(r);
   }

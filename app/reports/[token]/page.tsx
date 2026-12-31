@@ -1,76 +1,18 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { createClient } from "@supabase/supabase-js";
 import { COMPANY_NAME } from "@/lib/config";
-import { signDownloadUrl } from "@/lib/signed-view";
 import { displayName, firstName } from "@/lib/display-name";
-import { isReportLinkLive, reportLinkDay } from "@/lib/report-data";
+import { findReport } from "@/lib/report-link";
 import { OpenReportLink, ReportPicture, ReportPreview } from "./ReportPreview";
 
 /**
  * The parent's view of a monthly report.
  *
- * No login: the link itself is the credential, it is unguessable, and it stops
- * working 7 days after Hamza sends it (`reports.expires_at`, set by the store).
- * The row is fetched through `report_by_token`, which returns that one report
- * and nothing else and only while it is in date, so anonymous visitors never
- * get a readable view of the reports table.
+ * No login: the link itself is the credential, it is unguessable, and it never
+ * runs out. findReport returns that one report and nothing else, so anonymous
+ * visitors never get a readable view of the reports table.
  */
 export const dynamic = "force-dynamic";
-
-interface ReportRow {
-  student_name: string;
-  month: string;
-  pdf_url: string;
-  teacher_note: string | null;
-  expires_at: string;
-}
-
-const TOKEN_SHAPE = /^[A-Za-z0-9]{8,64}$/;
-
-/**
- * The report, or why there is none: "finished" (a real link past its 7 days),
- * "gone" (no such link: mistyped, cut short, or replaced by a newer one) or
- * "error" (the lookup itself failed, so trying again later may work).
- */
-async function fetchReport(token: string): Promise<ReportRow | "finished" | "gone" | "error"> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return "error";
-  if (!TOKEN_SHAPE.test(token)) return "gone";
-  try {
-    const { data, error } = await createClient(url, key).rpc("report_by_token", { p_token: token });
-    if (error) return "error";
-    const row = data?.[0] as ReportRow | undefined;
-    // The lookup already leaves out links past their date; checked here too.
-    if (row && isReportLinkLive(row.expires_at)) return row;
-    return (await linkFinished(token)) ? "finished" : "gone";
-  } catch {
-    return "error";
-  }
-}
-
-/**
- * Whether the token belongs to a report whose link has run out. The public
- * lookup can't tell "expired" from "never existed", so this asks for the
- * expiry date alone with the server's key (never sent to the browser). Without
- * that key the page simply shows the "isn't working" message.
- */
-async function linkFinished(token: string): Promise<boolean> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return false;
-  try {
-    const { data } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-      .from("reports")
-      .select("expires_at")
-      .eq("token", token)
-      .maybeSingle();
-    return !!data && !isReportLinkLive((data as { expires_at: string }).expires_at);
-  } catch {
-    return false;
-  }
-}
 
 // Fixed locale and time zone: the server's own would decide otherwise.
 function monthLabel(month: string): string {
@@ -99,7 +41,7 @@ export async function generateMetadata({
   params: Promise<{ token: string }>;
 }): Promise<Metadata> {
   const { token } = await params;
-  const report = await fetchReport(token);
+  const report = await findReport(token);
   // A private page either way: never in search results, even when the link no longer works.
   if (typeof report === "string") return { title: `Report: ${COMPANY_NAME}`, robots: NO_INDEX };
 
@@ -115,17 +57,6 @@ export async function generateMetadata({
   };
 }
 
-/**
- * The PDF's address for this visit: signed on the server after the token
- * lookup proved access, sealed so the stored file address is never shown, and
- * dead within the hour or when the link finishes, whichever comes first.
- */
-function signedFileHref(report: ReportRow): string {
-  const msLeft = new Date(report.expires_at).getTime() - Date.now();
-  const fileName = `report-${firstName(report.student_name).toLowerCase() || "student"}-${report.month.slice(0, 7)}.pdf`;
-  return signDownloadUrl(report.pdf_url, fileName, Math.max(0, Math.min(60 * 60_000, msLeft)));
-}
-
 /** The quiet page for every state without a report: brand, one heading, one line. */
 function NoReport({ title, line }: { title: string; line: string }) {
   return (
@@ -139,23 +70,21 @@ function NoReport({ title, line }: { title: string; line: string }) {
 
 export default async function ReportPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const report = await fetchReport(token);
+  const report = await findReport(token);
 
   if (report === "error") return <NoReport title={"The report didn’t load"} line="Please try again in a few minutes." />;
-  if (report === "finished")
-    return <NoReport title="This link has finished" line="Report links work for 7 days. Please ask Hamza for a new one." />;
   if (report === "gone")
     return (
       <NoReport
         title={"This link isn’t working"}
-        line="It may have been cut short when it was copied, or replaced by a newer link. Please ask Hamza for a fresh one."
+        line="It may have been cut short when it was copied. Please ask Hamza to send it again."
       />
     );
 
-  const downloadHref = signedFileHref(report);
+  const downloadHref = `/reports/${token}/file`;
   // Decided here first, so an Android phone never paints the empty preview box at all.
   const preview = !INLINE_PDF_UNRELIABLE.test((await headers()).get("user-agent") ?? "");
-  const inlineHref = `${downloadHref}&inline=1`;
+  const inlineHref = `${downloadHref}?inline=1`;
 
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-5 py-10 md:py-16">
@@ -185,7 +114,6 @@ export default async function ReportPage({ params }: { params: Promise<{ token: 
           </a>
           {preview && <OpenReportLink href={inlineHref} />}
         </div>
-        <p className="mt-4 text-center text-base text-ink-2">This link works until {reportLinkDay(report.expires_at)}.</p>
       </section>
 
       <ReportPreview src={`${inlineHref}#toolbar=0`} initialShow={preview} />
