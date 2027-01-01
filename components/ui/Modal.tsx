@@ -89,7 +89,7 @@ export function Modal({
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode | ((close: () => void) => React.ReactNode);
-  size?: "sm" | "md" | "lg" | "wide";
+  size?: "sm" | "md" | "lg" | "wide" | "split";
   keepOpenWhenChanged?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -248,6 +248,8 @@ export function Modal({
     md: "sm:max-w-lg",
     lg: "sm:max-w-2xl",
     wide: "sm:max-w-2xl tab-wide:max-w-[min(77.5rem,calc(100vw-4rem))]",
+    // Two things read side by side: as wide on a laptop too.
+    split: "sm:max-w-2xl min-[68.75rem]:max-w-[min(77.5rem,calc(100vw-4rem))]",
   }[size];
 
   return createPortal(

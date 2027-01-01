@@ -11,6 +11,8 @@ import { classPicks, dueNextLesson, type ClassPick } from "@/lib/homework";
 import { formatWhen, fromLocalInput } from "@/lib/time";
 import { useToast } from "@/components/toast";
 import { PaperImage } from "@/components/PageStack";
+import { SchemeField } from "@/components/admin/SchemeField";
+import { saveScheme, type Scheme } from "@/lib/homework-scheme";
 import { Button, Input, Label, Modal, Textarea, chipClass } from "@/components/ui";
 
 /**
@@ -23,7 +25,7 @@ export function SetHomework({ open, onClose, onFull }: { open: boolean; onClose:
 }
 
 /** What was typed here already, handed to the full form so nothing is typed twice. */
-export type TypedHomework = { title: string; instructions: string; attachments: string[]; /** A deadline picked by hand (Pakistan time), or "". */ dueAt: string; /** The one class picked, if exactly one was. */ only: ClassPick | null };
+export type TypedHomework = { title: string; instructions: string; attachments: string[]; scheme: Scheme | null; /** A deadline picked by hand (Pakistan time), or "". */ dueAt: string; /** The one class picked, if exactly one was. */ only: ClassPick | null };
 
 function Sheet({ onClose, onFull }: { onClose: () => void; onFull?: (typed: TypedHomework) => void }) {
   const db = useDatabase();
@@ -35,6 +37,7 @@ function Sheet({ onClose, onFull }: { onClose: () => void; onFull?: (typed: Type
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [pages, setPages] = useState<string[]>([]);
+  const [scheme, setScheme] = useState<Scheme | null>(null);
   const [due, setDue] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -49,7 +52,7 @@ function Sheet({ onClose, onFull }: { onClose: () => void; onFull?: (typed: Type
 
   function close() {
     if (saving) return;
-    if ((title.trim() || text.trim() || pages.length) && !window.confirm("Close without setting this homework? What you typed will be lost.")) return;
+    if ((title.trim() || text.trim() || pages.length || scheme) && !window.confirm("Close without setting this homework? What you typed will be lost.")) return;
     onClose();
   }
 
@@ -68,19 +71,22 @@ function Sheet({ onClose, onFull }: { onClose: () => void; onFull?: (typed: Type
   }
 
   async function save() {
+    if (pages.length && !scheme && !window.confirm("There is no mark scheme with this homework. Set it without one?")) return;
     setSaving(true);
     setFailed("");
     const day = new Date(nowMs).toLocaleDateString("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short" });
     const left: string[] = [];
+    const noScheme: string[] = [];
     let set = 0;
     // One at a time, so a dropped connection leaves only the classes that still need it.
     for (const p of picked) {
       const subject = (db.subjects.find((s) => s.id === p.subjectId)?.name ?? "").replace(/ Studies$/, "");
       const name = title.trim() || `${subject} homework, ${day}`;
       try {
-        await store.saveAssignment(null, { title: name, instructions: text.trim() || undefined, attachments: pages, dueAt: dueOf(p), cohortId: p.cohortId, classId: p.classId, subjectId: p.subjectId });
+        const id = await store.saveAssignment(null, { title: name, instructions: text.trim() || undefined, attachments: pages, dueAt: dueOf(p), cohortId: p.cohortId, classId: p.classId, subjectId: p.subjectId });
         staffLog(session, `set homework "${name}" for ${p.label}`);
         set++;
+        if (scheme) await saveScheme(id, scheme).catch(() => noScheme.push(p.label));
       } catch {
         left.push(p.key);
       }
@@ -91,7 +97,8 @@ function Sheet({ onClose, onFull }: { onClose: () => void; onFull?: (typed: Type
       setFailed(`${set ? "The other classes have it. " : ""}Not set for ${classes.filter((c) => left.includes(c.key)).map((c) => c.label).join(" and ")}. Check your internet and try again.`);
       return;
     }
-    toast(`Homework set for ${picked.map((p) => p.label).join(" and ")}.`, "success");
+    if (noScheme.length) toast(`Homework set, but the mark scheme didn't upload for ${noScheme.join(" and ")}. Add it with Edit.`, "error");
+    else toast(`Homework set for ${picked.map((p) => p.label).join(" and ")}.`, "success");
     onClose();
   }
 
@@ -122,7 +129,7 @@ function Sheet({ onClose, onFull }: { onClose: () => void; onFull?: (typed: Type
             <button
               type="button"
               disabled={uploading || saving}
-              onClick={() => onFull({ title, instructions: text, attachments: pages, dueAt: due ?? "", only: picked.length === 1 ? picked[0] : null })}
+              onClick={() => onFull({ title, instructions: text, attachments: pages, scheme, dueAt: due ?? "", only: picked.length === 1 ? picked[0] : null })}
               className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-ink-2 underline decoration-ink-3/60 underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
             >
               Choose a whole level, subject or cohort
@@ -144,6 +151,7 @@ function Sheet({ onClose, onFull }: { onClose: () => void; onFull?: (typed: Type
           )}
           <Button variant="secondary" loading={uploading} onClick={() => file.current?.click()}>{pages.length ? "Add more pages" : "Attach a PDF or photos"}</Button>
         </div>
+        <SchemeField scheme={scheme} onPick={setScheme} disabled={saving} />
         <Input label="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Left empty, it names itself" />
         <div role="group" aria-label="Deadline">
           <Label>Due</Label>

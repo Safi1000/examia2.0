@@ -12,7 +12,11 @@ import { uploadAsImages } from "@/lib/cloudinary";
 import { useToast } from "@/components/toast";
 import { RowMenu } from "@/components/admin/RowMenu";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { PageStack, PaperImage } from "@/components/PageStack";
+import { PageStack, PageViewerModal, PaperImage } from "@/components/PageStack";
+import { usePaperUrls } from "@/components/PaperCrop";
+import { HomeworkPaper } from "@/components/admin/HomeworkPaper";
+import { SchemeField } from "@/components/admin/SchemeField";
+import { hasPapers, saveScheme, useSchemes, type Scheme } from "@/lib/homework-scheme";
 import { PastPaperSheet, classHistoryIds, paperBuilder, type PastPaperBuild } from "@/components/admin/PastPaperSheet";
 import { familyOfCode, newSeed, parseId, withSourcesLine, type BuiltQuestion } from "@/lib/paper-builder";
 import { Card, Button, Input, Textarea, Select, Label, Badge, Modal, EmptyState, Icon } from "@/components/ui";
@@ -60,6 +64,7 @@ const dueWords = (iso: string, nowMs: number) => messageWhen(iso, nowMs);
 /** The time right now, read when an action runs (not while drawing the page). */
 const clock = () => Date.now();
 
+const NO_PAGES: string[] = [];
 export default function AdminAssignmentsPage() {
   const db = useDatabase();
   const store = useStore();
@@ -108,6 +113,11 @@ export default function AdminAssignmentsPage() {
     return next ? toLocalInput(new Date(next).toISOString()) : fallback;
   };
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  // The mark scheme picked on the open form, and which homework already has one.
+  const [scheme, setScheme] = useState<Scheme | null>(null);
+  const schemes = useSchemes();
+  // A question sheet opened full screen from the list.
+  const [sheetId, setSheetId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // Hand-ins with feedback typed but not sent, so closing the window can ask first.
   const unsent = useRef(new Set<string>());
@@ -121,6 +131,7 @@ export default function AdminAssignmentsPage() {
   function fromPapers(b: PastPaperBuild) {
     const topic = b.topicNames.length > 1 ? `${b.topicNames[0]} and ${b.topicNames.length - 1} more` : (b.topicNames[0] ?? "Past papers");
     setPapersOpen(false);
+    setScheme(null);
     setEditing("new");
     // The builder already chose the deadline (the class's next lesson, or the one picked there).
     setDueTyped(true);
@@ -255,6 +266,7 @@ export default function AdminAssignmentsPage() {
   ];
 
   function openNew() {
+    setScheme(null);
     setPpQs(null);
     setEditing("new");
     setDueTyped(false);
@@ -264,6 +276,7 @@ export default function AdminAssignmentsPage() {
     setSaveFailed(null);
   }
   function openEdit(a: Assignment) {
+    setScheme(null);
     setPpQs(null);
     setEditing(a);
     const f = {
@@ -284,6 +297,7 @@ export default function AdminAssignmentsPage() {
   function openFull(t: TypedHomework) {
     setSetting(false);
     openNew();
+    setScheme(t.scheme);
     setDueTyped(!!t.dueAt);
     const one = t.only;
     setForm((f) =>
@@ -300,6 +314,7 @@ export default function AdminAssignmentsPage() {
 
   /** A new homework filled in from this one (same pages and words); pick the class, and the deadline follows its next lesson. */
   function openCopy(a: Assignment) {
+    setScheme(schemes?.has(a.id) ? a.id : null);
     setPpQs(null);
     setEditing("new");
     setDueTyped(false);
@@ -319,7 +334,7 @@ export default function AdminAssignmentsPage() {
 
   function closeForm() {
     if (saving) return;
-    if (form && JSON.stringify(form) !== formStart && !window.confirm("Close without saving this homework? What you typed will be lost.")) return;
+    if (form && (JSON.stringify(form) !== formStart || scheme instanceof File) && !window.confirm("Close without saving this homework? What you typed will be lost.")) return;
     setForm(null);
     setEditing(null);
     setPpQs(null);
@@ -360,6 +375,7 @@ export default function AdminAssignmentsPage() {
     if (uploading) return toast("The worksheet is still uploading. Save once it has finished.", "error");
     if (editing === "new" && !form.classId && !form.subjectId && !window.confirm(`This goes to ${reach.count} ${reach.count === 1 ? "student" : "students"} in every level and subject. Post it to all of them?`)) return;
     if (editing === "new" && +new Date(fromLocalInput(form.dueAt)) <= Date.now()) return toast("That deadline has already passed. Choose a later one.", "error");
+    if (editing === "new" && form.attachments.length > 0 && !scheme && !hasPapers(form) && !window.confirm("There is no mark scheme with this homework. Save it without one?")) return;
     const payload = {
       // No title typed: it names itself, "Accounting homework, 13 Nov".
       title:
@@ -377,8 +393,11 @@ export default function AdminAssignmentsPage() {
     // If it fails, the form stays open with everything typed, marked Not saved.
     setSaving(true);
     setSaveFailed(null);
+    let noScheme = false;
     try {
-      await store.saveAssignment(editing === "new" ? null : editing.id, payload);
+      const id = await store.saveAssignment(editing === "new" ? null : editing.id, payload);
+      // The homework is safe by now: a mark scheme that fails is said, never the whole form again.
+      if (scheme) await saveScheme(id, scheme).catch(() => (noScheme = true));
     } catch (err) {
       setSaveFailed(err instanceof Error ? err.message : "Not saved. Check your internet and try again.");
       return;
@@ -389,7 +408,8 @@ export default function AdminAssignmentsPage() {
     setForm(null);
     setPpQs(null);
     staffLog(session, `${editing === "new" ? "set" : "edited"} homework "${form.title.trim()}"`);
-    toast("Homework saved.", "success");
+    if (noScheme) toast("Homework saved, but the mark scheme didn't upload. Add it again with Edit.", "error");
+    else toast("Homework saved.", "success");
   }
 
   const ppUrls = new Set(ppQs ? urlsOf(ppQs) : []);
@@ -406,6 +426,9 @@ export default function AdminAssignmentsPage() {
       : 0,
   };
   const open = openId ? db.assignments.find((a) => a.id === openId) ?? null : null;
+  const sheetOf = sheetId ? db.assignments.find((a) => a.id === sheetId) : null;
+  const sheetUrls = usePaperUrls(sheetOf?.attachments ?? NO_PAGES).urls;
+  const sheet = sheetOf && sheetUrls.length ? { title: sheetOf.title, urls: sheetUrls } : null;
   const target = deleteId ? db.assignments.find((a) => a.id === deleteId) ?? null : null;
   const off = archivedCohortIds(db);
   const pending = assignments.filter((a) => isPending(db, a, nowMs));
@@ -462,10 +485,16 @@ export default function AdminAssignmentsPage() {
                       {[cohort?.name, cls?.name, subj?.name].filter(Boolean).join(" › ") || "All students"}
                       {" · "}
                       {handedReal.length} of {setForCount} handed in
+                      {schemes && !schemes.has(a.id) && !hasPapers(a) && a.attachments.length > 0 && <span> · No mark scheme yet</span>}
                       {handedReal.some((h) => !h.feedback) && <span className="font-semibold text-ink"> · {handedReal.filter((h) => !h.feedback).length} to reply</span>}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {a.attachments.length > 0 && (
+                      <Button variant="secondary" size="sm" onClick={() => setSheetId(a.id)}>
+                        Question sheet
+                      </Button>
+                    )}
                     <Button variant="secondary" size="sm" onClick={() => setOpenId(a.id)}>
                       Hand-ins ({handedReal.length})
                     </Button>
@@ -677,6 +706,8 @@ export default function AdminAssignmentsPage() {
                 {form.attachments.some((u) => !ppUrls.has(u)) ? "Add more pages" : "Attach PDF or image"}
               </Button>
             </div>
+
+            <SchemeField scheme={scheme} onPick={setScheme} saved={!!editing && editing !== "new" && !!schemes?.has(editing.id)} papers={hasPapers(form)} disabled={saving} />
           </div>
         )}
       </Modal>
@@ -689,12 +720,19 @@ export default function AdminAssignmentsPage() {
         onClose={closeHandIns}
         title={open ? open.title : ""}
         description={open ? `Due ${formatTimestamp(open.dueAt)} · feedback only, no marks` : ""}
-        size="wide"
+        size="split"
       >
         {open && (
-          <HandIns assignmentId={open.id} onUnsent={markUnsent} />
+          // The sheet and its mark scheme on the left, the students' work on the right; one above the other on a phone.
+          <div className="@container">
+            <div className="space-y-6 @min-[60rem]:grid @min-[60rem]:grid-cols-2 @min-[60rem]:gap-x-6 @min-[60rem]:space-y-0">
+              <HomeworkPaper key={open.id} homework={open} />
+              <div className="min-w-0"><HandIns assignmentId={open.id} onUnsent={markUnsent} /></div>
+            </div>
+          </div>
         )}
       </Modal>
+      {sheet && <PageViewerModal urls={sheet.urls} startAt={0} label={`${sheet.title}, question sheet`} onClose={() => setSheetId(null)} />}
 
       <ConfirmBulk
         open={!!deleteId}
