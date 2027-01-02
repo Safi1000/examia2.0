@@ -5,16 +5,16 @@ import type { ReactNode } from "react";
 import { Logo, LogoTight } from "@/components/Brand";
 import { Backdrop } from "@/components/landing/Backdrop";
 import { CookieBanner } from "@/components/landing/CookieBanner";
+import { CrashCheck } from "@/components/landing/CrashCheck";
 import { CrashBar, CrashButton, CrashHeaderButton, CrashLink } from "@/components/landing/CrashCourse";
 import { Card, LiveArt, RecordedArt, TestArt } from "@/components/landing/InsideLesson";
 import { Reveal } from "@/components/landing/Reveal";
 import { SwipeItem, SwipeRow } from "@/components/landing/ReviewSlider";
 import { FaqItem, VideoReviewCard } from "@/components/landing/Sections";
 import { SeatTicket } from "@/components/landing/Vignette";
-import { HighlightedText } from "@/components/spell/highlighted-text";
 import { Signature } from "@/components/spell/signature";
 import { WordsStagger } from "@/components/spell/words-stagger";
-import { CLASS_TIMES, FREE_CLASS_TIMES, crashStage } from "@/lib/crash-course";
+import { ASK_FREE_CLASS, ASK_RECORDING, CLASS_TIMES, DETAILS_PAGE, FREE_CLASS_PLAN, FREE_CLASS_TIMES, crashStage, untilFreeClass } from "@/lib/crash-course";
 import { LANDING } from "@/lib/landing";
 import { VIDEO_REVIEWS } from "@/lib/reviews";
 import { RECORDING_HOURS } from "@/lib/timetable";
@@ -27,22 +27,21 @@ import "./crash-course.css";
  * and no booking window, and every gold button says the same thing.
  *
  * The dates look after themselves (lib/crash-course.ts): once the free class on
- * Saturday 16 January is over, the page offers a free trial class instead. It is
+ * Saturday 16 January is over, the page offers its recording instead. It is
  * rebuilt at most once an hour, so nobody has to edit it that evening.
  *
  * Kept out of Google on purpose (robots below): it is for ads. To let Google
  * show it, delete that line and add the path to PUBLIC_ROUTES in lib/seo.ts.
  *
  * Exam facts: lib/syllabus-changes-2027.ts (0452 and 7707, first exam 2027).
- * Lost marks: 0452 and 7707 examiner reports, 2020 to 2026; the sources are listed in
- * research/crash-course-ad-2026-12-27/two-blank-questions/SCRIPT-v5-proposed.md.
+ * Lost marks: see components/landing/CrashCheck.tsx, which names the report behind each.
  */
 export const revalidate = 3600;
 
 const path = "/crash-course/igcse-accounting";
 const title = "IGCSE and O Level Accounting Crash Course | Hamza Teaches";
 const description =
-  "Live online Accounting classes, Monday to Friday, with a test every Saturday. From the first topic to full papers, for May / June 2027. Try a class free.";
+  "Live online Accounting classes, Monday to Friday, with a test every Saturday. From the first topic to full papers, for May / June 2027. First class free.";
 
 export const metadata: Metadata = {
   title,
@@ -66,9 +65,9 @@ function Section({ id, children, width = "max-w-6xl" }: { id: string; children: 
 }
 
 /** One time in three places. Most students are in these. */
-function Times({ items }: { items: typeof CLASS_TIMES }) {
+function Times({ items, left = false }: { items: typeof CLASS_TIMES; left?: boolean }) {
   return (
-    <dl className="mx-auto flex max-w-md justify-center divide-x divide-hairline-strong">
+    <dl className={`flex divide-x divide-hairline-strong ${left ? "" : "mx-auto max-w-md justify-center"}`}>
       {items.map((t) => (
         <div key={t.place} className="flex flex-col-reverse px-4 text-center first:pl-0 last:pr-0 sm:px-7">
           <dt className="mt-0.5 whitespace-nowrap text-sm text-muted-foreground">{t.place}</dt>
@@ -76,6 +75,22 @@ function Times({ items }: { items: typeof CLASS_TIMES }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+function Steps({ items }: { items: ReadonlyArray<{ t: string; d: string }> }) {
+  return (
+    <ol className="space-y-6">
+      {items.map((s, i) => (
+        <li key={s.t} className="flex gap-4">
+          <span aria-hidden className="w-5 shrink-0 text-2xl font-bold leading-7 tabular-nums text-gold">{i + 1}</span>
+          <span>
+            <span className="block text-lg font-semibold leading-7 text-ink">{s.t}</span>
+            <span className="mt-0.5 block text-base leading-relaxed text-muted-foreground">{s.d}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -88,26 +103,33 @@ const WEEK = [
   { day: "Sat", full: "Saturday", what: "Test" },
 ];
 
-const LOST = [
-  { you: "You write COGS", want: "Cost of goods sold, in full" },
-  { you: "You give both sides in an advice question", want: "Your own decision at the end too" },
-  { you: "You get the number right", want: "The right words beside it too" },
-];
-
 const PATH = [
   { t: "The full 2027 syllabus", d: "From the first topic, new ones included." },
   { t: "Topicals", d: "Past paper questions, one topic at a time." },
   { t: "Yearlies and mocks", d: "Full papers, until mixed questions feel normal." },
+  { t: "Your last paper", d: "I stay with you right up to it." },
+];
+
+/** Real portal screens, filled in with a made up student (the seed data of demo mode). */
+const PORTAL = [
+  { src: "/crash-course/portal-home.webp", alt: "Portal home on a phone. Accounting class starts in 2 minutes, with the week's test and homework listed below.", t: "Your evening, in one place", d: "Tonight's class, your next test and your homework." },
+  { src: "/crash-course/portal-topics.webp", alt: "A list of Accounting topics on a phone, with the number of past paper questions beside each.", t: "1,788 past paper questions", d: "Sorted by topic. Pick the one you keep getting wrong." },
+  { src: "/crash-course/portal-progress.webp", alt: "Progress on a phone: the average of recent tests, the weakest topic and a button to practise it.", t: "Your weakest topic", d: "It shows up after each test, with questions to fix it." },
+];
+
+const ALSO = [
+  { t: "492 of my flashcards", d: "For Accounting, in the phone app." },
+  { t: "Every past paper", d: "With its mark scheme, back to 2020." },
+  { t: "Me, on WhatsApp", d: "Stuck on a question? Send it to me." },
 ];
 
 export default function IgcseAccountingCrashCourse() {
   const stage = crashStage(new Date());
   const before = stage === "before";
-  const button = before ? "Join the free class" : "Try a class free";
-  const message = before
-    ? "Hi, please send me the link for the free IGCSE / O Level Accounting class on Saturday 16 January."
-    : "Hi, I'd like to try a class of your IGCSE / O Level Accounting crash course for free.";
-  const starts = stage === "running" ? "Classes are running now" : "Starts Monday 18 January";
+  const now = new Date();
+  const button = before ? "Join the free class" : "Watch the free class";
+  const message = before ? ASK_FREE_CLASS : ASK_RECORDING;
+  const head = before ? untilFreeClass(now) : stage === "between" ? "Starts Monday 18 January" : "Classes are running now";
 
   const faq = [
     stage === "running"
@@ -117,7 +139,7 @@ export default function IgcseAccountingCrashCourse() {
     { q: "Is it for IGCSE or O Level?", a: "Both. Cambridge IGCSE 0452 and O Level 7707 have the same exam papers, so you learn together." },
     {
       q: "What if I miss a class?",
-      a: `Every class is recorded and sent the same night. You have ${RECORDING_HOURS} hours to watch it.${before ? " The same goes for the free class: message me and I'll send you the recording." : ""}`,
+      a: `Every class is recorded and sent the same night. You have ${RECORDING_HOURS} hours to watch it.${before ? " Free class too: message me and I'll send you the recording." : ""}`,
     },
     { q: "How much does it cost?", a: "Message me on WhatsApp and I'll send you the fees." },
     { q: "Can my parents talk to you first?", a: "Of course. They can message me, and they can sit in on the free class with you." },
@@ -134,7 +156,7 @@ export default function IgcseAccountingCrashCourse() {
       {note && <p className="mt-4 text-base text-muted-foreground">{note}</p>}
     </div>
   );
-  const when = before ? "Saturday 16 January. Free." : "One class, free. Then decide.";
+  const when = before ? "Saturday 16 January. Free." : "I send you the recording. Free.";
 
   return (
     <div className="landing crash-course relative isolate">
@@ -150,7 +172,7 @@ export default function IgcseAccountingCrashCourse() {
             <Logo className="h-[54px] min-[900px]:h-16" />
           </Link>
           <span className="flex items-center gap-5">
-            <span className="pr-3 text-[15px] font-semibold text-body min-[900px]:pr-0 min-[900px]:text-base">{starts}</span>
+            <span className="pr-3 text-[15px] font-semibold text-body min-[900px]:pr-0 min-[900px]:text-base">{head}</span>
             <CrashHeaderButton message={message}>{button}</CrashHeaderButton>
           </span>
         </div>
@@ -165,11 +187,11 @@ export default function IgcseAccountingCrashCourse() {
               IGCSE and O Level Accounting crash course
             </p>
             <h1 className="mt-6 text-[2.5rem] leading-[1.06] sm:text-6xl md:mt-7 md:text-[4.25rem]">
-              <span className="block">You can do the chapters.</span>
-              <span className="block text-muted-foreground">Then the paper mixes them.</span>
+              <span className="block">You got it right.</span>
+              <span className="block text-muted-foreground">You still lost the mark.</span>
             </h1>
-            <p className="mt-5 max-w-[40ch] text-balance text-lg leading-relaxed text-body md:mt-6 md:text-xl md:leading-relaxed">
-              I take you from the first topic to full papers, live online, before May / June 2027.
+            <p className="mt-5 max-w-[44ch] text-balance text-lg leading-relaxed text-body md:mt-6 md:text-xl md:leading-relaxed">
+              That is how an A star slips away. I find those marks in your test every Saturday, while you can still fix them.
             </p>
             <div className="mt-7 w-full md:mt-9">
               <CrashButton message={message} from="hero">
@@ -184,7 +206,7 @@ export default function IgcseAccountingCrashCourse() {
                 <Times items={FREE_CLASS_TIMES} />
               </div>
             ) : (
-              <p className="mt-5 text-base text-body">Sit in on a real class first. Then decide.</p>
+              <p className="mt-5 text-base text-body">See how I teach. Then decide.</p>
             )}
           </div>
 
@@ -214,33 +236,96 @@ export default function IgcseAccountingCrashCourse() {
           </div>
         </section>
 
-        <Section id="lost-h">
-          <h2 id="lost-h" className={`${h2} text-center`}>
-            You can be right and still <HighlightedText>lose the mark.</HighlightedText>
+        <Section id="check-h">
+          <h2 id="check-h" className={`${h2} text-center`}>
+            Would Cambridge accept this?
           </h2>
-          <div data-reveal className="pc-surface mx-auto mt-8 max-w-4xl overflow-hidden rounded-card md:mt-12">
-            <table className="w-full table-fixed border-collapse text-left">
-              <thead>
-                <tr>
-                  <th scope="col" className="px-4 py-4 text-base font-bold text-muted-foreground md:px-8 md:py-5 md:text-xl">In the exam</th>
-                  <th scope="col" className="bg-gold/[0.06] px-4 py-4 text-base font-bold text-ink md:px-8 md:py-5 md:text-xl">What Cambridge wants</th>
-                </tr>
-              </thead>
-              <tbody>
-                {LOST.map((r) => (
-                  <tr key={r.you}>
-                    <td className="px-4 py-4 align-top text-base leading-snug text-muted-foreground md:px-8 md:py-5 md:text-lg">{r.you}</td>
-                    <td className="bg-gold/[0.06] px-4 py-4 align-top text-base font-medium leading-snug text-ink md:px-8 md:py-5 md:text-lg">{r.want}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-8 md:mt-12">
+            <CrashCheck />
           </div>
-          <p className="mx-auto mt-6 max-w-[44ch] text-balance text-center text-lg leading-relaxed text-body md:mt-8">
-            All three are in Cambridge&apos;s examiner reports. I mark your test every Saturday, so you find out that week, not in August.
-          </p>
-          {ask("lost-marks", when)}
+          <p className="mt-8 text-center text-base text-muted-foreground">From Cambridge&apos;s own examiner reports and mark scheme.</p>
+          {ask("check", when)}
         </Section>
+
+        <Section id="meet-h">
+          <div className="grid gap-9 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-center md:gap-16">
+            <div className="pc-frame relative aspect-square w-full overflow-hidden rounded-card bg-card md:aspect-[3/4] md:max-w-sm">
+              <Image src="/hamza.jpg" alt="Hamza, Accounting teacher" fill sizes="(max-width: 768px) 90vw, 384px" className="object-cover object-top" />
+              <span className="absolute bottom-4 left-4 rounded-full border border-hairline-strong bg-band-c/80 px-3 py-1 text-sm font-semibold text-ink">ACCA Affiliate</span>
+            </div>
+            <div data-reveal>
+              <h2 id="meet-h" className="max-w-[18ch] text-balance text-[2rem] leading-[1.08] md:text-5xl">
+                You won&apos;t be doing it alone.
+              </h2>
+              <div className="mt-5 max-w-[50ch] space-y-4 text-lg leading-relaxed text-body">
+                <p>I took these same exams, so I know what it&apos;s like to sit in that chair.</p>
+                <p>
+                  Five classes and a test every week is a lot. So when you get stuck, you ask me. Asking twice is normal. Asking three times is fine too.
+                </p>
+                <p>
+                  I teach every class, I mark every test, and I answer my own phone. <span lang="ur-Latn">Bas raat ke do baje call nahi karni.</span>
+                </p>
+              </div>
+              <Signature className="mt-4 h-14 w-auto md:h-16" />
+            </div>
+          </div>
+        </Section>
+
+        <Section id="reviews-h">
+          <h2 id="reviews-h" className={`${h2} text-center`}>
+            <WordsStagger className="justify-center">What my O Level students say.</WordsStagger>
+          </h2>
+          <div className="mt-8 space-y-8 md:hidden">
+            <SwipeRow label="Video reviews" size="tile">
+              {videos.map((r) => (
+                <SwipeItem key={r.src}>
+                  <VideoReviewCard r={r} tile="aspect-[9/16]" />
+                </SwipeItem>
+              ))}
+            </SwipeRow>
+            <SwipeRow label="Voice note reviews" size="tile">
+              {voices.map((r) => (
+                <SwipeItem key={r.src}>
+                  <VideoReviewCard r={r} tile="aspect-square" />
+                </SwipeItem>
+              ))}
+            </SwipeRow>
+          </div>
+          <div className="mt-12 hidden flex-wrap items-start justify-center gap-4 [--rh:320px] md:flex">
+            {[...videos, ...voices].map((r) => (
+              <div key={r.src}>
+                <VideoReviewCard r={r} />
+              </div>
+            ))}
+          </div>
+          {ask("reviews", when)}
+        </Section>
+
+        {before && (
+          <Section id="free-h">
+            <div className="mx-auto max-w-5xl md:grid md:grid-cols-2 md:items-center md:gap-16">
+              <div>
+                <h2 id="free-h" className="max-w-[14ch] text-balance text-[2rem] leading-[1.08] md:text-5xl">
+                  One free class. Saturday 16 January.
+                </h2>
+                <p className="mt-5 max-w-[40ch] text-lg leading-relaxed text-body">
+                  It&apos;s a real class, live on Google Meet. Bring a notebook, because you solve too. Parents can sit in.
+                </p>
+                <div className="mt-7">
+                  <Times items={FREE_CLASS_TIMES} left />
+                </div>
+              </div>
+              <div className="mt-10 md:mt-0">
+                <Steps items={FREE_CLASS_PLAN} />
+                <div className="mt-9">
+                  <CrashButton message={message} from="free-class">
+                    {button}
+                  </CrashButton>
+                </div>
+              </div>
+            </div>
+          </Section>
+        )}
 
         <Section id="week-h">
           <h2 id="week-h" className={`${h2} text-center`}>
@@ -278,6 +363,39 @@ export default function IgcseAccountingCrashCourse() {
           </div>
         </Section>
 
+        <Section id="portal-h">
+          <h2 id="portal-h" className={`${h2} text-center`}>
+            What you get, until your last paper.
+          </h2>
+          <p className="mx-auto mt-4 max-w-[40ch] text-balance text-center text-lg leading-relaxed text-body">You get your own login. This is what&apos;s inside.</p>
+          <div className="mt-9 md:mt-14">
+            <SwipeRow labelledBy="portal-h" className="md:mx-auto md:grid md:max-w-5xl md:grid-cols-3 md:gap-12">
+              {PORTAL.map((p) => (
+                <SwipeItem key={p.src}>
+                  <figure>
+                    <div className="cc-phone">
+                      <Image src={p.src} alt={p.alt} width={585} height={1080} sizes="(max-width: 768px) 75vw, 290px" loading="lazy" />
+                    </div>
+                    <figcaption className="mt-6 text-center">
+                      <span className="block text-xl font-bold text-ink">{p.t}</span>
+                      <span className="mx-auto mt-1.5 block max-w-[28ch] text-balance text-base leading-relaxed text-muted-foreground">{p.d}</span>
+                    </figcaption>
+                  </figure>
+                </SwipeItem>
+              ))}
+            </SwipeRow>
+          </div>
+          <ul className="mx-auto mt-12 grid max-w-5xl gap-7 md:mt-16 md:grid-cols-3 md:gap-12 md:text-center">
+            {ALSO.map((x) => (
+              <li key={x.t}>
+                <span className="block text-xl font-bold text-ink">{x.t}</span>
+                <span className="mt-1 block text-base leading-relaxed text-muted-foreground">{x.d}</span>
+              </li>
+            ))}
+          </ul>
+          {ask("portal", when)}
+        </Section>
+
         <Section id="paper-h">
           <div className="mx-auto max-w-5xl md:grid md:grid-cols-2 md:items-center md:gap-16">
             <div>
@@ -287,17 +405,9 @@ export default function IgcseAccountingCrashCourse() {
               <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-body">
                 From 2027, Paper 1 has 40 questions, not 35. There are two new topics as well: ethics, and technology and sustainability.
               </p>
-              <ol className="mt-8 space-y-5">
-                {PATH.map((s, i) => (
-                  <li key={s.t} className="flex gap-4">
-                    <span aria-hidden className="w-5 shrink-0 text-2xl font-bold leading-7 tabular-nums text-gold">{i + 1}</span>
-                    <span>
-                      <span className="block text-lg font-semibold leading-7 text-ink">{s.t}</span>
-                      <span className="block text-base text-muted-foreground">{s.d}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <div className="mt-8">
+                <Steps items={PATH} />
+              </div>
             </div>
             <figure className="mx-auto mt-10 w-full max-w-[23rem] md:mt-0">
               <div className="cc-grid" role="img" aria-label="Forty numbered questions. The last five, 36 to 40, are marked as new.">
@@ -312,61 +422,23 @@ export default function IgcseAccountingCrashCourse() {
           </div>
         </Section>
 
-        <Section id="reviews-h">
-          <h2 id="reviews-h" className={`${h2} text-center`}>
-            <WordsStagger className="justify-center">What my O Level students say.</WordsStagger>
-          </h2>
-          <div className="mt-8 space-y-8 md:hidden">
-            <SwipeRow label="Video reviews" size="tile">
-              {videos.map((r) => (
-                <SwipeItem key={r.src}>
-                  <VideoReviewCard r={r} tile="aspect-[9/16]" />
-                </SwipeItem>
-              ))}
-            </SwipeRow>
-            <SwipeRow label="Voice note reviews" size="tile">
-              {voices.map((r) => (
-                <SwipeItem key={r.src}>
-                  <VideoReviewCard r={r} tile="aspect-square" />
-                </SwipeItem>
-              ))}
-            </SwipeRow>
-          </div>
-          <div className="mt-12 hidden flex-wrap items-start justify-center gap-4 [--rh:320px] md:flex">
-            {[...videos, ...voices].map((r) => (
-              <div key={r.src}>
-                <VideoReviewCard r={r} />
-              </div>
-            ))}
-          </div>
-          {ask("reviews", when)}
-        </Section>
-
-        <Section id="meet-h">
-          <div className="grid gap-9 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-center md:gap-16">
-            <div className="pc-frame relative aspect-square w-full overflow-hidden rounded-card bg-card md:aspect-[3/4] md:max-w-sm">
-              <Image src="/hamza.jpg" alt="Hamza, Accounting teacher" fill sizes="(max-width: 768px) 90vw, 384px" className="object-cover object-top" />
-              <span className="absolute bottom-4 left-4 rounded-full border border-hairline-strong bg-band-c/80 px-3 py-1 text-sm font-semibold text-ink">ACCA Affiliate</span>
-            </div>
-            <div data-reveal>
-              <h2 id="meet-h" className="max-w-[18ch] text-balance text-[2rem] leading-[1.08] md:text-5xl">
-                I teach every class and mark every test.
-              </h2>
-              <p className="mt-5 max-w-[52ch] text-lg leading-relaxed text-body">
-                I took these same exams, so I know what it&apos;s like to sit in that chair. When you message, I&apos;m the one who answers.
-              </p>
-              <Signature className="mt-4 h-14 w-auto md:h-16" />
-              <p className="mt-6 text-lg text-body">
-                Are you a parent?{" "}
-                <CrashLink
-                  message={PARENT_MESSAGE}
-                  from="parent"
-                  className="inline-flex min-h-11 items-center font-semibold text-ink underline decoration-hairline-strong underline-offset-4 transition-colors duration-200 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                >
-                  Ask me on WhatsApp
-                </CrashLink>
-              </p>
-            </div>
+        <Section id="parent-h" width="max-w-3xl">
+          <div data-reveal className="pc-surface rounded-card px-6 py-9 text-center md:px-14 md:py-14">
+            <h2 id="parent-h" className="mx-auto max-w-[20ch] text-balance text-[1.75rem] leading-[1.1] md:text-4xl">
+              Asking for your child?
+            </h2>
+            <p className="mx-auto mt-4 max-w-[46ch] text-balance text-lg leading-relaxed text-body">
+              I send you a report every month: the classes they joined, every test mark, and the topics they are weak in.
+            </p>
+            <p className="mt-6">
+              <CrashLink
+                message={PARENT_MESSAGE}
+                from="parent"
+                className="inline-flex min-h-14 w-full items-center justify-center rounded-full border border-hairline-strong px-8 text-lg font-semibold text-ink transition-colors duration-200 hover:border-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:w-auto"
+              >
+                Message me as a parent
+              </CrashLink>
+            </p>
           </div>
         </Section>
 
@@ -387,13 +459,14 @@ export default function IgcseAccountingCrashCourse() {
               <SeatTicket
                 logo={<LogoTight className="h-full" />}
                 label="Accounting crash course"
-                line="One real class, live, with me."
+                line={before ? "One real class, live, with me." : "The recording of my free class."}
                 chips={before ? ["Saturday 16 January", "3:00 PM"] : ["IGCSE", "O Level"]}
               />
             </div>
             <h2 id="join-h" className="mx-auto max-w-[16ch] text-balance text-[2.25rem] leading-[1.06] md:text-6xl">
-              Come to one class. Then decide.
+              {before ? "Come to one class. Then decide." : "Watch one class. Then decide."}
             </h2>
+            <p className="mt-5 text-lg text-body">Only serious students, please.</p>
             <div className="mt-9">
               <CrashButton message={message} from="closing">
                 {button}
@@ -402,8 +475,8 @@ export default function IgcseAccountingCrashCourse() {
             <ol className="mx-auto mt-10 grid max-w-2xl gap-6 text-left sm:grid-cols-3 sm:gap-5">
               {[
                 { t: "Tap the button", d: "WhatsApp opens with the message ready." },
-                { t: "Press send", d: "I reply with the class link." },
-                { t: before ? "Join on Saturday" : "Join the class", d: "Bring a notebook and solve with me." },
+                { t: "Press send", d: before ? "The class time is in your chat. I send the link." : "I send you the recording." },
+                { t: before ? "Join on Saturday" : "Watch and solve", d: "Bring a notebook and solve with me." },
               ].map((s, i) => (
                 <li key={s.t} className="flex gap-4 sm:flex-col sm:gap-2">
                   <span aria-hidden className="w-5 shrink-0 text-2xl font-bold leading-7 tabular-nums text-gold">{i + 1}</span>
@@ -420,6 +493,11 @@ export default function IgcseAccountingCrashCourse() {
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-7 gap-y-1 px-5 pb-28 pt-4 text-base text-muted-foreground min-[900px]:pb-10">
         <p>© 2027 {LANDING.brand}</p>
+        {before && (
+          <Link prefetch={false} href={DETAILS_PAGE} className="inline-flex min-h-11 items-center hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+            Free class details
+          </Link>
+        )}
         <Link prefetch={false} href="/privacy" className="inline-flex min-h-11 items-center hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
           Privacy policy
         </Link>
@@ -428,7 +506,7 @@ export default function IgcseAccountingCrashCourse() {
         </Link>
       </footer>
 
-      <CrashBar message={message} note={before ? "Saturday 16 January, free" : "One class, free"}>
+      <CrashBar message={message} note={before ? "Saturday 16 January, free" : "The recording, free"}>
         {button}
       </CrashBar>
       <CookieBanner />

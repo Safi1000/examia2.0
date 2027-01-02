@@ -88,6 +88,11 @@ export default function PrivacyPage() {
                 message you about those things. Ask me on WhatsApp and I will delete it.
               </p>
               <p>
+                <strong className="text-foreground">When you fill in my form on Facebook or Instagram.</strong> Meta passes
+                me your name, your number and your answers. I use them only to message you about the class and the course.
+                Ask me on WhatsApp and I will delete them.
+              </p>
+              <p>
                 <strong className="text-foreground">When you use the free calculators.</strong> Your figures are worked
                 out on your own device and are not stored or sent anywhere, unless you choose to send them to me on
                 WhatsApp.

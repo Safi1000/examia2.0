@@ -73,3 +73,94 @@
   background: var(--color-gold);
   color: var(--color-band-b);
 }
+
+/* "Would Cambridge accept this?": an answer on exam paper, then the red pen. */
+.cc-paper {
+  position: relative;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f5f2ec, #e9e5dc);
+  color: #212427;
+  padding: 26px 24px 30px;
+  box-shadow: 0 30px 44px -30px rgba(0, 0, 0, 0.9);
+  animation: cc-deal 0.45s var(--ease-out) both;
+}
+.cc-task {
+  margin-bottom: 16px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #565b60;
+}
+.cc-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 1.5rem;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cc-cross {
+  position: absolute;
+  right: 18px;
+  top: 14px;
+  width: 44px;
+  height: 44px;
+}
+.cc-cross path {
+  stroke-dasharray: 1;
+  animation: cc-draw 0.22s ease-out both;
+}
+.cc-cross path + path {
+  animation-delay: 0.16s;
+}
+.cc-why {
+  animation: cc-deal 0.35s 0.1s var(--ease-out) both;
+}
+@keyframes cc-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes cc-deal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (min-width: 768px) {
+  .cc-paper {
+    padding: 34px 36px 40px;
+  }
+  .cc-line {
+    font-size: 1.875rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-paper,
+  .cc-why,
+  .cc-cross path {
+    animation: none;
+  }
+}
+
+/* A real portal screen in a plain dark phone. It fades out where the screen is cut. */
+.cc-phone {
+  overflow: hidden;
+  max-width: 290px;
+  margin-inline: auto;
+  border: 7px solid #0d0f10;
+  border-radius: 44px;
+  outline: 1px solid #3b4146;
+  background: #1a1d20;
+  box-shadow: 0 40px 60px -38px rgba(0, 0, 0, 0.95);
+}
+.cc-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

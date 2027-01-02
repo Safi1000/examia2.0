@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Hamza Teaches//Free class//EN
+BEGIN:VEVENT
+UID:free-accounting-class-2027-01-16@hamzateaches.com
+DTSTAMP:20270102T160000Z
+DTSTART:20270116T100000Z
+DTEND:20270116T105000Z
+SUMMARY:Free Accounting class with Hamza
+DESCRIPTION:Live on Google Meet. Bring a notebook. I send the link on WhatsApp. Details: https://www.hamzateaches.com/crash-course/free-class
+LOCATION:Google Meet
+BEGIN:VALARM
+TRIGGER:-PT1H
+ACTION:DISPLAY
+DESCRIPTION:Free Accounting class in one hour
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { VideoPlayer } from "./VideoPlayer";
 import { useBooking } from "./BookingModal";
 import { LANDING, posterFor, track } from "@/lib/landing";
 import { COMPANY_NAME } from "@/lib/config";
+import { CRASH_PAGE } from "@/lib/crash-course";
 
 /**
- * Above the fold: the trial status line, the headline, the tagline and one button.
+ * Above the fold: the crash course link, the headline, the tagline and one button.
  * Who and what (subjects, boards, online) is in the trust cards just below.
  */
 export function Hero() {
@@ -15,11 +17,18 @@ export function Hero() {
   return (
     <section id="top">
       <div className="intro-rise mx-auto flex max-w-4xl flex-col items-center px-5 pb-14 pt-10 text-center md:pb-20 md:pt-16">
-        {/* A status line, not a button: the gold button below is the one thing to tap. */}
-        <p className="inline-flex min-h-9 items-center gap-2 rounded-full border border-hairline bg-band-a/50 px-4 text-sm text-muted-foreground">
+        {/* Goes to the crash course. Quiet on purpose: the gold button below is still the main thing to tap. */}
+        <Link
+          href={CRASH_PAGE}
+          prefetch={false}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-hairline-strong bg-band-a/50 pl-4 pr-3 text-sm text-body transition-colors duration-200 hover:border-white/40 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+        >
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold" />
-          <span><span className="hidden sm:inline">Live online. </span>Free trials open for May / June 2027</span>
-        </p>
+          Accounting crash course, from 18 January
+          <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m6 3.5 4.5 4.5L6 12.5" />
+          </svg>
+        </Link>
 
         <h1 className="mt-7 text-[2.5rem] leading-[1.06] sm:text-6xl md:text-[4.25rem]">
           <span className="block">You know the syllabus.</span>
