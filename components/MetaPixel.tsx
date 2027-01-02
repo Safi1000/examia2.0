@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { META_PIXEL_ID } from "@/lib/config";
+import { CRASH_COURSE, CRASH_PATH } from "@/lib/crash-course";
 import { isPublicPath } from "@/lib/public-paths";
 
 /**
@@ -31,6 +32,9 @@ import { isPublicPath } from "@/lib/public-paths";
  * second after the page has finished loading, so it never competes with the
  * first screen. Hamza's choice (17 Nov 2026), knowing a visit that ends inside
  * that second is not counted. Accepting the cookie banner still loads it at once.
+ * The one exception is the crash course page, where paid visits land: there it starts as
+ * soon as the page does, so a quick tap on WhatsApp is never lost, and it also says which
+ * course was opened (ViewContent).
  *
  * Only what track() sends (lib/landing.ts), and page views. Meta's own automatic events are
  * off (autoConfig): they send the words and the link of every button a student taps, so an
@@ -41,7 +45,7 @@ import { isPublicPath } from "@/lib/public-paths";
  */
 export function MetaPixel() {
   const pathname = usePathname();
-  const first = useRef(true);
+  const last = useRef<string | null>(null);
 
   useEffect(() => {
     const pub = isPublicPath(pathname);
@@ -51,11 +55,12 @@ export function MetaPixel() {
     // does not load inside the portal.
     window.__htPortal = !pub;
     window.fbq?.("consent", pub ? "grant" : "revoke");
-    if (first.current) {
-      first.current = false; // The inline snippet already counted this one.
-      return;
-    }
+    // The inline snippet already counted the page the visit opened on, and a page counts once.
+    const counted = last.current === null || last.current === pathname;
+    last.current = pathname;
+    if (counted) return;
     if (pub) window.fbq?.("track", "PageView");
+    if (pathname?.startsWith(CRASH_PATH)) window.fbq?.("track", "ViewContent", { ...CRASH_COURSE });
   }, [pathname]);
 
   if (!META_PIXEL_ID || !isPublicPath(pathname)) return null;
@@ -68,6 +73,7 @@ if(document.documentElement.dataset.app==='1'||navigator.userAgent.indexOf('Hamz
 var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
 var choice=null;try{choice=localStorage.getItem('ht-cookies');}catch(e){}
 window.__htNeedsConsent=tz.indexOf('Europe')===0||/^Atlantic.(Reykjavik|Canary|Madeira|Azores|Faroe)/.test(tz);
+var paid=function(){return location.pathname.indexOf('${CRASH_PATH}')===0;};
 window.__htLoadPixel=function(){
 if(window.__htPortal)return;
 !function(f,b,e,v,n,t,s)
@@ -82,10 +88,12 @@ fbq.disablePushState=true;
 fbq('set', 'autoConfig', false, '${META_PIXEL_ID}');
 fbq('init', '${META_PIXEL_ID}');
 fbq('track', 'PageView');
+if(paid())fbq('track', 'ViewContent', ${JSON.stringify(CRASH_COURSE)});
 };
 if(!window.__htNeedsConsent||choice==='yes'){
 var go=function(){setTimeout(window.__htLoadPixel,1000);};
-if(document.readyState==='complete')go();else window.addEventListener('load',go,{once:true});
+if(paid())window.__htLoadPixel();
+else if(document.readyState==='complete')go();else window.addEventListener('load',go,{once:true});
 }
 })();`}
       </Script>

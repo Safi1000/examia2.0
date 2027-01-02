@@ -139,13 +139,17 @@ const STANDARD: Record<string, string> = {
   lead_captured: "Lead",
 };
 
-/** Analytics seam. Forwards to the Meta pixel when one is configured. */
-export function track(event: string, props: Record<string, unknown> = {}): void {
+/**
+ * Analytics seam. Forwards to the Meta pixel when one is configured. `eventID` names one
+ * event, so Meta counts it once if the same one also reaches it by another road (the
+ * Conversions API).
+ */
+export function track(event: string, props: Record<string, unknown> = {}, eventID?: string): void {
   if (process.env.NODE_ENV === "development") {
     console.debug("[landing]", event, props);
   }
   const standard = STANDARD[event];
-  if (standard) window.fbq?.("track", standard, { content_name: event, ...props });
+  if (standard) window.fbq?.("track", standard, { content_name: event, ...props }, ...(eventID ? [{ eventID }] : []));
   else window.fbq?.("trackCustom", event, props);
   // WhatsApp taps reach Google Analytics through one page-wide listener
   // (GoogleAnalytics.tsx), so they are not sent twice from here.

@@ -1,0 +1,75 @@
+/* Only for /crash-course/igcse-accounting. Everything else on the page is the homepage's own. */
+
+/* Laptops: the bar at the top, the same surface as the menu bar on other pages. */
+@media (min-width: 900px) {
+  .cc-head {
+    background: #26292d;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 22px 50px -24px rgba(0, 0, 0, 0.75);
+  }
+}
+
+/* Phones: the gold button stays in reach whenever no other one is on screen. */
+.cc-bar {
+  display: none;
+}
+@media (max-width: 899px) {
+  .cc-bar {
+    position: fixed;
+    z-index: 36;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    max-width: 460px;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 8px 8px 22px;
+    border-radius: 99px;
+    background: #26292d;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 22px 50px -14px rgba(0, 0, 0, 0.75);
+    transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom)));
+    transition: transform 380ms var(--ease-out);
+  }
+  .cc-bar[data-on] {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-bar {
+    transition: none;
+  }
+}
+
+/* Paper 1 as an answer grid: 40 question numbers, filled down each column, so
+   the last column is exactly the five new ones. */
+.cc-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(6px, 1.8vw, 10px);
+}
+.cc-grid span {
+  display: flex;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #a3a9ae;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cc-grid span[data-new] {
+  background: var(--color-gold);
+  color: var(--color-band-b);
+}

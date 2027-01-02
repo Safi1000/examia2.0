@@ -11,7 +11,7 @@ import { BackPlate, Chip, Stage, Tick, after, hand, plate } from "./Vignette";
  * of the layout, not real results.
  */
 
-function Card({ title, text, art }: { title: string; text: string; art: ReactNode }) {
+export function Card({ title, text, art }: { title: string; text: string; art: ReactNode }) {
   // Phones: one row of identical cards (same picture shape, title room for two
   // lines), so titles and text start at the same height in every card.
   return (
@@ -32,7 +32,7 @@ function Card({ title, text, art }: { title: string; text: string; art: ReactNod
    a question from the class and my answer. No photo, no made up names. */
 const SEATS = ["A", "M", "S", "Z", "R"];
 
-function LiveArt() {
+export function LiveArt({ level = "AS Accounting" }: { level?: string }) {
   return (
     <div className="relative w-full max-w-[380px] md:max-w-[440px]">
       <BackPlate className="inset-x-5 -top-2.5 bottom-6" />
@@ -44,7 +44,7 @@ function LiveArt() {
               <span className="h-1 w-1 rounded-full bg-gold" />
             </span>
             Live class
-            <span className="font-normal text-faint">AS Accounting</span>
+            <span className="font-normal text-faint">{level}</span>
           </span>
           <span className="flex items-center">
             {SEATS.map((i) => (
@@ -101,7 +101,7 @@ function LiveArt() {
 /* ---------------------------------------------------------------- 2. the recording
    The same lesson, kept: a still of the board, a scrubber with the lesson's
    parts marked, and how long it stays open. */
-function RecordedArt() {
+export function RecordedArt() {
   return (
     <div className="relative w-full max-w-[252px]">
       <BackPlate className="inset-x-4 -top-2 bottom-5" />
@@ -159,7 +159,7 @@ function PenMark({ ok, d }: { ok: boolean; d: number }) {
   );
 }
 
-function TestArt() {
+export function TestArt({ title = "Weekly test" }: { title?: string }) {
   return (
     <div className="relative w-full max-w-[214px]">
       {/* the sheet underneath */}
@@ -168,7 +168,7 @@ function TestArt() {
         {/* margin rule */}
         <span className="absolute inset-y-0 left-[26px] w-px bg-[#c98b7c]/55" />
         <div className="flex items-baseline justify-between border-b border-black/10 pb-1.5 pl-5">
-          <span className="text-[11px] font-bold tracking-[-0.01em]">Weekly test</span>
+          <span className="text-[11px] font-bold tracking-[-0.01em]">{title}</span>
         </div>
         {[true, false, true].map((ok, n) => (
           <div key={n} className="mt-2 flex items-center gap-2">

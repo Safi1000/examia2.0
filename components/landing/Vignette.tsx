@@ -67,7 +67,17 @@ export const hand = "font-hand font-bold leading-none";
  * A seat in the class, drawn as a ticket: what the free trial actually is.
  * The two notches are cut out of the card, so the page shows through them.
  */
-export function SeatTicket({ logo }: { logo: ReactNode }) {
+export function SeatTicket({
+  logo,
+  label = "Free trial lesson",
+  line = "A seat in a real class, live, with me.",
+  chips = ["Accounting", "Business", "Economics"],
+}: {
+  logo: ReactNode;
+  label?: string;
+  line?: string;
+  chips?: string[];
+}) {
   const notches =
     "radial-gradient(circle 9px at 74% 0, transparent 96%, #000 100%), radial-gradient(circle 9px at 74% 100%, transparent 96%, #000 100%)";
   return (
@@ -81,14 +91,14 @@ export function SeatTicket({ logo }: { logo: ReactNode }) {
         <div className="min-w-0 flex-[0_0_74%] px-5 py-4">
           <div className="flex items-center justify-between gap-3">
             <span className="h-3.5 opacity-90">{logo}</span>
-            <span className="text-[10px] font-semibold text-faint">Free trial lesson</span>
+            <span className="text-[10px] font-semibold text-faint">{label}</span>
           </div>
           <p className="mt-3 text-[26px] font-extrabold leading-none tracking-[-0.035em] text-foreground">Admit one</p>
-          <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground">A seat in a real class, live, with me.</p>
+          <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{line}</p>
           <div className="mt-3 flex items-center gap-1.5">
-            <Chip>Accounting</Chip>
-            <Chip>Business</Chip>
-            <Chip>Economics</Chip>
+            {chips.map((c) => (
+              <Chip key={c}>{c}</Chip>
+            ))}
           </div>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center gap-2 border-l border-dashed border-white/[0.18] px-3 py-4">
