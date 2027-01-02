@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { PaperImage } from "@/components/PageStack";
 import { paperBuilder } from "@/components/admin/PastPaperSheet";
 import { idsInText, sourceLabel } from "@/lib/paper-builder";
+import { directPaperImg } from "@/lib/paper-files";
 
 type Ms = { name: string; start: number; pages: number };
 /**
@@ -109,7 +110,7 @@ export function MarkSchemePanel({ prompt, tall = false }: { prompt: string; /** 
               Back to this question
             </button>
           )}
-          <a href={url} target="_blank" rel="noreferrer" className="ml-auto inline-flex min-h-11 items-center font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+          <a href={directPaperImg(url)} target="_blank" rel="noreferrer" className="ml-auto inline-flex min-h-11 items-center font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
             Open in new tab
           </a>
         </div>

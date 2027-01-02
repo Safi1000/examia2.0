@@ -10,6 +10,8 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/admin",
         "/api/",
+        // Raw paper files, kept out of search already: a crawler fetching them only spends Vercel's monthly data.
+        "/papers/",
         "/dashboard",
         "/assignments",
         "/classes",

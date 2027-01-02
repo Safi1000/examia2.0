@@ -10,9 +10,9 @@
  * If the direct address fails (a network that blocks it), the same picture is
  * asked for again at this site's own address, so nobody is left without a page.
  *
- * Not for code that reads the picture's pixels (the whiteboard's paper picker,
- * the test PDF maker): storage sends no cross-origin permission, so those keep
- * the site's own address.
+ * Not for code that reads the picture's pixels (the test PDF maker): storage
+ * sends no cross-origin permission, so that keeps the site's own address. The
+ * whiteboard only draws its pages and never reads them back, so it goes direct.
  */
 const PAPER_FILES = (process.env.NEXT_PUBLIC_PAPER_FILES_ORIGIN || "https://pub-68aedf85fa834c318cbe7828a6d29c25.r2.dev").replace(/\/$/, "");
 
@@ -34,6 +34,12 @@ export const paperImgSrc = (url: string, tries: number) => (tries === 0 ? direct
  */
 export const directPaperPdf = <T extends string | null>(url: T): T =>
   (url && url.startsWith("/papers/pdf/") ? `${PAPER_FILES}${url.slice("/papers".length)}` : url) as T;
+
+/** For a plain <img> showing directPaperImg(url): if storage can't be reached, the same page from this site's own address, once. */
+export const paperImgFallBack = (url: string) => (e: { currentTarget: HTMLImageElement }) => {
+  const el = e.currentTarget;
+  if (url.startsWith(SITE_PREFIX) && el.src === directPaperImg(url)) el.src = url;
+};
 
 /** True when a failed first try should quietly fall back before showing "didn't load". */
 export const canFallBack = (url: string, tries: number) => tries === 0 && url.startsWith(SITE_PREFIX);

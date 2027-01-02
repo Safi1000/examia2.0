@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui";
 import { useBackToClose } from "@/components/student/useBackToClose";
 import { isPaperImage, parseCrop } from "@/lib/paper-builder";
 import { PaperCrop, usePaperUrls } from "@/components/PaperCrop";
+import { directPaperImg, paperImgFallBack } from "@/lib/paper-files";
 
 /**
  * One attached page. A past paper question is the paper's page image with a
@@ -32,7 +33,7 @@ export function PaperImage({
   const crop = parseCrop(url);
   if (!crop) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={cld(url, width)} loading={loading} decoding="async" alt={alt} className={className ?? "block w-full"} onLoad={onLoad && ((e) => onLoad(e.currentTarget))} />;
+    return <img src={directPaperImg(cld(url, width))} onError={paperImgFallBack(url)} loading={loading} decoding="async" alt={alt} className={className ?? "block w-full"} onLoad={onLoad && ((e) => onLoad(e.currentTarget))} />;
   }
   return (
     <div className={`overflow-hidden ${className ?? ""}`}>

@@ -6,6 +6,8 @@
  * Strokes are stored in world units, so zooming never blurs them.
  */
 
+import { directPaperImg } from "@/lib/paper-files";
+
 /** x, y in world units, pressure 0..1. */
 export type Pt = [number, number, number];
 
@@ -1662,7 +1664,9 @@ export function loadImage(url: string, onReady: () => void): HTMLImageElement | 
     fails.set(url, n);
     setTimeout(onReady, Math.min(30_000, 2000 * 2 ** (n - 1)));
   };
-  img.src = url;
+  // A past paper page comes straight from storage, not through Vercel once per student watching.
+  // Every second try uses the site's own address, in case a network blocks storage.
+  img.src = (fails.get(url) ?? 0) % 2 ? url : directPaperImg(url);
   cache.set(url, img);
   return null;
 }
@@ -1683,8 +1687,13 @@ export function imageSize(url: string): Promise<{ w: number; h: number }> {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => res({ w: img.naturalWidth, h: img.naturalHeight });
-    img.onerror = () => rej(new Error("That file couldn't be opened."));
-    img.src = url;
+    // Measured from the same address it will be drawn from (loadImage), so a page is fetched once.
+    const direct = directPaperImg(url);
+    img.onerror = () => {
+      if (direct !== url && img.src === direct) img.src = url;
+      else rej(new Error("That file couldn't be opened."));
+    };
+    img.src = direct;
   });
 }
 

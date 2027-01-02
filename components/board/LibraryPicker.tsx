@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { cloudinaryConfigured, uploadImage } from "@/lib/cloudinary";
 import { fetchNoteBytes, loadPdfJs } from "@/lib/notes-client";
 import { isHidden } from "@/lib/notes-library";
+import { directPaperImg, paperImgFallBack } from "@/lib/paper-files";
 import {
   PAST_PAPER_SYLLABI,
   fileName,
@@ -608,7 +609,7 @@ export function LibraryPicker({ open, onClose, onPick, big = false, dark = false
                       className={`flex min-w-0 flex-1 items-center gap-3 rounded-[9px] p-1 text-left transition-colors hover:bg-[var(--lp-soft)] ${RING}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={pageUrl(qp, 1)} alt="" loading="lazy" decoding="async" className="h-14 w-10 shrink-0 rounded-[4px] border border-[color:var(--lp-line)] bg-white object-cover object-top" />
+                      <img src={directPaperImg(pageUrl(qp, 1))} onError={paperImgFallBack(pageUrl(qp, 1))} alt="" loading="lazy" decoding="async" className="h-14 w-10 shrink-0 rounded-[4px] border border-[color:var(--lp-line)] bg-white object-cover object-top" />
                       <span className="min-w-0">
                         <span className={`block truncate font-medium ${text}`}>
                           {sessionLabel(p.session)} · Paper {p.pv}

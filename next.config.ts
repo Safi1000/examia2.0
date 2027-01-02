@@ -62,6 +62,8 @@ function scriptPolicy(report = true) {
   return `script-src ${scriptSrc}${report ? "; report-uri /api/csp-report" : ""}`;
 }
 
+const PAPER_FILES_ORIGIN = (process.env.PAPER_FILES_ORIGIN || "https://pub-68aedf85fa834c318cbe7828a6d29c25.r2.dev").replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   // Articles live in content/blog/*.mdx and are imported by app/blog/[slug].
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
@@ -72,12 +74,23 @@ const nextConfig: NextConfig = {
   // they are served from this site's own address so search engines credit
   // hamzateaches.com. PAPER_FILES_ORIGIN overrides it (local testing).
   async rewrites() {
-    const origin = (process.env.PAPER_FILES_ORIGIN || "https://pub-68aedf85fa834c318cbe7828a6d29c25.r2.dev").replace(/\/$/, "");
-    return [{ source: "/papers/:path*", destination: `${origin}/:path*` }];
+    return [{ source: "/papers/:path*", destination: `${PAPER_FILES_ORIGIN}/:path*` }];
   },
   // Starting Points was removed: old links go to the homepage.
   async redirects() {
     return [
+      // A paper PDF opened by its old address goes on to storage, so the file never passes through Vercel.
+      // Not for a page's own fetch (pdf.js in the phone app): storage sends no cross-origin permission.
+      { source: "/papers/pdf/:path*", missing: [{ type: "header", key: "sec-fetch-dest", value: "empty" }], destination: `${PAPER_FILES_ORIGIN}/pdf/:path*`, permanent: false },
+      // Page pictures: every browser says what it wants a file for (sec-fetch-dest), robots don't. They are sent on to
+      // storage, so copying the whole library costs Vercel nothing. Browsers and the phone app (named by its network
+      // library) still get the picture from here: this address is their backup when storage is blocked.
+      {
+        source: "/papers/img/:path*",
+        missing: [{ type: "header", key: "sec-fetch-dest" }, { type: "header", key: "user-agent", value: ".*(okhttp|CFNetwork|Expo).*" }],
+        destination: `${PAPER_FILES_ORIGIN}/img/:path*`,
+        permanent: false,
+      },
       // The app's Mark tab still asks for this address (a paper being marked is /admin/grading/<id> and is not touched).
       { source: "/admin/grading", destination: "/admin/submissions", permanent: false },
       // 13 Dec 2026: eight city pages were the same text with the city name swapped (Google calls that
